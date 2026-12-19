@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cờ Tỷ Phú Đại Chiến</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
+<style>
+:root { --ink: #23303f; --paper: #fff8e7; --accent: #e4572e; --line: #e4d8bb; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; height: 100vh; overflow: hidden; background: #8fd3c8; color: var(--ink); font: 500 16px/1.35 "Baloo 2", system-ui, sans-serif; }
+canvas#view { position: fixed; inset: 0; }
+h1, h2, p { margin: 0; }
+h1 { font-size: 34px; line-height: 1.05; font-weight: 800; }
+h2 { font-size: 26px; line-height: 1.1; font-weight: 800; }
+.panel { background: var(--paper); border-radius: 18px; padding: 18px 20px; box-shadow: 0 5px 0 #23303f33; }
+button, input, select { font: inherit; color: inherit; }
+button { white-space: nowrap; border: 0; border-radius: 12px; padding: 10px 18px; font-weight: 700; background: var(--line); cursor: pointer; }
+button:hover { filter: brightness(1.05); }
+button:active { transform: translateY(2px); }
+button.main { background: var(--accent); color: #fff; font-size: 19px; box-shadow: 0 4px 0 #a83a1a; }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+input[type=text], select { width: 100%; border: 2px solid var(--line); border-radius: 12px; padding: 8px 12px; background: #fff; }
+
+#join { position: fixed; left: 32px; top: 50%; transform: translateY(-50%); width: 350px; max-height: 96vh; overflow: auto; display: grid; gap: 14px; }
+#join label { font-weight: 700; }
+#chars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+#chars button { padding: 8px 4px; }
+#chars button[aria-pressed=true], #pngBtn[aria-pressed=true] { background: var(--ink); color: #fff; }
+#pngBtn { width: 100%; }
+.hint { font-size: 14px; color: #5b6573; font-weight: 500; }
+#error { color: #b3261e; font-weight: 700; }
+
+#players { position: fixed; left: 12px; top: 12px; display: grid; gap: 6px; width: 190px; }
+.pl { background: var(--paper); border-radius: 12px; padding: 5px 10px 4px; border-left: 7px solid var(--c); line-height: 1.25; }
+.pl.turn { box-shadow: 0 0 0 3px var(--c), 0 0 0 5px #fff; }
+.pl.off { opacity: .6; }
+.pl b { overflow: hidden; text-overflow: ellipsis; }
+.pl .row { display: flex; justify-content: space-between; gap: 8px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pl .money { font-weight: 800; }
+.pl .hint { font-size: 13px; }
+
+#top { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); text-align: center; max-width: 38vw; pointer-events: none; }
+#top .panel { padding: 5px 16px; font-weight: 700; border-radius: 12px; }
+#top .panel.big { font-size: 20px; line-height: 1.25; padding: 10px 22px; background: #4b3869; color: #fff; }
+#menu { position: fixed; right: 12px; top: 12px; padding: 4px 5px 4px 14px; border-radius: 12px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+#sound { padding: 3px 9px; background: var(--line); border-radius: 9px; }
+#action { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); min-width: 240px; max-width: 440px; padding: 12px 16px; text-align: center; display: grid; gap: 8px; }
+#action h2 { font-size: 22px; }
+#action .btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+#action select { width: auto; }
+#action .target { background: var(--c); color: #fff; text-shadow: 0 1px 2px #0008; }
+#bar { height: 5px; border-radius: 3px; background: var(--line); overflow: hidden; }
+#bar i { display: block; height: 100%; background: var(--accent); transform-origin: left; }
+
+#gold:empty, #round:empty { display: none; }
+#tip { position: fixed; left: 0; top: 0; max-width: 230px; padding: 5px 12px; border-radius: 10px; background: var(--ink); color: #fff; font-size: 14px; line-height: 1.3; pointer-events: none; }
+#tip b { display: block; }
+.float { position: fixed; font-weight: 800; font-size: 22px; -webkit-text-stroke: 4px #fff; paint-order: stroke fill; pointer-events: none; animation: float 2.2s ease-out forwards; }
+.float.up { color: #1d8a3e; }
+.float.down { color: #c62828; }
+@keyframes float { 0% { opacity: 0; translate: -14px 0; } 12%, 65% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 -12px; } }
+@media (prefers-reduced-motion: reduce) { @keyframes float { 0%, 90% { opacity: 1; } 100% { opacity: 0; } } }
+#bag { position: fixed; left: 12px; bottom: 16px; display: flex; gap: 8px; }
+.slot { position: relative; width: 58px; height: 58px; padding: 0; font-size: 29px; background: var(--paper); border-radius: 14px; box-shadow: 0 4px 0 #23303f33; }
+.slot:disabled { background: #fff8e766; box-shadow: none; opacity: 1; }
+.slot[aria-disabled=true] { filter: saturate(.5); cursor: help; }
+.slot.picked { box-shadow: 0 0 0 4px var(--accent); }
+.slot kbd { position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%); font: 700 12px/1.3 "Baloo 2", sans-serif; background: var(--ink); color: #fff; border-radius: 6px; padding: 0 6px; white-space: nowrap; }
+.slot .tip { position: absolute; left: 0; bottom: 68px; width: 210px; padding: 8px 12px; border-radius: 12px; background: var(--ink); color: #fff; font: 500 14px/1.3 "Baloo 2", sans-serif; text-align: left; white-space: normal; visibility: hidden; pointer-events: none; }
+.slot .tip b { display: block; font-size: 16px; }
+.slot:hover .tip, .slot:focus-visible .tip { visibility: visible; }
+.mut { background: #4b3869; color: #fff; border-radius: 12px; padding: 6px 12px; font-weight: 700; }
+#count { position: fixed; inset: 0; display: grid; place-items: center; font-size: 150px; font-weight: 800; color: #fff; -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; pointer-events: none; }
+table { border-collapse: collapse; width: 100%; text-align: left; }
+td { padding: 5px 8px; border-top: 2px solid var(--line); font-weight: 700; }
+td:last-child { text-align: right; }
+.dot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; margin-right: 8px; vertical-align: -1px; }
+</style>
+<script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<form id="join" class="panel" hidden>
+  <h1>Cờ Tỷ Phú Đại Chiến</h1>
+  <div><label for="name">Tên của bạn</label><input type="text" id="name" maxlength="14" autocomplete="off"></div>
+  <div><label>Chọn nhân vật</label><div id="chars"></div></div>
+  <div>
+    <button type="button" id="pngBtn">Tạo nhân vật từ ảnh PNG…</button>
+    <input type="file" id="file" accept="image/png" hidden>
+    <p class="hint">Ảnh thành mô hình 3D. Đẹp nhất với nền trong suốt hoặc nền một màu.</p>
+  </div>
+  <button class="main">Vào phòng</button>
+  <p id="error" role="alert"></p>
+</form>
+
+<div id="players"></div>
+<div id="top" aria-live="polite"><div class="panel" hidden></div></div>
+<div id="menu" class="panel"><span id="round"></span><span id="gold"></span><button id="sound" type="button" aria-label="Âm thanh"></button></div>
+<div id="bag" hidden></div>
+<div id="tip" hidden></div>
+<div id="action" class="panel" hidden></div>
+<div id="count"></div>
+<script type="module" src="client.js"></script>
+</body>
+</html>

@@ -1,0 +1,219 @@
+"""Server HTTP + WebSocket chỉ dùng thư viện chuẩn. Chạy: python server.py"""
+import asyncio
+import base64
+import hashlib
+import json
+import math
+import os
+import re
+import secrets
+import socket
+import time
+from pathlib import Path
+
+from game import ITEMS, Game
+
+HERE = Path(__file__).parent
+FILES = {"/": ("index.html", "text/html"), "/client.js": ("client.js", "text/javascript")}
+MAX_MSG, MAX_PLAYERS, CHARS = 64_000, 4, 6
+PNG = re.compile(r"data:image/png;base64,[A-Za-z0-9+/]+={0,2}")
+
+# shortcut: một server = một phòng, thêm mã phòng khi cần nhiều nhóm chơi cùng lúc
+game = Game()
+conns = set()
+
+
+class Conn:
+    def __init__(self, reader, writer):
+        self.reader, self.writer, self.player = reader, writer, None
+
+    def send(self, obj):
+        if self.writer.is_closing():
+            return
+        size = self.writer.transport.get_write_buffer_size()
+        if size > 1_000_000:
+            return self.writer.close()
+        if size > 64_000 and obj["t"] == "mini":
+            return  # mạng chậm: bỏ khung hình cũ
+        data = json.dumps(obj, ensure_ascii=False, separators=(",", ":")).encode()
+        n = len(data)
+        head = bytes([0x81, n]) if n < 126 else b"\x81\x7e" + n.to_bytes(2) if n < 65536 else b"\x81\x7f" + n.to_bytes(8)
+        self.writer.write(head + data)
+
+    async def messages(self):
+        buf = b""
+        while True:
+            b0, b1 = await self.reader.readexactly(2)
+            n = b1 & 127
+            if n > 125:
+                n = int.from_bytes(await self.reader.readexactly(2 if n == 126 else 8))
+            if not b1 & 128 or len(buf) + n > MAX_MSG:
+                return
+            mask = await self.reader.readexactly(4)
+            data = bytes(c ^ mask[i & 3] for i, c in enumerate(await self.reader.readexactly(n)))
+            op = b0 & 15
+            if op == 8:
+                return
+            if op == 9:
+                self.writer.write(bytes([0x8A, n]) + data)
+            elif op < 3:
+                buf += data
+                if b0 & 128:
+                    yield json.loads(buf)
+                    buf = b""
+
+
+def broadcast(obj):
+    for c in list(conns):
+        c.send(obj)
+
+
+def avatar_msg():
+    return {"t": "avatars", "png": {p["av"]: p["png"] for p in game.players if p["png"]}}
+
+
+def send_state():
+    state = {"t": "state", **game.public()}
+    state["host"] = next((i for i, p in enumerate(game.players) if p["on"]), 0)
+    for c in list(conns):
+        you = game.players.index(c.player) if c.player in game.players else -1
+        c.send({**state, "you": you, "mines": [i for i, o in game.mines.items() if o == you]})  # mìn chỉ chủ thấy
+
+
+def num(v):
+    return float(v) if isinstance(v, (int, float)) and math.isfinite(v) else 0.0
+
+
+def attach(conn, p):
+    if p["conn"] and p["conn"] is not conn:
+        p["conn"].player = None
+        p["conn"].writer.close()
+    p.update(conn=conn, on=True, input=[0.0, 0.0, False, False])
+    conn.player = p
+    conn.send({"t": "joined", "token": p["token"]})
+    broadcast(avatar_msg())
+    game.dirty = True
+
+
+def join(conn, m):
+    if conn.player:
+        return
+    if game.phase != "lobby" or len(game.players) >= MAX_PLAYERS:
+        return conn.send({"t": "error", "text": "Ván đang chơi, chờ ván sau nhé" if game.phase != "lobby" else "Phòng đã đủ 4 người"})
+    name = " ".join(str(m.get("name", "")).split())[:14] or f"Người chơi {len(game.players) + 1}"
+    png = m.get("png")
+    if not (isinstance(png, str) and len(png) < 40_000 and PNG.fullmatch(png)):
+        png = None
+    char = m.get("char")
+    char = char if type(char) is int and 0 <= char < CHARS else 0
+    attach(conn, game.add_player(name, char=char, png=png, av=secrets.token_hex(4),
+                                 token=secrets.token_hex(16), conn=None))
+
+
+def handle(conn, m):
+    t, p = m.get("t"), conn.player
+    if t == "join":
+        return join(conn, m)
+    if t == "rejoin":
+        old = next((q for q in game.players if q["token"] == m.get("token")), None)
+        return attach(conn, old) if old and not p else conn.send({"t": "rejoin_failed"})
+    if p not in game.players:
+        return
+    host = p is next(q for q in game.players if q["on"])
+    mine = game.phase in ("roll", "buy") and game.cur is p
+    if t == "in":
+        p["input"][:2] = num(m.get("x")), num(m.get("z"))
+    elif t in ("act", "dash"):
+        p["input"][2 if t == "act" else 3] = True
+    elif t == "start" and host and game.phase == "lobby" and len(game.players) >= 2:
+        game.start(m["rounds"] if m.get("rounds") in (5, 10, 15, 20) else 10)
+    elif t == "roll" and mine and game.phase == "roll":
+        game.roll()
+    elif t == "item" and mine:
+        game.use_item(m.get("slot"), m.get("target"))
+    elif t == "buy" and mine and game.phase == "buy":
+        game.decide(m.get("yes") is True)
+    elif t == "ready" and game.phase == "intro":
+        game.ready(p)
+    elif t == "again" and host and game.phase == "over":
+        game.reset()
+
+
+async def client(reader, writer):
+    conn = Conn(reader, writer)
+    try:
+        head = (await asyncio.wait_for(reader.readuntil(b"\r\n\r\n"), 10)).decode("latin1")
+        path = head.split(" ", 2)[1].split("?")[0]
+        key = re.search(r"^sec-websocket-key:\s*(\S+)", head, re.I | re.M)
+        if path == "/ws" and key:
+            accept = base64.b64encode(hashlib.sha1((key[1] + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").encode()).digest())
+            writer.write(b"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+                         b"Sec-WebSocket-Accept: " + accept + b"\r\n\r\n")
+            conns.add(conn)
+            conn.send({"t": "hello", "items": ITEMS})
+            conn.send(avatar_msg())
+            game.dirty = True
+            async for m in conn.messages():
+                if isinstance(m, dict):
+                    handle(conn, m)
+        else:
+            name, mime = FILES.get(path, (None, "text/plain"))
+            body = (HERE / name).read_bytes() if name else b"404"
+            writer.write(f"HTTP/1.1 {'200 OK' if name else '404 Not Found'}\r\nContent-Type: {mime}; charset=utf-8\r\n"
+                         f"Content-Length: {len(body)}\r\nCache-Control: no-cache\r\nConnection: close\r\n\r\n".encode() + body)
+            await writer.drain()
+    except (asyncio.IncompleteReadError, asyncio.LimitOverrunError, TimeoutError, OSError, ValueError, IndexError):
+        pass  # kết nối đứt hoặc gửi dữ liệu hỏng
+    finally:
+        conns.discard(conn)
+        p = conn.player
+        if p and p["conn"] is conn:
+            p.update(on=False, conn=None, input=[0.0, 0.0, False, False])
+            if game.phase == "lobby" and p in game.players:
+                game.players.remove(p)
+            game.dirty = True
+        writer.close()
+
+
+async def loop():
+    last = empty_since = time.monotonic()
+    while True:
+        await asyncio.sleep(1 / 30)
+        now = time.monotonic()
+        game.tick(now, min(0.05, now - last), [tuple(p["input"]) for p in game.players])
+        last = now
+        for p in game.players:
+            p["input"][2:] = False, False
+        if any(p["on"] for p in game.players):
+            empty_since = now
+        elif game.phase != "lobby" and now - empty_since > 120:
+            game.reset()
+        if game.dirty:
+            game.dirty = False
+            send_state()
+        if game.phase in ("intro", "mini"):
+            broadcast(game.mini.snapshot())
+
+
+def lan_ip():
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        try:
+            s.connect(("192.0.2.1", 9))  # UDP: không gửi gói nào, chỉ hỏi card mạng
+            return s.getsockname()[0]
+        except OSError:
+            return "localhost"
+
+
+async def main():
+    port = int(os.environ.get("PORT", 8000))
+    server = await asyncio.start_server(client, "0.0.0.0", port)
+    print(f"Máy này:          http://localhost:{port}\nBạn bè cùng mạng: http://{lan_ip()}:{port}\nCtrl+C để tắt.", flush=True)
+    async with server:
+        await loop()
+
+
+if __name__ == "__main__":
+    try:
+        asyncio.run(main())
+    except KeyboardInterrupt:
+        pass

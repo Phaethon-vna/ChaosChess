@@ -1,0 +1,640 @@
+"""Mini game thời gian thực, chạy trên server. Thêm game mới: kế thừa Mini, thêm vào MINIGAMES,
+rồi thêm phần vẽ cùng id trong client.js."""
+import math
+
+GRAVITY, JUMP, RADIUS = 22, 8, 0.6
+
+
+# Biến tấu ngẫu nhiên, có thể rơi vào bất kỳ mini game nào
+MUTATORS = {
+    "fast": ("Siêu tốc", "Ai cũng chạy nhanh gấp rưỡi"),
+    "moon": ("Mặt trăng", "Trọng lực yếu, nhảy là bay"),
+    "reverse": ("Ngược phím", "Trái thành phải, lên thành xuống"),
+    "slippery": ("Trơn như mỡ", "Phanh không ăn"),
+    "bouncy": ("Nảy tưng tưng", "Chạm nhau là văng xa"),
+    "giant": ("Khổng lồ", "Ai cũng to gấp rưỡi, khó né hơn"),
+}
+
+
+def _sym(x, z, *rest):
+    """Nhân một vật ra các góc đối xứng."""
+    return [(sx * x, sz * z, *rest) for sx in ((1, -1) if x else (1,)) for sz in ((1, -1) if z else (1,))]
+
+
+# Địa hình sân 24x24. Khối: (x, z, nửa rộng, nửa dài, đáy, đỉnh); nhảy thường lên được 1.2, cầu hở gầm để chạy bên dưới
+TERRAINS = [
+    {  # kim tự tháp giữa sân, hai tháp canh nối bằng cầu
+        "blocks": [(0, 0, 3.4, 3.4, 0, 1.2), (0, 0, 1.7, 1.7, 0, 2.4), *_sym(8.5, 0, 1.2, 1.2, 0, 2.4),
+                   *_sym(4.5, 0, 2.9, 0.7, 2.1, 2.4), *_sym(8.5, 2.2, 1.2, 1.0, 0, 1.2), *_sym(4.2, 7.4, 2.2, 0.35, 0, 2.6)],
+        "bushes": [*_sym(6, 4.9), *_sym(0, 9.6)], "pads": _sym(0, 4.7), "portals": _sym(10.9, 0),
+    },
+    {  # mê cung tường cao, bệ nhún để vọt qua tường
+        "blocks": [(0, 0, 1.5, 1.5, 0, 1.2), *_sym(6.5, 4, 0.35, 2.5, 0, 2.6), *_sym(3, 7.5, 2.5, 0.35, 0, 2.6),
+                   *_sym(3.4, 2.2, 0.35, 1.4, 0, 2.6), *_sym(0, 4, 1.6, 0.35, 0, 2.6), *_sym(9.5, 0, 1.3, 0.35, 0, 1.2)],
+        "bushes": [*_sym(4.7, 5.6), *_sym(9.3, 5.4), *_sym(0, 9.8)], "pads": _sym(8.5, 2.6), "portals": _sym(0, 5.9),
+    },
+    {  # bốn bục góc hai tầng, cầu vòng trên cao
+        "blocks": [*_sym(6.5, 6.5, 2, 2, 0, 1.2), *_sym(6.5, 6.5, 0.9, 0.9, 0, 2.4), *_sym(0, 6.5, 5.6, 0.6, 2.1, 2.4),
+                   *_sym(6.5, 0, 0.6, 5.6, 2.1, 2.4), *_sym(2.6, 2.6, 1.2, 0.35, 0, 1.2)],
+        "bushes": [*_sym(0, 4.4), *_sym(4.4, 0), *_sym(10.3, 3.6)], "pads": _sym(3, 9.2), "portals": _sym(0, 10.4),
+    },
+]
+BUSH, PAD = 1.35, 0.8
+
+
+def make_terrain(rng):
+    t = rng.choice(TERRAINS)
+    if rng.random() < 0.5:  # xoay 90 độ
+        t = {k: [(v[1], v[0], *((v[3], v[2], *v[4:]) if k == "blocks" else ())) for v in vs] for k, vs in t.items()}
+    return t
+
+
+class Body:
+    def __init__(self, x, z):
+        self.x, self.y, self.z = x, 0.0, z
+        self.vx = self.vy = self.vz = 0.0
+        self.alive, self.died = True, math.inf
+        self.score, self.stun, self.cool, self.fast = 0, 0.0, 0.0, 1.0
+        self.fx, self.fz = -x, -z  # hướng nhìn
+        self.ground, self.port, self.hidden = True, 0.0, False
+
+
+class Mini:
+    id = name = desc = ""
+    act = "Nhảy"  # Space: "Nhảy" hoặc "Lao"
+    dur, speed, grip, bounce = 45, 7.0, 10.0, 4.0
+    half = 9.0  # nửa cạnh sân vuông có tường; None = không tường
+    elimination = True
+    terrain, dash = False, False  # sân có địa hình; Shift để lao
+    bomb_every, blast = 0, 13.0  # giây giữa hai quả bom rơi (0: không có), sức hất
+
+    def __init__(self, n, rng):
+        self.rng, self.t, self.done = rng, -3.0, False  # 3 giây đếm ngược
+        self.gravity, self.radius = GRAVITY, RADIUS
+        self.mut = rng.choice(list(MUTATORS)) if rng.random() < 0.5 else None
+        if self.mut == "fast":
+            self.speed *= 1.5
+        elif self.mut == "moon":
+            self.gravity *= 0.45
+        elif self.mut == "slippery":
+            self.grip = min(self.grip, 2)
+        elif self.mut == "bouncy":
+            self.bounce = 14
+        elif self.mut == "giant":
+            self.radius = 0.95
+        self.bodies = [Body(5 * math.cos(a), 5 * math.sin(a))
+                       for a in (2 * math.pi * i / n + math.pi / 4 for i in range(n))]
+        self.map = None
+        if self.terrain:
+            self.map, self.half = make_terrain(rng), 12.0
+            for b, (x, z) in zip(self.bodies, _sym(10.3, 10.3)):
+                b.x, b.z, b.fx, b.fz = x, z, -x, -z
+        self.blocks = self.map["blocks"] if self.map else []
+        self.bombs, self.bomb_next, self.herd, self.herd_next, self.uid = [], 1.0, [], 0.3, 0
+        self.setup()
+
+    def setup(self): ...
+    def update(self, dt): ...
+    def touch(self, a, b): ...
+    def extra(self): return None
+    def floor(self, x, z): return True
+
+    @property
+    def alive(self):
+        return [b for b in self.bodies if b.alive]
+
+    def height(self, x, z):
+        return max((t for bx, bz, w, d, _, t in self.blocks if abs(x - bx) < w and abs(z - bz) < d), default=0)
+
+    def step_bombs(self, dt):
+        self.bomb_next -= dt
+        if self.bomb_next <= 0:
+            self.bomb_next, self.uid = self.bomb_every * self.rng.uniform(0.6, 1.4), self.uid + 1
+            r = (self.half or 8) - 1
+            x, z = self.rng.uniform(-r, r), self.rng.uniform(-r, r)
+            if self.alive and self.rng.random() < 0.5:  # nhắm vào một người
+                b = self.rng.choice(self.alive)
+                x, z = b.x, b.z
+            self.bombs.append([self.uid, x, z, 1.5])
+        for k in self.bombs:
+            k[3] -= dt
+            if k[3] <= 0:
+                h = self.height(k[1], k[2])
+                for b in self.alive:
+                    if math.hypot(b.x - k[1], b.z - k[2]) < 2.3 and abs(b.y - h) < 2:
+                        self.fling(b, b.x - k[1], b.z - k[2], self.blast)
+                self.on_blast(k[1], k[2])
+        self.bombs = [k for k in self.bombs if k[3] > 0]
+
+    def on_blast(self, x, z): ...
+
+    def step_herd(self, dt, every, speed, across=False):
+        """Bò chạy ngang sân; across: chỉ chạy theo chiều trái phải."""
+        self.herd_next -= dt
+        if self.herd_next <= 0:
+            self.herd_next, self.uid = every, self.uid + 1
+            side, lane = self.rng.choice((-1, 1)), self.rng.uniform(-8, 8)
+            self.herd.append([self.uid, -16 * side, lane * 0.8, side, 0] if across or self.rng.random() < 0.5
+                             else [self.uid, lane, -16 * side, 0, side])
+        for bull in self.herd:
+            bull[1] += bull[3] * speed * dt
+            bull[2] += bull[4] * speed * dt
+            for b in self.alive:
+                if not b.stun and -0.5 < b.y < 1.1 and math.hypot(b.x - bull[1], b.z - bull[2]) < 0.75 + self.radius:
+                    self.gored(b, bull)
+        self.herd = [k for k in self.herd if abs(k[1]) < 17 and abs(k[2]) < 17]
+
+    def gored(self, b, bull):
+        self.fling(b, bull[3] + (b.x - bull[1]) * 0.4, bull[4] + (b.z - bull[2]) * 0.4, 17)
+
+    def fling(self, b, dx, dz, power):
+        """Hất văng theo hướng (dx, dz) và làm choáng."""
+        d = math.hypot(dx, dz) or 1
+        b.vx, b.vz, b.vy, b.y, b.stun = dx / d * power, dz / d * power, 6, b.y + 0.01, 0.8
+
+    def kill(self, b):
+        if b.alive:
+            b.alive, b.died = False, self.t
+
+    def step(self, dt, inputs):
+        self.t += dt
+        if self.t < 0:
+            return
+        for b, inp in zip(self.bodies, inputs):
+            if b.alive:
+                self.move(b, dt, *inp)
+        self.collide()
+        self.update(dt)
+        if self.bomb_every:
+            self.step_bombs(dt)
+        if self.t >= self.dur or (self.elimination and len(self.alive) <= 1):
+            self.done = True
+
+    def move(self, b, dt, ix, iz, act, dash=False):
+        b.stun, b.cool, b.port = max(0, b.stun - dt), max(0, b.cool - dt), max(0, b.port - dt)
+        if b.stun:
+            ix = iz = 0
+            act = dash = False
+        if self.mut == "reverse":
+            ix, iz = -ix, -iz
+        n = math.hypot(ix, iz)
+        if n > 1:
+            ix, iz = ix / n, iz / n
+        if n > 0.1:
+            b.fx, b.fz = ix, iz
+        k = min(1, self.grip * (0.15 if b.stun else 1) * dt)  # đang choáng thì trượt đi, không phanh được
+        b.vx += (ix * self.speed * b.fast - b.vx) * k
+        b.vz += (iz * self.speed * b.fast - b.vz) * k
+        if act and self.act == "Nhảy" and b.ground:
+            b.vy = JUMP
+        if (act and self.act == "Lao" and b.ground or dash and self.dash) and b.cool == 0:
+            f = math.hypot(b.fx, b.fz) or 1
+            b.vx, b.vz, b.cool = b.fx / f * 17, b.fz / f * 17, 1.2
+        b.x += b.vx * dt
+        b.z += b.vz * dt
+        for bx, bz, w, d, low, top in self.blocks:
+            ox, oz = w + 0.45 - abs(b.x - bx), d + 0.45 - abs(b.z - bz)
+            if ox > 0 and oz > 0 and b.y < top - 0.3 and b.y + 1.5 > low:  # đụng cạnh khối: đẩy ra phía gần nhất
+                if ox < oz:
+                    b.x += math.copysign(ox, b.x - bx)
+                else:
+                    b.z += math.copysign(oz, b.z - bz)
+        if self.half:
+            b.x = max(-self.half, min(self.half, b.x))
+            b.z = max(-self.half, min(self.half, b.z))
+        was = b.y
+        b.vy -= self.gravity * dt
+        b.y += b.vy * dt
+        under = [0.0] if was >= 0 and self.floor(b.x, b.z) else []
+        for bx, bz, w, d, low, top in self.blocks:
+            if abs(b.x - bx) < w + 0.3 and abs(b.z - bz) < d + 0.3:
+                if top <= was + 0.3:
+                    under.append(top)
+                elif b.vy > 0 and was + 1.5 <= low < b.y + 1.5:  # cụng đầu vào gầm cầu
+                    b.y, b.vy = low - 1.5, 0.0
+        b.ground = bool(under) and b.y <= max(under)
+        if b.ground:
+            b.y, b.vy = max(under), 0.0
+        if self.map:
+            self.gadgets(b)
+        if b.y < -6:
+            self.kill(b)
+
+    def gadgets(self, b):
+        near = lambda p, r: math.hypot(b.x - p[0], b.z - p[1]) < r
+        b.hidden = b.y < 1 and any(near(p, BUSH) for p in self.map["bushes"])
+        if b.ground and b.y == 0 and any(near(p, PAD) for p in self.map["pads"]):
+            b.vy, b.ground = math.sqrt(2 * self.gravity * 3.6), False  # luôn vọt cao 3.6
+        if not b.port and b.y < 1:
+            a, z = self.map["portals"]
+            to = z if near(a, PAD) else a if near(z, PAD) else None
+            if to:
+                b.x, b.z, b.port = *to, 1.2
+
+    def collide(self):
+        live = self.alive
+        for i, a in enumerate(live):
+            for b in live[i + 1:]:
+                dx, dz = b.x - a.x, b.z - a.z
+                d = math.hypot(dx, dz)
+                if d >= 2 * self.radius or abs(a.y - b.y) > 1.2:
+                    continue
+                nx, nz = (dx / d, dz / d) if d > 1e-6 else (1.0, 0.0)
+                push = (2 * self.radius - d) / 2
+                a.x, a.z, b.x, b.z = a.x - nx * push, a.z - nz * push, b.x + nx * push, b.z + nz * push
+                # đổi vận tốc theo phương va chạm, cộng thêm độ nảy
+                va, vb = a.vx * nx + a.vz * nz, b.vx * nx + b.vz * nz
+                if va > vb:
+                    da, db = vb - va - self.bounce, va - vb + self.bounce
+                    a.vx, a.vz, b.vx, b.vz = a.vx + nx * da, a.vz + nz * da, b.vx + nx * db, b.vz + nz * db
+                self.touch(a, b)
+
+    def places(self):
+        """Hạng từ 0; bằng điểm thì đồng hạng."""
+        key = [b.died if self.elimination else b.score for b in self.bodies]
+        return [sum(o > k for o in key) for k in key]
+
+    def snapshot(self):
+        r = lambda v: round(v, 2)
+        return {"t": "mini", "time": r(self.t), "dur": self.dur, "x": self.extra(),
+                "bombs": [[k[0], r(k[1]), r(k[2]), r(k[3]), self.height(k[1], k[2])] for k in self.bombs],
+                "bulls": [[k[0], r(k[1]), r(k[2]), k[3], k[4]] for k in self.herd],
+                "b": [[r(b.x), r(b.y), r(b.z), int(b.alive), b.score, int(b.stun > 0), r(b.fx), r(b.fz),
+                       int(b.hidden), int(b.ground)]
+                      for b in self.bodies]}
+
+
+class Crumble(Mini):
+    id, name = "crumble", "Sàn sụp"
+    desc = "Ô gạch nào có người giẫm lên sẽ sụp, có ô còn tự sụp. Đừng đứng yên, người cuối cùng còn trên sàn thắng!"
+    N, SIZE, half = 11, 1.7, None
+
+    def setup(self):
+        self.cells = [None] * self.N ** 2  # None: nguyên; >0: sắp sụp; <=0: mất
+
+    def index(self, x, z):
+        c, r = math.floor(x / self.SIZE + self.N / 2), math.floor(z / self.SIZE + self.N / 2)
+        return r * self.N + c if 0 <= c < self.N and 0 <= r < self.N else None
+
+    def floor(self, x, z):
+        i = self.index(x, z)
+        return i is not None and (self.cells[i] is None or self.cells[i] > 0)
+
+    def update(self, dt):
+        self.cells = [c if c is None else c - dt for c in self.cells]
+        for b in self.alive:
+            i = self.index(b.x, b.z)
+            if b.y == 0 and i is not None and self.cells[i] is None:
+                self.cells[i] = 0.55
+        if self.t > 4 and self.rng.random() < 3 * dt:  # khoảng 3 ô mỗi giây tự sụp
+            i = self.rng.randrange(len(self.cells))
+            if self.cells[i] is None:
+                self.cells[i] = 0.9
+
+    def extra(self):
+        return "".join("0" if c is None else "1" if c > 0 else "2" for c in self.cells)
+
+
+class Sumo(Mini):
+    id, name, act = "sumo", "Húc văng", "Lao"
+    desc = "Lao vào nhau để hất bạn bè khỏi võ đài. Võ đài nhỏ dần, bom rơi từ trên trời!"
+    dur, grip, bounce, half, bomb_every, blast = 60, 3.0, 7.0, None, 2.5, 7.0
+
+    @property
+    def size(self):
+        return max(1.5, 9 - 7.5 * max(0, self.t) / 35)
+
+    def floor(self, x, z):
+        return math.hypot(x, z) <= self.size
+
+    def extra(self):
+        return round(self.size, 2)
+
+
+class Coins(Mini):
+    id, name = "coins", "Mưa xu"
+    desc = "Nhặt xu (+1) và kim cương (+3), leo cả lên bục. Né bom, trúng là choáng!"
+    dur, elimination, terrain, dash = 40, False, True, True
+
+    def setup(self):
+        self.items, self.next = [], 0.0  # [id, loại, x, y, z]
+
+    def update(self, dt):
+        self.next -= dt
+        if self.next <= 0:
+            self.next, self.uid = 0.2, self.uid + 1
+            kind = self.rng.choices(("coin", "gem", "bomb"), (60, 10, 30))[0]
+            self.items.append([self.uid, kind, self.rng.uniform(-11, 11), 12.0, self.rng.uniform(-11, 11)])
+        keep = []
+        for it in self.items:
+            _, kind, x, y, z = it
+            rest = self.height(x, z) + 0.4
+            it[3] = y = max(rest, y - 9 * dt)
+            near = [b for b in self.bodies if math.hypot(b.x - x, b.z - z) < (2 if kind == "bomb" else 1.1) and abs(b.y + 0.4 - y) < 1.4]
+            if kind == "bomb" and y <= rest:
+                for b in near:
+                    b.stun = 1.3
+            elif kind != "bomb" and near:
+                min(near, key=lambda b: math.hypot(b.x - x, b.z - z)).score += 3 if kind == "gem" else 1
+            else:
+                keep.append(it)
+        self.items = keep[-50:]
+
+    def extra(self):
+        return [[i, k, round(x, 2), round(y, 2), round(z, 2)] for i, k, x, y, z in self.items]
+
+
+class Sweeper(Mini):
+    id, name = "sweeper", "Thanh quét"
+    desc = "Nhảy qua thanh quét, trúng là bị loại. Càng lúc càng nhanh!"
+    dur, half, CORE = 60, None, 2.2
+
+    def setup(self):
+        self.angles = [0.0, 0.0]  # chạy dọc hai trục, cách xa vị trí xuất phát
+
+    def floor(self, x, z):
+        return math.hypot(x, z) <= 9
+
+    def update(self, dt):
+        w = min(3.2, 0.7 + self.t * 0.09)  # chậm lúc đầu để ai cũng kịp phản ứng
+        self.angles[0] += w * dt
+        if self.t > 8:  # thanh thứ hai quay ngược
+            self.angles[1] -= w * 0.6 * dt
+        for b in self.alive:
+            r = math.hypot(b.x, b.z)
+            if r < self.CORE:  # cột giữa
+                f = self.CORE / (r or 1)
+                b.x, b.z = (b.x * f, b.z * f) if r else (self.CORE, 0.0)
+            for a in self.angles[: 2 if self.t > 8 else 1]:
+                if -1 < b.y < 0.55 and abs(b.x * math.sin(a) - b.z * math.cos(a)) < 0.5:
+                    self.kill(b)
+
+    def extra(self):
+        return [round(a, 3) for a in self.angles[: 2 if self.t > 6 else 1]]  # hiện trước 2 giây
+
+
+class HotBomb(Mini):
+    id, name = "bomb", "Bom nóng"
+    desc = "Ai cầm bom hãy chạm vào người khác để chuyền. Leo trèo, chui gầm cầu, núp bụi mà trốn!"
+    dur, terrain, dash, bomb_every = 70, True, True, 3.0
+
+    def setup(self):
+        self.give(self.rng.choice(self.bodies))
+        self.fuse = 12.0
+
+    def give(self, b):
+        for k in self.bodies:
+            k.fast = 1.0
+        self.holder, self.lock, b.fast = b, 0.6, 1.2  # cầm bom chạy nhanh hơn để đuổi kịp
+
+    def touch(self, a, b):
+        if self.lock <= 0 and self.holder in (a, b):
+            self.give(b if self.holder is a else a)
+
+    def update(self, dt):
+        self.lock -= dt
+        self.fuse -= dt
+        if self.fuse <= 0:
+            self.kill(self.holder)
+            self.give(self.rng.choice(self.alive))
+            self.fuse = self.rng.uniform(7, 11)
+
+    def extra(self):
+        return [self.bodies.index(self.holder), round(self.fuse, 1)]
+
+
+class Paint(Mini):
+    id, name, act = "paint", "Tô màu", "Lao"
+    desc = "Chạy đến đâu tô màu đến đó. Bom rơi sẽ xóa sạch màu quanh nó!"
+    dur, elimination, N, bomb_every = 35, False, 14, 1.4
+
+    def setup(self):
+        self.cells = [-1] * self.N ** 2
+
+    def update(self, dt):
+        size = 2 * self.half / self.N
+        for i, b in enumerate(self.bodies):
+            c = min(self.N - 1, int((b.x + self.half) / size))
+            r = min(self.N - 1, int((b.z + self.half) / size))
+            self.cells[r * self.N + c] = i
+        for i, b in enumerate(self.bodies):
+            b.score = self.cells.count(i)
+
+    def on_blast(self, x, z):
+        size = 2 * self.half / self.N
+        for i in range(len(self.cells)):
+            if math.hypot((i % self.N + 0.5) * size - self.half - x, (i // self.N + 0.5) * size - self.half - z) < 2.6:
+                self.cells[i] = -1
+
+    def extra(self):
+        return "".join("." if c < 0 else str(c) for c in self.cells)
+
+
+class Meteors(Mini):
+    id, name = "meteors", "Tận thế"
+    desc = "Thiên thạch rơi vào vòng đỏ. Chạy ra ngoài trước khi nó chạm đất, càng lúc càng dày!"
+    dur = 45
+
+    def setup(self):
+        self.rocks, self.next = [], 0.5  # [id, x, z, bán kính, giây còn lại]
+
+    def update(self, dt):
+        self.next -= dt
+        if self.next <= 0:
+            self.next, self.uid = max(0.11, 0.5 - self.t * 0.014), self.uid + 1
+            x, z = self.rng.uniform(-9, 9), self.rng.uniform(-9, 9)
+            if self.alive and self.rng.random() < 0.4:  # nhắm thẳng vào một người
+                b = self.rng.choice(self.alive)
+                x, z = b.x, b.z
+            self.rocks.append([self.uid, x, z, self.rng.uniform(1.4, 2.7), 1.4])
+        for r in self.rocks:
+            r[4] -= dt
+            if r[4] <= 0:
+                for b in self.alive:
+                    if math.hypot(b.x - r[1], b.z - r[2]) < r[3]:
+                        self.kill(b)
+        self.rocks = [r for r in self.rocks if r[4] > 0]
+
+    def extra(self):
+        return [[r[0], *(round(v, 2) for v in r[1:])] for r in self.rocks]
+
+
+class Hill(Mini):
+    id, name = "hill", "Vua đồi"
+    desc = "Đứng trong vòng vàng để ghi điểm. Vòng di chuyển liên tục, húc người khác ra ngoài!"
+    dur, elimination, bounce, R, terrain, dash, bomb_every = 40, False, 8.0, 2.8, True, True, 1.8
+
+    def setup(self):
+        self.x = self.z = self.tx = self.tz = 0.0
+        self.time = [0.0] * len(self.bodies)
+
+    def update(self, dt):
+        d = math.hypot(self.tx - self.x, self.tz - self.z)
+        if d < 0.2:
+            self.tx, self.tz = self.rng.uniform(-9, 9), self.rng.uniform(-9, 9)
+        else:
+            step = min(d, 3.2 * dt)
+            self.x += (self.tx - self.x) / d * step
+            self.z += (self.tz - self.z) / d * step
+        for i, b in enumerate(self.bodies):
+            if math.hypot(b.x - self.x, b.z - self.z) < self.R:
+                self.time[i] += dt
+            b.score = int(self.time[i] * 10)
+
+    def extra(self):
+        return [round(self.x, 2), round(self.z, 2)]
+
+
+class Crown(Mini):
+    id, name = "crown", "Cướp vương miện"
+    desc = "Đội vương miện để ghi điểm, chạm vào là cướp được, trúng bom thì rơi. Núp bụi được nhưng không có điểm!"
+    dur, elimination, terrain, dash, bomb_every = 45, False, True, True, 1.5
+
+    def setup(self):
+        self.holder, self.lock = None, 0.0
+        self.spot = (0.0, self.height(0, 0), 0.0)  # chỗ vương miện nằm khi chưa ai đội
+        self.time = [0.0] * len(self.bodies)
+
+    def take(self, b):
+        if self.holder:
+            self.holder.fast = 1.0
+        self.holder, self.lock, b.fast = b, 0.7, 0.9  # đội vương miện thì chậm hơn một chút
+
+    def touch(self, a, b):
+        if self.lock <= 0 and self.holder in (a, b):
+            self.take(b if self.holder is a else a)
+
+    def fling(self, b, dx, dz, power):
+        super().fling(b, dx, dz, power)
+        if b is self.holder:
+            b.fast, self.holder, self.lock = 1.0, None, 0.6
+            self.spot = (b.x, self.height(b.x, b.z), b.z)
+
+    def update(self, dt):
+        self.lock -= dt
+        if not self.holder:
+            x, y, z = self.spot
+            near = [b for b in self.bodies if not b.stun and math.hypot(b.x - x, b.z - z) < 1.2 and abs(b.y - y) < 1]
+            if near and self.lock <= 0:
+                self.take(min(near, key=lambda b: math.hypot(b.x - x, b.z - z)))
+            return
+        i = self.bodies.index(self.holder)
+        if not self.holder.hidden:
+            self.time[i] += dt
+        self.holder.score = int(self.time[i] * 10)
+
+    def extra(self):
+        return [self.bodies.index(self.holder) if self.holder else -1, *(round(v, 2) for v in self.spot)]
+
+
+class Bulls(Mini):
+    id, name = "bulls", "Bò tót"
+    desc = "Đàn bò lao ngang sân và không có tường chắn. Né hoặc nhảy qua, bị húc là văng khỏi sân!"
+    dur, half = 50, None
+
+    def floor(self, x, z):
+        return abs(x) <= 9 and abs(z) <= 9
+
+    def update(self, dt):
+        self.step_herd(dt, max(0.35, 1.1 - self.t * 0.03), min(18, 10 + self.t * 0.25))
+
+
+class Storm(Mini):
+    id, name, act = "storm", "Bão trên băng", "Lao"
+    desc = "Sàn băng trơn trượt, gió đổi hướng liên tục và mạnh dần. Đừng để bị thổi bay!"
+    dur, half, grip, R = 60, None, 1.6, 8.5
+
+    def setup(self):
+        self.wind, self.next = (0.0, 0.0), 0.0
+
+    def floor(self, x, z):
+        return math.hypot(x, z) <= self.R
+
+    def update(self, dt):
+        self.next -= dt
+        if self.next <= 0:
+            self.next = self.rng.uniform(1.5, 3)
+            a, w = self.rng.uniform(0, 2 * math.pi), min(17, 4 + self.t * 0.3)
+            self.wind = (math.cos(a) * w, math.sin(a) * w)
+        for b in self.alive:
+            b.vx += self.wind[0] * dt
+            b.vz += self.wind[1] * dt
+
+    def extra(self):
+        return [round(w, 2) for w in self.wind]
+
+
+class Pinball(Mini):
+    id, name = "pinball", "Bóng điên"
+    desc = "Bóng nảy khắp phòng và mỗi lúc một nhiều. Né hoặc nhảy qua, trúng là bị loại!"
+    dur = 50
+
+    def setup(self):
+        self.balls, self.next = [], 0.0  # [x, z, vx, vz, tuổi]
+
+    def update(self, dt):
+        self.next -= dt
+        if self.next <= 0 and len(self.balls) < 18:
+            self.next = 1.8
+            a = self.rng.uniform(0, 2 * math.pi)
+            v = self.rng.uniform(6, 10)
+            self.balls.append([0.0, 0.0, math.cos(a) * v, math.sin(a) * v, 0.0])
+        for k in self.balls:
+            k[4] += dt
+            if k[4] < 1:  # bóng mới phồng lên 1 giây, chưa gây hại
+                continue
+            for i in (0, 1):
+                k[i] += k[i + 2] * dt
+                if abs(k[i]) > 8.6:
+                    k[i], k[i + 2] = math.copysign(8.6, k[i]), -k[i + 2]
+            for b in self.alive:
+                if b.y < 0.9 and math.hypot(b.x - k[0], b.z - k[1]) < 0.55 + self.radius * 0.8:
+                    self.kill(b)
+
+    def extra(self):
+        return [[round(k[0], 2), round(k[1], 2), round(min(1, k[4]), 2)] for k in self.balls]
+
+
+class RedLight(Mini):
+    id, name, act = "redlight", "Đèn xanh đèn đỏ", "Lao"
+    desc = "Chạy lên vạch đích phía trên. Đèn đỏ mà còn bấm phím, hoặc bị bò húc, là về vạch xuất phát!"
+    dur, elimination, speed, START, GOAL = 45, False, 3.0, 8.5, -8.0
+
+    def setup(self):
+        self.light, self.next, self.finish = "green", 2.0, {}
+        n = len(self.bodies)
+        for i, b in enumerate(self.bodies):
+            b.x, b.z, b.fx, b.fz = (i - (n - 1) / 2) * 4, self.START, 0, -1
+
+    def step(self, dt, inputs):
+        super().step(dt, inputs)
+        if self.t < 0:
+            return
+        self.step_herd(dt, 1.3, 8, across=True)
+        self.next -= dt
+        if self.next <= 0:
+            self.light = {"green": "yellow", "yellow": "red", "red": "green"}[self.light]
+            self.next = {"green": self.rng.uniform(0.7, 2.4), "yellow": 0.45, "red": self.rng.uniform(0.8, 2)}[self.light]
+            self.grace = 0.2  # bù độ trễ mạng khi vừa chuyển đỏ
+        self.grace = getattr(self, "grace", 0) - dt
+        for i, (b, (ix, iz, act)) in enumerate((b, inp[:3]) for b, inp in zip(self.bodies, inputs)):
+            if i in self.finish:
+                continue
+            if self.light == "red" and self.grace <= 0 and (ix or iz or act):
+                b.z, b.vx, b.vz = self.START, 0.0, 0.0
+            b.score = max(0, min(99, int((self.START - b.z) / (self.START - self.GOAL) * 100)))
+            if b.z <= self.GOAL:
+                self.finish[i] = self.t
+                b.score = 1000 - len(self.finish)
+        if len(self.finish) >= max(1, len(self.bodies) - 1):
+            self.done = True
+
+    def gored(self, b, bull):
+        if b.z > self.GOAL:
+            b.z, b.stun = self.START, 0.5
+
+    def extra(self):
+        return self.light
+
+
+MINIGAMES = [Crumble, Sumo, Coins, Sweeper, HotBomb, Paint, Meteors, Hill, Crown, Bulls, Storm, Pinball, RedLight]
