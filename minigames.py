@@ -61,7 +61,8 @@ class Body:
 
 class Mini:
     id = name = desc = ""
-    act = "Nhảy"  # Space: "Nhảy" hoặc "Lao"
+    act = "Nhảy"  # Space: "Nhảy", "Lao", hoặc việc riêng của game (tự đọc self.inputs)
+    mutable = True  # có bốc biến tấu không
     dur, speed, grip, bounce = 45, 7.0, 10.0, 4.0
     half = 9.0  # nửa cạnh sân vuông có tường; None = không tường
     elimination = True
@@ -71,7 +72,7 @@ class Mini:
     def __init__(self, n, rng):
         self.rng, self.t, self.done = rng, -3.0, False  # 3 giây đếm ngược
         self.gravity, self.radius = GRAVITY, RADIUS
-        self.mut = rng.choice(list(MUTATORS)) if rng.random() < 0.5 else None
+        self.mut = rng.choice(list(MUTATORS)) if self.mutable and rng.random() < 0.5 else None
         if self.mut == "fast":
             self.speed *= 1.5
         elif self.mut == "moon":
@@ -91,6 +92,7 @@ class Mini:
                 b.x, b.z, b.fx, b.fz = x, z, -x, -z
         self.blocks = self.map["blocks"] if self.map else []
         self.bombs, self.bomb_next, self.herd, self.herd_next, self.uid = [], 1.0, [], 0.3, 0
+        self.inputs = [(0, 0, False)] * n
         self.setup()
 
     def setup(self): ...
@@ -160,6 +162,7 @@ class Mini:
         self.t += dt
         if self.t < 0:
             return
+        self.inputs = inputs
         for b, inp in zip(self.bodies, inputs):
             if b.alive:
                 self.move(b, dt, *inp)
@@ -637,4 +640,285 @@ class RedLight(Mini):
         return self.light
 
 
-MINIGAMES = [Crumble, Sumo, Coins, Sweeper, HotBomb, Paint, Meteors, Hill, Crown, Bulls, Storm, Pinball, RedLight]
+class Snowball(Mini):
+    id, name, act = "snowball", "Ném tuyết", "Ném"
+    desc = "Ném cầu tuyết theo hướng đang nhìn, trúng ai được 1 điểm và làm người đó choáng. Nấp sau tường mà bắn!"
+    dur, elimination, terrain, dash = 45, False, True, True
+
+    def setup(self):
+        self.balls = []  # [id, x, y, z, vx, vz, người ném, giây còn lại]
+
+    def update(self, dt):
+        for i, b in enumerate(self.bodies):
+            if self.inputs[i][2] and not b.cool and not b.stun:
+                f = math.hypot(b.fx, b.fz) or 1
+                self.uid, b.cool = self.uid + 1, 0.45
+                self.balls.append([self.uid, b.x, b.y + 0.8, b.z, b.fx / f * 17, b.fz / f * 17, i, 1.1])
+        for k in self.balls:
+            k[1], k[3], k[7] = k[1] + k[4] * dt, k[3] + k[5] * dt, k[7] - dt
+            if any(abs(k[1] - x) < w and abs(k[3] - z) < d and low < k[2] < top for x, z, w, d, low, top in self.blocks):
+                k[7] = 0
+            for i, b in enumerate(self.bodies):
+                if k[7] > 0 and i != k[6] and not b.stun and math.hypot(b.x - k[1], b.z - k[3]) < 0.4 + self.radius and abs(b.y + 0.8 - k[2]) < 1.1:
+                    self.fling(b, k[4], k[5], 8)
+                    self.bodies[k[6]].score += 1
+                    k[7] = 0
+        self.balls = [k for k in self.balls if k[7] > 0]
+
+    def extra(self):
+        return [[k[0], *(round(v, 2) for v in k[1:4])] for k in self.balls]
+
+
+class Colors(Mini):
+    id, name = "colors", "Đúng màu"
+    desc = "Nhìn màu được gọi rồi chạy về ô cùng màu. Hết giờ, mọi ô khác màu sẽ rơi xuống!"
+    dur, half, N, SIZE = 70, None, 6, 3.0
+
+    def setup(self):
+        self.round, self.drop = 0, False
+        self.deal()
+
+    def deal(self):
+        cells = [i % 4 for i in range(self.N ** 2)]
+        self.rng.shuffle(cells)
+        self.target, self.drop = self.rng.randrange(4), False
+        keep = max(2, 7 - self.round)  # càng về sau càng ít ô đúng màu
+        for i in [i for i, c in enumerate(cells) if c == self.target][keep:]:
+            cells[i] = self.rng.choice([c for c in range(4) if c != self.target])
+        self.cells, self.left, self.round = cells, max(1.3, 3.4 - self.round * 0.25), self.round + 1
+
+    def floor(self, x, z):
+        c, r = math.floor(x / self.SIZE + self.N / 2), math.floor(z / self.SIZE + self.N / 2)
+        return 0 <= c < self.N and 0 <= r < self.N and (not self.drop or self.cells[r * self.N + c] == self.target)
+
+    def update(self, dt):
+        self.left -= dt
+        if self.left <= 0:
+            if self.drop:
+                self.deal()
+            else:
+                self.drop, self.left = True, 1.6
+
+    def extra(self):
+        return ["".join(map(str, self.cells)), self.target, int(self.drop), round(self.left, 1)]
+
+
+class Walls(Mini):
+    id, name = "walls", "Tường thủng"
+    desc = "Tường lao tới đẩy bạn khỏi sân. Chui qua lỗ hổng, còn tường thấp thì nhảy qua!"
+    dur, half, THICK = 60, None, 0.45
+
+    def setup(self):
+        self.walls, self.next = [], 0.5  # [id, z, chiều, đỉnh, [tâm lỗ hổng], nửa rộng lỗ]
+
+    def floor(self, x, z):
+        return abs(x) <= 9 and abs(z) <= 6
+
+    def update(self, dt):
+        speed = min(11, 4.5 + self.t * 0.12)
+        self.next -= dt
+        if self.next <= 0:
+            self.next, self.uid = max(1.1, 2.6 - self.t * 0.035), self.uid + 1
+            way = self.rng.choice((-1, 1)) if self.t > 15 else 1
+            low = self.rng.random() < 0.25
+            gaps = [] if low else [self.rng.uniform(-7.5, 7.5) for _ in range(self.rng.choice((1, 1, 2)))]
+            self.walls.append([self.uid, -15.0 * way, way, 0.8 if low else 2.4, gaps, max(1.15, 1.9 - self.t * 0.015)])
+        for w in self.walls:
+            w[1] += w[2] * speed * dt
+            for b in self.alive:
+                reach = self.THICK + 0.5
+                if b.y >= w[3] - 0.1 or b.y < -0.5 or abs(b.z - w[1]) > reach or any(abs(b.x - g) < w[5] for g in w[4]):
+                    continue
+                side = w[2] if (b.z - w[1]) * w[2] > -0.2 else -w[2]  # đứng trước tường thì bị đẩy theo, đứng sau thì bị chặn lại
+                b.z = w[1] + side * reach
+        self.walls = [w for w in self.walls if abs(w[1]) < 16]
+
+    def extra(self):
+        return [[w[0], round(w[1], 2), w[3], [round(g, 2) for g in w[4]], round(w[5], 2)] for w in self.walls]
+
+
+class Goals(Mini):
+    id, name, act = "goals", "Giữ khung thành", "Lao"
+    desc = "Mỗi người giữ một khung thành cùng màu. Lọt lưới là mất một mạng, hết 5 mạng là bị loại!"
+    dur, elimination, MOUTH = 70, False, 3.4
+    SIDES = [(-1, 0), (1, 0), (0, -1), (0, 1)]
+
+    def setup(self):
+        self.balls, self.next = [], 0.0  # [x, z, vx, vz]
+        for b, (x, z) in zip(self.bodies, self.SIDES):
+            b.x, b.z, b.fx, b.fz, b.score = x * 7, z * 7, -x, -z, 5
+
+    def serve(self):
+        a = self.rng.uniform(0, 2 * math.pi)
+        return [0.0, 0.0, math.cos(a) * 7, math.sin(a) * 7]
+
+    def update(self, dt):
+        self.next -= dt
+        if self.next <= 0 and len(self.balls) < 4:
+            self.next = 12
+            self.balls.append(self.serve())
+        for k in self.balls:
+            k[0], k[1] = k[0] + k[2] * dt, k[1] + k[3] * dt
+            for b in self.alive:
+                dx, dz = k[0] - b.x, k[1] - b.z
+                d = math.hypot(dx, dz)
+                if d < 0.6 + self.radius and b.y < 1:
+                    nx, nz = (dx / d, dz / d) if d > 1e-6 else (1.0, 0.0)
+                    v = min(15, max(8, math.hypot(k[2], k[3]) + 1))
+                    k[0], k[1], k[2], k[3] = b.x + nx * (0.6 + self.radius), b.z + nz * (0.6 + self.radius), nx * v, nz * v
+            for i in (0, 1):
+                if abs(k[i]) > 8.5:
+                    side = (math.copysign(1, k[i]), 0) if i == 0 else (0, math.copysign(1, k[i]))
+                    keeper = self.SIDES.index(side)
+                    if abs(k[1 - i]) < self.MOUTH and keeper < len(self.bodies) and self.bodies[keeper].alive:
+                        b = self.bodies[keeper]
+                        b.score -= 1
+                        if not b.score:
+                            self.kill(b)
+                        k[:] = self.serve()
+                        break
+                    k[i], k[i + 2] = math.copysign(8.5, k[i]), -k[i + 2]
+        if len(self.alive) <= 1:
+            self.done = True
+
+    def places(self):
+        key = [(b.score, b.died if b.died < math.inf else 0) for b in self.bodies]
+        return [sum(o > k for o in key) for k in key]
+
+    def extra(self):
+        return [[round(v, 2) for v in k[:2]] for k in self.balls]
+
+
+class Balloon(Mini):
+    id, name, act = "balloon", "Bơm bóng liều", "Bơm"
+    desc = "Vào vòng giữa bấm Space để bơm, rồi chạy về góc cùng màu để cất điểm. Bơm càng to càng dễ nổ mất trắng!"
+    dur, elimination, bounce, R, HOME, SAFE = 45, False, 7.0, 3.0, 7.2, 5
+
+    def setup(self):
+        self.size, self.homes = [0] * len(self.bodies), _sym(self.HOME, self.HOME)
+        for b, (x, z) in zip(self.bodies, self.homes):
+            b.x, b.z, b.fx, b.fz = x, z, -x, -z
+
+    def update(self, dt):
+        for i, b in enumerate(self.bodies):
+            if self.inputs[i][2] and not b.cool and not b.stun and math.hypot(b.x, b.z) < self.R:
+                self.size[i], b.cool = self.size[i] + 1, 0.14
+                if self.rng.random() < max(0, self.size[i] - self.SAFE) * 0.018:
+                    self.size[i] = 0
+                    self.fling(b, b.x or 1, b.z, 12)
+            x, z = self.homes[i]
+            if self.size[i] and math.hypot(b.x - x, b.z - z) < 1.9:
+                b.score, self.size[i] = b.score + self.size[i], 0
+            b.fast = 1 - min(0.35, self.size[i] * 0.015)  # bóng to thì cồng kềnh
+
+    def extra(self):
+        return self.size
+
+
+class Moles(Mini):
+    id, name = "moles", "Đập chuột"
+    desc = "Nhảy lên đầu thú chui khỏi hang: thường 1 điểm, sư tử vàng 3 điểm. Đạp phải bom thì mất 2 điểm!"
+    dur, elimination, UP = 45, False, 1.7
+    HOLES = [(x, z) for x in (-5.5, 0, 5.5) for z in (-5.5, 0, 5.5)]
+
+    def setup(self):
+        self.up, self.next = [], 0.3  # [id, x, z, loại, giây còn lại]
+
+    def update(self, dt):
+        self.next -= dt
+        free = [h for h in self.HOLES if all((k[1], k[2]) != h for k in self.up)]
+        if self.next <= 0 and free:
+            self.next, self.uid = max(0.28, 0.8 - self.t * 0.012), self.uid + 1
+            self.up.append([self.uid, *self.rng.choice(free), self.rng.choices(("mole", "gold", "bad"), (65, 12, 23))[0], self.UP])
+        for k in self.up:
+            k[4] -= dt
+            for b in self.bodies:
+                if k[4] > 0 and b.vy < 0 and 0.2 < b.y < 1.4 and math.hypot(b.x - k[1], b.z - k[2]) < 1.15:
+                    k[4], b.vy = 0, 6.0  # nảy lên để nhảy tiếp sang hang khác
+                    if k[3] == "bad":
+                        b.score = max(0, b.score - 2)
+                        self.fling(b, b.x - k[1], b.z - k[2], 10)
+                    else:
+                        b.score += 3 if k[3] == "gold" else 1
+        self.up = [k for k in self.up if k[4] > 0]
+
+    def extra(self):
+        return [[*k[:4], round(k[4], 2)] for k in self.up]
+
+
+class Chicks(Mini):
+    id, name, act = "chicks", "Lùa gà", "Lao"
+    desc = "Gà con sợ người, lại gần là chạy. Lùa chúng vào chuồng cùng màu, hết giờ ai nhiều gà nhất thì thắng!"
+    dur, elimination, half, PEN, COUNT = 45, False, 11.0, 4.2, 14
+
+    def setup(self):
+        self.homes = _sym(1, 1)
+        for b, (x, z) in zip(self.bodies, self.homes):
+            b.x, b.z, b.fx, b.fz = x * 5.5, z * 5.5, -x, -z
+        self.flock = [[*(self.rng.uniform(-4, 4) for _ in "xz"), 0.0, 0.0, 0.0] for _ in range(self.COUNT)]  # [x, z, vx, vz, giây tới lúc đổi hướng]
+
+    def update(self, dt):
+        for k in self.flock:
+            k[4] -= dt
+            if k[4] <= 0:  # đi lang thang
+                a, v = self.rng.uniform(0, 2 * math.pi), self.rng.choice((0, 0, 1.2))
+                k[2], k[3], k[4] = math.cos(a) * v, math.sin(a) * v, self.rng.uniform(0.6, 1.8)
+            near = min(self.bodies, key=lambda b: math.hypot(b.x - k[0], b.z - k[1]))
+            dx, dz = k[0] - near.x, k[1] - near.z
+            d = math.hypot(dx, dz)
+            if d < 3.2:
+                k[2], k[3], k[4] = dx / (d or 1) * 5.6, dz / (d or 1) * 5.6, 0.35
+            k[0] = max(-self.half, min(self.half, k[0] + k[2] * dt))
+            k[1] = max(-self.half, min(self.half, k[1] + k[3] * dt))
+        edge = self.half - self.PEN
+        for b, (x, z) in zip(self.bodies, self.homes):
+            b.score = sum(k[0] * x > edge and k[1] * z > edge for k in self.flock)
+
+    def extra(self):
+        return [[round(v, 2) for v in k[:4]] for k in self.flock]
+
+
+class Simon(Mini):
+    id, name, act, mutable = "simon", "Theo hiệu lệnh", "Nhảy", False
+    desc = "Bấm đúng phím hướng hoặc Space theo hiệu lệnh, người nhanh nhất được thêm điểm. Thấy biển cấm thì đừng bấm gì!"
+    dur, elimination = 40, False
+    MOVES = {"up": (0, -1), "down": (0, 1), "left": (-1, 0), "right": (1, 0)}
+
+    def setup(self):
+        n = len(self.bodies)
+        for i, b in enumerate(self.bodies):
+            b.x, b.z, b.fx, b.fz = (i - (n - 1) / 2) * 3.6, 3.0, 0, 1
+        self.cmd, self.left, self.marks = "", 1.0, [0] * n  # marks: 1 đúng, -1 sai, 0 chưa bấm
+        self.held = [(0, 0, False)] * n
+
+    def move(self, b, dt, *_):
+        super().move(b, dt, 0, 0, False)  # đứng tại chỗ, chỉ phản xạ
+
+    def update(self, dt):
+        self.left -= dt
+        for i, (b, (ix, iz, act)) in enumerate((b, inp[:3]) for b, inp in zip(self.bodies, self.inputs)):
+            now = (round(ix), round(iz), bool(act))
+            fresh, self.held[i] = now != self.held[i] and now != (0, 0, False), now  # phải bấm mới, giữ phím từ trước không tính
+            if not self.cmd or not fresh or self.marks[i]:
+                continue
+            if now[2] if self.cmd == "jump" else now[:2] == self.MOVES.get(self.cmd):
+                b.score += 1 if 1 in self.marks else 2
+                self.marks[i], b.vy = 1, 5.0
+            else:
+                self.marks[i], b.score, b.stun = -1, max(0, b.score - 1), 0.5
+        if self.left <= 0:
+            if self.cmd:
+                if self.cmd == "stop":
+                    for b, m in zip(self.bodies, self.marks):
+                        b.score += m == 0
+                self.cmd, self.left = "", self.rng.uniform(0.4, 1.1)
+            else:
+                self.cmd = self.rng.choice((*self.MOVES, "jump", "stop"))
+                self.left, self.marks = max(0.65, 1.5 - self.t * 0.022), [0] * len(self.bodies)
+
+    def extra(self):
+        return [self.cmd, self.marks]
+
+
+MINIGAMES = [Crumble, Sumo, Coins, Sweeper, HotBomb, Paint, Meteors, Hill, Crown, Bulls, Storm, Pinball, RedLight,
+             Snowball, Colors, Walls, Goals, Balloon, Moles, Chicks, Simon]

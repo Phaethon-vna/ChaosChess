@@ -14,8 +14,11 @@ from pathlib import Path
 from game import ITEMS, Game
 
 HERE = Path(__file__).parent
-FILES = {"/": ("index.html", "text/html"), "/client.js": ("client.js", "text/javascript")}
-MAX_MSG, MAX_PLAYERS, CHARS = 64_000, 4, 6
+FILES = {"/": ("index.html", "text/html"), "/client.js": ("client.js", "text/javascript"), "/props.js": ("props.js", "text/javascript"),
+         "/chars.js": ("chars.js", "text/javascript"),
+         **{"/" + p.relative_to(HERE).as_posix(): (p.relative_to(HERE), "image/png" if p.suffix == ".png" else "model/gltf-binary")
+            for d in ("pets", "kit") for p in (HERE / d).rglob("*.*") if p.suffix in (".glb", ".png")}}
+MAX_MSG, MAX_PLAYERS, CHARS = 64_000, 4, len(list((HERE / "pets").glob("*.glb")))
 PNG = re.compile(r"data:image/png;base64,[A-Za-z0-9+/]+={0,2}")
 
 # shortcut: một server = một phòng, thêm mã phòng khi cần nhiều nhóm chơi cùng lúc
@@ -120,7 +123,7 @@ def handle(conn, m):
     if p not in game.players:
         return
     host = p is next(q for q in game.players if q["on"])
-    mine = game.phase in ("roll", "buy") and game.cur is p
+    mine = game.phase in ("roll", "buy", "fork") and game.cur is p
     if t == "in":
         p["input"][:2] = num(m.get("x")), num(m.get("z"))
     elif t in ("act", "dash"):
@@ -129,6 +132,8 @@ def handle(conn, m):
         game.start(m["rounds"] if m.get("rounds") in (5, 10, 15, 20) else 10)
     elif t == "roll" and mine and game.phase == "roll":
         game.roll()
+    elif t == "fork" and mine:
+        game.take(m.get("way"))
     elif t == "item" and mine:
         game.use_item(m.get("slot"), m.get("target"))
     elif t == "buy" and mine and game.phase == "buy":

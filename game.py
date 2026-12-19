@@ -4,12 +4,13 @@ import random
 from minigames import MINIGAMES, MUTATORS
 
 START_MONEY, MAX_LEVEL = 3000, 3
-RENT = [3.5, 8, 15, 25]  # tiền thuê = giá đất x hệ số theo cấp nhà 0..3
+RENT = [4.5, 10.5, 20, 33]  # tiền thuê = giá đất x hệ số theo cấp nhà 0..3
 INFLATION = 0.5  # mỗi vòng tiền thuê tăng thêm 50% mức gốc; mô phỏng 4 người: ván 10 vòng có phá sản ~35%, 15 vòng ~80%
 REWARDS = [300, 200, 100, 0]
-RINGS = [(0, 36), (36, 24), (60, 12)]  # (ô đầu, số ô) của từng tầng, từ dưới lên
+RINGS = [(0, 52), (52, 36), (88, 20)]  # (ô đầu, số ô) của từng tầng, từ dưới lên
 GO_PAY = [200, 250, 150]  # tiền qua ô đầu mỗi tầng; tầng đỉnh ngắn nên trả ít hơn
-JAIL, ARENA, GOJAIL = 9, 18, 27  # ba góc của tầng 1
+FORKS = [4, 3, 2]  # số ngã rẽ nhiều nhất ở mỗi tầng
+JAIL, ARENA, GOJAIL = 13, 26, 39  # ba ô cố định của tầng 1
 
 # Cuộc đời: nghề và lương mỗi vòng
 JOBS = {"Bán trà đá": 80, "Shipper": 110, "Giáo viên": 140, "Streamer": 160, "Ca sĩ phòng trà": 180,
@@ -31,47 +32,158 @@ EVENTS = {
 }
 
 PLACES = [
-    "Cà Mau", "Cần Thơ", "Vũng Tàu", "Phan Thiết", "Đà Lạt", "Nha Trang", "Quy Nhơn", "Hội An", "Đà Nẵng", "Huế",
-    "Phong Nha", "Ninh Bình", "Sa Pa", "Hải Phòng", "Hạ Long", "Phú Quốc", "Sài Gòn", "Hà Nội", "Bến Tre", "Châu Đốc",
-    "Tây Ninh", "Côn Đảo", "Buôn Ma Thuột", "Pleiku", "Kon Tum", "Phú Yên", "Lý Sơn", "Vinh", "Thanh Hóa", "Mộc Châu",
-    "Điện Biên", "Hà Giang", "Cao Bằng", "Lạng Sơn", "Cát Bà", "Mũi Né", "Biên Hòa", "Mỹ Tho", "Tam Đảo", "Mai Châu",
+    "Paris", "London", "Rome", "Venice", "Madrid", "Barcelona", "Lisbon", "Berlin", "Vienna", "Prague",
+    "Amsterdam", "Athens", "Istanbul", "Moscow", "Stockholm", "Oslo", "Zurich", "Dublin", "Cairo", "Marrakesh",
+    "Cape Town", "Nairobi", "Dubai", "Mumbai", "Bangkok", "Singapore", "Bali", "Hong Kong", "Seoul", "Tokyo",
+    "Kyoto", "Sydney", "Auckland", "Hawaii", "New York", "Las Vegas", "Toronto", "Mexico City", "Havana", "Rio",
 ]
 
 
-def tier_of(i):
-    return next(t for t, (off, n) in enumerate(RINGS) if i < off + n)
+def make_loop(n, rng):
+    """Đường khép kín n ô trên lưới, uốn lượn và không tự chạm: kéo dần từng đoạn thẳng của một hình vuông ra ngoài hoặc vào trong."""
+    best = None
+    for _ in range(25):
+        path = [(0, 0), (1, 0), (2, 0), (2, 1), (2, 2), (1, 2), (0, 2), (0, 1)]
+        for _ in range(400):
+            if len(path) == n:
+                break
+            k, size = rng.randrange(len(path)), rng.randint(3, 5)
+            path = path[k:] + path[:k]
+            run = path[:size]
+            (ax, ay), (bx, by) = run[0], run[-1]
+            if abs(ax - bx) + abs(ay - by) != size - 1 or (ax != bx and ay != by):
+                continue  # đoạn này không thẳng
+            dx, dy = rng.choice([(0, 1), (0, -1)] if ay == by else [(1, 0), (-1, 0)])
+            new = [run[0]] + [(x + dx, y + dy) for x, y in run] + path[size - 1:]
+            cells = set(new)
+            if len(cells) == len(new) and all(
+                    sum(c in cells for c in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1))) == 2 for x, y in new):
+                path = new
+        if len(path) == n:
+            area = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(path, path[1:] + path[:1]))
+            if best is None or abs(area) < abs(best[0]):
+                best = area, path  # ôm ít diện tích nhất = ngoằn ngoèo nhất
+    area, path = best
+    if area < 0:
+        path = path[::-1]  # luôn đi theo chiều kim đồng hồ
+    if max(x for x, _ in path) - min(x for x, _ in path) < max(y for _, y in path) - min(y for _, y in path):
+        path = [(-y, x) for x, y in path]  # xoay cho nằm ngang
+    return path
+
+
+def make_layout(rng):
+    """Vị trí (x, z) của mọi ô: ba vòng trải từ trái sang phải, lùi dần ra sau."""
+    spots, prev = [], []
+    for _, n in RINGS:
+        loop = make_loop(n, rng)
+        if prev:
+            up = min(z for _, z in prev) - min(z for _, z in loop) - 2
+            loop = [(x, z + up) for x, z in loop]
+            shift = min(x for x, _ in prev) - min(x for x, _ in loop)
+            while any(abs(x + shift - a) < 3 and abs(z - b) < 3 for x, z in loop for a, b in spots):
+                shift += 1
+            loop = [(x + shift, z) for x, z in loop]
+        spots += loop
+        prev = loop
+    return spots
+
+
+def make_links(spots, taken, rng):
+    """Chọn ô đặt cáp treo và cầu trượt: {ô: ô tới}. Ưu tiên hai ô gần nhau ở hai vòng kề, ít vắt qua ô khác và không cắt chéo nhau."""
+    links, used, lines = {}, set(), []
+    side = lambda p, q, r: (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
+    cross = lambda p, q, r, s: side(p, q, r) * side(p, q, s) <= 0 and side(r, s, p) * side(r, s, q) <= 0
+
+    def cost(pair):
+        (x, z), (u, v) = p, q = spots[pair[0]], spots[pair[1]]
+        size = ((u - x) ** 2 + (v - z) ** 2) ** 0.5
+        over = sum(abs(side(p, q, c)) < 0.9 * size and 0 < (c[0] - x) * (u - x) + (c[1] - z) * (v - z) < size ** 2 for c in spots)
+        return size + 3 * over
+
+    for low, ups, downs in ((0, 3, 1), (1, 2, 2)):  # số cáp treo lên, số cầu trượt xuống giữa tầng low và low + 1
+        (a, n), (b, m) = RINGS[low], RINGS[low + 1]
+        pairs = [(i, j) for i in range(a, a + n) for j in range(b, b + m)]
+        pairs.sort(key=lambda p: abs(spots[p[0]][0] - spots[p[1]][0]) + abs(spots[p[0]][1] - spots[p[1]][1]) + 3 * rng.random())
+        kinds = rng.sample([True] * ups + [False] * downs, ups + downs)
+        for i, j in sorted(pairs[:90], key=cost):
+            if not kinds:
+                break
+            start = i if kinds[-1] else j
+            if start in taken or used & {i - 1, i, i + 1, j - 1, j, j + 1} or any(cross(spots[i], spots[j], *line) for line in lines):
+                continue
+            links[start] = j if kinds.pop() else i
+            used |= {i, j}
+            lines.append((spots[i], spots[j]))
+    return links
+
+
+def make_branches(spots, rng):
+    """Ngã rẽ trong cùng một tầng: [(ô rẽ, các ô lưới của lối tắt, ô nhập lại)]. Lối tắt không chạm đường khác và không bỏ qua ô đầu tầng."""
+    out, full = [], {c: i for i, c in enumerate(spots)}  # ô lưới đã dùng -> số ô, -1 là thuộc một lối tắt
+    around = lambda c: [(c[0] + 1, c[1]), (c[0] - 1, c[1]), (c[0], c[1] + 1), (c[0], c[1] - 1)]
+    for (off, n), most in zip(RINGS, FORKS):
+        found, ends = 0, set()
+        for i in rng.sample(range(off, off + n), n):
+            todo, seen = [[c] for c in around(spots[i]) if c not in full], set()
+            while todo and found < most and i not in ends:
+                way = todo.pop(0)
+                touch = {full[c] for c in around(way[-1]) if c in full} - ({i} if len(way) == 1 else set())
+                if not touch and len(way) < 5:
+                    for c in around(way[-1]):
+                        if c not in full and c not in seen and c not in way:
+                            seen.add(c)
+                            todo.append(way + [c])
+                elif len(touch) == 1:
+                    j = touch.pop()
+                    if i + 4 <= j <= i + n // 2 and j < off + n and j - i > len(way) + 1 and j not in ends:
+                        out.append((i, way, j))
+                        full.update(dict.fromkeys(way, -1))
+                        ends |= {i, j}
+                        found += 1
+    return out
 
 
 def make_map(rng):
-    """Bàn 3 tầng, mỗi tầng một vòng kín nối nhau bằng thang và cầu trượt. Góc tầng 1 cố định, còn lại trộn."""
-    names = iter(rng.sample(PLACES, 24))
+    """Bàn 3 tầng, mỗi tầng một vòng kín có lối tắt, nối nhau bằng cáp treo và cầu trượt. Vài ô cố định, còn lại trộn.
+    next: các ô đi tiếp được; từ ô thứ hai trong danh sách là lối tắt."""
+    names = iter(rng.sample(PLACES, 36))
     chance, arena = {"type": "chance", "name": "Cơ hội"}, {"type": "arena", "name": "Đấu trường"}
     life = {"type": "life", "name": "Cuộc đời"}
-    up, down = {"type": "ladder", "name": "Thang"}, {"type": "slide", "name": "Cầu trượt"}
     ev = lambda *keys: [{"type": "event", "key": k, "name": EVENTS[k]} for k in keys]
     tax, gift = {"type": "tax", "name": "Thuế", "price": 150}, {"type": "gift", "name": "Hộp quà"}
-    groups = [range(4), range(4, 7), range(7, 8)]  # đất tầng cao đắt hơn
+    groups = [range(6), range(6, 10), range(10, 12)]  # đất tầng cao đắt hơn
     extras = [
-        [up] * 3 + [chance] * 2 + [life] * 3 + [gift] * 3 + [tax] + ev(*(k for k in EVENTS if k != "revolution")),
-        [up] * 2 + [down] * 2 + [arena, life, gift, gift] + ev("hole", "swap", "thief", "meteor", "freeze", "landswap"),
-        [down] * 3 + [arena, gift, life] + ev("revolution", "thief"),
+        [chance] * 4 + [life] * 5 + [gift] * 4 + [tax] * 2 + [arena] + ev(*(k for k in EVENTS if k != "revolution"), "thief", "swap", "back"),
+        [chance] * 3 + [life] * 4 + [gift] * 3 + [tax, arena] + ev(*(k for k in EVENTS if k != "revolution")),
+        [chance] * 2 + [life] * 2 + [gift] * 2 + [arena] + ev("revolution", "thief", "hole", "meteor"),
     ]
     corners = {0: {"type": "go", "name": "Xuất phát"}, JAIL: {"type": "jail", "name": "Nhà tù"}, ARENA: arena,
                GOJAIL: {"type": "gojail", "name": "Vào tù"}, RINGS[1][0]: {"type": "go", "name": "Trạm giữa"},
                RINGS[2][0]: {"type": "go", "name": "Đỉnh tháp"}}
+    links = branches = ()
+    while len(links) < 8 or sum(i < RINGS[1][0] for i, *_ in branches) < 2 or not any(RINGS[1][0] <= i < RINGS[2][0] for i, *_ in branches):
+        spots = make_layout(rng)  # hình quá chật để đặt cáp treo hoặc ngã rẽ thì vẽ lại
+        links, branches = make_links(spots, corners, rng), make_branches(spots, rng)
     tiles = []
     for tier, (off, n) in enumerate(RINGS):
-        lands = [{"type": "land", "name": next(names), "price": 60 + 45 * g + 10 * k, "group": g}
+        lands = [{"type": "land", "name": next(names), "price": 60 + 30 * g + 10 * k, "group": g}
                  for g in rng.sample(groups[tier], len(groups[tier])) for k in range(3)]  # cùng màu vẫn gần nhau
         special = rng.sample(extras[tier], len(extras[tier]))
-        free = [i for i in range(off, off + n) if i not in corners]
-        spots = set(rng.sample(free, len(special)))
+        free = [i for i in range(off, off + n) if i not in corners and i not in links]
+        mixed = set(rng.sample(free, len(special)))
         for i in range(off, off + n):
-            t = dict(corners.get(i) or (special.pop() if i in spots else lands.pop(0)), tier=tier)
-            if t["type"] in ("ladder", "slide"):  # nối tới ô cùng hướng ở tầng kế
-                to, m = RINGS[tier + (1 if t["type"] == "ladder" else -1)]
-                t["to"] = to + round((i - off) / n * m) % m
+            if i in links:
+                up = links[i] > i
+                t = {"type": "ladder" if up else "slide", "name": "Cáp treo" if up else "Cầu trượt", "to": links[i]}
+            else:
+                t = dict(corners.get(i) or (special.pop() if i in mixed else lands.pop(0)))
+            t.update(tier=tier, x=spots[i][0], z=spots[i][1], next=[off + (i - off + 1) % n])
             tiles.append(t)
+    lures = [gift, gift, chance, life] + ev("thief", "hole", "swap", "meteor", "rich", "freeze", "landswap")
+    for i, way, j in branches:  # lối tắt: ngắn hơn, không có đất, toàn ô may rủi
+        tiles[i]["next"].append(len(tiles))
+        for k, (x, z) in enumerate(way):
+            tiles.append(dict(rng.choice(lures), tier=tiles[i]["tier"], x=x, z=z, next=[j if k == len(way) - 1 else len(tiles) + 1]))
     return tiles
 
 
@@ -135,6 +247,7 @@ class Game:
         self.owner, self.level = [-1] * len(self.tiles), [0] * len(self.tiles)
         self.dice, self.doubles, self.msg, self.icon = [1, 1], 0, "", ""
         self.mini, self.result, self.offer = None, None, None
+        self.at, self.path = -1, None  # ô vừa dừng (để hiện thẻ); đoạn đường vừa đi (để client diễn lại)
         self.awards, self.prize = None, 0
         self.treasure, self.pot = self.rng.randrange(1, len(self.tiles)), POT
         self.locked = None  # người về bét: khóa túi đồ tới mini game sau
@@ -182,7 +295,7 @@ class Game:
         return self.players[self.turn]
 
     def begin_roll(self):
-        p = self.cur
+        p, self.at = self.cur, -1
         if p["skip"]:
             self.msg = f"{p['name']} {'ngồi tù' if p['skip'] == 'jail' else 'bị đóng băng'}, mất lượt này"
             self.icon, p["skip"] = p["skip"], ""
@@ -216,25 +329,27 @@ class Game:
         else:
             target = me
         p["items"].pop(slot)
+        self.at = -1
         self.used, self.icon = True, key
         p["stats"]["used"] += 1
         q, name = self.players[target], p["name"]
         blocked = target != me and "shield" in q["items"]
         self.fx = {"n": (self.fx or {"n": 0})["n"] + 1, "key": key, "from": me, "to": target, "blocked": blocked}
         q["stats"]["hits"] += target != me
-        tier = tier_of(q["pos"])
-        off, n = RINGS[tier]
+        tier = self.tiles[q["pos"]]["tier"]
         if blocked:
             q["items"].remove("shield")
             self.icon, self.msg = "shield", f"{q['name']} giơ khiên đỡ {ITEMS[key][0]} của {name}!"
         elif key == "rocket":
-            q.update(pos=off + (q["pos"] - off - 5) % n, fly=True)
+            q.update(pos=self.behind(q["pos"], 5), fly=True)
             self.msg = f"{name} nã tên lửa vào {q['name']}: mất $400, văng 5 ô"
             self.pay(target, 400)
         elif key == "punch":
             if tier:
-                low, m = RINGS[tier - 1]
-                q.update(pos=low + round((q["pos"] - off) / n * m) % m, fly=True)
+                (off, n), (low, m), i = RINGS[tier], RINGS[tier - 1], q["pos"]
+                while i >= off + n:  # đang ở lối tắt: tính từ chỗ nó nhập lại
+                    i = self.tiles[i]["next"][0]
+                q.update(pos=low + round((i - off) / n * m) % m, fly=True)
                 self.msg = f"{name} đấm {q['name']} rơi xuống tầng {tier}"
             else:
                 q.update(pos=JAIL, fly=True, skip="jail")
@@ -289,22 +404,46 @@ class Game:
                 self.msg += f" x2 = {steps}"
             self.walk(steps)
 
-    def walk(self, steps):
-        p, self.chain = self.cur, 0
-        tier = tier_of(p["pos"])
-        off, n = RINGS[tier]
-        laps, at = divmod(p["pos"] - off + steps, n)
-        if laps:
-            p["money"] += laps * GO_PAY[tier]
-            self.msg += f" · qua {self.tiles[off]['name']} +${laps * GO_PAY[tier]}"
-        p["stats"]["steps"] += steps
-        if 0 < (self.treasure - p["pos"]) % n <= steps and tier_of(self.treasure) == tier:
-            self.loot()
-        p.update(pos=off + at, fly=False)
-        # client chờ xúc xắc 0.9s rồi nhảy 0.22s mỗi ô
-        self.wait("move", 1.4 + 0.22 * steps, self.land)
+    def behind(self, i, steps):
+        for _ in range(steps):
+            i = next(j for j, t in enumerate(self.tiles) if i in t["next"])
+        return i
 
-    def fly(self, pos):
+    def walk(self, steps, way=None):
+        """Đi từng ô; tới ngã rẽ thì dừng lại hỏi. way: lối vừa chọn ở ngã rẽ đang đứng."""
+        p, i, self.chain, path = self.cur, self.cur["pos"], 0, []
+        secs = 1.4 if way is None else 0.5  # client chờ xúc xắc 0.9s rồi nhảy 0.22s mỗi ô
+        while steps and (way is not None or len(self.tiles[i]["next"]) == 1):
+            i, way, steps = self.tiles[i]["next"][way or 0], None, steps - 1
+            path.append(i)
+            t = self.tiles[i]
+            if t["type"] == "go":
+                p["money"] += GO_PAY[t["tier"]]
+                self.msg += f" · qua {t['name']} +${GO_PAY[t['tier']]}"
+        p["stats"]["steps"] += len(path)
+        p.update(pos=i, fly=False)
+        if self.treasure in path:
+            self.loot()
+        self.path = {"n": (self.path or {"n": 0})["n"] + 1, "who": self.turn, "tiles": path}
+        self.wait("move", secs + 0.22 * len(path), (lambda: self.fork(steps)) if steps else self.land)
+
+    def fork(self, steps):
+        ways = []
+        for j in self.tiles[self.cur["pos"]]["next"]:
+            to, left = j, steps - 1
+            while left and len(self.tiles[j]["next"]) == 1:
+                j, left = self.tiles[j]["next"][0], left - 1
+            ways.append({"to": to, "end": -1 if left else j})  # -1: còn gặp ngã rẽ nữa
+        self.offer, self.msg = {"steps": steps, "ways": ways}, f"{self.cur['name']} chọn đường, còn {steps} ô"
+        self.wait("fork", 10 if self.cur["on"] else 1, lambda: self.take(0))
+
+    def take(self, k):
+        if self.phase != "fork" or type(k) is not int or not 0 <= k < len(self.offer["ways"]):
+            return
+        steps, self.offer, self.msg = self.offer["steps"], None, f"{self.cur['name']} {'rẽ lối tắt' if k else 'đi đường chính'}"
+        self.walk(steps, k)
+
+    def fly(self, pos, secs=1.3):
         """Bị đưa thẳng tới ô khác, kể cả khác tầng."""
         p, self.chain = self.cur, self.chain + 1
         p.update(pos=pos, fly=True)
@@ -313,7 +452,7 @@ class Game:
             self.msg = f"{p['name']} về Xuất phát +${GO_PAY[0]}"
         if pos == self.treasure:
             self.loot()
-        self.wait("move", 1.3, self.land)
+        self.wait("move", secs, self.land)
 
     def loot(self):
         """Người đang đi nhặt kho báu; rương mới hiện ở chỗ khác, càng về cuối ván càng to."""
@@ -331,7 +470,7 @@ class Game:
 
     def land(self):
         p, i = self.cur, self.cur["pos"]
-        t, name = self.tiles[i], self.cur["name"]
+        t, name, self.at = self.tiles[i], self.cur["name"], i
         boss = self.mines.get(i, self.turn)
         if boss != self.turn:
             del self.mines[i]
@@ -410,16 +549,15 @@ class Game:
         lands = lambda k: [j for j, o in enumerate(self.owner) if o == k]
         if key in ("ladder", "slide"):
             to = self.tiles[i]["to"]
-            self.msg = f"{name} {'leo thang lên' if key == 'ladder' else 'trượt chân rơi xuống'} tầng {tier_of(to) + 1}"
-            after = lambda: self.fly(to)
+            self.msg = f"{name} {'đi cáp treo lên' if key == 'ladder' else 'trượt một mạch xuống'} tầng {self.tiles[to]['tier'] + 1}"
+            after = lambda: self.fly(to, 2.5)
         elif key == "hole":
             to = rng.choice([j for j in range(len(self.tiles)) if j != i])
-            self.msg = f"Hố đen nuốt {name}, nhả ra ở {self.tiles[to]['name']} tầng {tier_of(to) + 1}"
+            self.msg = f"Hố đen nuốt {name}, nhả ra ở {self.tiles[to]['name']} tầng {self.tiles[to]['tier'] + 1}"
             after = lambda: self.fly(to)
         elif key == "back":
-            off, n = RINGS[tier_of(i)]
             steps = rng.randint(2, 6)
-            to = off + (i - off - steps) % n
+            to = self.behind(i, steps)
             self.msg = f"{name} bị đẩy lùi {steps} ô"
             after = lambda: self.fly(to)
         elif key == "thief":
@@ -576,7 +714,7 @@ class Game:
             self.next_turn()
 
     def next_turn(self, force_mini=False):
-        self.doubles = 0
+        self.doubles, self.at = 0, -1
         alive = [i for i, p in enumerate(self.players) if not p["out"]]
         if len(alive) <= 1:
             return self.finish()
@@ -706,7 +844,7 @@ class Game:
         return {
             "phase": self.phase, "turn": self.turn, "round": min(self.round, self.rounds), "rounds": self.rounds,
             "left": max(0, self.deadline - self.now) if self.deadline is not None else None, "total": self.total,
-            "tiles": self.tiles, "dice": self.dice, "msg": self.msg, "icon": self.icon, "owner": self.owner, "level": self.level,
+            "tiles": self.tiles, "dice": self.dice, "msg": self.msg, "icon": self.icon, "at": self.at, "path": self.path, "owner": self.owner, "level": self.level,
             "treasure": [self.treasure, self.pot], "used": self.used, "locked": self.locked, "fx": self.fx, "offer": self.offer, "result": self.result,
             "rent": [self.rent(i) if o >= 0 else 0 for i, o in enumerate(self.owner)],
             "mini": self.mini and {"id": self.mini.id, "name": self.mini.name, "desc": self.mini.desc, "act": self.mini.act, "dash": self.mini.dash,

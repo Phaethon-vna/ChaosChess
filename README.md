@@ -10,9 +10,11 @@ Bàn cờ tỷ phú 3D cho 2–4 người, hết mỗi vòng cả nhóm vào m�
 Cần internet để tải three.js và font. Điều khiển: WASD/mũi tên để chạy, Space để nhảy hoặc lao, Shift để lao trong các game có địa hình. Enter để bấm nút chính (đổ xúc xắc, mua, sẵn sàng); cũng có thể giữ chuột vào xúc xắc để lắc rồi thả ra. Phím M để đổi âm thanh (bật, tắt nhạc, tắt hết). Lăn chuột để phóng to, thu nhỏ bàn cờ.
 
 ## Luật
-- Bàn 3 tầng, 72 ô (36 + 24 + 12), mỗi ván trộn lại toàn bộ trừ các góc. Đi vòng trong tầng đang đứng; thang đưa lên, cầu trượt đưa xuống. Đất tầng cao đắt hơn.
+- Bàn 3 tầng, 108 ô (52 + 36 + 20), là ba đường uốn lượn trải dài từ trái sang phải, thêm 3-9 lối tắt; mỗi ván vẽ lại hình mới và trộn lại ô. Đi theo mũi tên trong tầng đang đứng; 🚠 cáp treo đưa lên, 🛝 cầu trượt đưa xuống.
+- Ngã rẽ: còn bước mà tới ngã rẽ thì dừng lại chọn, có báo trước ô sẽ dừng (phím 1-2 hoặc bấm vào ô). Lối tắt ngắn hơn, không phải trả tiền thuê, nhưng toàn ô may rủi. Quá 10 giây thì đi đường chính. Đất tầng cao đắt hơn.
 - Cuộc đời: mỗi người có một nghề và lĩnh lương cuối mỗi vòng. Ô 🎡 cho chọn cưới, sinh con, học thêm, đầu tư, nhảy việc, hoặc gặp chuyện: thăng chức, mất việc, ly hôn, nhập viện, thừa kế. Gia đình cộng $500, mỗi con cộng $400 vào tài sản nhưng tốn $40 mỗi vòng.
-- 13 mini game, một nửa số lần có biến tấu ngẫu nhiên (siêu tốc, mặt trăng, ngược phím, trơn, nảy, khổng lồ).
+- 24 con thú để chọn (bộ Cube Pets của [Kenney](https://kenney.nl/assets/cube-pets), giấy phép CC0), hoặc tự tạo từ ảnh PNG. Cảnh vật trên bàn lấy từ [Platformer Kit](https://kenney.nl/assets/platformer-kit) của cùng tác giả, cũng CC0.
+- 21 mini game (né đòn, săn điểm, ném tuyết, giữ khung thành, lùa gà, phản xạ...), một nửa số lần có biến tấu ngẫu nhiên (siêu tốc, mặt trăng, ngược phím, trơn, nảy, khổng lồ).
 - Vật phẩm: túi 3 ô, mỗi lần đổ xúc xắc được dùng một món trước đó (phím 1-2-3). Lấy bằng cách dẫm ô 🎁, về nhất mini game, hoặc là người nghèo nhất bàn lúc lĩnh lương cuối vòng. Túi đầy thì đổi thành $100.
   - 🚀 mất $400 và lùi 5 ô. 🥊 rơi một tầng hoặc vào tù. 🧲 hút $300. 🧊 mất lượt. 🔨 đập nhà hoặc đất. 💣 mìn $400. 🎲 đi gấp đôi. 🛡️ tự đỡ một đòn.
 - Ô sự kiện (nền tím):

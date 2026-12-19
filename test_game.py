@@ -1,8 +1,10 @@
 """Chạy: python test_game.py"""
 import random
 
-from game import ARENA, AWARD_COUNT, BAG, CHOICES, EVENTS, GOJAIL, ITEMS, JAIL, JOBLESS, JOBS, START_MONEY, Game, tier_of
+from game import ARENA, AWARD_COUNT, BAG, CHOICES, EVENTS, GOJAIL, ITEMS, JAIL, JOBLESS, JOBS, RINGS, START_MONEY, Game
 from minigames import BUSH, MINIGAMES, MUTATORS, PAD, TERRAINS
+
+RING_TILES = sum(n for _, n in RINGS)
 
 
 def play(seed, n, money):
@@ -24,6 +26,8 @@ def play(seed, n, money):
                 g.roll()
         elif g.phase == "buy":
             g.decide(rng.random() < 0.8)
+        elif g.phase == "fork":
+            g.take(rng.randrange(2))
         elif g.phase == "intro":
             minis += 1
             for p in g.players:
@@ -51,11 +55,11 @@ def test_rent_and_bankrupt():
     g.start(10)
     a, b, c = (i for i, t in enumerate(g.tiles) if t.get("group") == 0)  # giá 60, 70, 80
     g.owner[a] = g.owner[b] = 0
-    assert g.rent(a) == 210
+    assert g.rent(a) == 270
     g.owner[c] = 0
-    assert g.rent(a) == 420  # đủ bộ màu x2
+    assert g.rent(a) == 540  # đủ bộ màu x2
     g.round = 3
-    assert g.rent(a) == 840  # lạm phát 50% mỗi vòng
+    assert g.rent(a) == 1080  # lạm phát 50% mỗi vòng
     g.players[0]["money"] = 10
     g.pay(0, 30, 1)  # bán ô rẻ nhất được 30
     assert g.players[0]["money"] == 10 and g.owner[a] == -1 and g.owner[b] == 0
@@ -63,21 +67,52 @@ def test_rent_and_bankrupt():
     assert g.players[0]["out"] and g.players[1]["money"] == START_MONEY + 30 + 10 + 35 + 40
 
 
+def test_every_character_has_its_model():
+    import re
+    import server
+    source = (server.HERE / "chars.js").read_text("utf8")
+    ids = re.findall(r'\["(\w+)", "', source)
+    assert len(ids) == len(set(ids)) == server.CHARS and all(f"/pets/animal-{k}.glb" in server.FILES for k in ids)
+    kit = re.search(r"const KIT = \[(.*?)\];", (server.HERE / "props.js").read_text("utf8"), re.S)[1]
+    assert all(f"/kit/{k}.glb" in server.FILES for k in re.findall(r'"([\w-]+)"', kit))
+    assert all((server.HERE / name).is_file() for name, _ in server.FILES.values())
+
+
 def test_map_changes_every_game():
     g, seen = Game(random.Random(3)), set()
     for _ in range(50):
         g.reset()
         seen.add(str(g.tiles))
-        assert len(g.tiles) == len(g.owner) == 72
-        assert [g.tiles[i]["type"] for i in (0, JAIL, ARENA, GOJAIL, 36, 60)] == ["go", "jail", "arena", "gojail", "go", "go"]
+        assert len(g.tiles) == len(g.owner) > RING_TILES
+        assert [g.tiles[i]["type"] for i in (0, JAIL, ARENA, GOJAIL, RINGS[1][0], RINGS[2][0])] == ["go", "jail", "arena", "gojail", "go", "go"]
         assert {t["key"] for t in g.tiles if t["type"] == "event"} == set(EVENTS)
         for i, t in enumerate(g.tiles):
-            assert t["tier"] == tier_of(i)
+            if i < RING_TILES:
+                assert t["tier"] == sum(i >= off for off, _ in RINGS) - 1
             if "to" in t:
-                assert tier_of(t["to"]) == t["tier"] + (1 if t["type"] == "ladder" else -1)
+                assert g.tiles[t["to"]]["tier"] == t["tier"] + (1 if t["type"] == "ladder" else -1)
         lands = [t for t in g.tiles if t["type"] == "land"]
-        assert len({t["name"] for t in lands}) == 24
-        assert all(sum(t["group"] == k for t in lands) == 3 for k in range(8))
+        assert len({t["name"] for t in lands}) == 36
+        assert all(sum(t["group"] == k for t in lands) == 3 for k in range(12))
+        at = [(t["x"], t["z"]) for t in g.tiles]
+        assert len(set(at)) == len(at)
+        for off, n in RINGS:  # mỗi tầng là một đường liền khép kín, không tự chạm
+            loop = at[off:off + n]
+            for i, (x, z) in enumerate(loop):
+                near = {k for k, (a, b) in enumerate(loop) if abs(a - x) + abs(b - z) == 1}
+                assert near == {(i - 1) % n, (i + 1) % n}
+        step = lambda i, j: abs(at[i][0] - at[j][0]) + abs(at[i][1] - at[j][1]) == 1
+        assert all(step(i, j) and g.tiles[j]["tier"] == t["tier"] for i, t in enumerate(g.tiles) for j in t["next"])
+        forks = [i for i, t in enumerate(g.tiles) if len(t["next"]) > 1]
+        assert sum(i < RINGS[1][0] for i in forks) >= 2 and any(RINGS[1][0] <= i < RINGS[2][0] for i in forks)
+        for i in forks:  # lối tắt nhập lại phía trước, gần hơn đường chính và không né được ô đầu tầng
+            j, k = g.tiles[i]["next"][1], 1
+            while j >= RING_TILES:
+                j, k = g.tiles[j]["next"][0], k + 1
+            assert j - i > k and g.behind(j, j - i) == i
+        kinds = [(t["tier"], t["type"]) for t in g.tiles if "to" in t]
+        assert [kinds.count(k) for k in ((0, "ladder"), (1, "ladder"), (1, "slide"), (2, "slide"))] == [3, 2, 1, 2]
+        assert all("to" not in g.tiles[t["to"]] for t in g.tiles if "to" in t), "thang dẫn thẳng vào thang"
     assert len(seen) == 50
 
 
@@ -87,18 +122,47 @@ def started(n=3):
         g.add_player(f"P{i}")
     g.start(10)
     g.chain, g.treasure = 0, -100  # cất kho báu để các test tiền không bị ảnh hưởng
+    for t in g.tiles:
+        t["next"] = t["next"][:1]  # bỏ ngã rẽ cho dễ tính
     return g
 
 
 def test_walk_stays_on_tier():
     g = started()
     p = g.cur
-    p["pos"] = 34
+    p["pos"] = 50
     g.walk(5)
     assert p["pos"] == 3 and p["money"] == START_MONEY + 200
-    p["pos"] = 70
-    g.walk(12)  # đúng một vòng tầng đỉnh
-    assert p["pos"] == 70 and p["money"] == START_MONEY + 200 + 150
+    p["pos"] = 100
+    g.walk(20)  # đúng một vòng tầng đỉnh
+    assert p["pos"] == 100 and p["money"] == START_MONEY + 200 + 150
+
+
+def test_fork():
+    g = started()
+    p = g.cur
+    g.tiles[3]["next"].append(RING_TILES)
+    g.tiles[RING_TILES]["next"] = [10]
+    p["pos"] = 1
+    g.walk(5)
+    assert p["pos"] == 3 and g.path["tiles"] == [2, 3]
+    g.then()
+    assert g.phase == "fork" and [w["end"] for w in g.offer["ways"]] == [6, 11]
+    for bad in (2, -1, None, True, "1"):
+        g.take(bad)
+        assert g.phase == "fork"
+    g.take(1)
+    assert p["pos"] == 11 and g.path["tiles"] == [RING_TILES, 10, 11] and g.offer is None and g.then == g.land
+    g.take(0)  # bấm trễ: không có tác dụng
+    assert p["pos"] == 11 and p["stats"]["steps"] == 5
+    p["pos"] = 1
+    g.walk(2)  # dừng đúng ngã rẽ: lượt sau mới hỏi
+    assert p["pos"] == 3 and g.then == g.land
+    g.walk(4)
+    g.then()
+    g.then()  # hết giờ: đi đường chính
+    assert p["pos"] == 7
+    assert g.behind(RING_TILES, 1) == 3 and g.behind(10, 1) == 9
 
 
 def test_events():
@@ -246,6 +310,78 @@ def test_paint_bomb():
     assert 5 < m.cells.count(-1) < 40
 
 
+def test_new_minigames():
+    idle = (0, 0, False)
+    m = plain("snowball")
+    a, b = m.bodies[:2]
+    a.x, a.z, a.fx, a.fz, b.x, b.z = -2.0, 10.0, 1, 0, 2.0, 10.0
+    for k in range(15):
+        m.step(1 / 30, [(0, 0, k == 0)] + [idle] * 3)
+    assert a.score == 1 and b.stun and not m.balls
+
+    m = plain("colors")
+    m.target, m.cells, m.left = 2, [2] * 6 + [0] * 30, 0.01
+    m.bodies[0].x = m.bodies[0].z = -8.0
+    m.bodies[1].x = m.bodies[1].z = 5.0
+    for _ in range(40):
+        m.step(1 / 30, [idle] * 4)
+    assert m.bodies[0].alive and not m.bodies[1].alive
+
+    m = plain("walls")
+    m.next, m.walls = 99, [[1, -5.0, 1, 2.4, [4.0], 1.5]]
+    for k, b in enumerate(m.bodies):
+        b.x, b.z = (4.0, 0.0) if k == 0 else (-6.0 + 2 * k, 0.0)
+    for _ in range(90):
+        m.step(1 / 30, [idle] * 4)
+    assert [b.alive for b in m.bodies] == [True, False, False, False] and m.done
+
+    m = plain("goals")
+    m.next, m.balls = 99, [[-7.0, 2.5, -20.0, 0.0]]
+    m.step(0.1, [idle] * 4)
+    assert [b.score for b in m.bodies] == [4, 5, 5, 5]
+    m.bodies[0].score, m.balls = 1, [[-7.0, 2.5, -20.0, 0.0]]
+    m.step(0.1, [idle] * 4)
+    assert not m.bodies[0].alive and m.places() == [3, 0, 0, 0]
+    m.balls = [[-8.0, 2.5, -20.0, 0.0]]
+    m.step(0.1, [idle] * 4)
+    assert m.balls[0][2] > 0  # khung của người bị loại thành tường
+
+    m = plain("balloon")
+    a = m.bodies[0]
+    a.x = a.z = 0.5
+    for _ in range(12):  # 0.4 giây: 3 lần bơm, chưa tới ngưỡng nổ
+        m.step(1 / 30, [(0, 0, True)] + [idle] * 3)
+    assert m.size[0] == 3 and a.score == 0
+    a.x, a.z = m.homes[0]
+    m.step(1 / 30, [idle] * 4)
+    assert a.score == 3 and m.size[0] == 0
+
+    m = plain("moles")
+    a = m.bodies[0]
+    for kind, want in (("mole", 1), ("gold", 4), ("bad", 2)):
+        m.next, m.up = 99, [[1, 0, 0, kind, 1.0]]
+        a.x, a.z, a.y, a.vy, a.stun = 0.0, 0.0, 1.0, -2.0, 0.0
+        m.step(1 / 30, [idle] * 4)
+        assert a.score == want and not m.up
+
+    m = plain("chicks")
+    x, z = m.homes[0]
+    m.flock = [[x * 9.0, z * 9.0, 0.0, 0.0, 9.0], [0.0, 0.0, 0.0, 0.0, 9.0]]
+    m.step(1 / 30, [idle] * 4)
+    assert [b.score for b in m.bodies] == [1, 0, 0, 0]
+    m.bodies[0].x, m.bodies[0].z, far = -1.0, 0.0, m.flock[1][0]
+    m.step(1 / 30, [idle] * 4)
+    assert m.flock[1][0] > far  # gà chạy khỏi người
+
+    m = plain("simon")
+    m.cmd, m.left, m.held = "left", 9, [(-1, 0, False)] + [idle] * 3
+    m.step(1 / 30, [(-1, 0, False), (-1, 0, False), (1, 0, False), idle])  # giữ sẵn phím thì không tính
+    assert m.marks == [0, 1, -1, 0] and [b.score for b in m.bodies] == [0, 2, 0, 0]
+    m.cmd, m.left, m.marks = "stop", 0.01, [0] * 4
+    m.step(1 / 30, [(-1, 0, False), idle, (1, 0, False), idle])
+    assert [b.score for b in m.bodies] == [1, 3, 1, 1]
+
+
 def test_red_light():
     cls = next(c for c in MINIGAMES if c.id == "redlight")
     m = cls(3, random.Random(1))
@@ -269,10 +405,10 @@ def test_items():
 
     b["items"] = []
     b["pos"] = 2
-    assert use("rocket") and b["pos"] == 33 and b["money"] == START_MONEY - 400
+    assert use("rocket") and b["pos"] == 49 and b["money"] == START_MONEY - 400
     assert g.phase == "show" and g.then == g.resume_roll
-    b["pos"] = 36 + 12  # giữa tầng 2 rơi xuống giữa tầng 1
-    assert use("punch") and b["pos"] == 18 and not b["skip"]
+    b["pos"] = 52 + 18  # giữa tầng 2 rơi xuống giữa tầng 1
+    assert use("punch") and b["pos"] == 26 and not b["skip"]
     assert use("punch") and b["pos"] == JAIL and b["skip"] == "jail"
     b["skip"] = ""
     assert use("ice") and b["skip"] == "freeze"
@@ -398,15 +534,15 @@ def test_last_place_cannot_use_items():
 def test_treasure():
     g = started()
     p = g.cur
-    p["pos"], g.treasure, g.pot = 33, 2, 900  # đi vòng qua ô 0
+    p["pos"], g.treasure, g.pot = 49, 2, 900  # đi vòng qua ô 0
     g.walk(4)
     assert p["money"] == START_MONEY + 200  # dừng ngay trước rương: chưa được
     g.walk(3)
     assert p["money"] == START_MONEY + 200 + 900 and g.treasure not in (2, p["pos"])
-    g.treasure, money = 40, p["money"]
+    g.treasure, money = 60, p["money"]
     g.walk(12)
     assert p["money"] == money  # rương ở tầng khác
-    g.fly(40)
+    g.fly(60)
     assert p["money"] > money
 
 
