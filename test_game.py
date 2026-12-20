@@ -6,6 +6,7 @@ import game
 from game import CITIES, LINKS, ARENA, AWARD_COUNT, BAG, CARDS, CHOICES, EVENTS, FATES, GOJAIL, ITEMS, JAIL, JOBLESS, JOBS, RINGS, START_MONEY, Game, make_loop
 from minigames import BUSH, MINIGAMES, Mini, MUTATORS, PAD, TERRAINS
 
+game.AID = 0  # trợ cấp người nghèo nhất có bài riêng
 game.MEET = 0  # chạm mặt là ngẫu nhiên, có bài kiểm tra riêng; các bài khác tắt đi cho dễ tính
 RING_TILES = sum(n for _, n in RINGS)
 
@@ -492,18 +493,24 @@ def test_job_tile():
 
 
 def test_fool_gift():
-    """Túi đầy thì lấy 10% tiền mặt của người nhiều tiền nhất còn trong ván; chính mình nhiều nhất thì $100."""
-    g = started()
-    a, b, c = g.players
-    a.update(items=["rocket"] * BAG, money=500)
-    b["money"], c["money"] = 4000, 9000
-    assert "kẻ khờ" in g.give(0) and (a["money"], b["money"], c["money"]) == (900 + 500, 4000, 8100)
-    c["out"] = True
-    g.give(0)
-    assert a["money"] == 1400 + 400 and b["money"] == 3600 and len(a["items"]) == BAG
-    a["money"] = 9999
-    g.give(0)
-    assert a["money"] == 10099 and b["money"] == 3600
+    """Cuối vòng người giàu nhất (còn trong ván) trợ cấp người nghèo nhất 10% tiền mặt, kèm một món đồ nếu túi còn chỗ."""
+    game.AID = 0.1
+    for full in (False, True):
+        g = started()
+        a, b, c = g.players
+        g.levy = lambda: ""
+        for p, money in zip(g.players, (500, 4000, 9000)):
+            p.update(money=money, salary=0, items=["rocket"] * BAG if full else [])
+        g.payday()
+        assert [p["money"] for p in g.players] == [1400, 4000, 8100]
+        assert len(a["items"]) == (BAG if full else 1) and len(b["items"]) == (BAG if full else 0)
+        c["out"] = True
+        g.payday()
+        assert [p["money"] for p in g.players] == [1800, 3600, 8100]
+        b["out"] = True  # chỉ còn một người: không tự trợ cấp mình
+        g.payday()
+        assert a["money"] == 1800
+    game.AID = 0
 
 
 def test_event_every_round():

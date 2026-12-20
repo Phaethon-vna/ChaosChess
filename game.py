@@ -17,6 +17,7 @@ INCOME = 0.4  # mỗi vòng một ô đất tự sinh chừng này phần giá �
 MEET = 0.75  # đi ngang, dừng cùng ô hoặc dừng cách người khác không quá 3 ô thì khả năng có chuyện xảy ra giữa hai người
 RELIEF = 0.5  # nghèo hơn chủ đất thì tiền thuê giảm theo tỉ lệ tài sản hai bên, giảm nhiều nhất tới mức này
 LEVY, LEVY_FROM = 0.25, 1.2  # quỹ chung cuối vòng: phần tài sản vượt LEVY_FROM lần mức trung bình bị thu LEVY, chia đều cho những người còn lại
+AID = 0.1  # Quà của kẻ khờ: cuối vòng người giàu nhất đưa người nghèo nhất chừng này tiền mặt
 THIEF, MAGNET, STEAL = 400, 500, 0.2  # ô Trộm và Nam châm lấy ít nhất chừng này, hoặc STEAL số tiền mặt của nạn nhân nếu nhiều hơn
 REWARDS = [300, 200, 100, 0]
 RINGS = [(0, 40), (40, 40), (80, 40)]  # (ô đầu, số ô) của từng tầng, từ dưới lên
@@ -95,7 +96,7 @@ TWISTS = {
     "quake": ("meteor", "Động đất", "Mỗi người hỏng một ô đất: sập một căn nhà, chưa có nhà thì mất đất", False),
     "stock": ("tax", "Chứng khoán điên loạn", "Tiền mặt của từng người tăng hoặc giảm bất ngờ", False),
     "bags": ("gift", "Lộn túi đồ", "Túi đồ của mỗi người chuyển sang người kế bên", False),
-    "noel": ("gift", "Ông già Noel ghé thăm", "Mỗi người được một món đồ, túi đầy thì nhận 10% tiền mặt của người nhiều tiền nhất", False),
+    "noel": ("gift", "Ông già Noel ghé thăm", "Mỗi người được một món đồ, túi đầy thì nhận $100", False),
     "karma": ("salary", "Luật hoa quả", "Người nhiều tiền mặt nhất phải khao mỗi người $150", False),
     "mines": ("mine", "Bãi mìn", "10 quả mìn vừa rải khắp bàn, đạp trúng mất $400", False),
 }
@@ -505,16 +506,11 @@ class Game:
         return self.rng.choices(list(ITEMS), [SHIELD_ODDS if k == "shield" else 1 for k in ITEMS])[0]
 
     def give(self, pid):
-        """Thêm một món ngẫu nhiên; túi đầy thì lấy 10% tiền mặt của người nhiều tiền nhất (chính mình nhiều nhất thì $100). Trả về mô tả."""
+        """Thêm một món ngẫu nhiên; túi đầy thì đổi thành tiền. Trả về mô tả."""
         p = self.players[pid]
         if len(p["items"]) >= BAG:
-            rich = max((q for q in self.players if not q["out"]), key=lambda q: q["money"])
-            got = 100 if rich is p else rich["money"] // 10
-            p["money"] += got
-            if rich is p:
-                return f"túi đầy, đổi lấy ${got}"
-            rich["money"] -= got
-            return f"túi đầy, nhận Quà của kẻ khờ: 10% tiền mặt của {rich['name']}, ${got}"
+            p["money"] += 100
+            return "túi đầy, đổi lấy $100"
         key = self.draw_item()
         p["items"].append(key)
         return f"nhận {ITEMS[key][0]}"
@@ -1164,7 +1160,12 @@ class Game:
         alive = [i for i, p in enumerate(self.players) if not p["out"]]
         low = min(map(self.worth, alive))
         poor = self.rng.choice([i for i in alive if self.worth(i) == low])  # gỡ gạc theo cả ván, không theo một mini game
-        self.msg = f"Lĩnh lương! {self.players[poor]['name']} nghèo nhất, {self.give(poor)}{news}"
+        p, rich = self.players[poor], self.players[max(alive, key=self.worth)]
+        aid = int(rich["money"] * AID) if rich is not p else 0
+        rich["money"] -= aid
+        p["money"] += aid
+        gift = [f"nhận {AID:.0%} tiền mặt của {rich['name']}: ${aid}"] * (aid > 0) + ([self.give(poor)] if len(p["items"]) < BAG else [])
+        self.msg = f"Lĩnh lương! {p['name']} nghèo nhất, {', '.join(gift) or 'mà ai cũng nghèo như nhau'}{news}"
         self.icon = "salary"
 
     def decide(self, yes):
