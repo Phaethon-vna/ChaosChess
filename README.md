@@ -42,6 +42,8 @@ Cần internet để tải three.js và font. Điều khiển: WASD/mũi tên đ
 - Chạm mặt: đi ngang người khác, hoặc dừng cách họ không quá 3 ô, thì 3/4 khả năng có một trong 33 chuyện vui giữa hai người: cá cược, đền cà phê, đổi đồ, trúng số chung... Chỉ chuyển tiền đang có nên không ai vỡ nợ vì chuyện này.
 - Thuế nhập cảnh: đi ngang đất người khác thì đóng 10% tiền thuê (`TOLL`), có bao nhiêu đóng bấy nhiêu.
 - Dừng ở đất người khác thì chọn trả thuê hoặc mua lại cả đất lẫn nhà: gấp đôi giá trị đất, ít nhất gấp rưỡi tiền thuê phải trả (`BUYOUT`), tiền đưa chủ cũ.
+- Sàn nhà đất: mỗi thành phố có giá riêng, lên xuống sau mỗi vòng (`VOLATILITY`), khoảng 1/8 số ô tăng sốc hoặc sập; giá chạy từ 40% tới 250% giá gốc. Tiền mua, tiền thuê, nâng cấp, mua lại, thu nhập và tài sản đều theo giá hiện tại. Đầu vòng có bảng tin chạy những nơi đổi giá mạnh nhất.
+- Đồ rơi trên bàn: mỗi vòng rơi thêm 2 cọc tiền (đi ngang nhặt $150) và 2 vỏ chuối (dừng trúng thì trượt thêm 2-6 ô).
 - Đất sinh tiền: cuối mỗi vòng, mỗi ô đất mang về 40% giá đất, mỗi căn nhà thêm 40% nữa.
 - Giảm chênh lệch: nghèo hơn chủ đất thì tiền thuê giảm theo tỉ lệ tài sản hai bên, nhiều nhất một nửa. Cuối mỗi vòng, ai có tài sản vượt 1,2 lần mức trung bình thì góp 1/4 phần vượt bằng tiền mặt vào quỹ chung, chia đều cho những người còn lại. Người nghèo nhất còn nhận Quà của kẻ khờ: 10% tiền mặt của người giàu nhất.
 - Chống dồn đòn: ai vừa dính một vật phẩm (kể cả khi đỡ được bằng khiên) thì được miễn đòn cho tới khi tự đổ xúc xắc; lượt bị mất không tính. Ai cố đánh người đang được miễn thì mất trắng món đồ.
@@ -53,9 +55,9 @@ Cần internet để tải three.js và font. Điều khiển: WASD/mũi tên đ
   - 🧊 Đóng băng: mất lượt sau. ☄️ Thiên thạch: một ô đất bất kỳ mất một căn nhà, chưa có nhà thì mất luôn đất.
   - 📜 Tráo đất: đổi ngẫu nhiên một ô đất với người khác. ✊ Cách mạng (tầng đỉnh): chia đều tiền mặt cả bàn.
 - Sự kiện từng đảo: khoảng 1/3 số vòng, tình huống cả bàn nhường chỗ cho chuyện riêng của một đảo đang có người đứng. Đảo rừng: khỉ cướp đồ, mùa trái chín. Đảo biển: sóng thần, kho báu dạt bờ. Đảo tuyết: bão tuyết, cực quang.
-- Tình huống: đầu mỗi vòng (vòng 1 chỉ loại nhẹ) rút một tình huống cho cả bàn (22 loại, hết bộ mới lặp):
-  - Kéo dài cả vòng: đi gấp đôi, đi lùi, tiền thuê x2, miễn tiền thuê, truy nã người giàu nhất (ai đi ngang qua cướp $700), tiệc khu phố (đi đâu cũng đụng mặt), hải quan nổi nóng (thuế nhập cảnh x5).
-  - Xảy ra ngay: bão cuốn mọi người tới ô bất kỳ, động đất phá mỗi người một ô đất, chứng khoán đổi 20-40% tiền mặt, đổi túi đồ vòng tròn, rải 10 quả mìn, ông già Noel phát đồ, người nhiều tiền nhất khao cả bàn, đổi nghề, cầm nhầm ví, ghế âm nhạc, hắt xì văng tứ tung, thợ xây nhầm địa chỉ, sổ đỏ bay, loa phường bóc phốt, xổ số khu phố.
+- Tình huống: đầu mỗi vòng (vòng 1 chỉ loại nhẹ) rút một tình huống cho cả bàn (31 loại, hết bộ mới lặp):
+  - Kéo dài cả vòng: đi gấp đôi, đi lùi, tiền thuê x2, miễn tiền thuê, truy nã người giàu nhất (ai đi ngang qua cướp $700), tiệc khu phố (đi đâu cũng đụng mặt), hải quan nổi nóng (thuế nhập cảnh x5), xúc xắc say xỉn (50% đi giật lùi).
+  - Xảy ra ngay: bão cuốn mọi người tới ô bất kỳ, động đất phá mỗi người một ô đất, chứng khoán đổi 20-40% tiền mặt, đổi túi đồ vòng tròn, rải 10 quả mìn, ông già Noel phát đồ, người nhiều tiền nhất khao cả bàn, đổi nghề, cầm nhầm ví, ghế âm nhạc, hắt xì văng tứ tung, thợ xây nhầm địa chỉ, sổ đỏ bay, loa phường bóc phốt, xổ số khu phố, bong bóng nhà đất, vỡ trận nhà đất, tin đồn thất thiệt, mưa tiền, xe chuối lật, nam châm khổng lồ, vịt khổng lồ dẫm nhà, UFO bắt cóc.
 - Ô Cơ hội có 45 thẻ, nhiều thẻ tếu: phóng nhầm bạn mình sang đảo khác, ru bạn ngủ mất lượt, kẹt toilet mất lượt, bấm đường dẫn lạ được ăn cả ngã về không, gộp ví chia đôi...
 - Từ 1/12 tới 6/1 game tự trang trí Noel: cây thông, dây đèn, tuyết, khán giả đội mũ và nhạc phòng chờ riêng.
 - Vốn $3000, qua ô đầu tầng 1/2/3 được $200/$250/$300. Đủ bộ màu: tiền thuê x2. Tiền thuê rất gắt và tăng dần tới gấp 7 lần ở vòng cuối, ván ngắn hay dài cũng vậy, nên đất mua sớm càng về sau càng đáng sợ. Về lại đất của mình thì nâng cấp được (tối đa 3).

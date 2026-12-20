@@ -1,4 +1,5 @@
 """Luật bàn cờ. Không biết gì về mạng: server gọi tick(now) và các hành động của người chơi."""
+import math
 import random
 from copy import deepcopy
 
@@ -19,6 +20,9 @@ RELIEF = 0.5  # nghèo hơn chủ đất thì tiền thuê giảm theo tỉ lệ
 LEVY, LEVY_FROM = 0.25, 1.2  # quỹ chung cuối vòng: phần tài sản vượt LEVY_FROM lần mức trung bình bị thu LEVY, chia đều cho những người còn lại
 BUYOUT = 2, 1.5  # mua lại đất người khác: gấp chừng này giá trị đất, ít nhất chừng này lần tiền thuê phải trả
 TOLL = 0.1  # thuế nhập cảnh: đi ngang đất người khác thì đóng chừng này tiền thuê; có bao nhiêu đóng bấy nhiêu, không ai vỡ nợ vì thuế này
+VOLATILITY = 0.16  # giá đất mỗi vòng lên xuống cỡ này, như cổ phiếu; 0 là giá đứng yên
+MARKET = 0.4, 2.5  # giá thấp nhất và cao nhất so với giá gốc
+LITTER, LOOSE = 2, 150  # mỗi vòng rơi thêm chừng này cọc tiền và vỏ chuối ra bàn; tiền mỗi cọc
 AID = 0.1  # Quà của kẻ khờ: cuối vòng người giàu nhất đưa người nghèo nhất chừng này tiền mặt
 THIEF, MAGNET, STEAL = 400, 500, 0.2  # ô Trộm và Nam châm lấy ít nhất chừng này, hoặc STEAL số tiền mặt của nạn nhân nếu nhiều hơn
 REWARDS = [300, 200, 100, 0]
@@ -122,6 +126,15 @@ TWISTS = {
     "builders": ("hut", "Thợ xây nhầm địa chỉ", "Mỗi người có đất tự nhiên được thêm một căn nhà", False),
     "deeds": ("landswap", "Sổ đỏ bay tứ tung", "Gió thổi bay hết sổ đỏ, nhặt được tờ nào thì đất đó là của mình", False),
     "gossip": ("headset", "Loa phường bóc phốt", "Loa phường vừa kể xấu một người", False),
+    "bubble": ("hut", "Bong bóng nhà đất", "Đất của một đảo bỗng tăng giá gấp rưỡi", False),
+    "crash": ("meteor", "Vỡ trận nhà đất", "Tin xấu lan ra, đất cả bàn rớt giá còn 60%", False),
+    "rumor": ("headset", "Tin đồn thất thiệt", "Một nơi được đồn sắp có metro, một nơi bị đồn có ma", False),
+    "coins": ("salary", "Mưa tiền", "Tiền rơi đầy đường, đi ngang là nhặt được $150 mỗi cọc", False),
+    "peels": ("banana", "Xe chở chuối lật", "Vỏ chuối đầy bàn, dừng trúng là trượt thêm 2 tới 6 ô", False),
+    "gather": ("magnet", "Nam châm khổng lồ", "Cả bàn bị hút về đứng chung một ô", False),
+    "drunk": ("bottle", "Xúc xắc say xỉn", "Cả vòng này mỗi lần đổ có 50% đi giật lùi", True),
+    "kaiju": ("duck", "Vịt khổng lồ dạo phố", "Con vịt to bằng tòa nhà vừa đi vừa dẫm", False),
+    "ufo": ("ufo", "UFO bắt cóc", "Một người bị hút lên đĩa bay rồi trả về chỗ khác", False),
     "lotto": ("chance", "Xổ số khu phố", "Mỗi người góp $100, một người ôm hết kèm $500 của ban tổ chức", False),
 }
 GOSSIP = [
@@ -138,7 +151,7 @@ ISLES = {
     "blizzard": ("snowman", "Bão tuyết", "Ai đang ở đảo tuyết bị vùi trong tuyết, mất lượt sau", False, 2),
     "aurora": ("crystal", "Cực quang", "Ai đang ở đảo tuyết được một điều ước: một món đồ và $200", False, 2),
 }
-OPENING = ["noel", "stock", "bags", "jobswap", "gossip", "lotto"]  # tình huống vòng 1: chỉ loại nhẹ, chưa ai có đất và cả bàn còn đứng chung một chỗ
+OPENING = ["noel", "stock", "bags", "jobswap", "gossip", "lotto", "coins", "peels"]  # tình huống vòng 1: chỉ loại nhẹ, chưa ai có đất và cả bàn còn đứng chung một chỗ
 ISLE_CHANCE = 0.35  # đầu vòng, khả năng sự kiện của một đảo thế chỗ tình huống cả bàn
 BOUNTY = 700
 
@@ -458,6 +471,8 @@ class Game:
         self.locked = None  # người về bét: khóa túi đồ tới mini game sau
         self.queue, self.ranking = [], []  # những người còn lượt trong vòng; xếp hạng mini game vừa rồi
         self.mines, self.fx, self.used = {}, None, False  # mìn: ô -> người đặt
+        self.market, self.before = [1.0] * len(self.tiles), None  # giá đất so với giá gốc; bảng giá vòng trước
+        self.litter, self.spot, self.tipsy = {}, -1, False  # đồ rơi trên bàn: ô -> "cash" hoặc "peel"; ô đang có chuyện lớn; lượt này say đi lùi
         self.twist, self.deck, self.fresh, self.hunters = None, [], False, set()  # tình huống vòng này; bộ bài tình huống; vừa sang vòng mới; ai còn được săn tiền thưởng
         self.meet = None  # người vừa chạm mặt trên đường đi, sẽ có chuyện trước khi dừng ở ô đích
         self.wanted, self.art = -1, ""  # art: hình riêng của thẻ Cơ hội vừa rút
@@ -507,6 +522,8 @@ class Game:
     def surprise(self):
         """Đầu mỗi vòng có một chuyện bất ngờ, xong mới tới lượt người đi trước."""
         news = self.msg
+        self.drop("cash", LITTER)
+        self.drop("peel", LITTER)
         if self.round == 1:
             self.stir(self.rng.choice(OPENING))
         else:
@@ -661,6 +678,7 @@ class Game:
     def roll(self):
         p = self.cur
         p["immune"], self.meet = False, None
+        self.tipsy = self.twist == "drunk" and self.rng.random() < 0.5
         self.dice = [self.rng.randint(1, 6), self.rng.randint(1, 6)]
         self.doubles = self.doubles + 1 if self.dice[0] == self.dice[1] else 0
         p["stats"]["doubles"] += self.doubles > 0
@@ -675,6 +693,8 @@ class Game:
             if times > 1:
                 p["boost"], steps = False, steps * times
                 self.msg += f" x{times} = {steps}"
+            if self.tipsy:
+                self.msg += ", say quá nên đi giật lùi"
             self.walk(steps)
 
     def behind(self, i, steps):
@@ -686,7 +706,7 @@ class Game:
         """Đi từng ô; tới ngã rẽ thì dừng lại hỏi. way: lối vừa chọn ở ngã rẽ đang đứng."""
         p, i, self.chain, path = self.cur, self.cur["pos"], 0, []
         secs = 1.4 if way is None else 0.5  # client chờ xúc xắc 0.9s rồi nhảy 0.22s mỗi ô
-        back = self.twist == "reverse"  # đi lùi thì không có ngã rẽ
+        back = self.twist == "reverse" or self.tipsy  # đi lùi thì không có ngã rẽ
         while steps and (back or way is not None or len(self.tiles[i]["next"]) == 1):
             i, way, steps = self.behind(i, 1) if back else self.tiles[i]["next"][way or 0], None, steps - 1
             path.append(i)
@@ -698,6 +718,12 @@ class Game:
         fees = sum(map(self.toll, path if steps else path[:-1]))  # ô dừng hẳn thì trả tiền thuê, không tính thuế nhập cảnh
         if fees:
             self.msg += f" · thuế nhập cảnh ${fees}"
+        found = [j for j in path if self.litter.get(j) == "cash"]
+        for j in found:
+            del self.litter[j]
+        if found:
+            p["money"] += LOOSE * len(found)
+            self.msg += f" · nhặt ${LOOSE * len(found)} rơi trên đường"
         p["stats"]["steps"] += len(path)
         close, j = set(path), i
         for _ in range(0 if steps else 10 if self.twist == "party" else 3):  # đứng ngay phía trước chỗ dừng cũng coi như gặp nhau
@@ -812,6 +838,13 @@ class Game:
                 self.fx = {"n": (self.fx or {"n": 0})["n"] + 1, "key": "mine", "from": self.turn, "to": self.turn, "blocked": False, "hit": True}
                 self.pay(self.turn, 400, None if wild else boss)
                 return self.wait("show", 2.6, self.end_turn if p["out"] else self.land)
+        if self.litter.get(i) == "peel" and self.chain < 3:
+            del self.litter[i]
+            n = self.rng.randint(2, 6)
+            for _ in range(n):
+                i = self.tiles[i]["next"][0]
+            self.icon, self.art, self.msg = "peel", "banana", f"{name} đạp vỏ chuối, trượt một mạch thêm {n} ô!"
+            return self.wait("show", 2, lambda: self.fly(i))
         kind = t["type"]
         self.icon = "" if kind in ("land", "go", "jail", "station") else t.get("key", kind)  # ô vừa giẫm, để client hiện thông báo to
         if self.chain > 2 and kind != "land":  # bị hất tới hất lui đủ rồi, dừng để lượt chơi không kéo dài mãi
@@ -820,7 +853,7 @@ class Game:
             o = self.owner[i]
             if o == self.turn or o < 0:
                 up = o == self.turn
-                cost = t["price"] // (4 if p["job"] == "Thợ xây" else 2) if up else t["price"] * (3 if p["job"] == "Môi giới nhà đất" else 4) // 4
+                cost = self.price(i) // (4 if p["job"] == "Thợ xây" else 2) if up else self.price(i) * (3 if p["job"] == "Môi giới nhà đất" else 4) // 4
                 if p["money"] >= cost and not (up and self.level[i] >= MAX_LEVEL):
                     verb = "Nâng cấp" if up else "Mua"
                     same = sum(self.owner[j] == self.turn for j, u in enumerate(self.tiles) if u.get("group") == t["group"])
@@ -940,7 +973,8 @@ class Game:
         self.twist, rng = self.deck.pop(), self.rng
         key, alive = self.twist, [i for i, p in enumerate(self.players) if not p["out"]]
         ps = [self.players[i] for i in alive]
-        self.icon, self.msg = "twist", TWISTS[key][2]
+        self.icon, self.msg, self.spot = "twist", TWISTS[key][2], -1
+        lands = [i for i, t in enumerate(self.tiles) if t["type"] == "land"]
         if key == "chase":
             self.wanted = max(alive, key=self.worth)
             self.hunters = set(alive) - {self.wanted}
@@ -975,6 +1009,42 @@ class Game:
         elif key == "mines":
             free = [i for i in range(len(self.tiles)) if i not in self.mines and i not in {p["pos"] for p in ps}]
             self.mines.update(dict.fromkeys(rng.sample(free, 10), -1))
+        elif key == "bubble":
+            tier = rng.randrange(3)
+            for i in lands:
+                if self.tiles[i]["tier"] == tier:
+                    self.shock(i, 1.5)
+            self.msg = f"Đất tầng {tier + 1} sốt giá! Ai có đất ở đó bỗng giàu lên"
+        elif key == "crash":
+            for i in lands:
+                self.shock(i, 0.6)
+        elif key == "rumor":
+            mine = [i for i in lands if self.owner[i] >= 0]
+            hot, cold = rng.sample(mine if len(mine) > 1 else lands, 2)
+            self.shock(hot, 2.5)
+            self.shock(cold, 0.35)
+            self.msg = f"{self.tiles[hot]['name']} sắp có metro, giá lên ${self.price(hot)}. {self.tiles[cold]['name']} bị đồn có ma, còn ${self.price(cold)}"
+        elif key == "coins":
+            self.drop("cash", 14)
+        elif key == "peels":
+            self.drop("peel", 14)
+        elif key == "gather":
+            host = rng.choice(ps)
+            self.spot = host["pos"]
+            for p in ps:
+                p.update(pos=self.spot, fly=p is not host or p["fly"])
+            self.msg = f"Cả bàn bị hút về chỗ {host['name']}, đứng chật như xe buýt giờ tan tầm"
+        elif key == "kaiju":
+            mine = [j for j in lands if self.owner[j] >= 0]
+            hit = list({self.owner[j]: j for j in rng.sample(mine, len(mine))}.values())[:3]  # mỗi người chỉ bị dẫm một nhà
+            self.spot = hit[0] if hit else rng.choice(lands)
+            self.msg = " · ".join(map(self.wreck, hit)) or "Vịt dạo một vòng, chưa có nhà ai để dẫm nên quạc một tiếng rồi về"
+        elif key == "ufo":
+            k = rng.choice(alive)
+            p = self.players[k]
+            self.spot = rng.choice([j for j in range(len(self.tiles)) if j not in (p["pos"], self.treasure)])
+            p.update(pos=self.spot, fly=True)
+            self.msg = f"{p['name']} bị UFO bắt đi, trả về {self.tiles[self.spot]['name']} tầng {self.tiles[self.spot]['tier'] + 1}, {self.give(k)}"
         elif key == "jobswap":
             work = [(p["job"], p["salary"]) for p in ps]
             for p, (job, salary) in zip(ps, work[-1:] + work[:-1]):
@@ -1041,7 +1111,7 @@ class Game:
             key = rng.choice([k for k, v in ISLES.items() if v[4] == tier])
         tier = ISLES[key][4]
         ps = [(i, p) for i, p in enumerate(self.players) if not p["out"] and tier_of(p) == tier]
-        self.twist, self.icon, news = key, "twist", []
+        self.twist, self.icon, self.spot, news = key, "twist", -1, []
         for i, p in ps:
             if key == "monkeys":
                 if p["items"]:
@@ -1296,7 +1366,7 @@ class Game:
             p["money"] += got
         for i, o in enumerate(self.owner):
             if o >= 0:
-                self.players[o]["money"] += int(self.tiles[i]["price"] * INCOME * (1 + self.level[i]) * (1.5 if self.players[o]["job"] == "Nông dân" else 1))
+                self.players[o]["money"] += int(self.price(i) * INCOME * (1 + self.level[i]) * (1.5 if self.players[o]["job"] == "Nông dân" else 1))
         news = extra + self.levy()
         for p in self.players:
             if p["out"] and p["back"] and self.round >= p["back"] and self.round <= self.rounds and not self.duel:
@@ -1371,6 +1441,7 @@ class Game:
             self.round += 1
             self.twist, self.hunters, self.fresh = None, set(), True
             self.pot += POT_GROW
+            self.trade()
             self.payday()
             self.queue = [i for i, p in enumerate(self.players) if not p["out"]]
             self.wait("show", 3, self.start_mini if len(self.queue) > 1 else self.finish)
@@ -1407,8 +1478,37 @@ class Game:
         self.msg = "Kết thúc ván!"
 
     # ---- tiền ----
+    def price(self, i):
+        """Giá đất hiện tại: giá gốc nhân hệ số của sàn đất."""
+        return round(self.tiles[i]["price"] * self.market[i])
+
+    def shock(self, i, k):
+        self.market[i] = min(MARKET[1], max(MARKET[0], self.market[i] * k))
+
+    def trade(self):
+        """Sang vòng mới: mỗi ô đất lên hoặc xuống giá, có ô tăng sốc, có ô sập; giá lệch xa thì bị kéo dần về giá gốc."""
+        if not VOLATILITY:
+            return
+        rng, lands = self.rng, [i for i, t in enumerate(self.tiles) if t["type"] == "land"]
+        self.before = {i: self.price(i) for i in lands}
+        for i in lands:
+            lucky = rng.random()
+            self.shock(i, self.market[i] ** -0.08 * math.exp(rng.gauss(0, VOLATILITY)) * (1.5 if lucky < 0.06 else 0.65 if lucky > 0.94 else 1))
+
+    def trend(self, i):
+        """Phần trăm lên xuống so với vòng trước."""
+        return round(100 * (self.price(i) / self.before[i] - 1)) if self.before and i in self.before else 0
+
+    def drop(self, kind, n):
+        """Rải đồ ra các ô còn trống."""
+        busy = {p["pos"] for p in self.players} | {self.treasure} | set(self.mines) | set(self.litter)
+        free = [i for i in range(len(self.tiles)) if i not in busy]
+        self.litter.update(dict.fromkeys(self.rng.sample(free, min(n, len(free))), kind))
+        while len(self.litter) > 30:
+            del self.litter[next(iter(self.litter))]  # cũ nhất thì dọn trước
+
     def base_rent(self, i, level):
-        return self.tiles[i]["price"] * RENT[level] * (1 + PEAK * (self.round - 1) / max(1, self.rounds - 1))
+        return self.price(i) * RENT[level] * (1 + PEAK * (self.round - 1) / max(1, self.rounds - 1))
 
     def rent(self, i):
         t = self.tiles[i]
@@ -1418,7 +1518,7 @@ class Game:
         return round(self.base_rent(i, self.level[i]) * (2 if full else 1) * (2 if self.twist == "boom" else 1))
 
     def value(self, i):
-        return self.tiles[i]["price"] + self.level[i] * (self.tiles[i]["price"] // 2)
+        return self.price(i) + self.level[i] * (self.price(i) // 2)
 
     def worth(self, pid):
         p = self.players[pid]
@@ -1606,7 +1706,8 @@ class Game:
             "drill": self.drill, "paused": self.paused, "left": max(0, self.deadline - self.now) if self.deadline is not None else None, "total": self.total,
             "tiles": self.tiles, "dice": self.dice, "msg": self.msg, "icon": self.icon, "art": self.art, "meet": self.meet, "at": self.at, "path": self.path, "owner": self.owner, "level": self.level,
             "treasure": [self.treasure, self.pot], "used": self.used, "twist": self.twist and [self.twist, *(TWISTS.get(self.twist) or ISLES[self.twist])], "locked": self.locked, "fx": self.fx, "offer": self.offer, "result": self.result,
-            "rent": [self.rent(i) if o >= 0 else 0 for i, o in enumerate(self.owner)],
+            "rent": [self.rent(i) if o >= 0 else 0 for i, o in enumerate(self.owner)], "litter": list(self.litter.items()), "spot": self.spot,
+            "price": [self.price(i) if t["type"] == "land" else 0 for i, t in enumerate(self.tiles)], "trend": [self.trend(i) for i in range(len(self.tiles))],
             "mini": self.mini and {"id": self.mini.id, "name": self.mini.name, "desc": self.mini.desc, "act": self.mini.act, "dash": self.mini.dash, "fixed": self.mini.fixed,
                                    "goal": self.mini.goal or ("Sống sót lâu nhất" if self.mini.elimination else "Nhiều điểm nhất"),
                                    "map": self.mini.map, "hills": self.mini.hills, "tiers": self.mini.tiers, "half": self.mini.half or 11, "radius": self.mini.radius,

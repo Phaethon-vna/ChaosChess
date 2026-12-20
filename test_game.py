@@ -7,6 +7,7 @@ from game import CITIES, LINKS, ARENA, AWARD_COUNT, BAG, CARDS, CHOICES, EVENTS,
 from minigames import BUSH, MINIGAMES, Mini, MUTATORS, PAD, TERRAINS
 
 game.AID = 0  # trợ cấp người nghèo nhất có bài riêng
+game.VOLATILITY = game.LITTER = 0  # giá đất và đồ rơi cũng vậy
 game.MEET = 0  # chạm mặt là ngẫu nhiên, có bài kiểm tra riêng; các bài khác tắt đi cho dễ tính
 RING_TILES = sum(n for _, n in RINGS)
 
@@ -1471,6 +1472,96 @@ def test_meeting_on_the_road():
     g.walk(5)
     game.MEET = 0
     assert g.meet is None and g.then == g.land
+
+
+def test_land_market():
+    """Giá đất lên xuống mỗi vòng trong khung cho phép; mọi khoản tiền về đất đều theo giá mới; giá gốc trong bản đồ không đổi."""
+    game.VOLATILITY = 0.16
+    g = started()
+    lands = [i for i, t in enumerate(g.tiles) if t["type"] == "land"]
+    base, seen = [t.get("price") for t in g.tiles], []
+    assert all(g.price(i) == base[i] and g.trend(i) == 0 for i in lands)
+    for _ in range(60):
+        old = {i: g.price(i) for i in lands}
+        g.trade()
+        assert all(0.39 * base[i] <= g.price(i) <= 2.51 * base[i] and g.trend(i) == round(100 * (g.price(i) / old[i] - 1)) for i in lands)
+        seen.append(sum(g.market[i] for i in lands) / len(lands))
+    assert [t.get("price") for t in g.tiles] == base and 0.8 < sum(seen) / len(seen) < 1.35  # không trôi mãi một chiều
+    ups = [g.trend(i) > 0 for i in lands]
+    assert any(ups) and not all(ups) and g.public()["price"][lands[0]] == g.price(lands[0])
+    game.VOLATILITY = 0
+    i = lands[0]
+    g.market[i], g.owner[i], g.level[i] = 2.0, 0, 1
+    assert g.price(i) == 2 * base[i] and g.value(i) == 3 * base[i] and g.base_rent(i, 0) == 2 * base[i] * game.RENT[0]
+    g.market[i], g.owner[i], g.level[i], g.cur["pos"] = 0.5, -1, 0, i
+    g.land()
+    assert g.offer["cost"] == g.price(i) == round(base[i] * 0.5)
+    for key, check in (("bubble", lambda b, n: {1.5, 1.0} == {round(y / x, 2) for x, y in zip(b, n)}), ("crash", lambda b, n: all(y < x for x, y in zip(b, n))), ("rumor", lambda b, n: sum(x != y for x, y in zip(b, n)) == 2)):
+        g = started()
+        b = [g.market[i] for i in lands]
+        g.stir(key)
+        assert check(b, [g.market[i] for i in lands]), key
+
+
+def test_litter():
+    g = started(2)
+    a = g.cur
+    a["pos"], g.litter = 0, {2: "cash", 4: "cash", 5: "peel", 9: "cash"}
+    g.walk(5)
+    assert a["money"] == START_MONEY + 300 and g.litter == {5: "peel", 9: "cash"} and "nhặt $300" in g.msg  # đi ngang nhặt tiền, vỏ chuối còn nguyên
+    g.then()
+    assert g.icon == "peel" and g.phase == "show" and g.litter == {9: "cash"}
+    g.then()
+    assert a["fly"] and 7 <= a["pos"] <= 11  # trượt thêm 2 tới 6 ô
+    g = started(2)
+    g.cur["pos"], g.litter, g.chain = 5, {5: "peel"}, 3
+    g.land()
+    assert g.icon != "peel"  # bị hất qua lại đủ rồi thì thôi
+    g.litter = {}
+    for _ in range(9):
+        g.drop("cash", 5)
+        g.drop("peel", 5)
+    assert len(g.litter) <= 30 and g.treasure not in g.litter and not {p["pos"] for p in g.players} & set(g.litter)
+
+
+def test_map_chaos():
+    for seed in range(8):
+        for key in ("coins", "peels", "gather", "kaiju", "ufo", "drunk"):
+            g = started(3)
+            g.rng = random.Random(seed)
+            lands = [i for i, t in enumerate(g.tiles) if t["type"] == "land"][:5]
+            for k, p in enumerate(g.players):
+                p["pos"] = k * 9
+            for i in lands:
+                g.owner[i] = int(i in lands[:2])
+            g.stir(key)
+            at = [p["pos"] for p in g.players]
+            assert g.icon == "twist" and "{" not in g.msg
+            if key in ("coins", "peels"):
+                assert list(g.litter.values()) == [{"coins": "cash", "peels": "peel"}[key]] * 14 and g.spot == -1
+            if key == "gather":
+                assert at == [g.spot] * 3 and g.spot in (0, 9, 18)
+            if key == "kaiju":
+                assert [sum(o == k for o in g.owner) for k in (0, 1)] == [2, 1] and g.spot in lands  # mỗi người mất đúng một
+            if key == "ufo":
+                assert sum(p != k * 9 for k, p in enumerate(at)) == 1 and g.spot in at
+            if key == "drunk":
+                ways = set()
+                for _ in range(30):
+                    g.cur["pos"], g.doubles, g.phase = 20, 0, "roll"
+                    g.roll()
+                    ways.add(g.cur["pos"] < 20)
+                    assert ("giật lùi" in g.msg) == g.tipsy
+                assert ways == {True, False}
+
+
+def test_full_games_with_market():
+    game.VOLATILITY, game.LITTER, game.MEET, game.AID = 0.16, 2, 0.75, 0.1
+    try:
+        for s in range(20):
+            play(s, 2 + s % 3, START_MONEY)
+    finally:
+        game.VOLATILITY = game.LITTER = game.MEET = game.AID = 0
 
 
 def test_chaos_twists():
