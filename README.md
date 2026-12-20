@@ -10,6 +10,7 @@ Bàn cờ tỷ phú 3D cho 2–4 người, hết mỗi vòng cả nhóm vào m�
 Cần internet để tải three.js và font. Điều khiển: WASD/mũi tên để chạy, Space để nhảy hoặc lao, Shift để lao trong các game có địa hình. Enter để bấm nút chính (đổ xúc xắc, mua, sẵn sàng); cũng có thể giữ chuột vào xúc xắc để lắc rồi thả ra. Nút ⚙ (phím O) mở Cài đặt: âm lượng, toàn màn hình, giới hạn khung hình, đồ họa nhẹ máy và đổi phím. Lăn chuột để phóng to, thu nhỏ bàn cờ.
 
 ## Luật
+- Chat nhanh: phím T hoặc nút mặt cười ở góc trái, rồi bấm số hoặc chọn một trong 12 emoji tự vẽ và 8 câu có sẵn. Hiện trên đầu nhân vật và cạnh bảng tên; mỗi người cách nhau 1,2 giây mới gửi tiếp được. Tắt trong Cài đặt nếu không muốn thấy.
 - Tiện ích: chủ phòng tạm dừng (P); Enter để qua thẻ nhanh; V xem toàn bản đồ; L mở nhật ký; vạch màu dưới tên là đất đang có (viền vàng: đủ bộ), rê chuột hoặc chạm vào tên để xem tiền, đất, nghề, gia đình bằng hình. Ở phòng chờ đổi lại nhân vật được. Lỡ đóng tab thì mở lại và nhập đúng tên cũ để chơi tiếp.
 - Vào ván và vào từng mini game đều có nhịp chuẩn bị rồi đếm ngược 3, 2, 1; mũi tên vàng chỉ nhân vật của bạn.
 - Trong game: nút "?" hoặc phím H mở bảng luật ngắn. Trước mỗi mini game, máy diễn mẫu trên sân thật và phím cần bấm sáng lên. Ở phòng chờ, chủ phòng có thể tập riêng từng mini game; thiếu người thì máy vào thế.
@@ -43,4 +44,4 @@ Cần internet để tải three.js và font. Điều khiển: WASD/mũi tên đ
 
 ## Sửa game
 - `game.py`: bàn cờ, giá đất, thẻ Cơ hội, tiền thưởng. `minigames.py`: các mini game và biến tấu.
-- `sound.js`: 10 bài nhạc nền, tiếng môi trường và hiệu ứng, tổng hợp bằng WebAudio nên không có file nhạc nào. `client.js`: phần vẽ 3D. `server.py`: mạng. Kiểm tra: `python test_game.py`
+- `sound.js`: 10 bài nhạc nền, tiếng môi trường và hiệu ứng, tổng hợp bằng WebAudio nên không có file nhạc nào. `stickers.js`: emoji và câu chat nhanh. `client.js`: phần vẽ 3D. `server.py`: mạng. Kiểm tra: `python test_game.py`

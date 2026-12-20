@@ -17,12 +17,13 @@ from minigames import MINIGAMES
 
 HERE = Path(__file__).parent
 FILES = {"/": ("index.html", "text/html"), "/client.js": ("client.js", "text/javascript"), "/props.js": ("props.js", "text/javascript"),
-         "/chars.js": ("chars.js", "text/javascript"), "/sound.js": ("sound.js", "text/javascript"),
+         "/chars.js": ("chars.js", "text/javascript"), "/sound.js": ("sound.js", "text/javascript"), "/stickers.js": ("stickers.js", "text/javascript"),
          **{"/" + p.relative_to(HERE).as_posix(): (p.relative_to(HERE), "image/png" if p.suffix == ".png" else "model/gltf-binary")
             for d in ("pets", "kit") for p in (HERE / d).rglob("*.*") if p.suffix in (".glb", ".png")}}
 PORT = int(os.environ.get("PORT", 8000))
 MAX_MSG, MAX_PLAYERS, CHARS = 64_000, 4, len(list((HERE / "pets").glob("*.glb")))
 COLORS, SKINS, HATS, GEARS = 6, 4, 18, 11  # số màu đội trong client.js; số kiểu lông, mũ, đồ đeo trong chars.js
+SAYS, SAY_GAP = 20, 1.2  # số emoji và câu nhanh trong stickers.js; số giây tối thiểu giữa hai lần gửi của một người
 PNG = re.compile(r"data:image/png;base64,[A-Za-z0-9+/]+={0,2}")
 
 # shortcut: một server = một phòng, thêm mã phòng khi cần nhiều nhóm chơi cùng lúc
@@ -150,6 +151,12 @@ def handle(conn, m):
     mine = game.phase in ("roll", "buy", "fork") and game.cur is p
     if t == "pause" and host and game.phase not in ("lobby", "over"):
         return game.pause()
+    if t == "say":  # chat nhanh: chỉ gửi mã có sẵn nên không ai gõ được nội dung tùy ý
+        k, now = m.get("k"), time.monotonic()
+        if type(k) is int and 0 <= k < SAYS and now - p.get("said", -SAY_GAP) >= SAY_GAP:
+            p["said"] = now
+            broadcast({"t": "say", "i": game.players.index(p), "k": k})
+        return
     if game.paused and t != "in":
         return
     if t == "in":

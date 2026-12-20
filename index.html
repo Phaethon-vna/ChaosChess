@@ -57,7 +57,7 @@ input[type=text], select { width: 100%; border: 2px solid var(--line); border-ra
 #looks .go { display: flex; gap: 10px; }
 #looks .go .main { flex: 1; }
 .pic { width: 1.5em; height: 1.5em; object-fit: contain; vertical-align: -.42em; }
-#join:not([hidden]) ~ :is(#players, #deeds, #top, #bag, #card, #action, #count, #log, #pause) { display: none !important; } /* ván đang chơi dở thì không đè lên màn vào phòng */
+#join:not([hidden]) ~ :is(#chatBtn, #chat, .say, #players, #deeds, #top, #bag, #card, #action, #count, #log, #pause) { display: none !important; } /* ván đang chơi dở thì không đè lên màn vào phòng */
 .hint { font-size: 14px; color: #7d6756; font-weight: 500; }
 #error:empty { display: none; }
 #error { color: #b3261e; font-weight: 700; }
@@ -78,6 +78,20 @@ input[type=text], select { width: 100%; border: 2px solid var(--line); border-ra
 .owe.late { background: #b3261e; color: #fff; border-radius: 8px; padding: 0 7px; justify-self: start; }
 .pl .hint .pic { width: 23px; height: 23px; margin: -4px 0 -4px 1px; }
 
+#chatBtn { position: fixed; left: 12px; bottom: 92px; width: 52px; height: 52px; padding: 5px; border-radius: 50%; background: var(--paper); border: 3px solid #fff; z-index: 6; }
+#chatBtn img { display: block; width: 100%; height: 100%; }
+#chatBtn.wait { opacity: .5; }
+#chat { position: fixed; left: 72px; bottom: 92px; width: 336px; max-width: calc(100vw - 24px); padding: 10px; display: grid; gap: 8px; z-index: 6; }
+#chat .faces { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
+#chat .faces button { position: relative; padding: 3px; border-radius: 15px; background: #fff; box-shadow: 0 2px 0 #5b463626; }
+#chat .faces img { display: block; width: 100%; aspect-ratio: 1; }
+#chat .faces kbd { position: absolute; right: 2px; bottom: 0; padding: 0 4px; border-radius: 6px; background: #ffffffd0; font: 700 11px/1.3 "Baloo 2", sans-serif; }
+#chat .lines { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+#chat .lines button { padding: 6px 4px; font-size: 14px; border-radius: 13px; }
+.say { position: fixed; z-index: 5; display: grid; place-items: center; min-width: 60px; height: 60px; padding: 4px; border-radius: 22px; background: #fff; border: 3px solid var(--c); font-weight: 800; pointer-events: none; animation: say 2.6s cubic-bezier(.3, 1.6, .5, 1) forwards; }
+.say.line { height: auto; padding: 5px 13px; white-space: nowrap; }
+.say img { width: 50px; height: 50px; }
+@keyframes say { 0% { opacity: 0; transform: scale(.2) rotate(-18deg); } 9%, 86% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-10px); } }
 .pips { display: flex; flex-wrap: wrap; gap: 3px 5px; margin: 2px 0 1px; }
 .pips span { display: flex; gap: 1px; border-radius: 4px; }
 .pips i { width: 8px; height: 10px; border-radius: 2.5px; background: var(--g); box-shadow: inset 0 0 0 1px #5b463640; }
@@ -210,6 +224,9 @@ body[data-phase=over] #players { display: none; }
   #action.intro { left: 50%; right: auto; top: auto; bottom: 12px; transform: translateX(-50%); width: 94vw; gap: 5px; padding: 10px 12px; font-size: 15px; }
   body[data-phase=intro] #players { display: none; }
   body[data-phase=intro] #top { top: 96px; }
+  #chat { left: 12px; bottom: 152px; }
+  body:is([data-phase=lobby], [data-phase=over], [data-phase=intro]) #chatBtn { top: 70px; bottom: auto; }
+  body:is([data-phase=lobby], [data-phase=over], [data-phase=intro]) #chat { top: 130px; bottom: auto; }
   .seats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #action.lobby { max-height: 62vh; gap: 9px; padding: 10px 12px 14px; }
   .setup { gap: 8px; }
@@ -220,7 +237,7 @@ body[data-phase=over] #players { display: none; }
   #top { top: 234px; width: 92vw; max-width: none; }
   .pl .hint { display: none; }
 }
-@media (prefers-reduced-motion: reduce) { .rank { animation: none; } #card.flip, #card.flip .art { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .rank { animation: none; } .say { animation-timing-function: steps(1); } #card.flip, #card.flip .art { animation: none; } }
 #bar { height: 5px; border-radius: 3px; background: var(--line); overflow: hidden; }
 #bar i { display: block; height: 100%; background: var(--accent); transform-origin: left; }
 
@@ -301,6 +318,7 @@ td:last-child { text-align: right; }
   <p><b>Tình huống</b> Từ vòng 2, mỗi vòng có một chuyện bất ngờ xảy ra với cả bàn: bão, động đất, truy nã, đi lùi... Thỉnh thoảng là chuyện riêng của một đảo, chỉ ai đang đứng ở đó mới dính.</p>
   <p><b>Mini game</b> Sau mỗi vòng, càng về cuối càng khó. Hộp bí ẩn mở ra có thể hên hoặc xui. Cuối trận có vòng lửa khép lại, đứng ngoài là cháy. Nhất được thưởng và đi trước, bét bị khóa túi đồ tới mini game sau.</p>
   <p><b>Phím</b> Enter: nút chính, cũng để qua thẻ nhanh. Các phím khác xem và đổi trong Cài đặt ⚙&#xFE0E;.</p>
+  <p><b>Chat nhanh</b> Phím T hoặc nút mặt cười, rồi bấm số để thả emoji chọc nhau. Không muốn thấy thì tắt trong Cài đặt.</p>
   <p><b>Rớt mạng</b> Mở lại trang và nhập đúng tên cũ là chơi tiếp.</p>
   <button class="main" type="button">Đã hiểu</button>
 </div>
@@ -311,6 +329,8 @@ td:last-child { text-align: right; }
 <div id="pause" role="alert" hidden><div class="panel"><h2>Tạm dừng</h2><p></p><button class="main" type="button">Chơi tiếp</button></div></div>
 <div id="bag" hidden></div>
 <div id="card" aria-live="polite" hidden></div>
+<button id="chatBtn" data-key="chat" type="button" aria-label="Chat nhanh" aria-expanded="false" hidden></button>
+<div id="chat" class="panel" role="group" aria-label="Chat nhanh" hidden></div>
 <div id="deeds" class="panel" hidden></div>
 <div id="tip" hidden></div>
 <div id="action" class="panel" hidden></div>

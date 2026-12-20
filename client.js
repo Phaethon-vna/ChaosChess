@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { kitSize, loadKit, placeKit, propGeometry } from "./props.js";
 import { ANIMALS, GEARS, HATS, SKINS, buildAnimal, loadAnimals } from "./chars.js";
 import { applyVolume, audio, setMusic, sfx, startAudio } from "./sound.js";
+import { STICKERS, PHRASES, stickerUrl, drawSticker } from "./stickers.js";
 
 const $ = (s) => document.querySelector(s);
 const TEAM = [["Đỏ", "#e5484d"], ["Xanh dương", "#2f80ed"], ["Vàng", "#f5b301"], ["Xanh lá", "#2ba84a"], ["Tím", "#8e4ec6"], ["Hồng", "#f062a6"]];
@@ -11,8 +12,8 @@ const GROUPS = ["#d3a679", "#9bd5f0", "#f7adc9", "#ffc07a", "#f58f80", "#fbe07a"
 
 
 /* ---------- cài đặt ---------- */
-const KEYS = { up: "KeyW", left: "KeyA", down: "KeyS", right: "KeyD", act: "Space", dash: "ShiftLeft", view: "KeyV", log: "KeyL", pause: "KeyP", help: "KeyH", mute: "KeyM", full: "KeyF", setup: "KeyO" }; // phím mặc định
-const DEFAULTS = { master: 80, music: 80, sfx: 100, ambient: 70, mute: false, fps: 0, light: false, meter: false };
+const KEYS = { up: "KeyW", left: "KeyA", down: "KeyS", right: "KeyD", act: "Space", dash: "ShiftLeft", view: "KeyV", log: "KeyL", pause: "KeyP", help: "KeyH", mute: "KeyM", full: "KeyF", setup: "KeyO", chat: "KeyT" }; // phím mặc định
+const DEFAULTS = { master: 80, music: 80, sfx: 100, ambient: 70, mute: false, fps: 0, light: false, meter: false, chat: true };
 const settings = (() => {
   let saved = {};
   try { saved = JSON.parse(localStorage.settings ?? "{}"); } catch { /* dữ liệu hỏng thì dùng mặc định */ }
@@ -1906,6 +1907,7 @@ function connect() {
     else if (m.t === "avatars") pngs = m.png;
     else if (m.t === "joined") { sessionStorage.token = m.token; showJoin(false); }
     else if (m.t === "rejoin_failed") { delete sessionStorage.token; showJoin(true); }
+    else if (m.t === "say") showSay(m.i, m.k);
     else if (m.t === "error") $("#error").textContent = m.text;
   };
   ws.onclose = () => { banner("Mất kết nối, đang thử lại…"); setTimeout(connect, 1500); };
@@ -2127,6 +2129,76 @@ function stackBar(parts, share) {
 }
 
 /** Số tiền vừa cộng hoặc trừ, bay ra cạnh bảng tên. */
+/* ---- chat nhanh: mã nhỏ hơn số emoji là emoji, còn lại là câu có sẵn ---- */
+const bubbles = []; // bong bóng trên đầu nhân vật: { m, i, t }
+const SAY_GAP = 1200; // giống SAY_GAP của máy chủ
+let saidAt = -SAY_GAP;
+function say(k) {
+  const now = performance.now();
+  if (now - saidAt < SAY_GAP) return;
+  saidAt = now;
+  send({ t: "say", k });
+  toggleChat(false);
+  $("#chatBtn").classList.add("wait");
+  setTimeout(() => $("#chatBtn").classList.remove("wait"), SAY_GAP);
+}
+function toggleChat(on = $("#chat").hidden) {
+  $("#chat").hidden = !on || $("#chatBtn").hidden;
+  $("#chatBtn").ariaExpanded = !$("#chat").hidden;
+}
+function showSay(i, k) {
+  const a = avatars[i], line = PHRASES[k - STICKERS.length];
+  if (!settings.chat || !entered || !a || (!line && !STICKERS[k])) return;
+  sfx("pop");
+  sfx("voice", S.players[i].char);
+  bubbles.filter((b) => b.i === i).forEach((b) => (b.t = 9)); // câu mới thay câu cũ
+  const wide = line ? 2 : 1, m = new THREE.Sprite(new THREE.SpriteMaterial({ depthTest: false, map: canvasTexture(256 * wide, 256, (c) => {
+    const w = 256 * wide, top = line ? 70 : 8, h = line ? 110 : 212;
+    c.fillStyle = "#ffffff"; c.strokeStyle = COLORS[i]; c.lineWidth = 10; c.lineJoin = "round";
+    c.beginPath(); c.roundRect(10, top, w - 20, h, 54); c.stroke(); c.fill();
+    c.beginPath(); c.moveTo(w / 2 - 20, top + h - 3); c.lineTo(w / 2, top + h + 27); c.lineTo(w / 2 + 20, top + h - 3); c.stroke(); c.fill();
+    c.fillRect(w / 2 - 24, top + h - 12, 48, 10);
+    if (!line) return drawSticker(c, k, 32, 18, 192);
+    c.font = "800 62px 'Baloo 2', sans-serif"; c.fillStyle = "#4a3a31"; c.textAlign = "center"; c.textBaseline = "middle";
+    c.fillText(line, w / 2, top + h / 2 + 5, w - 56);
+  }) }));
+  m.center.set(0.5, 0);
+  m.renderOrder = 9;
+  m.userData.wide = wide;
+  scene.add(m);
+  bubbles.push({ m, i, t: 0 });
+  // cạnh bảng tên: nhân vật có thể đang ở ngoài khung hình
+  document.querySelector(`.say[data-i="${i}"]`)?.remove();
+  const card = $("#players").children[i], r = card?.getBoundingClientRect();
+  if (!r?.width) return;
+  const d = el("div", { className: `say${line ? " line" : ""}` }, line ?? el("img", { src: stickerUrl(k), alt: STICKERS[k] }));
+  d.dataset.i = i;
+  d.style.setProperty("--c", COLORS[i]);
+  document.body.append(d);
+  setTimeout(() => d.remove(), 2600); // bằng thời gian hoạt cảnh trong CSS
+  d.style.left = `${Math.min(r.right + 8, innerWidth - d.offsetWidth - 8)}px`;
+  d.style.top = `${r.top + (r.height - d.offsetHeight) / 2}px`;
+}
+function moveBubbles(dt) {
+  for (const [n, b] of bubbles.entries()) {
+    b.t += dt / 2.6;
+    const g = avatars[b.i]?.group, close = stage.visible, size = (close ? 1.25 : board.visible ? 2 : 2.5) * Math.min(1, b.t * 12) * (1 + Math.max(0, 0.12 - b.t) * 2.5);
+    if (!g || b.t >= 1) { b.t = 1; dispose(b.m); continue; }
+    const crowd = bubbles.slice(n + 1).filter((o) => avatars[o.i]?.group.position.distanceTo(g.position) < 1.6).length; // đứng chung ô thì câu cũ xếp lên trên câu mới
+    b.lift = THREE.MathUtils.lerp(b.lift ?? 0, crowd * 1.7, Math.min(1, dt * 10));
+    b.m.visible = g.visible; // núp trong bụi thì bong bóng không làm lộ chỗ
+    b.m.position.copy(g.position).setY(g.position.y + (close ? 1.75 : 2.75) * g.scale.y + (close ? 0 : b.lift)); // phòng chờ và bục: máy quay gần nên bong bóng nhỏ và thấp hơn
+    b.m.scale.set(size * b.m.userData.wide, size, 1);
+    b.m.material.opacity = Math.min(1, (1 - b.t) * 7);
+  }
+  bubbles.splice(0, bubbles.length, ...bubbles.filter((b) => b.t < 1));
+}
+$("#chatBtn").append(el("img", { src: stickerUrl(0), alt: "" }));
+$("#chatBtn").onclick = () => toggleChat();
+$("#chat").append(
+  el("div", { className: "faces" }, ...STICKERS.map((name, k) => el("button", { type: "button", title: name, ariaLabel: name, onclick: () => say(k) }, el("img", { src: stickerUrl(k), alt: "" }), k < 10 ? el("kbd", { textContent: (k + 1) % 10 }) : ""))),
+  el("div", { className: "lines" }, ...PHRASES.map((text, k) => el("button", { type: "button", textContent: text, onclick: () => say(STICKERS.length + k) }))));
+
 function floatMoney(i, delta) {
   const card = $("#players").children[i];
   if (!delta || !card) return;
@@ -2327,6 +2399,8 @@ function renderHud() {
   $("#pause button").hidden = S.host !== S.you;
   $("#pauseBtn").hidden = !playing || S.phase === "over" || S.host !== S.you;
   $("#logBtn").hidden = !playing;
+  $("#chatBtn").hidden = S.you < 0 || !settings.chat;
+  if ($("#chatBtn").hidden) toggleChat(false);
   if (!playing) $("#log").hidden = true;
   for (const name of ["intro", "lobby", "over"]) a.classList.toggle(name, S.phase === name);
   document.body.dataset.phase = S.phase;
@@ -2427,14 +2501,14 @@ const toggleView = () => (zoom = zoom > 3 ? 1 : wideZoom); // thấy cả ba đ�
 const toggleMute = () => { settings.mute = !settings.mute; changed(); };
 const toggleFull = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
 const toggleSetup = (on = $("#setup").hidden) => { $("#setup").hidden = !on; waiting = null; if (on) drawSettings(); $("#setup").scrollTop = 0; (on ? $("#setup .main") : $("#setupBtn")).focus({ preventScroll: true }); };
-const SHORTCUT = { log: toggleLog, pause: togglePause, view: toggleView, mute: toggleMute, full: toggleFull };
+const SHORTCUT = { chat: () => toggleChat(), log: toggleLog, pause: togglePause, view: toggleView, mute: toggleMute, full: toggleFull };
 $("#logBtn").onclick = toggleLog;
 $("#viewBtn").onclick = toggleView;
 $("#pauseBtn").onclick = $("#pause button").onclick = togglePause;
 $("#players").addEventListener("pointerover", (e) => watch([...$("#players").children].indexOf(e.target.closest(".pl"))));
 $("#players").addEventListener("pointerleave", () => watch(-1));
 /* ---- bảng cài đặt ---- */
-const KEY_LABELS = { up: "Lên", down: "Xuống", left: "Trái", right: "Phải", act: "Nhảy / hành động", dash: "Lao", view: "Toàn bản đồ", log: "Nhật ký", pause: "Tạm dừng", help: "Luật chơi", mute: "Tắt tiếng", full: "Toàn màn hình", setup: "Cài đặt" };
+const KEY_LABELS = { up: "Lên", down: "Xuống", left: "Trái", right: "Phải", act: "Nhảy / hành động", dash: "Lao", view: "Toàn bản đồ", log: "Nhật ký", pause: "Tạm dừng", help: "Luật chơi", mute: "Tắt tiếng", full: "Toàn màn hình", setup: "Cài đặt", chat: "Chat nhanh" };
 let waiting = null; // hành động đang chờ bấm phím mới
 /** Áp dụng và lưu cài đặt hiện tại. */
 function changed() {
@@ -2462,7 +2536,7 @@ function drawSettings() {
   $("#setup .body").replaceChildren(
     el("h3", { textContent: "Âm thanh" }), slider("master", "Âm lượng chung"), slider("music", "Nhạc nền"), slider("sfx", "Hiệu ứng"), slider("ambient", "Tiếng môi trường"), toggle("Tắt tiếng", settings.mute, settings.mute ? "Đang tắt" : "Đang bật", toggleMute),
     el("h3", { textContent: "Hình ảnh" }), toggle("Toàn màn hình", !!document.fullscreenElement, document.fullscreenElement ? "Thoát" : "Bật", toggleFull), row("Giới hạn khung hình", fps),
-    toggle("Đồ họa", settings.light, settings.light ? "Nhẹ máy" : "Đẹp", flip("light")), toggle("Hiện số khung hình", settings.meter, settings.meter ? "Đang hiện" : "Đang ẩn", flip("meter")),
+    toggle("Chat nhanh", settings.chat, settings.chat ? "Đang hiện" : "Đang ẩn", () => { flip("chat")(); if (S) renderHud(); }), toggle("Đồ họa", settings.light, settings.light ? "Nhẹ máy" : "Đẹp", flip("light")), toggle("Hiện số khung hình", settings.meter, settings.meter ? "Đang hiện" : "Đang ẩn", flip("meter")),
     el("h3", { textContent: "Phím" }), el("p", { className: "hint", textContent: waiting ? `Bấm phím mới cho "${KEY_LABELS[waiting]}", Esc để thôi` : "Bấm vào ô rồi bấm phím mới. Trùng phím thì hai bên đổi cho nhau. Mũi tên luôn dùng để chạy, Enter luôn là nút chính." }),
     el("div", { className: "binds" }, ...Object.entries(KEY_LABELS).map(([id, label]) => el("button", { type: "button", className: waiting === id ? "wait" : "", onclick: () => { waiting = waiting === id ? null : id; drawSettings(); } }, label, el("kbd", { textContent: waiting === id ? "…" : keyName(settings.keys[id]) })))),
     el("button", { type: "button", textContent: "Về mặc định", onclick: () => { Object.assign(settings, DEFAULTS, { keys: { ...KEYS } }); waiting = null; changed(); } }));
@@ -2501,6 +2575,11 @@ addEventListener("keydown", (e) => {
   if (!entered || !S || !$("#setup").hidden || !$("#help").hidden || e.target.tagName === "SELECT") return;
   const shortcut = !e.repeat && Object.keys(SHORTCUT).find((id) => k[id] === code);
   if (shortcut && !KEYMAP[code]) return SHORTCUT[shortcut]();
+  if (!$("#chat").hidden) { // bảng chat đang mở thì phím số là emoji
+    const n = /^(?:Digit|Numpad)(\d)$/.exec(e.code);
+    if (n) return void (e.repeat || say((+n[1] + 9) % 10));
+    if (e.code === "Escape") return toggleChat(false);
+  }
   const digit = /^(?:Digit|Numpad)([1-3])$/.exec(e.code);
   if (digit && canRoll() && !e.repeat) {
     const k = digit[1] - 1;
@@ -2661,6 +2740,7 @@ function frame() {
   clockTicks(now);
   moveShots(dt);
   moveShouts(dt);
+  moveBubbles(dt);
   if (board.visible) {
     moveLinks(dt);
     moveSea(now);

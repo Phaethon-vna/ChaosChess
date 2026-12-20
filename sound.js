@@ -62,6 +62,7 @@ const roll = (n, gap, v = 0.16) => { for (let i = 0; i < n; i++) hiss(0.05, { at
 const SFX = {
   // giao diện
   click: () => tone(720, 0.05, { type: "square", v: 0.06 }),
+  pop: () => { tone(420, 0.07, { to: 900, type: "sine", v: 0.2 }); tone(1250, 0.05, { type: "sine", v: 0.08, at: 0.06 }); },
   nope: () => { tone(190, 0.07, { type: "square", v: 0.07 }); tone(150, 0.1, { type: "square", v: 0.07, at: 0.08 }); },
   card: () => { hiss(0.12, { from: 1200, to: 5200, v: 0.12, kind: "bandpass" }); tone(900, 0.05, { v: 0.05, at: 0.1 }); },
   join: () => notes([523, 784, 1047], 0.08, { type: "sine", v: 0.2 }),

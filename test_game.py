@@ -623,6 +623,44 @@ def test_pause_and_skip():
     assert g.deadline == g.now + 10
 
 
+def test_quick_chat():
+    """Chat nhanh: đúng mã mới phát cho cả phòng, không spam được, lúc tạm dừng vẫn chat được."""
+    import re
+    import server
+
+    class Conn:
+        player = writer = None
+
+        def __init__(self):
+            self.got = []
+
+        def send(self, m):
+            if m["t"] == "say":
+                self.got.append((m["i"], m["k"]))
+
+    source = (server.HERE / "stickers.js").read_text("utf8")
+    faces = len(re.findall(r'^  \["', source, re.M))
+    phrases = re.search(r"PHRASES = \[(.*)\];", source)[1].count('", "') + 1
+    assert faces + phrases == server.SAYS and "/stickers.js" in server.FILES
+    a, b, guest = Conn(), Conn(), Conn()
+    server.game, old = Game(random.Random(1)), server.conns
+    server.conns = {a, b, guest}
+    for c, name in ((a, "A"), (b, "B")):
+        server.handle(c, {"t": "join", "name": name})
+    server.handle(b, {"t": "say", "k": 3})
+    assert a.got == b.got == guest.got == [(1, 3)]
+    server.handle(b, {"t": "say", "k": 4})  # gửi dồn dập thì bỏ
+    server.handle(guest, {"t": "say", "k": 4})  # chưa vào phòng thì không nói được
+    for bad in (-1, server.SAYS, "1", True, None, 2.0):
+        server.handle(a, {"t": "say", "k": bad})
+    assert len(a.got) == 1
+    b.player["said"] -= server.SAY_GAP
+    server.game.paused = True
+    server.handle(b, {"t": "say", "k": server.SAYS - 1})
+    assert a.got[-1] == (1, server.SAYS - 1)
+    server.game, server.conns = Game(), old
+
+
 def test_change_look_in_lobby():
     """Đổi nhân vật khi đang chờ: giữ nguyên chỗ, không cướp được màu của người khác, vào ván rồi thì thôi."""
     import server
