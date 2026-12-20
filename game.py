@@ -19,12 +19,13 @@ RELIEF = 0.5  # nghèo hơn chủ đất thì tiền thuê giảm theo tỉ lệ
 LEVY, LEVY_FROM = 0.25, 1.2  # quỹ chung cuối vòng: phần tài sản vượt LEVY_FROM lần mức trung bình bị thu LEVY, chia đều cho những người còn lại
 THIEF, MAGNET, STEAL = 400, 500, 0.2  # ô Trộm và Nam châm lấy ít nhất chừng này, hoặc STEAL số tiền mặt của nạn nhân nếu nhiều hơn
 REWARDS = [300, 200, 100, 0]
-RINGS = [(0, 48), (48, 36), (84, 24)]  # (ô đầu, số ô) của từng tầng, từ dưới lên
-GO_PAY = [200, 250, 150]  # tiền qua ô đầu mỗi tầng; tầng đỉnh ngắn nên trả ít hơn
-FORKS = [4, 3, 2]  # số ngã rẽ nhiều nhất ở mỗi tầng
-JAIL, ARENA, GOJAIL = 12, 24, 36  # ba ô cố định của tầng 1
+RINGS = [(0, 40), (40, 40), (80, 40)]  # (ô đầu, số ô) của từng tầng, từ dưới lên
+GO_PAY = [200, 250, 300]  # tiền qua ô đầu mỗi tầng, càng lên cao càng nhiều
+FORKS = [3, 3, 3]  # số ngã rẽ nhiều nhất ở mỗi tầng
+JAIL, ARENA, GOJAIL = 10, 20, 30  # ba ô cố định của tầng 1
 RIDE = {"ladder": 100, "slide": 50}  # phí đi cáp treo, cầu trượt; tiền vào rương kho báu chung
-CITIES = [6, 4, 2]  # số bộ màu ở mỗi tầng, mỗi bộ ba thành phố
+LINKS = [(6, 2), (5, 2)]  # số cáp treo lên, cầu trượt xuống giữa tầng 1-2 và 2-3; lên nhiều hơn xuống để không ai kẹt ở tầng thấp
+CITIES = [4, 4, 4]  # số bộ màu ở mỗi tầng, mỗi bộ ba thành phố
 
 # Cuộc đời: nghề và lương mỗi vòng
 JOBS = {"Bán trà đá": 160, "Shipper": 220, "Giáo viên": 280, "Streamer": 320, "Ca sĩ phòng trà": 360,
@@ -163,12 +164,12 @@ def make_links(spots, taken, rng):
         over = sum(abs(side(p, q, c)) < 0.9 * size and 0 < (c[0] - x) * (u - x) + (c[1] - z) * (v - z) < size ** 2 for c in spots)
         return size + 3 * over
 
-    for low, ups, downs in ((0, 4, 2), (1, 3, 2)):  # số cáp treo lên, số cầu trượt xuống giữa tầng low và low + 1
+    for low, (ups, downs) in enumerate(LINKS):
         (a, n), (b, m) = RINGS[low], RINGS[low + 1]
         pairs = [(i, j) for i in range(a, a + n) for j in range(b, b + m)]
         pairs.sort(key=lambda p: abs(spots[p[0]][0] - spots[p[1]][0]) + abs(spots[p[0]][1] - spots[p[1]][1]) + 3 * rng.random())
         kinds = rng.sample([True] * ups + [False] * downs, ups + downs)
-        for i, j in sorted(pairs[:300], key=cost):
+        for i, j in sorted(pairs[:600], key=cost):
             if not kinds:
                 break
             start = i if kinds[-1] else j
@@ -218,15 +219,15 @@ def make_map(rng):
     station = {"type": "station", "name": "Ga chung"}
     groups = [range(sum(CITIES[:k]), sum(CITIES[:k + 1])) for k in range(3)]  # đất tầng cao đắt hơn
     extras = [
-        [chance] * 3 + [job] + [life] * 4 + [gift] * 3 + [tax, arena] + ev("hole", "thief", "swap", "freeze", "meteor", "back", "rich"),
-        [chance, job] + [life] * 2 + [gift] * 2 + [arena] + ev("landswap", "thief", "hole", "rich", "meteor"),
-        [chance, job] + [life] * 2 + [gift] * 2 + [arena] + ev("revolution", "thief", "meteor", "swap", "freeze"),
+        [chance] * 3 + [job] + [life] * 3 + [gift] * 3 + [tax, arena] + ev("hole", "thief", "swap", "meteor"),
+        [chance, job] + [life] * 2 + [gift] * 2 + [arena] + ev("landswap", "thief", "hole", "rich", "back"),
+        [chance] * 2 + [job] + [life] * 3 + [gift] * 3 + [arena] * 2 + ev("revolution", "thief", "meteor", "swap", "freeze", "back", "rich", "hole", "landswap"),
     ]
     corners = {0: {"type": "go", "name": "Xuất phát"}, JAIL: {"type": "jail", "name": "Nhà tù"}, ARENA: arena,
                GOJAIL: {"type": "gojail", "name": "Vào tù"}, RINGS[1][0]: {"type": "go", "name": "Trạm giữa"},
                RINGS[2][0]: {"type": "go", "name": "Đỉnh tháp"}}
     links = branches = ()
-    while len(links) < 11 or sum(i < RINGS[1][0] for i, *_ in branches) < 2 or not any(RINGS[1][0] <= i < RINGS[2][0] for i, *_ in branches):
+    while len(links) < sum(map(sum, LINKS)) or sum(i < RINGS[1][0] for i, *_ in branches) < 2 or not any(RINGS[1][0] <= i < RINGS[2][0] for i, *_ in branches):
         spots = make_layout(rng)  # hình quá chật để đặt cáp treo hoặc ngã rẽ thì vẽ lại
         links, branches = make_links(spots, corners, rng), make_branches(spots, rng)
     stations = set(links.values())  # đầu cáp treo, cầu trượt: ai đi cũng dừng đúng đây nên để làm khu chung, không bán

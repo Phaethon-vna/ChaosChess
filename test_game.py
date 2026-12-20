@@ -3,7 +3,7 @@ import random
 
 import game
 
-from game import CITIES, ARENA, AWARD_COUNT, BAG, CARDS, CHOICES, EVENTS, FATES, GOJAIL, ITEMS, JAIL, JOBLESS, JOBS, RINGS, START_MONEY, Game, make_loop
+from game import CITIES, LINKS, ARENA, AWARD_COUNT, BAG, CARDS, CHOICES, EVENTS, FATES, GOJAIL, ITEMS, JAIL, JOBLESS, JOBS, RINGS, START_MONEY, Game, make_loop
 from minigames import BUSH, MINIGAMES, Mini, MUTATORS, PAD, TERRAINS
 
 game.MEET = 0  # chạm mặt là ngẫu nhiên, có bài kiểm tra riêng; các bài khác tắt đi cho dễ tính
@@ -314,9 +314,9 @@ def test_map_changes_every_game():
                 j, k = g.tiles[j]["next"][0], k + 1
             assert j - i > k and g.behind(j, j - i) == i
         kinds = [(t["tier"], t["type"]) for t in g.tiles if "to" in t]
-        assert [kinds.count(k) for k in ((0, "ladder"), (1, "ladder"), (1, "slide"), (2, "slide"))] == [4, 3, 2, 2]
+        assert [kinds.count(k) for k in ((0, "ladder"), (1, "ladder"), (1, "slide"), (2, "slide"))] == [LINKS[0][0], LINKS[1][0], LINKS[0][1], LINKS[1][1]]
         ends = {t["to"] for t in g.tiles if "to" in t}
-        assert {i for i, t in enumerate(g.tiles) if t["type"] == "station"} == ends and len(ends) == 11  # đầu cáp treo, cầu trượt nào cũng là khu chung, không ai mua được
+        assert {i for i, t in enumerate(g.tiles) if t["type"] == "station"} == ends and len(ends) == sum(map(sum, LINKS))  # đầu cáp treo, cầu trượt nào cũng là khu chung, không ai mua được
     assert len(seen) == 50
 
 
@@ -339,7 +339,7 @@ def test_walk_stays_on_tier():
     assert p["pos"] == 3 and p["money"] == START_MONEY + 200
     p["pos"] = top = RINGS[2][0] + 12
     g.walk(RINGS[2][1])  # đúng một vòng tầng đỉnh
-    assert p["pos"] == top and p["money"] == START_MONEY + 200 + 150
+    assert p["pos"] == top and p["money"] == START_MONEY + 200 + 300
 
 
 def test_fork():
