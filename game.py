@@ -7,9 +7,12 @@ from minigames import MINIGAMES, MUTATORS
 
 START_MONEY, MAX_LEVEL = 3000, 3
 RENT = [4.5, 10.5, 20, 33]  # tiền thuê = giá đất x hệ số theo cấp nhà 0..3
-PEAK = 9.5  # tới vòng cuối tiền thuê tăng thêm 950% mức gốc, chia đều cho các vòng nên ván dài tăng chậm; mô phỏng 4 người: ván 20/15/10/5 vòng có 23/16/11/7% người từng phá sản
+PEAK = 6.0  # tới vòng cuối tiền thuê tăng thêm 600% mức gốc, chia đều cho các vòng nên ván dài tăng chậm
 RESCUE = 1000  # vỡ nợ trước 1/3 cuối ván thì được cứu trợ để chơi tiếp, khoản này tính là nợ
 TERM, FINE = 2, 500  # hạn trả nợ tính bằng vòng; quá hạn thì nợ tăng thêm chừng này và gia hạn một kỳ nữa
+RELIEF = 0.5  # nghèo hơn chủ đất thì tiền thuê giảm theo tỉ lệ tài sản hai bên, giảm nhiều nhất tới mức này
+LEVY, LEVY_FROM = 0.25, 1.2  # quỹ chung cuối vòng: phần tài sản vượt LEVY_FROM lần mức trung bình bị thu LEVY, chia đều cho những người còn lại
+THIEF, MAGNET, STEAL = 400, 500, 0.2  # ô Trộm và Nam châm lấy ít nhất chừng này, hoặc STEAL số tiền mặt của nạn nhân nếu nhiều hơn
 REWARDS = [300, 200, 100, 0]
 RINGS = [(0, 72), (72, 52), (124, 32)]  # (ô đầu, số ô) của từng tầng, từ dưới lên
 GO_PAY = [200, 250, 150]  # tiền qua ô đầu mỗi tầng; tầng đỉnh ngắn nên trả ít hơn
@@ -17,15 +20,15 @@ FORKS = [6, 4, 2]  # số ngã rẽ nhiều nhất ở mỗi tầng
 JAIL, ARENA, GOJAIL = 18, 36, 54  # ba ô cố định của tầng 1
 
 # Cuộc đời: nghề và lương mỗi vòng
-JOBS = {"Bán trà đá": 80, "Shipper": 110, "Giáo viên": 140, "Streamer": 160, "Ca sĩ phòng trà": 180,
-        "Lập trình viên": 220, "Bác sĩ": 260, "Phi công": 300}
+JOBS = {"Bán trà đá": 160, "Shipper": 220, "Giáo viên": 280, "Streamer": 320, "Ca sĩ phòng trà": 360,
+        "Lập trình viên": 440, "Bác sĩ": 520, "Phi công": 600}
 JOBLESS = "Thất nghiệp"
 KID_COST, KID_BONUS, WEDDING_BONUS = 40, 400, 500
 # lựa chọn ở ô Cuộc đời: giá, câu hỏi, giải thích, chữ trên nút
 CHOICES = {
     "marry": (200, "Làm đám cưới?", f"Mỗi người mừng $100, cộng ${WEDDING_BONUS} tài sản", "Cưới"),
     "child": (0, "Sinh con?", f"Tốn ${KID_COST} mỗi vòng, cộng ${KID_BONUS} tài sản", "Sinh con"),
-    "study": (300, "Đi học thêm?", "70% đỗ: lương +$120 mỗi vòng", "Đi học"),
+    "study": (300, "Đi học thêm?", "70% đỗ: lương +$200 mỗi vòng", "Đi học"),
     "invest": (400, "Bạn thân rủ đầu tư?", "45% nhận $1000, 55% mất trắng", "Đầu tư"),
     "hop": (0, "Nhảy việc?", "Đổi sang một nghề ngẫu nhiên", "Nhảy việc"),
     "poker": (150, "Rủ cả bàn đánh bài?", "Mỗi người góp $150, một người ăn hết", "Chia bài"),
@@ -59,7 +62,7 @@ TWISTS = {
     "reverse": ("back", "Thế giới ngược", "Cả vòng này ai cũng đi lùi", True),
     "boom": ("rich", "Sốt đất", "Cả vòng này tiền thuê nhân đôi", True),
     "strike": ("revolution", "Đình công thuê", "Cả vòng này không ai phải trả tiền thuê", True),
-    "chase": ("thief", "Truy nã", "Cả bàn đuổi theo người giàu nhất, đi ngang qua là cướp $400", True),
+    "chase": ("thief", "Truy nã", "Cả bàn đuổi theo người giàu nhất, đi ngang qua là cướp $700", True),
     "storm": ("hole", "Bão cuốn", "Tất cả bị thổi bay tới ô ngẫu nhiên, kể cả khác đảo", False),
     "quake": ("meteor", "Động đất", "Mỗi người hỏng một ô đất: sập một căn nhà, chưa có nhà thì mất đất", False),
     "stock": ("tax", "Chứng khoán điên loạn", "Tiền mặt của từng người tăng hoặc giảm bất ngờ", False),
@@ -78,7 +81,7 @@ ISLES = {
     "aurora": ("crystal", "Cực quang", "Ai đang ở đảo tuyết được một điều ước: một món đồ và $200", False, 2),
 }
 ISLE_CHANCE = 0.35  # đầu vòng, khả năng sự kiện của một đảo thế chỗ tình huống cả bàn
-BOUNTY = 400
+BOUNTY = 700
 
 PLACES = [
     "Paris", "London", "Rome", "Venice", "Madrid", "Barcelona", "Lisbon", "Berlin", "Vienna", "Prague",
@@ -245,7 +248,7 @@ def make_map(rng):
 ITEMS = {
     "rocket": ("Tên lửa", "Một người mất $400 và văng lùi 5 ô", True),
     "punch": ("Găng đấm", "Đấm một người rơi xuống tầng dưới, ở tầng 1 thì vào tù", True),
-    "magnet": ("Nam châm", "Hút $300 tiền mặt của một người", True),
+    "magnet": ("Nam châm", f"Hút ít nhất ${MAGNET} tiền mặt của một người, càng giàu mất càng nhiều", True),
     "ice": ("Bom băng", "Một người mất lượt kế tiếp", True),
     "hammer": ("Búa tạ", "Đập một căn nhà ở ô đắt nhất của một người, chưa có nhà thì mất đất", True),
     "mine": ("Mìn", "Đặt ngay ô đang đứng, chỉ bạn thấy. Ai dừng ở đó trả bạn $400", False),
@@ -455,9 +458,7 @@ class Game:
                 q["stats"]["jail"] += 1
                 self.msg = f"{name} đấm {q['name']} bay thẳng vào tù"
         elif key == "magnet":
-            got = min(300, q["money"])
-            q["money"] -= got
-            p["money"] += got
+            got = self.steal(q, p, MAGNET)
             self.msg = f"{name} hút ${got} của {q['name']}"
         elif key == "ice":
             q["skip"] = q["skip"] or "freeze"
@@ -605,8 +606,10 @@ class Game:
                     return self.wait("buy", 15 if p["on"] else 1, lambda: self.decide(False))
                 self.msg = f"{name} về nhà mình ở {t['name']}" if up else f"{name} không đủ tiền mua {t['name']}"
             else:
-                rent = self.rent(i)
-                self.msg = f"{name} trả ${rent} tiền thuê {t['name']} cho {self.players[o]['name']}" if rent else f"Đình công! {name} ở {t['name']} miễn phí"
+                full = self.rent(i)
+                rent = int(full * self.discount(self.turn, o))
+                off = f" (giảm {100 - round(100 * rent / full)}% vì nghèo hơn)" if rent < full else ""
+                self.msg = f"{name} trả ${rent} tiền thuê {t['name']} cho {self.players[o]['name']}{off}" if rent else f"Đình công! {name} ở {t['name']} miễn phí"
                 p["stats"]["rent"] += rent
                 self.pay(self.turn, rent, o)
         elif kind == "tax":
@@ -781,9 +784,7 @@ class Game:
             after = lambda: self.fly(to)
         elif key == "thief":
             r = max(rivals, key=lambda k: self.players[k]["money"])
-            got = min(200, self.players[r]["money"])
-            self.players[r]["money"] -= got
-            p["money"] += got
+            got = self.steal(self.players[r], p, THIEF)
             self.msg = f"{name} móc túi {self.players[r]['name']} lấy ${got}"
         elif key == "swap":
             q = self.players[rng.choice(rivals)]
@@ -840,7 +841,7 @@ class Game:
             self.offer = {"life": key, "cost": cost, "title": title, "text": text, "yes": yes + (f" ${cost}" if cost else "")}
             return self.wait("buy", 15 if p["on"] else 1, lambda: self.decide(False))
         if key == "promote":
-            p["salary"] += 80
+            p["salary"] += 150
             self.msg = f"{name} được thăng chức, lương lên ${p['salary']} mỗi vòng"
         elif key == "fired":
             self.msg = f"{name} bị sếp đuổi việc, không còn làm {p['job']}"
@@ -920,7 +921,7 @@ class Game:
             self.msg = f"{name} sinh đôi! Tiền sữa nhân hai" if n == 2 else f"{name} có thêm một bé"
         elif key == "study":
             ok = self.rng.random() < 0.7
-            p["salary"] += 120 * ok
+            p["salary"] += 200 * ok
             self.msg = f"{name} tốt nghiệp, lương lên ${p['salary']} mỗi vòng" if ok else f"{name} trượt tốt nghiệp, mất $300"
         elif key == "invest":
             ok = self.rng.random() < 0.45
@@ -956,7 +957,7 @@ class Game:
             if p["job"] == JOBLESS and self.rng.random() < 0.5:
                 self.hire(p)
             p["money"] += max(0, p["salary"] - KID_COST * p["kids"])
-        news = ""
+        news = self.levy()
         for i, p in enumerate(self.players):
             if not p["debt"] or sum(not q["out"] for q in self.players) < 2:
                 continue
@@ -1056,7 +1057,7 @@ class Game:
         if self.twist == "strike":
             return 0
         full = all(self.owner[j] == self.owner[i] for j, u in enumerate(self.tiles) if u.get("group") == t["group"])
-        return int(self.base_rent(i, self.level[i]) * (2 if full else 1) * (2 if self.twist == "boom" else 1))
+        return round(self.base_rent(i, self.level[i]) * (2 if full else 1) * (2 if self.twist == "boom" else 1))
 
     def value(self, i):
         return self.tiles[i]["price"] + self.level[i] * (self.tiles[i]["price"] // 2)
@@ -1086,6 +1087,32 @@ class Game:
             else:  # còn sớm thì không bắt ai ngồi chờ
                 self.lend(p)
                 self.msg += f" · {p['name']} vỡ nợ, được cứu trợ ${RESCUE}"
+
+    @staticmethod
+    def steal(victim, thief, least):
+        """Lấy tiền mặt của nạn nhân, người càng nhiều tiền mất càng nhiều. Trả về số lấy được."""
+        got = min(victim["money"], max(least, int(victim["money"] * STEAL)))
+        victim["money"] -= got
+        thief["money"] += got
+        return got
+
+    def discount(self, pid, owner):
+        """Phần tiền thuê phải trả: nghèo hơn chủ đất thì được giảm."""
+        mine, theirs = max(0, self.worth(pid)), max(1, self.worth(owner))
+        return min(1.0, max(RELIEF, mine / theirs))
+
+    def levy(self):
+        """Quỹ chung: ai giàu vượt xa mức trung bình thì góp tiền mặt, chia đều cho những người còn lại. Trả về lời kể."""
+        alive, news = [i for i, p in enumerate(self.players) if not p["out"]], ""
+        wealth = {i: self.worth(i) for i in alive}
+        line = LEVY_FROM * max(0, sum(wealth.values())) / len(alive)
+        for i in alive:
+            share = int(min(self.players[i]["money"], max(0, wealth[i] - line) * LEVY)) // max(1, len(alive) - 1) // 10 * 10
+            if share and len(alive) > 1:
+                for j in alive:
+                    self.players[j]["money"] += share if j != i else -share * (len(alive) - 1)
+                news += f" · {self.players[i]['name']} góp quỹ chung, mỗi người còn lại +${share}"
+        return news
 
     @property
     def third(self):

@@ -69,7 +69,7 @@ def test_rent_and_bankrupt():
     g.owner[c] = 0
     assert g.rent(a) == 540  # đủ bộ màu x2
     g.round = 3
-    assert g.rent(a) == 1680  # vòng 3/10: tăng 2/9 chặng đường tới gấp 10,5
+    assert g.rent(a) == 1260  # vòng 3/10: tăng 2/9 chặng đường tới gấp 7
     g.players[0]["money"] = 10
     g.pay(0, 30, 1)  # bán ô rẻ nhất được 30
     assert g.players[0]["money"] == 10 and g.owner[a] == -1 and g.owner[b] == 0
@@ -94,7 +94,7 @@ def test_no_early_elimination():
         assert a["out"] and g.round == rounds - round(rounds / 3) + 2  # vòng đầu của 1/3 cuối bị loại, vòng sau nữa thì dừng
         g.round = rounds
         land = next(i for i, t in enumerate(g.tiles) if t["type"] == "land")
-        assert g.base_rent(land, 0) == g.tiles[land]["price"] * 4.5 * 10.5  # vòng cuối ván nào cũng đắt như nhau
+        assert g.base_rent(land, 0) == g.tiles[land]["price"] * 4.5 * 7  # vòng cuối ván nào cũng đắt như nhau
 
 
 def test_debt_is_due():
@@ -306,7 +306,7 @@ def test_events():
     a, b, c = g.players
     a["money"], b["money"], c["money"] = 1500, 3000, 1500
     g.event("thief")
-    assert (a["money"], b["money"]) == (1700, 2800)
+    assert (a["money"], b["money"]) == (2100, 2400)  # 20% của $3000
     g.event("revolution")
     assert a["money"] == b["money"] == c["money"] == 2000
     g.event("rich")
@@ -351,6 +351,7 @@ def test_life():
     g.choose("child", 0)
     assert a["kids"] in (1, 2) and g.worth(0) == START_MONEY + 500 + 400 * a["kids"]
     a.update(job="Shipper", salary=100, kids=1)
+    g.levy = lambda: ""  # chín đứa con làm a giàu hẳn lên; quỹ chung có bài riêng
     g.payday()
     assert a["money"] == START_MONEY + 60
     a["kids"] = 9
@@ -957,7 +958,7 @@ def test_items():
     assert use("punch") and b["pos"] == JAIL and b["skip"] == "jail"
     b["skip"] = ""
     assert use("ice") and b["skip"] == "freeze"
-    assert use("magnet") and a["money"] == START_MONEY + 300
+    assert use("magnet") and a["money"] == START_MONEY + 520  # 20% của $2600 b đang có
     x = next(i for i, t in enumerate(g.tiles) if t["type"] == "land")
     g.owner[x], g.level[x] = 1, 1
     assert use("hammer") and (g.owner[x], g.level[x]) == (1, 0)
@@ -1140,6 +1141,37 @@ def test_every_card():
                 assert abs(g.cur["money"] - START_MONEY) == card[2]
 
 
+def test_gap_closers():
+    """Cướp theo độ giàu, nghèo thì trả thuê ít hơn, giàu vượt trội thì góp quỹ chung. Tiền chỉ chuyển tay, không tự sinh ra."""
+    g = started(4)
+    a, b, c, d = g.players
+    for cash, got in ((0, 0), (300, 300), (1000, 400), (6000, 1200)):
+        b["money"], c["money"] = cash, 50
+        assert g.steal(b, c, 400) == got and (b["money"], c["money"]) == (cash - got, 50 + got)
+
+    for p, cash in zip(g.players, (1000, 4000, 2000, 2000)):
+        p["money"] = cash
+    assert [g.discount(i, 1) for i in (0, 2)] == [0.5, 0.5] and g.discount(1, 0) == 1  # nghèo hơn giảm tối đa một nửa; giàu hơn trả đủ
+    c["money"] = 3000
+    assert g.discount(2, 1) == 0.75
+    a["debt"] = 5000
+    assert g.discount(0, 1) == 0.5 and g.discount(1, 0) == 1  # tài sản âm không làm hỏng phép tính
+    a["debt"] = 0
+
+    for p, cash in zip(g.players, (9000, 1000, 1000, 1000)):
+        p["money"] = cash
+    news = g.levy()  # trung bình 3000, mốc 3600, a vượt 5400, thu 1/4 là 1350
+    assert [p["money"] for p in g.players] == [7650, 1450, 1450, 1450] and "quỹ chung" in news
+    for p in g.players:
+        p["money"] = 2000
+    assert g.levy() == "" and all(p["money"] == 2000 for p in g.players)  # ngang nhau thì không ai góp
+    land = next(i for i, t in enumerate(g.tiles) if t["type"] == "land")
+    g.owner[land], g.level[land], a["money"], d["out"], d["money"] = 0, 3, 40, True, 0
+    g.tiles[land]["price"] = 4000
+    g.levy()
+    assert a["money"] >= 0 and d["money"] == 0 and sum(p["money"] for p in g.players) == 4040  # chỉ góp tiền mặt đang có; người đã thua không được chia
+
+
 def test_twists():
     def stirred(key):
         g = started(3)
@@ -1160,16 +1192,17 @@ def test_twists():
         g, p = stirred(key)
         land = next(i for i, t in enumerate(g.tiles) if t["type"] == "land")
         g.owner[land], p["pos"] = 1, land
-        assert g.rent(land) == int(k * g.base_rent(land, 0))
+        assert g.rent(land) == round(k * g.base_rent(land, 0))
+        due = int(g.rent(land) * g.discount(0, 1))
         g.land()
-        assert p["money"] == START_MONEY - g.rent(land)
+        assert p["money"] == START_MONEY - due and due <= g.rent(land)
     g = started(3)
     g.players[1]["money"], g.players[1]["pos"], g.deck = 9000, 20, ["chase"]
     g.stir()
     assert g.wanted == 1 and all(13 <= g.players[i]["pos"] <= 18 for i in (0, 2))
     g.walk(8)
     g.walk(1)
-    assert g.players[1]["money"] == 8600 and g.cur["money"] >= START_MONEY + 400 and g.hunters == {2}
+    assert g.players[1]["money"] == 8300 and g.cur["money"] >= START_MONEY + 700 and g.hunters == {2}
     g, p = stirred("mines")
     assert len(g.mines) == 15
     p["pos"] = next(iter(g.mines))

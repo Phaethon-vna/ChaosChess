@@ -88,6 +88,7 @@ BOXES = {
 
 # Sinh tử: từ 60% thời gian, vòng an toàn thu từ REACH về tâm, khép hẳn lúc 90%; đứng ngoài đủ BURN giây thì cháy
 SUDDEN, CLOSED, REACH, BURN = 0.6, 0.9, 14.0, 2.0
+LONGER = 1.3  # mọi mini game dài thêm chừng này lần so với dur ghi ở từng lớp; vòng sinh tử và độ căng tính theo tỉ lệ nên tự giãn theo
 EARLY = 0.15  # bấm sớm chừng này giây, lúc chưa chạm đất hoặc chưa hồi xong, vẫn được tính
 
 
@@ -122,6 +123,7 @@ class Mini:
     bomb_every, blast = 0, 13.0  # giây giữa hai quả bom rơi (0: không có), sức hất
 
     def __init__(self, n, rng):
+        self.dur = round(self.dur * LONGER)
         self.rng, self.t, self.done = rng, -5.0, False  # 2 giây chuẩn bị rồi đếm ngược 3 giây
         self.gravity, self.radius = GRAVITY, RADIUS
         self.mut = rng.choice(list(MUTATORS)) if self.mutable and rng.random() < 0.5 else None

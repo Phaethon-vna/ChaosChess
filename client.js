@@ -751,7 +751,7 @@ function buildIsland(tier) {
 const TILE_INFO = {
   go: "Đi qua được thưởng", chance: "Rút một thẻ hên xui", tax: "Nộp $150", jail: "Ghé thăm, không sao cả", arena: "Cả bàn vào mini game",
   gojail: "Vào tù, mất một lượt", ladder: "Cáp treo đưa lên tầng trên", slide: "Trượt xuống tầng dưới", life: "Một biến cố cuộc đời", job: "Bắt buộc chọn một trong ba nghề", gift: "Nhận một vật phẩm",
-  hole: "Văng tới ô bất kỳ", thief: "Lấy $200 của người nhiều tiền nhất", swap: "Đổi chỗ với một người", freeze: "Mất lượt sau",
+  hole: "Văng tới ô bất kỳ", thief: "Móc ít nhất $400 của người nhiều tiền nhất", swap: "Đổi chỗ với một người", freeze: "Mất lượt sau",
   meteor: "Phá một ô đất bất kỳ", back: "Lùi 2 đến 6 ô", landswap: "Đổi một ô đất với người khác", rich: "Mất 10% tài sản", revolution: "Chia đều tiền mặt cả bàn",
 };
 const cash = (n) => (n < 0 ? "−" : "") + "$" + (Math.abs(n) >= 10000 ? (Math.abs(n) / 1000).toFixed(1).replace(".0", "") + "k" : Math.abs(n));
