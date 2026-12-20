@@ -12,7 +12,7 @@ const GROUPS = ["#d3a679", "#9bd5f0", "#f7adc9", "#ffc07a", "#f58f80", "#fbe07a"
 
 
 /* ---------- cài đặt ---------- */
-const KEYS = { up: "KeyW", left: "KeyA", down: "KeyS", right: "KeyD", act: "Space", dash: "ShiftLeft", view: "KeyV", log: "KeyL", pause: "KeyP", help: "KeyH", mute: "KeyM", full: "KeyF", setup: "KeyO", chat: "KeyT" }; // phím mặc định
+const KEYS = { up: "KeyW", left: "KeyA", down: "KeyS", right: "KeyD", act: "Space", dash: "ShiftLeft", view: "KeyV", log: "KeyL", pause: "KeyP", help: "KeyH", mute: "KeyM", full: "KeyF", setup: "KeyO", chat: "KeyT", peek: "KeyC" }; // phím mặc định
 const DEFAULTS = { master: 80, music: 80, sfx: 100, ambient: 70, mute: false, fps: 0, light: false, meter: false, chat: true };
 const settings = (() => {
   let saved = {};
@@ -326,10 +326,10 @@ function plant(kind, spots, parent) {
   if (kind[0] !== "@") return placeKit(kind, spots, parent);
   return [batch(propGeometry(kind.slice(1)), propMat(), spots, (o, [x, y, z, , turn]) => { o.position.set(x, y, z); o.rotation.y = turn; o.scale.setScalar(SEA_SIZE[kind.slice(1)] * (0.85 + rand(x, z, 11) * 0.3)); }, parent)];
 }
-function decor(points, tier, parent) {
+function decor(points, tier, parent, low = () => false) { // low: chỗ chỉ được mọc cây thấp
   const spots = {};
   for (const [px, y, pz, big = 1] of points) {
-    const r = rand(px, pz, 1), tall = r < 0.45 || big > 1;
+    const r = rand(px, pz, 1), tall = (r < 0.45 || big > 1) && !low(px, pz);
     if (r > 0.65 && big === 1) { if (!tier) (spots[r > 0.82 ? "plant" : "grass"] ??= []).push([px, y, pz, 2 + rand(px, pz, 7), rand(px, pz, 6) * 6.28]); continue; }
     const list = NOEL && tall && tier !== 1 ? [...PLANTS[tier][0], "@xmas"] : PLANTS[tier][tall ? 0 : 1], name = list[(rand(px, pz, 2) * list.length) | 0];
     (spots[name] ??= []).push([px + (rand(px, pz, 3) - 0.5) * 0.4, y, pz + (rand(px, pz, 4) - 0.5) * 0.4, (tall ? 0.85 + rand(px, pz, 5) * 0.25 : 1.5) * big, rand(px, pz, 6) * 6.28]);
@@ -763,12 +763,16 @@ function tileFace(t, owner, rent) {
     c.beginPath(); c.roundRect(6, 6, 244, 244, 52); c.clip();
     c.fillStyle = soft(0.6); c.fillRect(0, 0, 256, 256);
     c.textAlign = "center"; c.textBaseline = "middle";
-    const text = (s, y, size, color) => { c.font = `800 ${size}px 'Baloo 2', sans-serif`; c.fillStyle = color; c.fillText(s, 128, y, 216); };
+    const text = (s, y, size, color) => { c.font = `800 ${size}px 'Baloo 2', sans-serif`; c.fillStyle = color; c.fillText(s, 128, y, 230); };
     if (t.type === "land") {
-      c.fillStyle = owner < 0 ? "#fffaf0" : COLORS[owner]; c.fillRect(0, 190, 256, 66);
-      text(t.name, 164, 42, "#4a3a31");
-      text(cash(owner >= 0 ? rent : t.price), 219, 46, owner >= 0 ? "#ffffff" : "#5b4636");
-    } else text(t.name, 198, 42, "#4a3a31");
+      c.fillStyle = owner < 0 ? "#fffaf0" : COLORS[owner]; c.fillRect(0, 168, 256, 88);
+      text(t.name, 138, 54, "#33261e");
+      text(cash(owner >= 0 ? rent : t.price), 203, 60, owner >= 0 ? "#ffffff" : "#33261e");
+    } else { // tên dài thì xuống dòng ở khoảng trắng gần giữa nhất, để chữ vẫn to
+      const cuts = [...t.name].flatMap((x, k) => (x === " " ? [k] : [])).sort((a, b) => Math.abs(a - t.name.length / 2) - Math.abs(b - t.name.length / 2));
+      if (t.name.length < 8 || !cuts.length) text(t.name, 176, 60, "#33261e");
+      else { text(t.name.slice(0, cuts[0]), 138, 52, "#33261e"); text(t.name.slice(cuts[0] + 1), 187, 52, "#33261e"); }
+    }
   });
 }
 
@@ -863,7 +867,7 @@ function buildBoard() {
       const [x, y, z] = free.shift();
       placeKit("star", [[x, y + 0.1, z, 4.5]], map);
     }
-    decor(free, tier, map);
+    decor(free, tier, map, (x, z) => spots.some((s) => Math.abs(s[0] - x) < 1 && z > s[2] && z - s[2] < STEP * 1.3)); // cây ngay phía trước sẽ che chữ trên ô
   }
   buildSkyline();
   // mũi tên chỉ chiều đi, nằm ở khe giữa hai ô; cứ 4 ô một mũi, riêng ngã rẽ thì lối nào cũng có
@@ -883,7 +887,7 @@ function buildBoard() {
     const houses = new THREE.Group();
     houses.position.set(x, y + 0.1, z - 0.85);
     map.add(houses);
-    const toy = prop(artOf(t), 1.15, x, y + 0.12, z - 0.45, map);
+    const toy = prop(artOf(t), 0.9, x, y + 0.12, z - 0.65, map);
     toy.rotation.x = -0.3; // ngả ra sau cho camera trên cao thấy mặt trước
     toy.visible = t.to == null; // ô cáp treo, cầu trượt đã có đồ thật
     return { houses, top, toy, face: "-1,0" };
@@ -926,69 +930,22 @@ function markFork() {
   });
 }
 
-/* ---------- xem trước đường đi ---------- */
-/** Các lối có thể đi trong lượt này: lối đầu là đường chính, sau đó mỗi ngã rẽ gặp trên đường thêm một lối tắt. at[n]: ô dừng khi hai xúc xắc cộng lại bằng n. */
-function routes() {
-  const p = S.players[S.turn], times = 1 + (p.boost ? 1 : 0) + (S.twist?.[0] === "speed" ? 1 : 0), rows = []; // giống roll() của máy chủ
-  const step = S.twist?.[0] === "reverse" ? (i) => tiles.findIndex((t) => t.next.includes(i)) : (i) => tiles[i].next[0];
-  const walk = (i, s, main) => {
-    const at = {};
-    for (; ; s++, i = step(i)) {
-      if (s && s % times === 0 && s / times > 1) at[s / times] = i;
-      if (s >= 12 * times) break;
-      if (main && step(i) === tiles[i].next[0] && tiles[i].next[1]) forks.push([tiles[i].next[1], s + 1]);
-    }
-    rows.push(at);
-  }, forks = [];
-  walk(p.pos, 0, true);
-  for (const [i, s] of forks) walk(i, s, false);
-  return rows;
+/** Các ô có thể dừng trong lượt này, kể cả khi rẽ lối tắt; máy quay lùi vừa đủ để thấy hết. */
+function reachable() {
+  const p = S.players[S.turn], far = 12 * (1 + (p.boost ? 1 : 0) + (S.twist?.[0] === "speed" ? 1 : 0)), back = S.twist?.[0] === "reverse"; // giống roll() và walk() của máy chủ
+  const seen = new Set([p.pos]);
+  let edge = [p.pos];
+  for (let k = 0; k < far; k++) {
+    edge = edge.flatMap((i) => (back ? [tiles.findIndex((t) => t.next.includes(i))] : tiles[i].next)).filter((i) => !seen.has(i) && seen.add(i));
+  }
+  return [...seen];
 }
 const tileText = (i) => {
   const t = tiles[i], o = S.owner[i];
   return t.type !== "land" ? TILE_INFO[t.key ?? t.type] : o < 0 ? `Chưa có chủ, giá $${t.price}` : `Của ${S.players[o].name}, thuê $${S.rent[i]}`;
 };
-/** Đỏ: đất người khác, phải trả tiền. Xanh: đất của người đang đi. */
-const tileMood = (i) => (S.owner[i] < 0 || S.players[S.owner[i]].out ? "" : S.owner[i] === S.turn ? "good" : "bad");
-const tileTag = (i) => ({ good: "Đất nhà", bad: `−${cash(S.rent[i])}` })[tileMood(i)] ?? (tiles[i].type === "land" ? `$${tiles[i].price}` : "");
-const aheadMarks = new THREE.Group(), badges = {};
-board.add(aheadMarks);
-const badge = (n, mood) => (badges[n + mood] ??= new THREE.SpriteMaterial({ depthTest: false, map: canvasTexture(96, 96, (c) => {
-  c.fillStyle = { good: "#3fa35b", bad: "#d8433b" }[mood] ?? "#5b4636"; c.strokeStyle = "#fff"; c.lineWidth = 8;
-  c.beginPath(); c.arc(48, 48, 42, 0, 7); c.fill(); c.stroke();
-  c.font = "800 52px 'Baloo 2', sans-serif"; c.fillStyle = "#fff"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(n, 48, 52);
-}) }));
-let aheadKey = "", aheadTop = 0; // aheadTop: mép trên của dải ô, 0 là đang ẩn
-/** Trước khi đổ: đánh số từng ô theo số xúc xắc sẽ dừng ở đó, kèm dải ô phía trước cho người đang tới lượt. */
-function markAhead() {
-  const on = S.phase === "roll", rows = on ? routes() : [], bar = $("#ahead"), shown = on && S.turn === S.you && picked === null;
-  const key = JSON.stringify([rows, shown, S.owner, S.rent, S.turn]);
-  if (key === aheadKey) return;
-  aheadKey = key;
-  aheadMarks.clear(); // huy hiệu dùng lại giữa các lượt nên không dispose
-  const seen = new Set();
-  for (const at of rows) for (const n in at) {
-    const i = at[n];
-    if (seen.has(i)) continue;
-    seen.add(i);
-    const m = new THREE.Sprite(badge(n, tileMood(i)));
-    m.position.set(spots[i][0] + 0.85, spots[i][1] + 0.55, spots[i][2] - 0.75);
-    m.scale.setScalar(0.95);
-    m.renderOrder = 8;
-    aheadMarks.add(m);
-  }
-  bar.hidden = !shown;
-  $("#tip").hidden = true;
-  bar.replaceChildren(...(shown ? rows : []).flatMap((at, row) => [...(row && Object.keys(at)[0] > 3 ? [el("em", { textContent: "Lối tắt", style: `grid-area: ${row + 1} / 1 / auto / ${Object.keys(at)[0] - 1}` })] : []), ...Object.entries(at).map(([n, i]) => {
-    const t = tiles[i], chip = el("div", { className: `step ${tileMood(i)}`, ariaLabel: `${n}: ${t.name}. ${tileText(i)}` }, el("b", { textContent: n }), pic(artOf(t)), el("span", { textContent: t.name }), el("i", { textContent: tileTag(i) }));
-    chip.setAttribute("role", "img");
-    chip.style.cssText = `grid-area: ${row + 1} / ${n - 1}; --c: ${tileColor(t)}`;
-    chip.onpointerenter = () => { const r = chip.getBoundingClientRect(); showTip(i, Math.max(0, r.left - 60), r.top); };
-    chip.onpointerleave = () => ($("#tip").hidden = true);
-    return chip;
-  })]));
-  aheadTop = shown ? bar.getBoundingClientRect().top : 0;
-}
+/** Giá hoặc tiền thuê ngắn gọn, ghi trên nút chọn đường. */
+const tileTag = (i) => (tiles[i].type !== "land" ? "" : S.owner[i] < 0 ? `$${tiles[i].price}` : S.owner[i] === S.turn ? "(đất nhà)" : `−${cash(S.rent[i])}`);
 function showTip(i, x, y) {
   const tip = $("#tip");
   tip.hidden = false;
@@ -1068,7 +1025,7 @@ view.addEventListener("pointercancel", () => { shaking = false; pan = null; });
 let zoom = 1, wideZoom = 5.3; // wideZoom: mức lùi vừa đủ thấy cả ba đảo
 let eye = "auto", autoZoom = 1; // auto: theo người tới lượt; free: người chơi tự kéo, tự lăn chuột; isle: cả đảo; all: cả bàn
 const moved = new THREE.Vector3(), aimed = new THREE.Vector3(); // moved: quãng đã kéo; aimed: chỗ máy quay tự động đang ngắm
-const resetView = (to = "auto") => { eye = document.body.dataset.eye = to; zoom = 1; moved.set(0, 0, 0); };
+const resetView = (to = "auto") => { eye = to; zoom = 1; moved.set(0, 0, 0); };
 /** Bắt đầu tự kéo hoặc lăn chuột: giữ nguyên khung đang thấy rồi chỉnh từ đó. */
 const keepView = () => { if (eye !== "free") { zoom = autoZoom; moved.set(0, 0, 0); eye = "free"; } };
 view.addEventListener("wheel", (e) => { if (!entered || !board.visible) return; keepView(); zoom = Math.min(wideZoom + 0.3, Math.max(0.7, zoom * (e.deltaY > 0 ? 1.12 : 0.89))); }, { passive: true });
@@ -2449,17 +2406,18 @@ const btns = (...b) => el("div", { className: "btns" }, ...b);
 
 /** Thẻ bài lật ra khi ai đó dừng ở một ô hoặc gặp sự kiện; mua đất và chuyện Cuộc đời cũng bấm ngay trên thẻ. Trả về true nếu đang hiện. */
 const CARD_TITLE = { jail: "Ngồi tù", freeze: "Đóng băng", gojail: "Vào tù", salary: "Lĩnh lương", award: "Giải bí mật", meet: "Chạm mặt" };
-let cardKey = "";
+let cardKey = "", peek = false; // peek: tạm ẩn thẻ để nhìn bàn, thẻ mới thì lại hiện
 function renderCard() {
   const c = $("#card"), buy = S.phase === "buy", t = tiles[S.at], o = S.offer;
   const on = !S.mini && (buy || (S.phase === "show" && (S.icon || t)));
-  c.hidden = !on;
-  if (!on) { cardKey = ""; return false; }
+  if (!on) { cardKey = ""; peek = false; c.hidden = true; return false; }
+  const hide = el("button", { type: "button", className: "peek", textContent: `Tạm ẩn (${keyName(settings.keys.peek)})`, onclick: togglePeek });
   if (S.icon === "twist") {
     const [key, icon, title, text, , tier] = S.twist;
     c.style.setProperty("--c", "#ffb84d");
-    c.replaceChildren(el("div", { className: "who all" }, ISLE_NAMES[tier] ?? "Cả bàn"), el("div", { className: "art" }, pic(icon)), el("h2", { textContent: title }), el("p", { className: "hint", textContent: text }), el("b", { textContent: S.msg === text ? "" : S.msg }));
-    if (cardKey !== `twist${S.round}`) { c.classList.remove("flip"); void c.offsetWidth; c.classList.add("flip"); cardKey = `twist${S.round}`; }
+    c.replaceChildren(el("div", { className: "who all" }, ISLE_NAMES[tier] ?? "Cả bàn"), el("div", { className: "art" }, pic(icon)), el("h2", { textContent: title }), el("p", { className: "hint", textContent: text }), el("b", { textContent: S.msg === text ? "" : S.msg }), hide);
+    if (cardKey !== `twist${S.round}`) { peek = false; c.classList.remove("flip"); void c.offsetWidth; c.classList.add("flip"); cardKey = `twist${S.round}`; }
+    c.hidden = peek;
     return true;
   }
   const item = ITEMS[S.icon], meeting = S.icon === "meet" && S.meet != null, land = t?.type === "land" && !item && !meeting, owner = land ? S.owner[S.at] : -1;
@@ -2484,10 +2442,12 @@ function renderCard() {
     kids.push(el("p", { className: "hint", textContent: info }), el("b", { textContent: S.msg }));
     if (S.turn === S.you && t) kids.push(btn("Tiếp ⏎", { t: "skip" }));
   }
+  kids.push(hide);
   c.style.setProperty("--c", item ? TILE_BG.event : t ? tileColor(t) : TILE_BG.chance);
   c.replaceChildren(...kids);
   const key = `${S.art}${S.round},${S.turn},${S.at},${item ? S.icon : ""}${t ? "" : S.msg}`;
-  if (key !== cardKey) { c.classList.remove("flip"); void c.offsetWidth; c.classList.add("flip"); cardKey = key; sfx("card"); } // chỉ lật khi sang thẻ mới
+  if (key !== cardKey) { peek = false; c.classList.remove("flip"); void c.offsetWidth; c.classList.add("flip"); cardKey = key; sfx("card"); } // chỉ lật khi sang thẻ mới
+  c.hidden = peek;
   return true;
 }
 
@@ -2532,7 +2492,6 @@ function renderHud() {
   const held = watching;
   watch(-1);
   $("#tip").hidden = true; // camera sắp đổi chỗ, chú thích cũ sẽ chỉ nhầm ô
-  markAhead();
   renderBag(playing && !S.mini && S.phase !== "over" && S.you >= 0 && !S.players[S.you].out);
   const carded = renderCard();
   banner(playing && !S.mini && !carded && !["count", "over"].includes(S.phase) ? S.msg : "");
@@ -2639,6 +2598,7 @@ function renderHud() {
   if (!playing) $("#log").hidden = true;
   for (const name of ["intro", "lobby", "over"]) a.classList.toggle(name, S.phase === name);
   document.body.dataset.phase = S.phase;
+  if (carded && peek) kids.push(btns(el("button", { type: "button", className: "main", textContent: `Hiện lại thẻ (${keyName(settings.keys.peek)})`, onclick: togglePeek })), bar());
   a.hidden = !kids.length;
   a.replaceChildren(...kids);
 }
@@ -2736,14 +2696,15 @@ const toggleView = () => resetView({ auto: "isle", isle: "all" }[eye]); // gần
 const toggleMute = () => { settings.mute = !settings.mute; changed(); };
 const toggleFull = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
 const toggleSetup = (on = $("#setup").hidden) => { $("#setup").hidden = !on; waiting = null; if (on) drawSettings(); $("#setup").scrollTop = 0; (on ? $("#setup .main") : $("#setupBtn")).focus({ preventScroll: true }); };
-const SHORTCUT = { chat: () => toggleChat(), log: toggleLog, pause: togglePause, view: toggleView, mute: toggleMute, full: toggleFull };
+const togglePeek = () => { if (!cardKey) return; peek = !peek; renderHud(); };
+const SHORTCUT = { peek: togglePeek, chat: () => toggleChat(), log: toggleLog, pause: togglePause, view: toggleView, mute: toggleMute, full: toggleFull };
 $("#logBtn").onclick = toggleLog;
 $("#viewBtn").onclick = toggleView;
 $("#pauseBtn").onclick = $("#pause button").onclick = togglePause;
 $("#players").addEventListener("pointerover", (e) => watch([...$("#players").children].indexOf(e.target.closest(".pl"))));
 $("#players").addEventListener("pointerleave", () => watch(-1));
 /* ---- bảng cài đặt ---- */
-const KEY_LABELS = { up: "Lên", down: "Xuống", left: "Trái", right: "Phải", act: "Nhảy / hành động", dash: "Lao", view: "Đổi góc nhìn", log: "Nhật ký", pause: "Tạm dừng", help: "Luật chơi", mute: "Tắt tiếng", full: "Toàn màn hình", setup: "Cài đặt", chat: "Chat nhanh" };
+const KEY_LABELS = { up: "Lên", down: "Xuống", left: "Trái", right: "Phải", act: "Nhảy / hành động", dash: "Lao", view: "Đổi góc nhìn", log: "Nhật ký", pause: "Tạm dừng", help: "Luật chơi", mute: "Tắt tiếng", full: "Toàn màn hình", setup: "Cài đặt", chat: "Chat nhanh", peek: "Ẩn / hiện thẻ" };
 let waiting = null; // hành động đang chờ bấm phím mới
 /** Áp dụng và lưu cài đặt hiện tại. */
 function changed() {
@@ -2821,7 +2782,7 @@ addEventListener("keydown", (e) => {
     return tap(picked === null ? $("#bag").children[k] : $("#action").querySelectorAll(".target")[k]);
   }
   if (digit && S.phase === "fork" && S.turn === S.you && !e.repeat) return tap($("#action").querySelectorAll(".way")[digit[1] - 1]);
-  if (digit && S.phase === "buy" && S.turn === S.you && !e.repeat) return tap($("#card").querySelectorAll(".jobs button")[digit[1] - 1]);
+  if (digit && !peek && S.phase === "buy" && S.turn === S.you && !e.repeat) return tap($("#card").querySelectorAll(".jobs button")[digit[1] - 1]);
   if (e.code === "Escape" && picked !== null) { picked = null; return renderHud(); }
   if (KEYMAP[code]) { keys.add(code); sendInput(); e.preventDefault(); }
   else if (code === k.act) {
@@ -2833,7 +2794,8 @@ addEventListener("keydown", (e) => {
   } else if (e.code === "Enter" || e.code === "NumpadEnter") {
     if (!e.repeat && S.phase === "show" && S.turn === S.you && performance.now() / 1000 - stateAt > 0.7) {
       e.preventDefault();
-      const b = $("#card:not([hidden]) button");
+      if (peek) return togglePeek();
+      const b = $("#card:not([hidden]) button:not(.peek)");
       return b ? tap(b) : send({ t: "skip" });
     } // chờ chút để Enter của bước trước không lỡ tay bỏ qua thẻ
     if (e.repeat || e.target.tagName === "BUTTON" || !["roll", "buy", "fork", "intro"].includes(S.phase)) return;
@@ -3056,16 +3018,17 @@ function frame() {
       aim(cx + (twisting ? w * 0.15 : 0), isle * RISE, cz + 0.8, Math.max(w / 7.4, d / 5.6, 1.6) * 0.95); // lệch chút vì thẻ nằm bên phải
     } else if (all) aim(-0.5, 0, 0.8, wideZoom);
     else if (eye === "auto") {
-      aim(p.x - 0.5, p.y, p.z + 0.8, 1);
-      const ways = S.phase === "fork" ? S.offer.ways.flatMap((w) => [w.to, w.end]).filter((i) => i >= 0) : S.phase === "roll" ? routes().flatMap((at) => Object.values(at)) : [];
-      if (ways.length) { // lùi vừa đủ thấy mọi ô có thể tới
-        const on = [[p.x, p.y, p.z], ...ways.map((i) => spots[i])], [x0, x1, z0, z1] = [[0, 0], [0, 1], [2, 0], [2, 1]].map(([k, top]) => Math[top ? "max" : "min"](...on.map((s) => s[k])));
-        // ở mức lùi 1, màn hình thấy chừng 14.6 đơn vị chiều sâu và 12 * tỉ lệ màn hình chiều ngang
-        const low = aheadTop && S.phase === "roll" ? 1 - aheadTop / innerHeight : 0.2, deep = 14.6 * wide, broad = 12 * camera.aspect * wide; // low: phần đáy bị dải ô và nút bấm che
-        const q = Math.min(2, Math.max(1, (x1 - x0 + 3) / broad, (z1 - z0 + 4) / (deep * (0.9 - low))));
-        const near = (mid, at, room) => THREE.MathUtils.clamp(mid, at - room, at + room); // đường quá dài không lọt hết thì ưu tiên giữ người đi trong khung
-        aim(near((x0 + x1) / 2, p.x, Math.max(0, broad * q * 0.4 - 1.5)), p.y, near((z0 + z1) / 2, p.z, Math.max(0, deep * q * (0.9 - low) / 2 - 2)) + (deep * q * (low - 0.1)) / 2, q);
+      // trong lượt thì giữ nguyên khung, không sà lại sát từng ô; chỉ dời khi người đi sắp ra khỏi khung hoặc bị thẻ che
+      const goal = S.phase === "fork" ? S.offer.ways.flatMap((w) => [w.to, w.end]).filter((i) => i >= 0) : S.phase === "roll" ? reachable() : [];
+      const deep = 14.6 * wide, broad = 12 * camera.aspect * wide, card = cardKey && innerWidth > 800; // ở mức lùi 1 màn hình thấy chừng này đơn vị bề dọc, bề ngang
+      let x = aimed.x, z = aimed.z, q = Math.min(1.8, Math.max(1.2, autoZoom));
+      if (goal.length) { // lùi vừa đủ thấy mọi ô có thể tới
+        const on = [[p.x, p.y, p.z], ...goal.map((i) => spots[i])], [x0, x1, z0, z1] = [[0, 0], [0, 1], [2, 0], [2, 1]].map(([k, top]) => Math[top ? "max" : "min"](...on.map((s) => s[k])));
+        q = Math.min(1.8, Math.max(1.2, (x1 - x0 + 3) / broad, (z1 - z0 + 4) / (deep * 0.72)));
+        x = (x0 + x1) / 2; z = (z0 + z1) / 2 + deep * q * 0.04; // đáy màn hình có nút bấm nên dồn bàn lên một chút
       }
+      const w = broad * q, d = deep * q;
+      aim(THREE.MathUtils.clamp(x, p.x + w * (card ? 0.08 : -0.36), p.x + w * 0.36), p.y, THREE.MathUtils.clamp(z, p.z - d * 0.22, p.z + d * 0.3), q);
     }
     const z = eye === "free" && !all ? zoom : autoZoom;
     wantLook.copy(aimed);

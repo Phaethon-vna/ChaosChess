@@ -27,7 +27,7 @@ Cần internet để tải three.js và font. Điều khiển: WASD/mũi tên đ
 
 ## Luật
 - Chat nhanh: phím T hoặc nút mặt cười ở góc trái, rồi bấm số hoặc chọn một trong 12 emoji và 8 câu có sẵn. Emoji là chính nhân vật của bạn, đúng màu lông, mũ và đồ đeo. Hiện trên đầu nhân vật và cạnh bảng tên; mỗi người cách nhau 1,2 giây mới gửi tiếp được. Tắt trong Cài đặt nếu không muốn thấy.
-- Tiện ích: chủ phòng tạm dừng (P); Enter để qua thẻ nhanh; máy quay tự theo người tới lượt, kéo chuột để xem chỗ khác, V đổi giữa gần, cả đảo và cả bàn; trước khi đổ thấy số xúc xắc trên từng ô phía trước; L mở nhật ký; vạch màu dưới tên là đất đang có (viền vàng: đủ bộ), rê chuột hoặc chạm vào tên để xem tiền, đất, nghề, gia đình bằng hình. Ở phòng chờ đổi lại nhân vật được. Lỡ đóng tab thì mở lại và nhập đúng tên cũ để chơi tiếp.
+- Tiện ích: chủ phòng tạm dừng (P); Enter để qua thẻ nhanh; máy quay tự theo người tới lượt, kéo chuột để xem chỗ khác, V đổi giữa gần, cả đảo và cả bàn; C tạm ẩn thẻ để nhìn bàn; L mở nhật ký; vạch màu dưới tên là đất đang có (viền vàng: đủ bộ), rê chuột hoặc chạm vào tên để xem tiền, đất, nghề, gia đình bằng hình. Ở phòng chờ đổi lại nhân vật được. Lỡ đóng tab thì mở lại và nhập đúng tên cũ để chơi tiếp.
 - Vào ván và vào từng mini game đều có nhịp chuẩn bị rồi đếm ngược 3, 2, 1; mũi tên vàng chỉ nhân vật của bạn.
 - Trong game: nút "?" hoặc phím H mở bảng luật ngắn. Trước mỗi mini game, máy diễn mẫu trên sân thật và phím cần bấm sáng lên. Ở phòng chờ, chủ phòng có thể tập riêng từng mini game; thiếu người thì máy vào thế.
 - Bàn 3 tầng, 120 ô (40 + 40 + 40), là ba đường uốn lượn trải dài từ trái sang phải, thêm 3-9 lối tắt; mỗi ván vẽ lại hình mới và trộn lại ô. Đi theo mũi tên trong tầng đang đứng; 🚠 cáp treo đưa lên, 🛝 cầu trượt đưa xuống.
