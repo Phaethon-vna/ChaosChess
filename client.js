@@ -2621,7 +2621,7 @@ function renderHud() {
     if (mut) kids.push(el("div", { className: "mut" }, el("small", { textContent: "BIẾN TẤU" }), el("strong", { textContent: mut[1] }), mut[2]));
     const cap = (id) => el("kbd", { id: `key-${id}`, textContent: keyName(settings.keys[id]) });
     kids.push(el("div", { className: "keys" },
-      ["chop", "draw", "spicy"].includes(S.mini.id) ? "" : el("div", {}, el("div", { className: "wasd" }, cap("up"), cap("left"), cap("down"), cap("right")), fixed ? "Bấm theo lệnh" : "Chạy"),
+      ["chop", "draw", "spicy"].includes(S.mini.id) ? "" : el("div", {}, el("div", { className: `wasd${mut?.[0] === "reverse" ? " flip" : ""}` }, cap("up"), cap("left"), cap("down"), cap("right")), fixed ? "Bấm theo lệnh" : "Chạy"),
       el("div", {}, cap("act"), act),
       dash ? el("div", {}, cap("dash"), "Lao") : ""));
     if (S.players[S.you]?.out) kids.push(el("p", { textContent: "Bạn đang phá sản nên chỉ xem trận này" }));
@@ -3018,7 +3018,17 @@ function frame() {
     }
   }
   const odd = S?.phase === "mini" && snap?.time > 0 && S.mini.mut?.[1];
-  if (($("#twistNow").textContent || false) !== (odd || false)) { $("#twistNow").textContent = odd || ""; $("#twistNow").hidden = !odd; } // biến tấu vẫn hiện suốt trận
+  const flipped = S?.phase === "mini" && S.mini.mut?.[0] === "reverse" && !S.mini.fixed && !S.players[S.you]?.out && S.you >= 0, flip = $("#flip"); // bảng phím: bấm phím nào thì chạy hướng nào
+  if (flip.hidden === !!flipped) {
+    flip.hidden = !flipped;
+    flip.replaceChildren(...(flipped ? [["up", "↓"], ["left", "→"], ["down", "↑"], ["right", "←"]].map(([id, arrow]) => el("div", {}, el("kbd", { textContent: keyName(settings.keys[id]) }), el("b", { textContent: arrow }))) : []));
+  }
+  if (flipped) [aim[1] < 0, aim[0] < 0, aim[1] > 0, aim[0] > 0].forEach((on, k) => flip.children[k].classList.toggle("on", on));
+  if (($("#twistNow").dataset.mut || false) !== (odd || false)) { // biến tấu hiện to suốt trận
+    $("#twistNow").dataset.mut = odd || "";
+    $("#twistNow").hidden = !odd;
+    $("#twistNow").replaceChildren(...(odd ? [odd, el("small", { textContent: S.mini.mut[2] })] : []));
+  }
   if (S?.phase === "mini" && snap) {
     banner(`${S.mini.name} · ${Math.max(0, Math.ceil(snap.dur - Math.max(0, snap.time)))}s${snap.zone != null ? " · Sinh tử!" : snap.time > snap.dur * 0.6 ? " · Tăng tốc!" : ""}${typeof arena?.hint === "string" && arena.hint ? ` · ${arena.hint}` : ""}`);
     const unit = { coins: " xu", paint: " ô", hill: " điểm", crown: " điểm", redlight: "%", snowball: " điểm", goals: " mạng", balloon: " điểm", moles: " điểm", chicks: " gà", simon: " điểm", chop: " điểm", shells: " điểm", dizzy: " lần", snowroll: " cm", gifts: " quà", toilet: " mạng", lava: " mạng", draw: " điểm", glass: " lần", spicy: " điểm" }[S.mini.id];

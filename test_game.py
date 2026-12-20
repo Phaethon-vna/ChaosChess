@@ -695,9 +695,10 @@ def test_mutators():
     seen = {cls(4, random.Random(s)).mut for cls in MINIGAMES for s in range(30)}
     assert seen == {None, *MUTATORS}
     m = next(m for m in (MINIGAMES[5](2, random.Random(s)) for s in range(99)) if m.mut == "reverse")
-    m.t, x = 0, m.bodies[0].x
-    m.step(0.1, [(1, 0, False), (0, 0, False)])
-    assert m.bodies[0].x < x
+    m.t, (a, b) = 0, m.bodies[:2]
+    x, z = a.x, b.z
+    m.step(0.1, [(1, 0, False), (0, 1, False)])
+    assert a.x < x and b.z < z  # đảo cả bốn hướng
 
 
 def plain(id, n=4):
