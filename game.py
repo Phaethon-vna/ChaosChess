@@ -248,6 +248,15 @@ def make_map(rng):
                 t = dict(corners.get(i) or (special.pop() if i in mixed else lands.pop(0)))
             t.update(tier=tier, x=spots[i][0], z=spots[i][1], next=[off + (i - off + 1) % n])
             tiles.append(t)
+    # cả bàn cùng xuất phát một chỗ nên lượt đầu hay dồn vào vài ô: ô xấu trong tầm đổ đầu tiên thì đổi chỗ ra xa
+    kind = lambda t: {k: v for k, v in t.items() if k not in ("tier", "x", "z", "next")}
+    later = [t for t in tiles[13:RINGS[1][0]] if t["type"] in ("land", "gift", "chance", "life")]
+    for t, u in zip([t for t in tiles[1:13] if t["type"] in ("event", "tax")], rng.sample(later, 5)):
+        a, b = kind(t), kind(u)
+        for tile, old, new in ((t, a, b), (u, b, a)):
+            for k in old:
+                del tile[k]
+            tile.update(new)
     lures = [gift, gift, chance, life] + ev("thief", "hole", "swap", "meteor", "rich", "freeze", "landswap")
     for i, way, j in branches:  # lối tắt: ngắn hơn, không có đất, toàn ô may rủi
         tiles[i]["next"].append(len(tiles))

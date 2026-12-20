@@ -316,6 +316,7 @@ def test_map_changes_every_game():
         kinds = [(t["tier"], t["type"]) for t in g.tiles if "to" in t]
         assert [kinds.count(k) for k in ((0, "ladder"), (1, "ladder"), (1, "slide"), (2, "slide"))] == [LINKS[0][0], LINKS[1][0], LINKS[0][1], LINKS[1][1]]
         ends = {t["to"] for t in g.tiles if "to" in t}
+        assert not {t["type"] for t in g.tiles[1:13]} & {"event", "tax", "gojail"}  # lượt đầu cả bàn đổ ra từ một chỗ, chưa ai phải dính ô xấu
         assert {i for i, t in enumerate(g.tiles) if t["type"] == "station"} == ends and len(ends) == sum(map(sum, LINKS))  # đầu cáp treo, cầu trượt nào cũng là khu chung, không ai mua được
     assert len(seen) == 50
 
