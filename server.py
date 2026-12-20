@@ -12,13 +12,16 @@ import time
 from pathlib import Path
 
 from game import ITEMS, Game
+from minigames import MINIGAMES
 
 HERE = Path(__file__).parent
 FILES = {"/": ("index.html", "text/html"), "/client.js": ("client.js", "text/javascript"), "/props.js": ("props.js", "text/javascript"),
          "/chars.js": ("chars.js", "text/javascript"),
          **{"/" + p.relative_to(HERE).as_posix(): (p.relative_to(HERE), "image/png" if p.suffix == ".png" else "model/gltf-binary")
             for d in ("pets", "kit") for p in (HERE / d).rglob("*.*") if p.suffix in (".glb", ".png")}}
+PORT = int(os.environ.get("PORT", 8000))
 MAX_MSG, MAX_PLAYERS, CHARS = 64_000, 4, len(list((HERE / "pets").glob("*.glb")))
+COLORS, SKINS, HATS, GEARS = 6, 4, 10, 5  # số màu đội trong client.js; số kiểu lông, mũ, đồ đeo trong chars.js
 PNG = re.compile(r"data:image/png;base64,[A-Za-z0-9+/]+={0,2}")
 
 # shortcut: một server = một phòng, thêm mã phòng khi cần nhiều nhóm chơi cùng lúc
@@ -77,7 +80,7 @@ def avatar_msg():
 
 def send_state():
     state = {"t": "state", **game.public()}
-    state["host"] = next((i for i, p in enumerate(game.players) if p["on"]), 0)
+    state["host"] = next((i for i, p in enumerate(game.players) if p["on"] and not p.get("bot")), 0)
     for c in list(conns):
         you = game.players.index(c.player) if c.player in game.players else -1
         c.send({**state, "you": you, "mines": [i for i, o in game.mines.items() if o == you]})  # mìn chỉ chủ thấy
@@ -98,18 +101,29 @@ def attach(conn, p):
     game.dirty = True
 
 
+def option(v, n):
+    return v if type(v) is int and 0 <= v < n else 0
+
+
+def free_color(want):
+    """Màu đội không trùng nhau: màu muốn có đã bị chọn thì lấy màu trống kế tiếp."""
+    taken = {p["color"] for p in game.players}
+    return next(c % COLORS for c in range(want, want + COLORS) if c % COLORS not in taken)
+
+
 def join(conn, m):
     if conn.player:
         return
-    if game.phase != "lobby" or len(game.players) >= MAX_PLAYERS:
-        return conn.send({"t": "error", "text": "Ván đang chơi, chờ ván sau nhé" if game.phase != "lobby" else "Phòng đã đủ 4 người"})
     name = " ".join(str(m.get("name", "")).split())[:14] or f"Người chơi {len(game.players) + 1}"
+    gone = next((q for q in game.players if not q["on"] and q["name"].casefold() == name.casefold()), None)
+    if game.phase != "lobby" and gone:  # lỡ đóng tab: nhập lại đúng tên cũ là chơi tiếp
+        return attach(conn, gone)
+    if game.phase != "lobby" or len(game.players) >= MAX_PLAYERS:
+        return conn.send({"t": "error", "text": "Ván đang chơi. Nếu bạn vừa rớt mạng, nhập đúng tên cũ để vào lại" if game.phase != "lobby" else "Phòng đã đủ 4 người"})
     png = m.get("png")
     if not (isinstance(png, str) and len(png) < 40_000 and PNG.fullmatch(png)):
         png = None
-    char = m.get("char")
-    char = char if type(char) is int and 0 <= char < CHARS else 0
-    attach(conn, game.add_player(name, char=char, png=png, av=secrets.token_hex(4),
+    attach(conn, game.add_player(name, char=option(m.get("char"), CHARS), skin=option(m.get("skin"), SKINS), hat=option(m.get("hat"), HATS), gear=option(m.get("gear"), GEARS), color=free_color(option(m.get("color"), COLORS)), png=png, av=secrets.token_hex(4),
                                  token=secrets.token_hex(16), conn=None))
 
 
@@ -122,16 +136,29 @@ def handle(conn, m):
         return attach(conn, old) if old and not p else conn.send({"t": "rejoin_failed"})
     if p not in game.players:
         return
-    host = p is next(q for q in game.players if q["on"])
+    host = p is next(q for q in game.players if q["on"] and not q.get("bot"))
     mine = game.phase in ("roll", "buy", "fork") and game.cur is p
+    if t == "pause" and host and game.phase not in ("lobby", "over"):
+        return game.pause()
+    if game.paused and t != "in":
+        return
     if t == "in":
         p["input"][:2] = num(m.get("x")), num(m.get("z"))
     elif t in ("act", "dash"):
         p["input"][2 if t == "act" else 3] = True
     elif t == "start" and host and game.phase == "lobby" and len(game.players) >= 2:
         game.start(m["rounds"] if m.get("rounds") in (5, 10, 15, 20) else 10)
+    elif t == "practice" and host and game.phase == "lobby":
+        cls = next((c for c in MINIGAMES if c.id == m.get("id")), None)
+        if cls:
+            for k in range(1, MAX_PLAYERS - len(game.players) + 1):  # thiếu người thì máy vào thế, tập xong tự rời phòng
+                game.add_player(f"Máy {k}", bot=True, char=secrets.randbelow(CHARS), skin=secrets.randbelow(SKINS), hat=secrets.randbelow(HATS), gear=secrets.randbelow(GEARS), color=free_color(secrets.randbelow(COLORS)), png=None, av=secrets.token_hex(4),
+                                token=secrets.token_hex(16), conn=None, input=[0.0, 0.0, False, False])
+            game.practice(cls)
     elif t == "roll" and mine and game.phase == "roll":
         game.roll()
+    elif t == "skip" and game.cur is p:
+        game.skip()
     elif t == "fork" and mine:
         game.take(m.get("way"))
     elif t == "item" and mine:
@@ -155,7 +182,8 @@ async def client(reader, writer):
             writer.write(b"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
                          b"Sec-WebSocket-Accept: " + accept + b"\r\n\r\n")
             conns.add(conn)
-            conn.send({"t": "hello", "items": ITEMS})
+            conn.send({"t": "hello", "items": ITEMS, "minis": [[c.id, c.name] for c in MINIGAMES],
+                       "url": f"http://{lan_ip()}:{PORT}"})
             conn.send(avatar_msg())
             game.dirty = True
             async for m in conn.messages():
@@ -189,7 +217,7 @@ async def loop():
         last = now
         for p in game.players:
             p["input"][2:] = False, False
-        if any(p["on"] for p in game.players):
+        if any(p["on"] and not p.get("bot") for p in game.players):
             empty_since = now
         elif game.phase != "lobby" and now - empty_since > 120:
             game.reset()
@@ -197,7 +225,7 @@ async def loop():
             game.dirty = False
             send_state()
         if game.phase in ("intro", "mini"):
-            broadcast(game.mini.snapshot())
+            broadcast(game.snapshot())
 
 
 def lan_ip():
@@ -210,9 +238,8 @@ def lan_ip():
 
 
 async def main():
-    port = int(os.environ.get("PORT", 8000))
-    server = await asyncio.start_server(client, "0.0.0.0", port)
-    print(f"Máy này:          http://localhost:{port}\nBạn bè cùng mạng: http://{lan_ip()}:{port}\nCtrl+C để tắt.", flush=True)
+    server = await asyncio.start_server(client, "0.0.0.0", PORT)
+    print(f"Máy này:          http://localhost:{PORT}\nBạn bè cùng mạng: http://{lan_ip()}:{PORT}\nCtrl+C để tắt.", flush=True)
     async with server:
         await loop()
 

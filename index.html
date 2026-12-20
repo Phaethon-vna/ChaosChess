@@ -25,17 +25,39 @@ button:disabled { opacity: .5; cursor: default; }
 :focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
 input[type=text], select { width: 100%; border: 2px solid var(--line); border-radius: 12px; padding: 8px 12px; background: #fff; }
 
-#join { position: fixed; left: 32px; top: 50%; transform: translateY(-50%); width: min(470px, calc(100vw - 24px)); max-height: 96vh; overflow: auto; display: grid; gap: 14px; }
-#join label { font-weight: 700; }
-#chars { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 6px; }
-#chars button { padding: 2px 0 4px; line-height: 1.1; font-size: 13px; min-width: 0; }
+#join { position: fixed; inset: 0; padding: 20px; display: grid; grid-template-columns: minmax(0, 480px) minmax(0, 1fr); gap: 20px; pointer-events: none; }
+#join > * { pointer-events: auto; min-width: 0; }
+#roster { display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 12px; min-height: 0; max-height: 100%; align-self: start; }
+#room { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-height: 32px; }
+#room .face { width: 32px; height: 32px; border-width: 2px; }
+#chars { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; align-content: start; overflow: auto; padding: 4px; margin: -4px; }
+#chars button { padding: 4px 2px 6px; line-height: 1.1; font-size: 14px; min-width: 0; border-radius: 20px; background: linear-gradient(#fff, #fbeed6); box-shadow: 0 3px 0 #5b463626; transition: transform .12s; }
+#chars button:hover { transform: translateY(-3px); }
 #chars img { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; }
+#chars .plus { display: grid; place-items: center; width: 100%; aspect-ratio: 1; font-size: 44px; color: var(--accent); }
+#chars button[aria-pressed=true] { background: linear-gradient(#ffe9c4, #ffc977); box-shadow: 0 0 0 4px var(--accent); }
+#looks { align-self: end; justify-self: center; width: min(560px, 100%); display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+#looks .name { display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: center; }
+#looks .name button { font-size: 26px; line-height: 1; padding: 8px 16px 12px; }
+#looks .name > div { flex: 1; min-width: 0; }
+#looks .line { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; }
+#looks .line > b { width: 40px; flex: none; }
+#looks .line > input, #looks .wear { flex: 1; min-width: 0; }
+.swatches { display: flex; flex-wrap: wrap; gap: 6px; }
+.swatches button { width: 32px; height: 32px; padding: 0; border-radius: 50%; background: var(--c); border: 3px solid #fff; box-shadow: 0 2px 4px #5b463660; }
+.swatches button[aria-pressed=true] { box-shadow: 0 0 0 4px var(--ink); }
+.swatches button:disabled { opacity: .25; cursor: not-allowed; }
+.off { opacity: .4; }
+.wear { display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none; padding: 4px; margin: -4px; }
+.wear button { flex: none; width: 41px; height: 41px; padding: 0; border-radius: 14px; background: linear-gradient(#fff, #fbeed6); box-shadow: 0 2px 0 #5b463626; color: #b8a48f; }
+.wear .pic { width: 36px; height: 36px; vertical-align: middle; }
+.wear button[aria-pressed=true] { background: #ffd48a; box-shadow: 0 0 0 3px var(--accent); }
+#looks .go { display: flex; gap: 10px; }
+#looks .go .main { flex: 1; }
 .pic { width: 1.5em; height: 1.5em; object-fit: contain; vertical-align: -.42em; }
-#chars button[aria-pressed=true] { background: #ffd9a0; box-shadow: inset 0 0 0 3px var(--accent); }
-#pngBtn[aria-pressed=true] { background: var(--ink); color: #fff; }
-#pngBtn { width: 100%; }
-#join:not([hidden]) ~ :is(#players, #top, #bag, #card, #action, #count) { display: none !important; } /* ván đang chơi dở thì không đè lên màn vào phòng */
+#join:not([hidden]) ~ :is(#players, #top, #bag, #card, #action, #count, #log, #pause) { display: none !important; } /* ván đang chơi dở thì không đè lên màn vào phòng */
 .hint { font-size: 14px; color: #7d6756; font-weight: 500; }
+#error:empty { display: none; }
 #error { color: #b3261e; font-weight: 700; }
 
 #players { position: fixed; left: 12px; top: 12px; display: grid; gap: 8px; width: 226px; }
@@ -53,8 +75,44 @@ input[type=text], select { width: 100%; border: 2px solid var(--line); border-ra
 
 #top { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); text-align: center; max-width: 38vw; pointer-events: none; }
 #top .panel { padding: 5px 20px; font-weight: 700; border-radius: 22px; }
-#menu { position: fixed; right: 12px; top: 12px; padding: 4px 5px 4px 16px; border-radius: 24px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
-#sound { padding: 3px 10px; border-radius: 16px; }
+#menu { position: fixed; right: 12px; top: 12px; padding: 4px 5px 4px 16px; border-radius: 24px; font-weight: 700; display: flex; flex-wrap: wrap; justify-content: flex-end; max-width: 268px; align-items: center; gap: 4px 8px; }
+#menu button { padding: 3px 10px; border-radius: 16px; min-width: 34px; }
+#helpBtn { margin-right: -4px; font-weight: 800; }
+#setup { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(460px, 94vw); max-height: 92vh; overflow: auto; z-index: 11; display: grid; gap: 10px; box-shadow: 0 0 0 100vmax #5b463655; }
+#setup .body { display: grid; gap: 7px; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+#setup h3 { margin: 6px 0 0; font-size: 17px; padding: 0 10px; border-radius: 10px; background: #ffe3a6; justify-self: start; }
+.opt { display: flex; align-items: center; gap: 10px; min-height: 38px; }
+.opt > span { flex: 1; font-weight: 700; }
+.opt input { flex: 1.2; min-width: 0; accent-color: var(--accent); }
+.opt output { width: 32px; text-align: right; font-variant-numeric: tabular-nums; }
+.opt select, .opt button { width: auto; padding: 6px 14px; }
+.binds { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 6px; }
+.binds button { display: flex; justify-content: space-between; align-items: center; padding: 5px 6px 5px 12px; font-size: 14px; }
+.binds kbd { font: 800 14px "Baloo 2", sans-serif; min-width: 34px; padding: 3px 8px; text-align: center; background: #fff; border-radius: 9px; }
+.binds .wait { background: #ffb938; }
+#fps { position: fixed; left: 50%; bottom: 4px; transform: translateX(-50%); font-size: 12px; padding: 0 8px; border-radius: 8px; background: #ffffffb0; pointer-events: none; z-index: 12; }
+#log { position: fixed; right: 12px; top: 104px; width: 290px; max-height: 44vh; overflow: auto; padding: 10px 14px; font-size: 14px; line-height: 1.3; z-index: 4; }
+#log ol { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 5px; }
+#pause { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; background: #5b463655; }
+#pause .panel { display: grid; gap: 10px; justify-items: center; padding: 22px 34px; }
+.invite { display: flex; align-items: center; gap: 8px; }
+.invite span { white-space: nowrap; }
+.invite input { min-width: 0; padding: 6px 10px; font-size: 14px; }
+.pl { cursor: help; }
+#help { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(520px, 94vw); max-height: 92vh; overflow: auto; z-index: 10; display: grid; gap: 9px; box-shadow: 0 0 0 100vmax #5b463655; }
+#help p b { display: inline-block; margin-right: 6px; padding: 0 10px; border-radius: 10px; background: #ffe3a6; }
+#action.intro { left: auto; right: 24px; top: 50%; bottom: auto; transform: translateY(-50%); width: 360px; }
+.goal { font-weight: 800; background: #ffe3a6; border-radius: 12px; padding: 4px 12px; justify-self: center; }
+.keys { display: flex; justify-content: center; align-items: flex-end; gap: 22px; font-weight: 700; padding: 6px 0; }
+.keys > div { display: grid; gap: 6px; justify-items: center; }
+.wasd { display: grid; grid-template-columns: repeat(3, 38px); gap: 5px; }
+.wasd kbd:first-child { grid-column: 2; }
+.wasd kbd:nth-child(2) { grid-column: 1; }
+.keys kbd { display: grid; place-items: center; min-width: 38px; height: 38px; padding: 0 12px; font: 800 16px "Baloo 2", sans-serif; background: #fff; border: 3px solid var(--line); border-radius: 12px; box-shadow: 0 4px 0 var(--line); transition: transform .06s; }
+.wasd kbd { padding: 0; }
+.keys kbd.on { background: #ffb938; border-color: #e8961e; box-shadow: 0 1px 0 #e8961e; transform: translateY(3px); }
+#action .btns .face { width: 36px; height: 36px; }
+.face.wait { filter: grayscale(1); opacity: .45; }
 #action { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); min-width: 240px; max-width: 440px; padding: 12px 16px; text-align: center; display: grid; gap: 8px; }
 #action h2 { font-size: 22px; }
 #action .btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
@@ -78,15 +136,36 @@ input[type=text], select { width: 100%; border: 2px solid var(--line); border-ra
 @keyframes pop { from { transform: scale(0) rotate(-30deg); } }
 @media (max-width: 800px) {
   #card { left: 50%; }
-  #players { top: 68px; right: 12px; width: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  #join { left: 12px; max-height: 86vh; top: 54%; }
-  #join > * { min-width: 0; }
+  #players { top: 98px; right: 12px; width: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #join { padding: 10px; gap: 8px; grid-template-columns: minmax(0, 1fr); align-content: end; }
+  #roster { display: block; padding: 8px; }
+  #roster h1 { display: none; }
+  #room { min-height: 0; padding: 0 4px 6px; font-size: 13px; }
+  #room .face { width: 26px; height: 26px; }
+  #chars { display: flex; overflow-x: auto; scrollbar-width: none; } /* một hàng vuốt ngang, chừa chỗ cho nhân vật 3D */
+  #chars button { flex: none; width: 72px; font-size: 13px; }
+  #looks { padding: 10px 12px; gap: 8px; }
+  #look { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #looks .name button { padding: 4px 14px 8px; }
+  #looks .line { gap: 6px 8px; }
+  #looks .line > b { width: 36px; }
+  #looks .swatches { flex: 1 0 calc(100% - 44px); }
+  .swatches button { width: 28px; height: 28px; }
+  #looks .go button { padding: 8px 12px; min-width: 0; }
   .pl { padding-right: 10px; }
   .pl.turn { translate: none; }
   .pl .row { flex-wrap: wrap; column-gap: 6px; row-gap: 0; }
   .face { width: 36px; height: 36px; }
-  #menu { left: 12px; justify-content: space-between; }
-  #top { top: 204px; width: 92vw; max-width: none; }
+  #menu { left: 12px; max-width: none; justify-content: space-between; }
+  #menu span { font-size: 14px; }
+  #menu button { padding: 3px 7px; min-width: 30px; }
+  #action.intro { left: 50%; right: auto; top: auto; bottom: 12px; transform: translateX(-50%); width: 94vw; gap: 5px; padding: 10px 12px; font-size: 15px; }
+  body[data-phase=intro] #players { display: none; }
+  body[data-phase=intro] #top { top: 96px; }
+  .keys { gap: 12px; padding: 0 0 4px; }
+  .wasd { grid-template-columns: repeat(3, 32px); }
+  .keys kbd { min-width: 32px; height: 32px; padding: 0 8px; font-size: 14px; }
+  #top { top: 234px; width: 92vw; max-width: none; }
   .pl .hint { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { #card.flip, #card.flip .art { animation: none; } }
@@ -94,6 +173,9 @@ input[type=text], select { width: 100%; border: 2px solid var(--line); border-ra
 #bar i { display: block; height: 100%; background: var(--accent); transform-origin: left; }
 
 #gold:empty, #round:empty { display: none; }
+#twist { flex-basis: 100%; text-align: right; color: var(--accent); }
+#twist[hidden] { display: none; }
+#card .who.all { padding: 2px 14px; }
 #menu span { white-space: nowrap; }
 #tip { position: fixed; left: 0; top: 0; max-width: 230px; padding: 5px 12px; border-radius: 10px; background: var(--ink); color: #fff; font-size: 14px; line-height: 1.3; pointer-events: none; }
 #tip b { display: block; }
@@ -123,22 +205,45 @@ td:last-child { text-align: right; }
 <body>
 <canvas id="view"></canvas>
 
-<form id="join" class="panel" hidden>
-  <h1>Cờ Tỷ Phú Đại Chiến</h1>
-  <div><label for="name">Tên của bạn</label><input type="text" id="name" maxlength="14" autocomplete="off"></div>
-  <div><label>Chọn nhân vật</label><div id="chars"></div></div>
-  <div>
-    <button type="button" id="pngBtn">Tạo nhân vật từ ảnh PNG…</button>
-    <input type="file" id="file" accept="image/png" hidden>
-    <p class="hint">Ảnh thành mô hình 3D. Đẹp nhất với nền trong suốt hoặc nền một màu.</p>
+<form id="join" hidden>
+  <div id="roster" class="panel">
+    <h1>Cờ Tỷ Phú Đại Chiến</h1>
+    <div id="room" class="hint"></div>
+    <div id="chars" role="group" aria-label="Chọn nhân vật"></div>
   </div>
-  <button class="main">Vào phòng</button>
-  <p id="error" role="alert"></p>
+  <div id="looks" class="panel">
+    <div class="name"><button type="button" id="prevPet" aria-label="Con trước">‹</button><div><h2 id="who"></h2><span id="look" class="hint"></span></div><button type="button" id="nextPet" aria-label="Con sau">›</button></div>
+    <div class="line"><b>Lông</b><div id="skins" class="swatches" role="group" aria-label="Kiểu lông"></div><b>Đội</b><div id="colors" class="swatches" role="group" aria-label="Màu đội"></div></div>
+    <div class="line"><b>Mũ</b><div id="hats" class="wear" role="group" aria-label="Mũ"></div></div>
+    <div class="line"><b>Đeo</b><div id="gears" class="wear" role="group" aria-label="Đồ đeo"></div></div>
+    <div class="line"><b><label for="name">Tên</label></b><input type="text" id="name" maxlength="14" autocomplete="off" placeholder="Tên của bạn"></div>
+    <div class="go"><button type="button" id="luck">Ngẫu nhiên</button><button class="main">Vào phòng</button></div>
+    <p id="error" role="alert"></p>
+    <input type="file" id="file" accept="image/png" hidden>
+  </div>
 </form>
 
 <div id="players"></div>
 <div id="top" aria-live="polite"><div class="panel" hidden></div></div>
-<div id="menu" class="panel"><span id="round"></span><span id="gold"></span><button id="sound" type="button" aria-label="Âm thanh"></button></div>
+<div id="menu" class="panel"><span id="round"></span><span id="gold"></span><span id="twist" hidden></span><button id="viewBtn" data-key="view" type="button" aria-label="Xem toàn bản đồ" hidden>⤢</button><button id="logBtn" data-key="log" type="button" aria-label="Nhật ký" hidden>≡</button><button id="pauseBtn" data-key="pause" type="button" aria-label="Tạm dừng" hidden>‖</button><button id="helpBtn" data-key="help" type="button" aria-label="Luật chơi">?</button><button id="setupBtn" data-key="setup" type="button" aria-label="Cài đặt">⚙&#xFE0E;</button></div>
+<div id="help" class="panel" role="dialog" aria-label="Luật chơi" hidden>
+  <h2>Chơi thế nào?</h2>
+  <p><b>Thắng</b> Giàu nhất khi hết vòng, hoặc là người duy nhất chưa phá sản.</p>
+  <p><b>Lượt đi</b> Đổ xúc xắc, dừng ở đất trống thì mua. Ai giẫm vào đất bạn phải trả tiền thuê, và tiền thuê tăng sau mỗi vòng.</p>
+  <p><b>Ngã rẽ</b> Lối tắt ngắn hơn và không phải trả thuê, nhưng toàn ô may rủi.</p>
+  <p><b>Lên xuống</b> Cáp treo đưa lên đảo trên, đất đắt hơn. Cầu trượt đưa xuống.</p>
+  <p><b>Đủ 3 ô cùng màu</b> Tiền thuê gấp đôi. Về lại đất mình thì nâng cấp được.</p>
+  <p><b>Túi đồ</b> Dùng trước khi đổ xúc xắc, phím 1, 2, 3.</p>
+  <p><b>Tình huống</b> Từ vòng 2, mỗi vòng có một chuyện bất ngờ xảy ra với cả bàn: bão, động đất, truy nã, đi lùi...</p>
+  <p><b>Mini game</b> Sau mỗi vòng, càng về cuối càng khó. Hộp bí ẩn mở ra có thể hên hoặc xui. Nhất được thưởng và đi trước, bét bị khóa túi đồ tới mini game sau.</p>
+  <p><b>Phím</b> Enter: nút chính, cũng để qua thẻ nhanh. Các phím khác xem và đổi trong Cài đặt ⚙&#xFE0E;.</p>
+  <p><b>Rớt mạng</b> Mở lại trang và nhập đúng tên cũ là chơi tiếp.</p>
+  <button class="main" type="button">Đã hiểu</button>
+</div>
+<div id="setup" class="panel" role="dialog" aria-label="Cài đặt" hidden><h2>Cài đặt</h2><div class="body"></div><button class="main" type="button">Xong</button></div>
+<div id="fps" hidden></div>
+<div id="log" class="panel" hidden><b>Nhật ký</b><ol></ol></div>
+<div id="pause" role="alert" hidden><div class="panel"><h2>Tạm dừng</h2><p></p><button class="main" type="button">Chơi tiếp</button></div></div>
 <div id="bag" hidden></div>
 <div id="card" aria-live="polite" hidden></div>
 <div id="tip" hidden></div>

@@ -157,6 +157,33 @@ const THINGS = {
     const shape = (k) => { const s = new THREE.Shape(); s.moveTo(0, 0.56 * k); s.quadraticCurveTo(0.2 * k, 0.44 * k, 0.45 * k, 0.42 * k); s.quadraticCurveTo(0.5 * k, -0.25 * k, 0, -0.56 * k); s.quadraticCurveTo(-0.5 * k, -0.25 * k, -0.45 * k, 0.42 * k); s.quadraticCurveTo(-0.2 * k, 0.44 * k, 0, 0.56 * k); return s; };
     put(slab(shape(1), 0.16, 0.05), GOLD, [0, 0.58, 0]); put(slab(shape(0.82), 0.2, 0.05), BLUE, [0, 0.58, 0.02]); star(0.2, WHITE, [0, 0.62, 0.13]);
   },
+  // ---- phụ kiện của nhân vật, mặt trước là +z
+  party() { for (let k = 0; k < 4; k++) C(0.36 - k * 0.09 - 0.088, 0.36 - k * 0.09, 0.22, ["#ff7f9a", "#ffe08a", "#6dbcf0", "#ffe08a"][k], [0, 0.11 + k * 0.22, 0]); S(0.11, WHITE, [0, 0.92, 0]); },
+  wizard() { C(0.62, 0.66, 0.06, PURPLE, [0, 0.03, 0], [], 26); C(0.3, 0.4, 0.34, PURPLE, [0, 0.2, 0]); C(0.4, 0.405, 0.1, GOLD, [0, 0.1, 0]); C(0.14, 0.3, 0.32, PURPLE, [-0.04, 0.5, 0], [0, 0, 0.22]); C(0.01, 0.15, 0.3, PURPLE, [-0.17, 0.75, 0], [0, 0, 0.7]); star(0.1, "#ffe27a", [0.02, 0.32, 0.36], [-0.25, 0, 0], 0.05); },
+  cowboy() { S(0.62, WOOD, [0, 0.1, 0], [1, 0.1, 0.78]); for (const s of [-1, 1]) P(0.06, 0.6, WOOD, [s * 0.55, 0.17, 0], [PI / 2, 0, 0]); C(0.27, 0.36, 0.36, WOOD, [0, 0.27, 0]); for (const s of [-1, 1]) S(0.16, WOOD, [s * 0.12, 0.43, 0], [1, 0.8, 1.5]); C(0.345, 0.37, 0.09, "#7a4a30", [0, 0.16, 0]); star(0.08, GOLD, [0, 0.17, 0.37], [], 0.05); },
+  chef() { C(0.33, 0.31, 0.34, WHITE, [0, 0.17, 0], [], 24); for (let k = 0; k < 6; k++) { const a = (k * PI) / 3; S(0.21, WHITE, [Math.cos(a) * 0.24, 0.45, Math.sin(a) * 0.24]); } S(0.26, WHITE, [0, 0.53, 0]); C(0.34, 0.34, 0.07, "#e3ddd2", [0, 0.06, 0], [], 24); },
+  cap() { put(new THREE.SphereGeometry(0.42, 20, 8, 0, 2 * PI, 0, PI / 2), RED, [0, 0.02, 0], [], [1, 0.9, 1]); C(0.425, 0.425, 0.07, "#d04a45", [0, 0.035, 0], [], 24); S(0.36, "#d04a45", [0, 0.05, 0.42], [1, 0.12, 0.95]); S(0.05, WHITE, [0, 0.4, 0]); S(0.13, WHITE, [0, 0.2, 0.33], [1, 1, 0.4], [-0.5, 0, 0]); },
+  leafhat() { C(0.01, 0.62, 0.42, "#f0d9a0", [0, 0.21, 0], [], 30); for (let k = 0; k < 5; k++) T(0.6 - k * 0.12, 0.012, "#cfae6a", [0, 0.015 + k * 0.083, 0], [PI / 2, 0, 0]); },
+  bow() { for (const s of [-1, 1]) { S(0.26, "#ff7fa8", [s * 0.28, 0.24, 0], [1.05, 0.8, 0.5], [0, 0, s * 0.3]); S(0.13, "#ffb3cb", [s * 0.3, 0.25, 0.08], [1, 0.8, 0.5], [0, 0, s * 0.3]); } S(0.13, "#ef5d8c", [0, 0.22, 0.03]); },
+  sprout() { P(0.035, 0.3, GREEN, [0, 0.2, 0]); for (const s of [-1, 1]) S(0.2, s < 0 ? GREEN : "#8fdc8f", [s * 0.19, 0.44, 0], [1.1, 0.3, 0.65], [0, 0, s * 0.45]); },
+  shades() { for (const s of [-1, 1]) { R(0.46, 0.3, 0.08, "#2c2a38", [s * 0.26, 0.17, 0]); R(0.16, 0.05, 0.03, "#7d8bb0", [s * 0.26 - 0.07, 0.25, 0.045], [0, 0, 0.5]); } R(0.2, 0.06, 0.07, "#2c2a38", [0, 0.25, 0]); },
+  glasses() { for (const s of [-1, 1]) T(0.2, 0.035, "#c9893a", [s * 0.26, 0.24, 0]); P(0.025, 0.08, "#c9893a", [0, 0.27, 0], [0, 0, PI / 2]); },
+  bowtie() { for (const s of [-1, 1]) C(0.05, 0.19, 0.3, RED, [s * 0.17, 0.2, 0], [0, 0, s * PI / 2], 4); S(0.08, "#c94640", [0, 0.2, 0.02]); },
+  scarf() {
+    const loop = new THREE.CatmullRomCurve3([[1, 0.55], [0.86, 0.86], [0.55, 1], [-0.55, 1], [-0.86, 0.86], [-1, 0.55], [-1, -0.55], [-0.86, -0.86], [-0.55, -1], [0.55, -1], [0.86, -0.86], [1, -0.55]].map(([x, z]) => new THREE.Vector3(x * 0.59, 0.3, z * 0.59)), true);
+    put(new THREE.TubeGeometry(loop, 60, 0.1, 8, true), "#2fb5a8"); // ôm theo thân vuông bo góc
+    S(0.13, "#259a8f", [0.3, 0.29, 0.6], [1, 1, 0.75]);
+    R(0.18, 0.3, 0.1, "#2fb5a8", [0.33, 0.14, 0.63], [0, 0, 0.12]); R(0.19, 0.06, 0.11, CREAM, [0.345, 0.06, 0.63], [0, 0, 0.12]);
+  },
+  // ---- vùng biển
+  palmtree() { for (let k = 0; k < 7; k++) C(0.055, 0.07, 0.2, k % 2 ? "#c28e60" : "#a8754a", [Math.sin(k * 0.2) * 0.22 - 0.12, 0.1 + k * 0.17, 0], [0, 0, -k * 0.05], 8); for (let k = 0; k < 8; k++) { const a = (k * PI) / 4; S(0.3, k % 2 ? "#3fae6a" : "#66cc83", [0.1 + Math.cos(a) * 0.27, 1.2, Math.sin(a) * 0.27], [1.15, 0.16, 0.36], [0, -a, -0.35]); } for (const [x, z] of [[0.04, 0.09], [0.14, -0.07], [0.0, -0.06]]) S(0.07, "#7d5233", [x, 1.11, z]); },
+  parasol() { C(0.03, 0.03, 1, CREAM, [0, 0.5, 0], [0, 0, 0.12], 8); for (let k = 0; k < 8; k++) put(new THREE.SphereGeometry(0.5, 4, 5, (k * PI) / 4, PI / 4, 0, PI / 2.2), k % 2 ? WHITE : "#ff7a6b", [-0.06, 0.62, 0], [0, 0, 0.12], [1, 0.75, 1]); R(0.36, 0.05, 0.75, "#6dbcf0", [0.42, 0.03, 0.1]); R(0.36, 0.06, 0.12, WHITE, [0.42, 0.035, 0.1]); },
+  coral() { for (const [x, z, h, a, c] of [[0, 0, 0.7, 0, "#ff7f9a"], [-0.16, 0.05, 0.5, 0.5, "#ff9db0"], [0.17, -0.03, 0.55, -0.5, "#ff7f9a"]]) { P(0.065, h, c, [x - Math.sin(a) * h * 0.4, h / 2, z], [0, 0, a]); for (const s of [-1, 1]) P(0.045, 0.16, c, [x - Math.sin(a) * h * 0.7 + s * 0.1, h * 0.75, z], [0, 0, a - s * 0.8]); } S(0.2, "#ffb26b", [-0.36, 0.1, 0.16], [1, 0.7, 1]); S(0.15, "#b79bf2", [0.36, 0.08, 0.18], [1, 0.7, 1]); },
+  starfish() { star(0.5, "#ff9a5c", [0, 0.06, 0], [-PI / 2, 0, 0.3], 0.12); for (let k = 0; k < 5; k++) S(0.035, "#ffd7a8", [Math.cos(k * 1.257 + 0.3) * 0.2, 0.13, Math.sin(k * 1.257 + 0.3) * 0.2]); },
+  shell() { for (let k = -3; k < 4; k++) P(0.07, 0.42, k % 2 ? "#ffd9c7" : "#ffb59c", [Math.sin(k * 0.3) * 0.24, 0.12, -Math.cos(k * 0.3) * 0.24], [PI / 2, 0, k * 0.3]); S(0.1, "#ffb59c", [0, 0.1, 0.06]); },
+  beachball() { ["#ff7a6b", WHITE, "#ffd04d", WHITE, "#5aa9f0", WHITE].forEach((c, k) => put(new THREE.SphereGeometry(0.4, 5, 12, (k * PI) / 3, PI / 3), c, [0, 0.4, 0], [0.5, 0, 0.4])); },
+  sailboat() { R(0.9, 0.2, 0.36, "#c9744c", [0, 0.14, 0]); R(0.98, 0.06, 0.42, CREAM, [0, 0.26, 0]); C(0.025, 0.025, 1, WOOD, [0, 0.75, 0], [], 8); const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(0.42, 0.04); s.lineTo(0, 0.78); put(slab(s, 0.04, 0.01), WHITE, [0.05, 0.36, 0]); const j = new THREE.Shape(); j.moveTo(0, 0); j.lineTo(-0.32, 0.04); j.lineTo(0, 0.6); put(slab(j, 0.04, 0.01), "#ff9d7a", [-0.05, 0.36, 0]); },
+  buoy() { C(0.3, 0.36, 0.3, "#ff6f5e", [0, 0.15, 0]); C(0.16, 0.28, 0.4, WHITE, [0, 0.48, 0]); C(0.1, 0.16, 0.25, "#ff6f5e", [0, 0.78, 0]); S(0.1, "#ffd04d", [0, 0.98, 0]); },
   // ---- công trình
   tower(c, c2 = c) { for (const x of [-1, 1]) for (const z of [-1, 1]) P(0.05, 0.42, c, [x * 0.21, 0.25, z * 0.21], [z * -0.35, 0, x * 0.35]); R(0.42, 0.07, 0.42, c2, [0, 0.5, 0]); C(0.06, 0.2, 0.48, c, [0, 0.75, 0], [0, PI / 4, 0], 4); R(0.22, 0.06, 0.22, c2, [0, 0.98, 0]); C(0.015, 0.06, 0.34, c, [0, 1.16, 0], [], 8); S(0.04, c2, [0, 1.35, 0]); },
   clock() { R(0.36, 1, 0.36, "#e2b878", [0, 0.5, 0]); R(0.42, 0.34, 0.42, "#f0cf95", [0, 1, 0]); for (const [x, z, r] of [[0, 0.22, 0], [0.22, 0, PI / 2]]) { C(0.13, 0.13, 0.04, WHITE, [x, 1, z], [PI / 2, 0, r]); } R(0.02, 0.1, 0.02, INK, [0, 1.03, 0.25]); R(0.07, 0.02, 0.02, INK, [0.03, 1, 0.25]); C(0.01, 0.3, 0.42, "#6b8f86", [0, 1.38, 0], [0, PI / 4, 0], 4); for (const y of [0.2, 0.45, 0.7]) R(0.2, 0.12, 0.38, "#c79a5c", [0, y, 0]); },
@@ -195,6 +222,9 @@ const CITY = {
   Zurich: ["mountain", "#7fb58a", WHITE], Dublin: ["castle", "#b9c4c0", "#5fb07a"], Cairo: ["pyramid"], Marrakesh: ["mosque", "#eeb482", "#d9774f"], "Cape Town": ["mesa"], Nairobi: ["acacia"], Dubai: ["burj"], Mumbai: ["mosque", "#fffaf0", "#f3e6d0"], Bangkok: ["stupa"],
   Singapore: ["marina"], Bali: ["pagoda", "#c98a6a", "#6b5245"], "Hong Kong": ["skyline"], Seoul: ["pagoda", "#f0866a", "#5f9f94"], Tokyo: ["tower", "#f0605a", "#ffffff"], Kyoto: ["torii"], Sydney: ["opera"], Auckland: ["needle", "#e8e2d6", "#5fb0c9"], Hawaii: ["palm"],
   "New York": ["skyline", true], "Las Vegas": ["vegas"], Toronto: ["needle", "#cfd6e0", "#f0605a"], "Mexico City": ["steps"], Havana: ["palm", "car"], Rio: ["mountain", "#7cc28a", "#a9dcae", "statue"],
+  Brussels: ["rows", "#e9c27a", "#d9885f", "#f3dfc0"], Budapest: ["palace", "#f0dcc0", "#b5544a"], Warsaw: ["castle", "#f0a58a", "#7a8c9e"], Copenhagen: ["rows", "#6dbcf0", "#ff9a76", "#ffe08a"], Edinburgh: ["castle", "#a9a39b", "#6f7a88"],
+  Naples: ["mountain", "#9a7263", "#f0704f"], Reykjavik: ["mountain", "#7c8f9c", "#bfe9f7"], Casablanca: ["mosque", "#f7f1e4", "#4fae93"], Delhi: ["mosque", "#d9775a", "#fff3e0"], Kathmandu: ["stupa"],
+  Taipei: ["pagoda", "#8fc7b0", "#3f7f78"], Shanghai: ["needle", "#e7a6c4", "#c8568b"], Lima: ["steps"], Chicago: ["skyline"], Miami: ["palm", "car"], Santiago: ["mountain", "#b08d70", WHITE],
 };
 
 /** Gộp mọi khối trong nhóm thành một, màu ghi vào từng đỉnh. */
@@ -233,7 +263,7 @@ export const PROP_KEYS = [...Object.keys(CITY), "go", "chance", "tax", "jail", "
 /* ---- cảnh vật: bộ Platformer Kit của Kenney (kenney.nl, CC0) trong thư mục kit/ ---- */
 const KIT = ["block-grass-overhang-large", "block-grass-overhang-large-tall", "block-snow-overhang-large-tall", "tree", "tree-pine", "tree-pine-small", "tree-snow", "tree-pine-snow", "tree-pine-snow-small",
   "flowers", "flowers-tall", "mushrooms", "rocks", "chest", "star",
-  "block-grass-large", "block-snow-large", "platform", "crate", "brick", "hedge", "fence-straight", "spring", "bomb", "coin-gold", "jewel", "pipe", "flag"];
+  "block-grass-large", "block-snow-large", "platform", "crate", "brick", "hedge", "fence-straight", "spring", "bomb", "coin-gold", "jewel", "pipe", "flag", "crate-item", "grass", "plant"];
 const kit = {};
 let purple; // bảng màu thứ hai của bộ: cỏ và lá xanh thành tím
 export async function loadKit() {

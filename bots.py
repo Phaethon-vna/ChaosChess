@@ -1,0 +1,212 @@
+"""Máy chơi mini game: dùng để diễn mẫu trước mỗi trận và làm đối thủ khi tập.
+Mỗi hàm nhận (game, số thứ tự, nhân vật) và trả về (hướng x, hướng z, Space, Shift)."""
+import math
+
+IDLE = (0, 0, False, False)
+
+
+def near(b, spots):
+    return min(spots, key=lambda p: math.hypot(p[0] - b.x, p[1] - b.z), default=None)
+
+
+def go(m, b, x, z, act=False, dash=False, stop=0.4):
+    dx, dz = x - b.x, z - b.z
+    d = math.hypot(dx, dz)
+    if d < stop:
+        return 0, 0, act, dash
+    dx, dz = dx / d, dz / d
+    if m.blocks and math.hypot(b.vx, b.vz) < 2 and m.t > 0.3:  # kẹt vào khối: lách sang bên và nhảy
+        s = 1 if int(m.t * 1.2 + b.x) % 2 else -1
+        dx, dz, act = dx * 0.3 - dz * s, dz * 0.3 + dx * s, act or m.act == "Nhảy"
+    return dx, dz, act, dash
+
+
+def away(m, b, x, z):
+    """Chạy khỏi một điểm, ưu tiên không dồn mình vào tường."""
+    dx, dz = b.x - x, b.z - z
+    d = math.hypot(dx, dz) or 1
+    r = m.half or 8
+    return go(m, b, b.x + dx / d * 4 - b.x * abs(b.x) / r / r * 4, b.z + dz / d * 4 - b.z * abs(b.z) / r / r * 4)
+
+
+def foes(m, b):
+    return [(o.x, o.z) for o in m.alive if o is not b]
+
+
+def wander(m, i, b):
+    a = m.t * 0.7 + i * 1.6
+    return go(m, b, math.cos(a) * 4, math.sin(a) * 4)
+
+
+def crumble(m, i, b):
+    spots = []
+    for k in range(8):
+        a = k * math.pi / 4 + i
+        p = b.x + math.cos(a) * 2.2, b.z + math.sin(a) * 2.2
+        c = m.index(*p)
+        if c is not None and m.cells[c] is None:
+            spots.append((sum(m.floor(b.x + math.cos(a) * r, b.z + math.sin(a) * r) for r in (3.5, 5)) - math.hypot(*p) * 0.1, p))
+    if not spots:
+        return b.fx, b.fz, True, False
+    x, z = max(spots)[1]
+    return go(m, b, x, z, act=not m.floor((b.x + x) / 2, (b.z + z) / 2))
+
+
+def sumo(m, i, b):
+    if math.hypot(b.x, b.z) > m.size * 0.7:
+        return go(m, b, 0, 0)
+    foe = near(b, foes(m, b))
+    return go(m, b, *foe, act=math.hypot(foe[0] - b.x, foe[1] - b.z) < 3.5 and m.rng.random() < 0.1) if foe else IDLE
+
+
+def coins(m, i, b):
+    spot = near(b, [(x, z) for _, kind, x, y, z in m.items if kind != "bomb" and y < 4])
+    return go(m, b, *spot, stop=0.1) if spot else wander(m, i, b)
+
+
+def sweeper(m, i, b):
+    r = math.hypot(b.x, b.z)
+    for k, a in enumerate(m.angles[: 2 if m.t > 8 else 1]):
+        gap = (a - math.atan2(b.z, b.x)) % math.pi  # thanh dài xuyên tâm nên lặp lại mỗi nửa vòng
+        gap = math.pi - gap if k == 0 else gap  # còn bao nhiêu góc nữa thì thanh tới nơi
+        if 0.35 < gap * r < 1.0:
+            return 0, 0, True, False
+    return go(m, b, b.x / (r or 1) * 5, b.z / (r or 1) * 5)
+
+
+def bomb(m, i, b):
+    if m.holder is b:
+        foe = near(b, foes(m, b))
+        return go(m, b, *foe, dash=m.rng.random() < 0.03) if foe else IDLE
+    h = m.holder
+    return away(m, b, h.x, h.z) if math.hypot(h.x - b.x, h.z - b.z) < 7 else wander(m, i, b)
+
+
+def paint(m, i, b):
+    size = 2 * m.half / m.N
+    spots = [((k % m.N + 0.5) * size - m.half, (k // m.N + 0.5) * size - m.half) for k, c in enumerate(m.cells) if c != i]
+    ahead = (b.x + b.fx, b.z + b.fz)
+    spot = min(spots, key=lambda p: math.hypot(p[0] - ahead[0], p[1] - ahead[1]), default=None)
+    return go(m, b, *spot, act=m.rng.random() < 0.02, stop=0.1) if spot else IDLE
+
+
+def meteors(m, i, b):
+    for _, x, z, r, _ in m.rocks:
+        if math.hypot(b.x - x, b.z - z) < r + 0.7:
+            return away(m, b, x, z)
+    return 0, 0, False, False
+
+
+def hill(m, i, b):
+    return go(m, b, m.x, m.z, dash=m.rng.random() < 0.02, stop=0.8)
+
+
+def crown(m, i, b):
+    if m.holder is b:
+        foe = near(b, foes(m, b))
+        return away(m, b, *foe) if foe else IDLE
+    x, z = (m.holder.x, m.holder.z) if m.holder else (m.spot[0], m.spot[2])
+    return go(m, b, x, z, dash=m.rng.random() < 0.03)
+
+
+def bulls(m, i, b):
+    for _, x, z, dx, dz in m.herd:
+        ahead, side = (b.x - x) * dx + (b.z - z) * dz, abs((b.x - x) * dz) + abs((b.z - z) * dx)
+        if 0 < ahead < 4.2 and side < 1.7:
+            return 0, 0, True, False
+    return go(m, b, math.cos(i * 1.6) * 3, math.sin(i * 1.6) * 3)
+
+
+def storm(m, i, b):
+    return go(m, b, -m.wind[0] * 0.35, -m.wind[1] * 0.35, act=math.hypot(b.x, b.z) > 8)
+
+
+def pinball(m, i, b):
+    for x, z, vx, vz, age in m.balls:
+        d = math.hypot(b.x - x, b.z - z)
+        if age > 1 and d < 3 and (b.x - x) * vx + (b.z - z) * vz > 0:
+            return 0, 0, d < 2.6, False
+    return go(m, b, math.cos(i * 1.6) * 6, math.sin(i * 1.6) * 6)
+
+
+def redlight(m, i, b):
+    return (0, -1, False, False) if m.light == "green" else IDLE
+
+
+def snowball(m, i, b):
+    foe = near(b, foes(m, b))
+    if not foe:
+        return IDLE
+    d = math.hypot(foe[0] - b.x, foe[1] - b.z) or 1
+    facing = (b.fx * (foe[0] - b.x) + b.fz * (foe[1] - b.z)) / d / (math.hypot(b.fx, b.fz) or 1)
+    x, z, _, _ = go(m, b, *foe) if d > 4 else go(m, b, foe[0] + (foe[1] - b.z), foe[1] - (foe[0] - b.x))
+    return x, z, d < 11 and facing > 0.9, False
+
+
+def colors(m, i, b):
+    cells = [((k % m.N - m.N / 2 + 0.5) * m.SIZE, (k // m.N - m.N / 2 + 0.5) * m.SIZE) for k, c in enumerate(m.cells) if c == m.target]
+    return go(m, b, *near(b, cells))
+
+
+def walls(m, i, b):
+    for _, at, way, top, gaps, _ in sorted(m.walls, key=lambda w: abs(w[1] - b.z)):
+        ahead = (b.z - at) * way
+        if ahead < 0:
+            continue
+        if not gaps:
+            return 0, 0, ahead < 2.2, False
+        return go(m, b, min(gaps, key=lambda x: abs(x - b.x)), b.z, stop=0.2)
+    return go(m, b, (i - 1.5) * 3, 0)
+
+
+def goals(m, i, b):
+    sx, sz = m.SIDES[i]
+    ball = max(m.balls, key=lambda k: k[0] * sx + k[1] * sz, default=(0, 0))  # bóng gần khung của mình nhất
+    clamp = lambda v: max(-3.6, min(3.6, v))
+    return go(m, b, *((sx * 9.4, clamp(ball[1])) if sx else (clamp(ball[0]), sz * 9.4)), stop=0.3)
+
+
+def balloon(m, i, b):
+    full = m.size[i] >= 5 + i * 2
+    if full or m.size[i] and math.hypot(b.x, b.z) > m.R + 1:
+        return go(m, b, *m.homes[i])
+    x, z, _, _ = go(m, b, math.cos(i * 1.6) * 1.8, math.sin(i * 1.6) * 1.8)
+    return x, z, True, False
+
+
+def moles(m, i, b):
+    spot = near(b, [(x, z) for _, x, z, kind, left, _ in m.up if kind != "bad" and left > 0.3])
+    if not spot:
+        return IDLE
+    return go(m, b, *spot, act=1.2 < math.hypot(spot[0] - b.x, spot[1] - b.z) < 3.2, stop=0.1)
+
+
+def chicks(m, i, b):
+    hx, hz = (v * (m.half - 2) for v in m.homes[i])
+    edge = m.half - m.PEN
+    free = [(k[0], k[1]) for k in m.flock if not (k[0] * hx > 0 and k[1] * hz > 0 and abs(k[0]) > edge and abs(k[1]) > edge)]
+    spot = min(free, key=lambda p: math.hypot(p[0] - b.x, p[1] - b.z) + math.hypot(p[0] - hx, p[1] - hz) * 0.4, default=None)
+    if not spot:
+        return IDLE
+    dx, dz = spot[0] - hx, spot[1] - hz
+    d = math.hypot(dx, dz) or 1
+    return go(m, b, spot[0] + dx / d * 2, spot[1] + dz / d * 2)  # đứng sau lưng gà, đuổi nó về phía chuồng
+
+
+def simon(m, i, b):
+    if not m.cmd or m.cmd == "stop" or m.marks[i] or m.rng.random() > 0.12:
+        return IDLE
+    return (0, 0, True, False) if m.cmd == "jump" else (*m.MOVES[m.cmd], False, False)
+
+
+def play(m, i, clumsy=False):
+    """Bước đi của người thứ i. clumsy: phản xạ kém, để màn mẫu cho thấy cả lúc thua."""
+    b = m.bodies[i]
+    if not b.alive or m.t < 0 or clumsy and m.t % 3 > 1.2:
+        return IDLE
+    box = near(b, [(x, z) for _, x, z in m.boxes])
+    if box and math.hypot(box[0] - b.x, box[1] - b.z) < (2.5 if m.elimination else 5) and m.floor((b.x + box[0]) / 2, (b.z + box[1]) / 2):
+        x, z, act, dash = go(m, b, *box, stop=0.1)
+        return (-x, -z, act, dash) if m.mut == "reverse" else (x, z, act, dash)
+    x, z, act, dash = globals().get(m.id, wander)(m, i, b)
+    return (-x, -z, act, dash) if m.mut == "reverse" else (x, z, act, dash)
