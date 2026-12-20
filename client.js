@@ -22,10 +22,11 @@ const saveSettings = () => (localStorage.settings = JSON.stringify(settings));
 audio.settings = settings;
 addEventListener("pointerdown", startAudio);
 addEventListener("keydown", startAudio);
+const today = new Date(), NOEL = today.getMonth() === 11 || (today.getMonth() === 0 && today.getDate() < 7); // trang trí Noel từ 1/12 tới 6/1
 /** Bài nhạc hợp với khung cảnh đang thấy. */
 function chooseMusic(now) {
   const phase = entered ? S?.phase : "lobby", quiet = !!S?.paused;
-  if (!phase || phase === "lobby") return setMusic("lobby");
+  if (!phase || phase === "lobby") return setMusic(NOEL ? "noel" : "lobby");
   if (phase === "over") return setMusic("over");
   if (phase === "intro") return setMusic("prep", { quiet });
   if (phase === "mini") {
@@ -222,7 +223,8 @@ class Avatar {
     this.target = new THREE.Vector3();
     this.yaw = 0;
     if (i >= 0) {
-      mesh(new THREE.TorusGeometry(0.6, 0.07, 8, 32), COLORS[i], 0, 0.06, 0, this.group).rotation.x = Math.PI / 2;
+      this.ring = mesh(new THREE.TorusGeometry(0.6, 0.07, 8, 32), COLORS[i], 0, 0.06, 0, this.group);
+      this.ring.rotation.x = Math.PI / 2;
       const tex = canvasTexture(256, 64, (c) => {
         c.font = "800 40px 'Baloo 2', sans-serif";
         c.textAlign = "center";
@@ -305,7 +307,7 @@ function photo(key, build, frame) {
 const pic = (key) => el("img", { className: "pic", alt: "", src: photo(key, () => new THREE.Mesh(propGeometry(key), propMat())) });
 const HAT_FRAME = new THREE.Sphere(new THREE.Vector3(0, 1.12, 0), 1.35);
 const facePic = (kind, look = {}) => el("img", { alt: "", src: photo(`face${kind}-${look.skin ?? 0}-${look.hat ?? 0}-${look.gear ?? 0}`, () => buildAnimal(kind, look), look.hat ? HAT_FRAME : PET_FRAME) });
-const TILE_BG = { go: "#c9f0bf", chance: "#ffe3a6", tax: "#e4d9f5", jail: "#d8deea", arena: "#ffc9b3", gojail: "#c6d5f3", land: "#fff6e3", ladder: "#bfe9f5", slide: "#ffc9d2", life: "#ffcfe4", gift: "#fff0a0", event: "#d9c9f7" };
+const TILE_BG = { go: "#c9f0bf", chance: "#ffe3a6", tax: "#e4d9f5", jail: "#d8deea", arena: "#ffc9b3", gojail: "#c6d5f3", land: "#fff6e3", ladder: "#bfe9f5", slide: "#ffc9d2", life: "#ffcfe4", job: "#c8ebdd", gift: "#fff0a0", event: "#d9c9f7" };
 const tileColor = (t) => (t.type === "land" ? GROUPS[t.group] : TILE_BG[t.type]);
 const WAYS = ["#ff8a5c", "#5cbcec"]; // màu đường chính và lối tắt khi chọn ngã rẽ
 
@@ -316,7 +318,7 @@ const PLANTS = [
   [["tree-snow", "tree-pine-snow", "tree-pine-snow-small"], ["rocks"]],
 ];
 const rand = (x, z, k) => Math.abs(Math.sin(x * 12.9 + z * 78.2 + k * 37.7) * 43758.5) % 1;
-const SEA_SIZE = { palmtree: 2.1, parasol: 1.5, coral: 1.1, starfish: 0.6, shell: 0.5, beachball: 0.55, sailboat: 1.7, buoy: 0.8 };
+const SEA_SIZE = { palmtree: 2.1, parasol: 1.5, coral: 1.1, starfish: 0.6, shell: 0.5, beachball: 0.55, sailboat: 1.7, buoy: 0.8, xmas: 1.9 };
 /** Trồng một loại cảnh vật ở nhiều chỗ: món của bộ Platformer Kit hoặc đồ tự dựng. */
 function plant(kind, spots, parent) {
   if (kind[0] !== "@") return placeKit(kind, spots, parent);
@@ -327,7 +329,7 @@ function decor(points, tier, parent) {
   for (const [px, y, pz, big = 1] of points) {
     const r = rand(px, pz, 1), tall = r < 0.45 || big > 1;
     if (r > 0.65 && big === 1) { if (!tier) (spots[r > 0.82 ? "plant" : "grass"] ??= []).push([px, y, pz, 2 + rand(px, pz, 7), rand(px, pz, 6) * 6.28]); continue; }
-    const list = PLANTS[tier][tall ? 0 : 1], name = list[(rand(px, pz, 2) * list.length) | 0];
+    const list = NOEL && tall && tier !== 1 ? [...PLANTS[tier][0], "@xmas"] : PLANTS[tier][tall ? 0 : 1], name = list[(rand(px, pz, 2) * list.length) | 0];
     (spots[name] ??= []).push([px + (rand(px, pz, 3) - 0.5) * 0.4, y, pz + (rand(px, pz, 4) - 0.5) * 0.4, (tall ? 0.85 + rand(px, pz, 5) * 0.25 : 1.5) * big, rand(px, pz, 6) * 6.28]);
   }
   for (const name in spots) plant(name, spots[name], parent);
@@ -338,7 +340,66 @@ const stage = new THREE.Group();
 scene.add(stage);
 mesh(cyl(16, 16, 0.4, 48), "#62cb8c", 0, -0.35, 0, stage);
 mesh(cyl(4.6, 4.6, 0.1, 48), "#fff0d0", 0, -0.12, 0, stage);
-const plantStage = () => decor([[-5.5, -4], [-3.8, -6.5], [-8, -7], [4, -6], [6, -4.2], [8.5, -7.5], [0.5, -8.5], [-6.5, -1.5], [7.5, -1.5]].map(([x, z]) => [x, -0.15, z, 1.5]), 0, stage);
+/** Bục trao giải: chỗ đứng của hạng 1 tới 4 [x, độ cao], người hạng 4 đứng dưới đất. */
+const PLACES = [[0, 1.5], [-2.3, 1], [2.3, 0.6], [4.5, 0]];
+const podium = new THREE.Group();
+podium.visible = false;
+stage.add(podium);
+PLACES.slice(0, 3).forEach(([x, h], k) => {
+  const front = canvasTexture(256, 256, (c) => { c.fillStyle = "#ffffff"; c.font = "800 190px 'Baloo 2', sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(k + 1, 128, 138); });
+  mesh(box(2.2, h, 2), ["#ffc83d", "#b9c6d6", "#e0a070"][k], x, h / 2 - 0.07, 0, podium);
+  const size = Math.min(1, h * 0.85), m = mesh(new THREE.PlaneGeometry(size, size), mat("#ffffff", { map: front, transparent: true }), x, h / 2 - 0.07, 1.02, podium);
+  m.castShadow = false;
+});
+const paper = Array.from({ length: 130 }, () => [Math.random() * 12 - 5, Math.random() * 8, Math.random() * 5 - 3, Math.random() * 6.28]);
+const confetti = batch(new THREE.PlaneGeometry(0.17, 0.11), mat("#ffffff", { side: THREE.DoubleSide }), paper, (o, [, , , r]) => ["#ff7a6b", "#ffd04d", "#6dbcf0", "#93d49b", "#c9a3ee"][(r * 9 | 0) % 5], podium);
+confetti.castShadow = confetti.receiveShadow = confetti.frustumCulled = false;
+function movePodium(now) {
+  const landed = now - overAt - (S.players.length - 1) * REVEAL;
+  podium.children.slice(0, 6).forEach((m, k) => (m.visible = (k >> 1) < S.players.length));
+  confetti.visible = landed > 0.4 && !settings.light;
+  if (!confetti.visible) return;
+  drift(confetti, paper, now, 1.3);
+}
+/** Đặt máy quay để vùng rộng w, cao h quanh (cx, cy) nằm gọn trong khoảng màn hình trống. */
+function frameStage([left, top, right, bottom], cx, cy, w, h) {
+  const tan = Math.tan(Math.PI / 9), d = Math.max((h * innerHeight) / Math.max(80, bottom - top), (w * innerWidth) / Math.max(80, right - left) / camera.aspect) / (2 * tan), half = tan * d;
+  const x = cx - ((left + right) / innerWidth - 1) * half * camera.aspect, y = cy - (1 - (top + bottom) / innerHeight) * half;
+  wantPos.set(x, y + d * 0.2, d);
+  wantLook.set(x, y, 0);
+}
+/** Cho các mảnh nhỏ rơi vòng lại từ trên xuống. */
+function drift(m, list, now, speed) {
+  list.forEach(([x, y, z, r], i) => {
+    _o.position.set(x + Math.sin(now + r) * 0.5, (((y - now * speed) % 8) + 8) % 8, z);
+    _o.rotation.set(now * 2 + r, r, now * 1.4);
+    _o.scale.setScalar(1);
+    _o.updateMatrix();
+    m.setMatrixAt(i, _o.matrix);
+  });
+  m.instanceMatrix.needsUpdate = true;
+}
+/** Góc Noel ở phòng chờ: cây thông lớn, quà, dây đèn nhấp nháy và tuyết rơi. Trả về hàm cử động. */
+function noelStage() {
+  const tree = mesh(propGeometry("xmas"), propMat(), 0, -0.1, -5.2, stage);
+  tree.scale.setScalar(4.6);
+  for (const [x, z, s, turn] of [[-1.9, -3.9, 1, 0.4], [-2.8, -4.6, 1.3, -0.3], [1.9, -3.8, 1.1, -0.5], [2.9, -4.7, 0.9, 0.7]]) { const b = mesh(propGeometry("gift"), propMat(), x, -0.1, z, stage); b.scale.setScalar(s); b.rotation.y = turn; }
+  const line = (a, b) => Array.from({ length: 13 }, (_, k) => { const t = k / 12; return new THREE.Vector3(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - Math.sin(Math.PI * t) * 0.7, a[2] + (b[2] - a[2]) * t); });
+  const posts = [[-7.2, 3.4, -1.5], [-3.6, 4.3, -4.6], [3.6, 4.3, -4.6], [7.2, 3.4, -1.5]], wires = [0, 1, 2].map((k) => line(posts[k], posts[k + 1]));
+  for (const [x, y, z] of posts) mesh(cyl(0.07, 0.09, y + 0.2, 8), "#c9744c", x, y / 2 - 0.1, z, stage);
+  for (const w of wires) mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(w), 24, 0.025, 5), "#4a3a31", 0, 0, 0, stage);
+  const bulbs = ["#ff5a4d", "#ffd04d", "#5ac8ff", "#7fe07a"].map((c, k) => batch(ball(0.12), mat(c, { emissive: c }), wires.flat().filter((_, n) => n % 4 === k), (o, p) => { o.position.copy(p).y -= 0.12; }, stage));
+  const flakes = Array.from({ length: 170 }, () => [Math.random() * 20 - 10, Math.random() * 8, Math.random() * 11 - 8, Math.random() * 6.28]);
+  const snow = batch(new THREE.OctahedronGeometry(0.05), mat("#ffffff", { emissive: "#cfe4ff", emissiveIntensity: 0.5 }), flakes, () => {}, stage);
+  snow.castShadow = snow.receiveShadow = snow.frustumCulled = false;
+  return (now) => {
+    bulbs.forEach((b, k) => (b.material.emissiveIntensity = Math.sin(now * 3 + k * 1.57) > 0 ? 0.9 : 0.1));
+    snow.visible = !settings.light;
+    if (snow.visible) drift(snow, flakes, now, 0.9);
+  };
+}
+let twinkle = null; // cử động của góc Noel
+const plantStage = () => NOEL ? (twinkle = noelStage(), decor([[-6, -4.5], [-8.5, -7], [6, -4.8], [8.5, -7.5], [-7.8, -1.8], [8.2, -2]].map(([x, z]) => [x, -0.15, z, 1.5]), 2, stage)) : decor([[-5.5, -4], [-3.8, -6.5], [-8, -7], [4, -6], [6, -4.2], [8.5, -7.5], [0.5, -8.5], [-6.5, -1.5], [7.5, -1.5]].map(([x, z]) => [x, -0.15, z, 1.5]), 0, stage);
 
 /** Cáp treo (cabin chạy lên) hoặc cầu trượt (máng hồng trơn) nối hai ô khác tầng. at(t): chỗ đặt chân, t từ 0 tới 1. */
 function buildLink(i) {
@@ -572,10 +633,59 @@ function buildWeather(tier, solid, y) {
   if (!tier) { weather = new THREE.Group(); map.add(weather); }
   const cells = [...solid, ...ringOf(solid)].map((k) => k.split(",").map(Number));
   if (tier === 0) falling(cells, y - 0.3, 70, { uSize: 0.34, uTall: 6, uSpeed: 0.11, uDrift: 4, uSway: 0.5, uFlat: 2.1, uCore: "#b7dd5a", uRim: "#6fb246" });
-  else if (tier === 1) buildWaves(solid, y - 1.03);
-  else { falling(cells, y - 0.2, 1300, { uSize: 0.15, uTall: 8, uSpeed: 0.17, uDrift: 6, uSway: 0.25, uFlat: 1, uCore: "#ffffff", uRim: "#dbe8f8" }); gusts(cells, y); }
+  if (tier === 0 && NOEL) falling(cells, y - 0.2, 500, { uSize: 0.13, uTall: 8, uSpeed: 0.12, uDrift: 3, uSway: 0.3, uFlat: 1, uCore: "#ffffff", uRim: "#dbe8f8" });
+  if (tier === 1) buildWaves(solid, y - 1.03);
+  if (tier === 2) { falling(cells, y - 0.2, 1300, { uSize: 0.15, uTall: 8, uSpeed: 0.17, uDrift: 6, uSway: 0.25, uFlat: 1, uCore: "#ffffff", uRim: "#dbe8f8" }); gusts(cells, y); }
+}
+/** Cảnh quanh bàn: biển mây trôi phía dưới, đảo nhỏ theo vùng gần nhất, khinh khí cầu và chim. Tất cả đứng xa đường đi. */
+let skyline = null; // những thứ cần cử động: { clouds, balloons }
+function buildSkyline() {
+  const xs = spots.map((s) => s[0]), zs = spots.map((s) => s[2]), [x0, x1, z0, z1] = [Math.min(...xs) - 30, Math.max(...xs) + 30, Math.min(...zs) - 34, Math.max(...zs) + 24];
+  const nearest = (x, z) => spots.reduce((best, s, i) => { const d = Math.hypot(s[0] - x, s[2] - z); return d < best[0] ? [d, i] : best; }, [1e9, 0]);
+  // rải đều: chia lưới rồi xê dịch trong từng ô lưới
+  const scatter = (step, seed) => { const out = []; for (let x = x0; x < x1; x += step) for (let z = z0; z < z1; z += step) out.push([x + rand(x, z, seed) * step, z + rand(x, z, seed + 1) * step]); return out; };
+  const puffs = scatter(11, 1).flatMap(([x, z]) => {
+    const r = 1.6 + rand(x, z, 3) * 2, y = -11 - rand(x, z, 4) * 5;
+    return [[0, 0, 0, 1], [1.1, -0.15, 0.2, 0.75], [-1.1, -0.2, -0.1, 0.7], [0.2, -0.2, 0.8, 0.65]].map(([a, b, c, k]) => [x + a * r, y + b * r, z + c * r, r * k]);
+  });
+  const clouds = batch(new THREE.SphereGeometry(1, 12, 8), mat("#ffffff", { emissive: "#cfeaf8", emissiveIntensity: 0.35 }), puffs, (o, [x, y, z, r]) => { o.position.set(x, y, z); o.scale.set(r * 1.25, r * 0.6, r); }, weather);
+  clouds.castShadow = clouds.receiveShadow = clouds.frustumCulled = false;
+  const blocks = {}, balloons = [];
+  for (const [x, z] of scatter(15, 7)) {
+    const [d, i] = nearest(x, z), tier = tiles[i].tier, r = (n) => rand(x, z, n);
+    if (d < 14 || d > 34) continue; // gần quá thì chạm vành đảo, xa quá thì không ai thấy
+    if (r(10) < 0.18) { balloons.push([x, 1 + r(11) * 3, z]); continue; }
+    if (r(10) > 0.78) continue;
+    const y = tier * RISE - 4 + r(12) * 3, size = 1.3 + r(13) * 0.9, tops = [[x, y, z, size]];
+    for (let n = 0; n < 1 + r(14) * 2; n++) { const a = r(15 + n) * 6.28, s = size * 0.62; tops.push([x + Math.cos(a) * size * 1.35, y - 0.5 - n * 0.4, z + Math.sin(a) * size * 1.35, s]); }
+    (blocks[tier] ??= []).push(...tops);
+  }
+  for (const tier in blocks) {
+    const t = +tier, name = t ? "block-snow-overhang-large-tall" : "block-grass-overhang-large-tall";
+    placeKit(name, blocks[t].map(([x, y, z, s]) => [x, y - 2 * s, z, s]), map).forEach((m) => t === 1 && m.material.color.set("#ffe3a8"));
+    decor(blocks[t].flatMap(([x, y, z, s]) => (s > 1.2 ? [[x - s * 0.4, y, z - s * 0.4, 1.35], [x + s * 0.45, y, z + s * 0.3]] : [[x, y, z]])), t, map);
+  }
+  skyline = { clouds, balloons: balloons.map(([x, y, z], i) => { const b = mesh(propGeometry("hotair"), propMat(), x, y, z, map); b.scale.setScalar(4.2); b.userData = { x, y, i }; return b; }) };
+  // chim: mỗi con hai cánh, bay vòng theo đàn ba con; card đồ họa tự tính
+  const wing = [], bird = [];
+  const flocks = scatter(34, 20).filter(([x, z]) => nearest(x, z)[0] > 6);
+  flocks.forEach(([x, z], f) => { for (let n = 0; n < 3; n++) for (const s of [-1, 1]) for (const [a, b] of [[0, 0.22], [0, -0.22], [1, -0.12]]) { wing.push([a * s, b, n]); bird.push([x, z, f]); } });
+  if (wing.length) fx(THREE.Mesh, { position: [wing, 3], bird: [bird, 3] }, shader({}, `
+    attribute vec3 bird;
+    void main() {
+      float a = uTime * 0.22 + bird.z * 2.1 - position.z * 0.16, r = 7.0 + position.z * 1.1;
+      vec2 dir = vec2(-sin(a), cos(a)), side = vec2(dir.y, -dir.x);
+      float flap = sin(uTime * 7.0 + position.z * 1.7 + bird.z) * 0.45 + 0.15;
+      vec2 at = bird.xy + vec2(cos(a), sin(a)) * r + dir * position.y * 1.6 + side * position.x * 0.85;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(at.x, 2.5 + mod(bird.z, 3.0) + abs(position.x) * flap, at.y, 1.0);
+    }`, `
+    void main() { gl_FragColor = vec4(1.0, 1.0, 1.0, 1.0); }`), weather);
 }
 function moveWeather(now) {
+  if (skyline) {
+    skyline.clouds.position.set(Math.sin(now * 0.05) * 5, 0, Math.cos(now * 0.04) * 2);
+    for (const b of skyline.balloons) { const { x, y, i } = b.userData; b.position.set(x + Math.sin(now * 0.15 + i) * 1.5, y + Math.sin(now * 0.6 + i * 2) * 0.5, b.position.z); b.rotation.y = now * 0.1 + i; }
+  }
   if (!weather) return;
   sky.uTime.value = now;
   sky.uScale.value = renderer.domElement.height / (2 * Math.tan((camera.fov * Math.PI) / 360));
@@ -638,11 +748,11 @@ function buildIsland(tier) {
 // một dòng giải thích cho từng loại ô, hiện khi rê chuột
 const TILE_INFO = {
   go: "Đi qua được thưởng", chance: "Rút một thẻ hên xui", tax: "Nộp $150", jail: "Ghé thăm, không sao cả", arena: "Cả bàn vào mini game",
-  gojail: "Vào tù, mất một lượt", ladder: "Cáp treo đưa lên tầng trên", slide: "Trượt xuống tầng dưới", life: "Một biến cố cuộc đời", gift: "Nhận một vật phẩm",
+  gojail: "Vào tù, mất một lượt", ladder: "Cáp treo đưa lên tầng trên", slide: "Trượt xuống tầng dưới", life: "Một biến cố cuộc đời", job: "Bắt buộc chọn một trong ba nghề", gift: "Nhận một vật phẩm",
   hole: "Văng tới ô bất kỳ", thief: "Lấy $200 của người nhiều tiền nhất", swap: "Đổi chỗ với một người", freeze: "Mất lượt sau",
   meteor: "Phá một ô đất bất kỳ", back: "Lùi 2 đến 6 ô", landswap: "Đổi một ô đất với người khác", rich: "Mất 10% tài sản", revolution: "Chia đều tiền mặt cả bàn",
 };
-const cash = (n) => "$" + (n >= 10000 ? (n / 1000).toFixed(1).replace(".0", "") + "k" : n);
+const cash = (n) => (n < 0 ? "−" : "") + "$" + (Math.abs(n) >= 10000 ? (Math.abs(n) / 1000).toFixed(1).replace(".0", "") + "k" : Math.abs(n));
 
 /** Mặt ô: miếng bo tròn một màu, nửa trên để trống đặt đồ vật, nửa dưới là chữ. Đất có chủ thì dải dưới mang màu của chủ kèm tiền thuê. */
 function tileFace(t, owner, rent) {
@@ -660,7 +770,82 @@ function tileFace(t, owner, rent) {
   });
 }
 
+/** Hoạt cảnh sự kiện của một đảo, tự dọn sau vài giây. */
+const SHOW = 5.2, ISLE_NAMES = ["Đảo rừng", "Đảo biển", "Đảo tuyết"];
+let isle = null; // { group, tier, at, update }
+/** Tâm đảo, nửa bề rộng, nửa bề dài. */
+function isleArea(tier) {
+  const on = spots.filter((_, i) => tiles[i].tier === tier), [x0, x1, z0, z1] = [[0, 0], [0, 1], [2, 0], [2, 1]].map(([k, top]) => Math[top ? "max" : "min"](...on.map((s) => s[k])));
+  return { cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, w: (x1 - x0) / 2 + STEP, d: (z1 - z0) / 2 + STEP };
+}
+function endIsle() { if (isle) dispose(isle.group); isle = null; }
+function startIsle(key, tier) {
+  endIsle();
+  const group = new THREE.Group(), { cx, cz, w, d } = isleArea(tier), any = (r) => (Math.random() * 2 - 1) * r;
+  group.position.set(cx, tier * RISE, cz);
+  board.add(group);
+  /** Mưa đồ vật; wind: bị gió thổi ngang nhanh tới đâu. */
+  const rain = (n, geo, material, size, speed, wind = 0, color) => {
+    const list = Array.from({ length: n }, () => [any(w), Math.random() * 12, any(d), Math.random() * 6.28]);
+    const m = batch(geo, material, list, color ?? (() => {}), group);
+    m.castShadow = m.receiveShadow = m.frustumCulled = false;
+    return (t) => {
+      list.forEach(([x, y, z, r], i) => {
+        _o.position.set(((((x + w + t * wind) % (2 * w)) + 2 * w) % (2 * w)) - w, (((y - t * speed) % 12) + 12) % 12, z);
+        _o.rotation.set(t * 2 + r, r, t * 1.5);
+        _o.scale.setScalar(size * Math.min(1, t * 3, (SHOW - t) * 3));
+        _o.updateMatrix();
+        m.setMatrixAt(i, _o.matrix);
+      });
+      m.instanceMatrix.needsUpdate = true;
+    };
+  };
+  const update = {
+    monkeys() {
+      const kind = ANIMALS.findIndex(([id]) => id === "monkey"), pack = Array.from({ length: 11 }, () => { const m = buildAnimal(kind), loot = prop(pickOne(["gift", "bag", "rocket", "boost"]), 0.8, 0, 1.5, 0, m); loot.castShadow = false; m.scale.setScalar(1.9); group.add(m); return [m, any(d * 0.8), Math.random() * 1.4, Math.random() < 0.5 ? 1 : -1]; });
+      return (t, dt) => pack.forEach(([m, z, late, way]) => { const x = way * (-w - 2 + (t - late) * (2 * w + 4) / 3.4); m.visible = t > late && Math.abs(x) < w + 2; m.position.set(x, 0.1 + Math.abs(Math.sin(t * 9 + late)) * 0.6, z); m.rotation.y = (way * Math.PI) / 2; m.userData.act("run", dt); });
+    },
+    fruit: () => rain(90, new THREE.SphereGeometry(1, 10, 8), mat("#ffffff"), 0.34, 5, 0, (o, [, , , r]) => ["#ff6f5e", "#ffb83d", "#ffe14d", "#b06fe0", "#7fd06a"][(r * 9 | 0) % 5]),
+    wave() {
+      const wall = mesh(new THREE.CylinderGeometry(3.4, 3.4, 2 * d + 8, 28, 1, false, 0, Math.PI).rotateX(Math.PI / 2), mat("#38aede", { transparent: true, opacity: 0.82, roughness: 0.2, side: THREE.DoubleSide }), 0, 0, 0, group);
+      const foam = batch(new THREE.SphereGeometry(1, 10, 8), "#ffffff", Array.from({ length: 70 }, () => [any(0.9), any(d + 4), 0.35 + Math.random() * 0.5]), (o, [x, z, r]) => { o.position.set(x + 1.2, 3.1, z); o.scale.setScalar(r); }, group);
+      wall.castShadow = foam.castShadow = false;
+      return (t) => { const x = -w - 6 + (t / 4) * (2 * w + 12), high = Math.sin(Math.min(1, t / 4) * Math.PI) * 0.35 + 0.75; for (const m of [wall, foam]) { m.position.x = x; m.scale.y = high; m.visible = t < 4; } foam.rotation.x = 0; foam.position.y = Math.sin(t * 9) * 0.15; };
+    },
+    chest() {
+      const coins = rain(60, new THREE.CylinderGeometry(1, 1, 0.25, 14), mat("#ffcf3d", { emissive: "#c98a00", emissiveIntensity: 0.4 }), 0.32, 4.5);
+      const beam = mesh(cyl(1.1, 1.5, 12, 24), mat("#ffe680", { emissive: "#ffd04d", transparent: true, opacity: 0.35, depthWrite: false }), 0, 6, 0, group);
+      beam.castShadow = false;
+      return (t) => { coins(t); const s = spots[S.treasure[0]]; beam.position.set(s[0] - cx, 6, s[2] - cz); beam.material.opacity = 0.3 + Math.sin(t * 6) * 0.1; };
+    },
+    blizzard() {
+      const snow = rain(700, new THREE.OctahedronGeometry(1), mat("#ffffff", { emissive: "#cfe4ff", emissiveIntensity: 0.6 }), 0.16, 5, 22);
+      const haze = mesh(box(2 * w + 4, 0.1, 2 * d + 4), mat("#eaf3ff", { transparent: true, opacity: 0, depthWrite: false }), 0, 4, 0, group);
+      haze.castShadow = haze.receiveShadow = false;
+      return (t) => { snow(t); haze.material.opacity = Math.min(0.4, t * 0.4, (SHOW - t) * 0.4); };
+    },
+    aurora() {
+      const ribbons = ["#1fe08a", "#22b4ff", "#a45bff"].map((c, k) => { const m = mesh(new THREE.PlaneGeometry(2 * w + 6, 4.5, 60, 1), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }), 0, 5 + k * 0.5, -d * 0.6 + k * d * 0.5, group); m.castShadow = m.receiveShadow = false; m.rotation.x = -0.5; return m; });
+      const night = mesh(box(2 * w + 60, 0.1, 2 * d + 60), new THREE.MeshBasicMaterial({ color: "#16224f", transparent: true, opacity: 0, depthWrite: false }), 0, 3.2, 0, group); // trời tối đi thì cực quang mới nổi
+      night.castShadow = night.receiveShadow = false;
+      ribbons.forEach((m) => (m.renderOrder = 2));
+      const dust = rain(120, new THREE.OctahedronGeometry(1), mat("#eafff4", { emissive: "#7fffc0", emissiveIntensity: 0.9 }), 0.1, 1);
+      return (t) => {
+        dust(t);
+        night.material.opacity = Math.min(0.5, t * 0.6, (SHOW - t) * 0.6);
+        ribbons.forEach((m, k) => {
+          const p = m.geometry.attributes.position;
+          for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 0.35 + t * 1.6 + k * 2) * 1.4);
+          p.needsUpdate = true;
+          m.material.opacity = Math.min(0.6, t * 0.6, (SHOW - t) * 0.6);
+        });
+      };
+    },
+  }[key]();
+  isle = { group, tier, at: performance.now() / 1000, update };
+}
 function buildBoard() {
+  endIsle();
   if (map) dispose(map);
   map = new THREE.Group();
   board.add(map);
@@ -678,6 +863,7 @@ function buildBoard() {
     }
     decor(free, tier, map);
   }
+  buildSkyline();
   // mũi tên chỉ chiều đi, nằm ở khe giữa hai ô; cứ 4 ô một mũi, riêng ngã rẽ thì lối nào cũng có
   const arrows = tiles.flatMap((t, i) => (i % 4 && t.next.length < 2 ? [] : t.next.map((j) => [spots[i], spots[j]])));
   batch(new THREE.ConeGeometry(0.26, 0.4, 3), "#ffffff", arrows, (o, [[x, y, z], [x2, , z2]]) => {
@@ -772,7 +958,7 @@ const tileAt = (e) => entered && board.visible && (ray.setFromCamera(new THREE.V
 const view = renderer.domElement;
 view.addEventListener("click", (e) => { // bấm thẳng vào ô để chọn ngã rẽ
   const way = S?.phase === "fork" && S.turn === S.you ? S.offer.ways.findIndex((w) => [w.to, w.end].includes(tileAt(e)?.instanceId)) : -1;
-  if (way >= 0) send({ t: "fork", way });
+  if (way >= 0) { sfx("click"); send({ t: "fork", way }); }
 });
 view.style.touchAction = "none";
 view.addEventListener("pointerdown", (e) => {
@@ -826,6 +1012,12 @@ const THEMES = {
   balloon: { land: 1, sky: "#c9b8f5", ground: "#a071dc", floor: [...VIOLET, "check"], wall: "hedge", props: DUSK },
   moles: { land: 0, sky: "#ffe2b8", ground: "#e79b66", floor: [...SAND, "check"], wall: "fence-straight", props: ["rocks", "mushrooms", "tree", "tree-pine"] },
   chicks: { land: 0, sky: "#a5dff0", ground: "#62cb8c", floor: [...GRASS, "check"], wall: "fence-straight", props: WOODS },
+  chop: { land: 2, sky: "#bcd3ec", ground: "#e8eef8", floor: [...SNOW, "check"], wall: "fence-straight", props: ICE },
+  shells: { land: 1, sky: "#c9b8f5", ground: "#a071dc", floor: [...VIOLET, "stripes"], wall: "hedge", props: ["crowd", "crowd", ...DUSK] },
+  dizzy: { land: 0, sky: "#a5dff0", ground: "#62cb8c", deep: 1, floor: [...GRASS, "check"], props: ["crowd", ...WOODS] },
+  snowroll: { land: 2, sky: "#bcd3ec", ground: "#e8eef8", floor: [...SNOW, "check"], wall: "fence-straight", props: ["crowd", ...ICE] },
+  gifts: { land: 2, sky: "#bcd3ec", ground: "#dfe9f6", floor: [...SNOW, "check"], wall: "hedge", props: ICE },
+  toilet: { land: 0, sky: "#a5dff0", ground: "#62cb8c", floor: ["#e6f4fa", "#c4e2ee", "check"], wall: "fence-straight", props: ["crowd", "crowd", ...WOODS] },
   simon: { land: 1, sky: "#c9b8f5", ground: "#a071dc", floor: [...VIOLET, "stripes"], wall: "hedge", props: ["crowd", ...DUSK] },
 };
 let theme = THEMES.crumble;
@@ -897,15 +1089,69 @@ const floorSlab = (g, w, d, top = 0) => { const [x, z] = [earth(d), earth(w)]; r
 const floorBox = (g, w, h, y) => floorSlab(g, w, w, y + h / 2);
 const floorCyl = (g, a, b) => mesh(cyl(a, b, THICK, 64), [earth(a * 6.3), floorTop(), mat("#8a4a36")], 0, -THICK / 2, 0, g);
 
+/** Bốn bối cảnh quanh sân: công trình lớn (đồ trong props.js), màu hồ nước, cây cỏ nhỏ rải trên đất. */
+const SCENES = {
+  farm: { big: ["mill", "hut", "hut", "Dublin"], pond: "#5cc8ea", small: ["grass", "grass", "flowers", "flowers-tall", "plant"] },
+  desert: { big: ["pyramid", "cactus", "cactus", "Marrakesh"], pond: "#54c9d8", small: ["rocks", "grass", "plant"] },
+  magic: { big: ["crystal", "toadstool", "Prague", "toadstool"], pond: "#f3a6e6", small: ["mushrooms", "flowers-tall", "grass", "plant"] },
+  snow: { big: ["igloo", "snowman", "Zurich", "igloo"], pond: "#a9dcf5", small: ["rocks", "tree-pine-snow-small"] },
+};
+const sceneOf = () => SCENES[theme.land === 2 ? "snow" : theme.land ? "magic" : theme.ground === "#e79b66" ? "desert" : "farm"];
+// chỗ đặt công trình với sân nửa cạnh 11: hai bên và hai góc sau, nơi máy quay nhìn thấy; [x, z, cỡ]
+const SITES = [[-16.5, -14, 4.6], [17, -13.5, 4.4], [-18.5, -5.5, 3.6], [18.5, -4.5, 3.8], [-23, -19, 5], [23.5, -19, 5], [-17.5, 3, 3], [18, 4, 3.2], [-8, -21.5, 4.4], [8.5, -22, 4.4]];
+/** Dựng bối cảnh. Trả về các quả khinh khí cầu cần cử động. */
+function buildScene(g, half, base) {
+  const { big, pond, small } = sceneOf(), q = half / 11, items = {}, shift = (Math.random() * big.length) | 0, wet = theme.deep ? -1 : 2 + ((Math.random() * 2) | 0);
+  SITES.forEach(([x, z, size], n) => {
+    const at = [x * q, base, z * q, size];
+    if (n === wet) { // hồ nước nhỏ có bờ
+      mesh(new THREE.CircleGeometry(3.1, 36), theme.land === 2 ? "#ffffff" : "#f3d9a4", at[0], base + 0.05, at[2], g).rotation.x = -Math.PI / 2;
+      mesh(new THREE.CircleGeometry(2.6, 36), mat(pond, { roughness: 0.2 }), at[0], base + 0.09, at[2], g).rotation.x = -Math.PI / 2;
+      if (theme.land !== 2) (items.sailboat ??= []).push([at[0], base + 0.05, at[2], 1.8]);
+    } else (items[NOEL && n % 4 === 1 ? "xmas" : big[(n + shift) % big.length]] ??= []).push(at);
+  });
+  for (const key in items) batch(propGeometry(key), propMat(), items[key], (o, [x, y, z, s]) => { o.position.set(x, y, z); o.rotation.y = Math.atan2(-x, 12 - z); o.scale.setScalar(s); }, g);
+  if (theme.deep) placeKit((theme.land === 2 ? "block-snow" : "block-grass") + "-overhang-large-tall", Object.values(items).flat().map(([x, y, z, s]) => [x, y - s * 1.24 + 0.05, z, s * 0.62]), g, theme.land === 1); // sân lơ lửng: mỗi công trình trên một hòn đảo
+  else {
+    const spots = {};
+    for (let n = 0; n < 90; n++) {
+      const a = Math.random() * 6.28, r = half * 1.12 + 1.5 + Math.random() * 13, x = Math.cos(a) * r, z = Math.sin(a) * r;
+      if (Math.max(Math.abs(x), Math.abs(z)) < half + 1.6 || (Math.abs(x) < 12 && z < -half && z > -half - 8) || nearSite(x, z, q, 3)) continue; // chừa sân, khán đài và công trình
+      (spots[pickOne(small)] ??= []).push([x, base, z, 1.8 + Math.random() * 1.2, a * 9]);
+    }
+    for (const name in spots) placeKit(name, spots[name], g, theme.land === 1);
+  }
+  return [[-21, -12], [20.5, -9.5]].map(([x, z], i) => { const b = mesh(propGeometry("hotair"), propMat(), x * q, 1, z * q, g); b.scale.setScalar(2.7); b.userData = { y: theme.deep ? -1 : 1.2, i }; return b; });
+}
+const nearSite = (x, z, q, far) => SITES.some(([a, b]) => Math.hypot(x - a * q, z - b * q) < far);
+/** Mặt đất quanh sân loang mảng sáng tối thay vì một màu. */
+function groundMat() {
+  const tint = (k) => "#" + new THREE.Color(theme.ground).lerp(new THREE.Color(k > 0 ? "#ffffff" : "#3a2a55"), Math.abs(k)).getHexString();
+  const t = canvasTexture(512, 512, (c) => {
+    c.fillStyle = theme.ground; c.fillRect(0, 0, 512, 512);
+    for (let n = 0; n < 26; n++) {
+      const x = Math.random() * 512, y = Math.random() * 512, r = 22 + Math.random() * 50, turn = Math.random() * 3;
+      c.fillStyle = tint(n % 2 ? 0.08 : -0.06);
+      for (const dx of [-512, 0, 512]) for (const dy of [-512, 0, 512]) { c.beginPath(); c.ellipse(x + dx, y + dy, r, r * 0.6, turn, 0, 7); c.fill(); } // vẽ lặp qua mép để ghép liền
+    }
+  });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(7, 7);
+  return mat("#ffffff", { map: t });
+}
+
 /** Cảnh vật quanh sân; sân lơ lửng thì mỗi món đứng trên một hòn đảo nhỏ. Khán giả là các con thú chọn ngẫu nhiên. Trả về hàm cập nhật theo khung hình. */
+const festive = ["santa", "santa", "antler"].map((key) => HATS.findIndex((h) => h[1] === key)); // mũ của khán giả mùa Noel
 const blockOf = () => (theme.land === 2 ? "block-snow-large" : "block-grass-large");
 function decorate(g, half) {
   const base = theme.deep ? -1.6 : 0.05 - THICK, spots = {}, violet = theme.land === 1, fans = [];
-  const fan = (x, y, z) => { const pet = buildAnimal((Math.random() * ANIMALS.length) | 0); pet.position.set(x, y, z); pet.rotation.y = Math.atan2(-x, -z); g.add(pet); fans.push(pet); };
-  const land = mesh(new THREE.CircleGeometry(90, 48), theme.ground, 0, theme.deep ? -9 : 0.04 - THICK, 0, g);
+  const fan = (x, y, z) => { const pet = buildAnimal((Math.random() * ANIMALS.length) | 0, { hat: NOEL && Math.random() < 0.6 ? festive[(Math.random() * 3) | 0] : 0 }); pet.position.set(x, y, z); pet.rotation.y = Math.atan2(-x, -z); g.add(pet); fans.push(pet); };
+  const land = mesh(new THREE.CircleGeometry(90, 48), groundMat(), 0, theme.deep ? -9 : 0.04 - THICK, 0, g);
   land.rotation.x = -Math.PI / 2;
+  const balloons = buildScene(g, half, base), q = half / 11;
   for (let n = 0; n < 26; n++) {
     const a = ((n + Math.random() * 0.6) / 26) * Math.PI * 2, r = half * (theme.deep ? 1.35 : 1.5) + 0.6 + Math.random() * 6, x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (nearSite(x, z, q, 3.4)) continue;
     const name = pickOne(theme.props), small = kitSmall.has(name);
     if (theme.deep) (spots[blockOf()] ??= []).push([x, base - 1.3, z, 1.3, a]);
     if (name === "crowd") {
@@ -915,7 +1161,7 @@ function decorate(g, half) {
   // đồi phía xa, chừa phía trước để không che camera
   const hill = (theme.land === 2 ? "block-snow" : "block-grass") + "-overhang-large-tall", low = theme.deep ? -9 : -THICK;
   for (let n = 0; n < 15; n++) {
-    const a = Math.PI * (0.93 + (1.14 * (n + Math.random() * 0.5)) / 15), r = half * 1.5 + 11 + Math.random() * 9, size = 2.4 + Math.random() * 2.6, x = Math.cos(a) * r, z = Math.sin(a) * r, y = low - size * (0.5 + Math.random());
+    const a = Math.PI * (0.93 + (1.14 * (n + Math.random() * 0.5)) / 15), r = half * 1.5 + 15 + Math.random() * 9, size = 2.4 + Math.random() * 2.6, x = Math.cos(a) * r, z = Math.sin(a) * r, y = low - size * (0.5 + Math.random());
     (spots[hill] ??= []).push([x, y, z, size, Math.random() * 6.28]);
     (spots[ICE.includes(theme.props[0]) ? "tree-pine-snow" : "tree-pine"] ??= []).push([x, y + size * 2, z, 1.5 + Math.random(), 0]);
   }
@@ -943,6 +1189,7 @@ function decorate(g, half) {
   if (kind === 1) motes.material.emissive.set("#ffe27a");
   motes.castShadow = motes.receiveShadow = motes.frustumCulled = false;
   return (now, dt) => {
+    for (const b of balloons) { b.position.y = b.userData.y + Math.sin(now * 0.7 + b.userData.i * 2) * 0.5; b.rotation.y = now * 0.12; }
     fans.forEach((f, i) => f.userData.act(i % 3 ? "dance" : "gesture-positive", dt));
     let n = 0;
     for (const [x, y, z, s] of puffs) for (const [dx, dy, r] of [[0, 0, 1], [1.1, -0.1, 0.7], [-1.1, -0.1, 0.75]]) {
@@ -1032,6 +1279,17 @@ function buildHazards(g) {
   });
   const boxes = pool(g, () => { const m = new THREE.Group(); placeKit("crate-item", [[0, -0.45, 0, 2]], m); return m; });
   const bubbles = S.players.map(() => { const m = mesh(ball(1.25), mat("#8fd8ff", { transparent: true, opacity: 0.32, depthWrite: false, roughness: 0.1 }), 0, 0, 0, g); m.castShadow = false; m.visible = false; return m; });
+  const wall = new THREE.Group(); // vòng sinh tử: màn lửa cam giữa hai vành vàng, khác màu đỏ của vùng báo bom và thiên thạch
+  const curtain = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 3, 72, 1, true), new THREE.MeshBasicMaterial({ color: "#ff8a1f", transparent: true, side: THREE.DoubleSide, depthWrite: false }));
+  curtain.position.y = 1.5;
+  wall.add(curtain);
+  for (const y of [0.15, 3]) {
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.28, 72, 1, true), new THREE.MeshBasicMaterial({ color: "#ffe14d", side: THREE.DoubleSide }));
+    rim.position.y = y;
+    wall.add(rim);
+  }
+  wall.visible = false;
+  g.add(wall);
   let last = 0, opened = 0;
   return (now) => {
     const dt = Math.min(0.1, now - last);
@@ -1041,6 +1299,12 @@ function buildHazards(g) {
       m.position.set(x, y + 0.75 + m.userData.drop + Math.sin(now * 3 + id) * 0.12, z);
       m.rotation.y = now * 1.5 + id;
     });
+    wall.visible = snap.zone != null;
+    if (wall.visible) {
+      const r = Math.max(0.01, THREE.MathUtils.lerp(wall.scale.x, snap.zone, 0.3));
+      wall.scale.set(r, 1, r);
+      curtain.material.opacity = 0.42 + Math.sin(now * 8) * 0.1;
+    }
     bubbles.forEach((m, i) => { const a = avatars[i]?.group; m.visible = !!snap.b[i]?.[10] && !!a?.visible; if (a) m.position.copy(a.position).setY(a.position.y + 0.8); });
     if (snap.opened && snap.opened[0] !== opened) {
       const [n, i, , text, good] = snap.opened;
@@ -1405,6 +1669,132 @@ Object.assign(ARENAS, {
     };
   },
 });
+const propAt = (key, size, x, y, z, parent) => { const m = mesh(propGeometry(key), propMat(), x, y, z, parent); m.scale.setScalar(size); return m; };
+Object.assign(ARENAS, {
+  chop(g) {
+    square(g);
+    const n = S.players.length, W = 1.9; // nửa bề ngang thanh canh nhịp
+    const bays = S.players.map((_, i) => {
+      const bay = new THREE.Group();
+      bay.position.set((i - (n - 1) / 2) * 4.6, 0, 1);
+      g.add(bay);
+      mesh(cyl(0.6, 0.72, 0.5, 20), "#a8754a", 0, 0.25, 1.9, bay);
+      const log = propAt("log", 0.95, 0, 0.5, 1.9, bay), halves = [-1, 1].map((s) => { const h = propAt("log", 0.95, 0, 0.5, 1.9, bay); h.scale.x = 0.45; h.visible = false; h.userData.s = s; return h; });
+      const bar = new THREE.Group();
+      bar.position.set(0, 0.35, 4.1);
+      bar.rotation.x = -0.75;
+      bay.add(bar);
+      mesh(box(2 * W + 0.5, 0.8, 0.12), COLORS[i], 0, 0, 0, bar);
+      mesh(box(2 * W + 0.2, 0.52, 0.06), "#fff6e6", 0, 0, 0.08, bar);
+      const zone = new THREE.Group(); // rộng đúng bằng WIDE và MID của máy chủ
+      mesh(box(2 * W * 0.26, 0.52, 0.05), "#7ddc8a", 0, 0, 0.1, zone);
+      mesh(box(2 * W * 0.09, 0.52, 0.06), "#ffb300", 0, 0, 0.11, zone);
+      bar.add(zone);
+      return { log, halves, zone, pin: mesh(box(0.1, 0.95, 0.12), "#4a3a31", 0, 0, 0.2, bar), cuts: 0, t: 9, gain: 0 };
+    });
+    return ([needle, spots, cuts], dt) => {
+      bays.forEach((b, i) => {
+        b.pin.position.x = needle * W;
+        b.zone.position.x = spots[i] * W;
+        if (cuts[i][0] !== b.cuts) {
+          Object.assign(b, { cuts: cuts[i][0], gain: cuts[i][1], t: 0 });
+          if (b.cuts) {
+            if (i === S.you) sfx(b.gain ? "chop" : "bonk");
+            if (b.gain !== 1) shout(avatars[i].group, b.gain ? "Chuẩn!" : "Trật!", !!b.gain);
+          }
+        }
+        b.t += dt;
+        const fly = b.t < 0.45 && b.gain > 0;
+        b.log.visible = !fly;
+        b.log.rotation.z = b.t < 0.5 && !b.gain ? Math.sin(b.t * 40) * 0.4 : 0;
+        b.halves.forEach((h) => { h.visible = fly; h.position.set(h.userData.s * (0.2 + b.t * 3), 0.5 + Math.sin((b.t / 0.45) * Math.PI) * 0.7, 1.9); h.rotation.z = -h.userData.s * b.t * 5; });
+      });
+      return "Canh kim vào vạch rồi bấm Space";
+    };
+  },
+  shells(g) {
+    square(g);
+    const cups = Array.from({ length: 5 }, () => {
+      const c = new THREE.Group();
+      mesh(cyl(0.85, 1.15, 2, 28), "#ff7a6b", 0, 1, 0, c);
+      mesh(cyl(1.19, 1.19, 0.28, 28), "#fff6e6", 0, 0.14, 0, c);
+      mesh(cyl(0.98, 1.04, 0.4, 28), "#ffd04d", 0, 1.15, 0, c);
+      g.add(c);
+      return c;
+    });
+    const gift = propAt("gift", 1.25, 0, 0, 0, g), pads = row(g, () => { const m = mesh(cyl(1.5, 1.5, 0.05, 36), mat("#ffffff", { transparent: true, opacity: 0.6 })); m.castShadow = false; return m; });
+    let was = "", up = 0;
+    return ([state, spots, seen], dt) => {
+      if (state !== was) { was = state; if (state === "mix") sfx("swap"); if (state === "pick") sfx("turn"); }
+      const lift = state === "show" || state === "open";
+      up += (lift - up) * Math.min(1, dt * 9);
+      spots.forEach(([x, z], k) => { cups[k].position.set(x, up * 2, z); cups[k].rotation.x = -up * 0.35; });
+      gift.visible = seen >= 0;
+      if (seen >= 0) gift.position.set(spots[seen][0], 0.02, spots[seen][1]);
+      pads(state === "pick" || state === "open" ? 5 : 0).forEach((m, k) => { m.position.set(spots[k][0], 0.03, spots[k][1] + 2.6); m.material.color.set(state === "open" ? (k === seen ? "#7ddc8a" : "#ff8a7a") : "#ffffff"); });
+      return { show: "Nhớ quà nằm dưới ly nào!", mix: "Nhìn cho kỹ…", pick: "Đứng trước ly có quà!", open: "Mở ly!" }[state];
+    };
+  },
+  dizzy(g) {
+    const slab = (w, d, x, z) => { const m = floorSlab(g, w, d); m.position.x = x; m.position.z = z; };
+    slab(22, 4, 0, 9); slab(22, 3.4, 0, 0); slab(22, 4, 0, -9);
+    for (const [x, z] of [[-5, 4.35], [5, 4.35], [-8.5, -4.35], [0, -4.35], [8.5, -4.35]]) fillBox("platform", [x, z, 1.5, 2.75, -0.4, 0], g);
+    for (const x of [-7, 7]) propAt("hut", 3, x, 0, -10.4, g);
+    placeKit("flag", [[-3.2, 0, -8.4, 2.6], [3.2, 0, -8.4, 2.6]], g);
+    mesh(box(21.6, 0.03, 0.3), "#ffffff", 0, 0.02, -8.2, g).castShadow = false;
+    const stars = S.players.map(() => batch(ball(0.13), mat("#ffe14d", { emissive: "#ffb300" }), [0, 1, 2], (o, k) => { o.position.set(Math.cos(k * 2.09) * 0.75, 0, Math.sin(k * 2.09) * 0.75); }, g));
+    return (x, dt, now) => {
+      stars.forEach((s, i) => { const p = avatars[i]?.group.position; if (p) s.position.set(p.x, p.y + 1.95, p.z); s.rotation.y = now * 4; });
+      const tilt = x[S.you] ?? 0;
+      return Math.abs(tilt) < 0.25 ? "Đang tỉnh, chạy mau!" : `Chóng mặt, bị lệch sang ${tilt > 0 ? "phải" : "trái"}`;
+    };
+  },
+  snowroll(g) {
+    square(g);
+    const skin = canvasTexture(256, 256, (c) => { c.fillStyle = "#f6faff"; c.fillRect(0, 0, 256, 256); for (let k = 0; k < 40; k++) { c.fillStyle = k % 3 ? "#d7e5f6" : "#b9a08a"; c.beginPath(); c.arc(Math.random() * 256, Math.random() * 256, k % 3 ? 12 : 4, 0, 7); c.fill(); } });
+    const balls = S.players.map((_, i) => { const m = mesh(ball(1), mat("#ffffff", { map: skin }), 0, 0, 0, g), rim = mesh(new THREE.TorusGeometry(1, 0.06, 8, 36), COLORS[i], 0, 0, 0, g); rim.rotation.x = Math.PI / 2; return { m, rim }; });
+    return (x, dt) => balls.forEach(({ m, rim }, i) => {
+      const [px, pz, r] = x[i], y = groundAt(px, pz), ox = m.position.x, oz = m.position.z;
+      m.position.lerp(_o.position.set(px, y + r, pz), Math.min(1, dt * 20));
+      m.scale.setScalar(r);
+      m.rotateOnWorldAxis(new THREE.Vector3(1, 0, 0), (m.position.z - oz) / r);
+      m.rotateOnWorldAxis(new THREE.Vector3(0, 0, 1), (ox - m.position.x) / r);
+      rim.position.set(m.position.x, y + 0.08, m.position.z);
+      rim.scale.set(r, r, 1);
+    });
+  },
+  gifts(g) {
+    square(g);
+    const homes = [[9, 9], [9, -9], [-9, 9], [-9, -9]].slice(0, S.players.length), piles = homes.map(() => row(g, () => propAt("gift", 0.85, 0, 0, 0)));
+    homes.forEach(([x, z], i) => zoneMark(g, x, z, 2, COLORS[i]));
+    const held = S.players.map(() => propAt("gift", 0.95, 0, 0, 0, g)), loose = pool(g, () => propAt("gift", 1, 0, 0, 0));
+    return ([stash, hands, items], dt, now) => {
+      homes.forEach(([x, z], i) => piles[i](Math.min(12, stash[i])).forEach((m, k) => { m.position.set(x + ((k & 1) - 0.5) * 1.05, groundAt(x, z) + 0.05 + ((k / 4) | 0) * 0.75, z + (((k >> 1) & 1) - 0.5) * 1.05); m.rotation.y = k * 0.4; }));
+      held.forEach((m, i) => { const p = avatars[i]?.group.position; m.visible = !!hands[i] && !!p; if (p) m.position.set(p.x, p.y + 1.75 + Math.sin(now * 8) * 0.05, p.z); });
+      loose(items, (m, [id, x, z]) => { m.position.set(x, groundAt(x, z) + 0.08 + Math.abs(Math.sin(now * 3 + id)) * 0.2, z); m.rotation.y = now + id; });
+      return hands[S.you] ? "Mang quà về góc của bạn!" : "Nhặt quà, hoặc đi trộm nhà khác";
+    };
+  },
+  toilet(g) {
+    square(g);
+    const seats = row(g, () => { const m = new THREE.Group(); propAt("toilet", 1.7, 0, 0, 0, m); m.userData.ring = mesh(new THREE.TorusGeometry(1.25, 0.09, 8, 36), "#ffffff", 0, 0.06, 0.1, m); m.userData.ring.rotation.x = Math.PI / 2; return m; });
+    let was = "", drop = 0, lives = null;
+    return ([state, list], dt, now) => {
+      if (state !== was) { was = state; if (state === "rush") { sfx("red"); drop = 7; } if (state === "flush") sfx("flush"); }
+      const left = snap.b.map((b) => b[4]);
+      if (lives) left.forEach((n, i) => { if (n < lives[i]) { sfx("fart"); shout(avatars[i].group, "Không kịp rồi!", false); } });
+      lives = left;
+      drop = Math.max(0, drop - dt * 26); // toilet rơi từ trên trời xuống
+      seats(list.length).forEach((m, k) => {
+        if (!list[k]) return;
+        const [x, z, who] = list[k];
+        m.position.set(x, drop, z - 0.25);
+        m.userData.ring.material.color.set(who >= 0 ? COLORS[who] : (now * 4) % 2 < 1 ? "#ffffff" : "#ffd04d");
+      });
+      return { walk: "Ôm bụng đợi chuông…", rush: "CHẠY! Thiếu một cái toilet!", flush: "Xả nước…" }[state];
+    };
+  },
+});
 function square(g) {
   const half = S.mini.half, e = half + 0.9, n = 12, len = (2 * e + 0.4) / n;
   floorBox(g, 2 * half + 1.4, 0.6, -0.32);
@@ -1510,7 +1900,7 @@ function connect() {
   };
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
-    if (m.t === "mini") { miniSounds(snap, m); snap = m; }
+    if (m.t === "mini") { miniSounds(snap, m); m.was = snap?.b; m.at = performance.now() / 1000; snap = m; }
     else if (m.t === "hello") { ITEMS = m.items; MINIS = m.minis; inviteUrl = ["localhost", "127.0.0.1"].includes(location.hostname) ? m.url : location.origin; }
     else if (m.t === "state") onState(m);
     else if (m.t === "avatars") pngs = m.png;
@@ -1521,7 +1911,7 @@ function connect() {
   ws.onclose = () => { banner("Mất kết nối, đang thử lại…"); setTimeout(connect, 1500); };
 }
 
-const SCORE_SOUND = { coins: "coin", snowball: "splat", balloon: "pump", moles: "bonk", simon: "coin", chicks: "chirp", redlight: "coin" };
+const SCORE_SOUND = { coins: "coin", snowball: "splat", balloon: "pump", moles: "bonk", simon: "coin", chicks: "chirp", redlight: "coin", shells: "coin", dizzy: "ready", gifts: "coin" };
 function miniSounds(old, m) {
   if (!old || S?.phase !== "mini") return;
   const me = m.b[S.you], was = old.b[S.you], id = S.mini.id;
@@ -1530,7 +1920,7 @@ function miniSounds(old, m) {
   if (me && me[9] && !was[9] && me[3]) sfx("land");
   if (m.bulls.some((k) => !old.bulls.some((o) => o[0] === k[0]))) sfx("gallop");
   if (m.boxes?.some((k) => !old.boxes?.some((o) => o[0] === k[0]))) sfx("drop");
-  if (me && id === "goals" && me[4] < was[4]) sfx("lose");
+  if (me && (id === "goals" || id === "gifts") && me[4] < was[4]) sfx("lose");
   if (m.b.some((b, i) => !b[3] && old.b[i][3])) sfx("out");
   if ((id === "crown" || id === "bomb") && m.x[0] !== old.x[0] && m.x[0] >= 0) sfx("steal");
   if (id === "redlight" && m.x !== old.x && m.x !== "yellow") sfx(m.x === "red" ? "red" : "go");
@@ -1539,7 +1929,7 @@ function stateSounds(old, s) {
   if (!old || s.you < 0) return;
   if (s.phase === "lobby" && old.phase === "lobby" && s.players.length !== old.players.length) sfx(s.players.length > old.players.length ? "join" : "leave");
   if (s.phase === "intro" && old.phase === "intro" && s.players.filter((p) => p.ready).length > old.players.filter((p) => p.ready).length) sfx("ready");
-  if (s.players.some((p, i) => p.out && old.players[i] && !old.players[i].out)) sfx("bankrupt");
+  if (s.players.some((p, i) => old.players[i] && ((p.out && !old.players[i].out) || p.debt > old.players[i].debt))) sfx("bankrupt");
   const me = s.players[s.you], was = old.players[s.you], changed = s.phase !== old.phase;
   if (changed && old.phase === "roll" && s.phase === "move") sfx("dice");
   if (changed && s.phase === "roll" && s.turn === s.you) sfx("turn");
@@ -1548,7 +1938,7 @@ function stateSounds(old, s) {
   if (old.phase === "buy" && s.owner.some((o, i) => o !== old.owner[i])) sfx("buy");
   else if (old.phase === "buy" && s.level.some((v, i) => v > old.level[i])) sfx("build");
   else if (me && was && s.phase !== "lobby" && old.phase !== "lobby" && me.money !== was.money) sfx(me.money > was.money ? "coin" : "lose");
-  if (changed && s.phase === "result") sfx(s.result.find((r) => r.i === s.you)?.place === 1 ? "win" : "end");
+  if (changed && s.phase === "result") sfx(s.result.some((r) => r.back) ? "box_shield" : s.result.find((r) => r.i === s.you)?.place === 1 ? "win" : "end");
   if (changed && s.phase === "over") sfx("victory");
   if (s.icon === "award" && s.icon === old.icon && s.msg !== old.msg) sfx("win");
   if (s.phase !== "lobby" && old.phase !== "lobby" && s.treasure[0] !== old.treasure[0]) sfx("treasure");
@@ -1585,6 +1975,9 @@ function onState(s) {
       arena = { id, group, live: decorate(group, s.mini.half), update: ARENAS[id](group), terrain: s.mini.map && buildTerrain(group, s.mini.map), hazards: buildHazards(group) };
     }
   }
+  if (s.phase === "count") drilling = false;
+  if (s.phase === "over" && prev && prev.phase !== "over") overAt = stateAt;
+  if (!entered && s.you >= 0 && s.phase !== "lobby") showJoin(false); // đang đổi nhân vật thì chủ phòng bắt đầu
   if (!entered) renderRoom();
   updateBoard();
   markFork();
@@ -1599,6 +1992,8 @@ function onState(s) {
   }
   if (key !== prevMap || String(s.treasure) !== String(prev?.treasure)) placeChest(s.treasure);
   if (prev && s.fx && s.fx.n !== prev.fx?.n) shoot(s.fx);
+  if (s.phase !== "show" || s.icon !== "twist") endIsle();
+  else if (s.twist[5] != null && prev && (prev.phase !== "show" || prev.icon !== "twist")) startIsle(s.twist[0], s.twist[5]);
   if (s.phase !== "roll" || s.turn !== s.you || s.used) picked = null;
   stateSounds(prev, s);
   if (s.phase === "lobby") diary.length = 0;
@@ -1630,11 +2025,39 @@ function banner(text) {
 }
 const btn = (text, msg, main) => el("button", { textContent: text, className: main ? "main" : "", onclick: () => send(typeof msg === "function" ? msg() : msg) });
 
-let drillId = ""; // mini game vừa tập, để chọn lại cho nhanh
+/* Mỗi tin từ máy chủ dựng lại các nút. Nếu dựng lại đúng lúc tay đang đè thì cú bấm bị mất, nên chờ nhả tay rồi mới dựng. */
+let holding = false, stale = false, letGo = 0;
+function release(ms = 0) {
+  clearTimeout(letGo);
+  letGo = setTimeout(() => { holding = false; if (stale) { stale = false; renderHud(); } }, ms);
+}
+/** Bấm nút hộ bàn phím, giữ nút lún một nhịp để người chơi thấy. */
+function tap(b) {
+  if (!b || b.disabled) return;
+  holding = true;
+  b.classList.add("down");
+  b.click();
+  setTimeout(() => b.classList.remove("down"), 90);
+  release(90);
+}
+const dead = (b) => b.disabled || b.ariaDisabled === "true";
+document.addEventListener("pointerdown", (e) => {
+  const b = e.target.closest?.("button");
+  if (!b || dead(b)) return;
+  clearTimeout(letGo);
+  holding = true;
+  sfx("click"); // kêu ngay lúc đè, không đợi nhả tay
+});
+for (const t of ["pointerup", "pointercancel", "blur"]) addEventListener(t, () => holding && release());
+
+let rounds = 10, drilling = false; // số vòng đang chọn; danh sách mini game để tập có đang mở không
 let picked = null; // ô đồ đang chờ chọn mục tiêu
 function useSlot(i) {
   const key = S.players[S.you]?.items[i];
-  if (!canRoll() || S.used || S.locked === S.you || !key || key === "shield") return;
+  if (!canRoll() || S.used || S.locked === S.you || !key || key === "shield") {
+    $("#bag").children[i]?.animate({ translate: ["0", "-5px", "5px", "-3px", "0"] }, 220); // lắc đầu: chưa dùng được
+    return sfx("nope");
+  }
   if (ITEMS[key][2]) { picked = picked === i ? null : i; renderHud(); }
   else send({ t: "item", slot: i });
 }
@@ -1665,15 +2088,42 @@ function watch(i) {
   if (i === watching) return;
   watching = i;
   [...landMarks.children].forEach(dispose);
-  const p = S?.players[i], tip = $("#tip");
-  tip.hidden = !p || !board.visible;
-  if (tip.hidden) return;
-  const mine = S.owner.flatMap((o, k) => (o === i ? [k] : []));
-  for (const k of mine) mesh(new THREE.TorusGeometry(1.35, 0.14, 8, 32), mat(COLORS[i], { emissive: COLORS[i], emissiveIntensity: 0.7 }), spots[k][0], spots[k][1] + 0.22, spots[k][2], landMarks).rotation.x = Math.PI / 2;
-  tip.replaceChildren(el("b", { textContent: p.name }), `${p.job}, lương $${p.salary} mỗi vòng${p.married ? ", đã cưới" : ""}${p.kids ? `, ${p.kids} con` : ""}. `,
-    mine.length ? `Đất: ${mine.map((k) => `${tiles[k].name}${S.level[k] ? ` (${S.level[k]} nhà)` : ""} $${S.rent[k]}`).join(", ")}` : "Chưa có đất");
-  const r = $("#players").children[i].getBoundingClientRect();
-  tip.style.transform = `translate(${Math.min(r.right + 12, innerWidth - 240)}px, ${r.top}px)`;
+  const p = S?.players[i], box = $("#deeds");
+  box.hidden = !p || !board.visible;
+  if (box.hidden) return;
+  $("#tip").hidden = true;
+  for (const k of landsOf(i).flat()) if (S.owner[k] === i) mesh(new THREE.TorusGeometry(1.35, 0.14, 8, 32), mat(COLORS[i], { emissive: COLORS[i], emissiveIntensity: 0.7 }), spots[k][0], spots[k][1] + 0.22, spots[k][2], landMarks).rotation.x = Math.PI / 2;
+  const stat = (key, text, title) => el("span", { title, ariaLabel: `${title}: ${text}` }, pic(key), text), sum = wealth(i), sets = landsOf(i);
+  box.style.setProperty("--c", COLORS[i]);
+  box.replaceChildren(
+    el("div", { className: "stats" }, stat("salary", cash(p.money), "Tiền mặt"), stat("hut", cash(sum[1]), "Giá trị đất"), stat("job", `${cash(p.salary)}/vòng`, p.job), p.married ? pic("heart") : "", p.kids ? stat("bottle", `×${p.kids}`, "Con") : "", p.debt ? stat("tax", cash(-p.debt), "Nợ cứu trợ") : ""),
+    stackBar(sum, 1),
+    sets.length ? el("div", { className: "sets" }, ...sets.map((set) => {
+      const own = set.filter((k) => S.owner[k] === i), d = el("div", { className: `set${own.length === set.length ? " full" : ""}` },
+        el("div", {}, ...set.map((k) => el("i", { className: S.owner[k] === i ? "own" : "", textContent: S.owner[k] === i && S.level[k] ? S.level[k] : "" }))), cash(Math.max(...own.map((k) => S.rent[k])))); // số trong ô: số nhà; số dưới: tiền thuê cao nhất của bộ
+      d.style.setProperty("--g", GROUPS[tiles[set[0]].group]);
+      return d;
+    })) : "");
+  const r = $("#players").children[i].getBoundingClientRect(), slim = innerWidth <= 800, [w, h] = [box.offsetWidth, box.offsetHeight];
+  const x = slim ? r.left : r.right + 14, y = slim ? r.bottom + 8 : r.top;
+  box.style.transform = `translate(${Math.max(8, Math.min(x, innerWidth - w - 8))}px, ${Math.max(8, Math.min(y, innerHeight - h - 8))}px)`;
+}
+/** Các bộ màu mà người này có ít nhất một ô; mỗi bộ là đủ ba ô của nó. */
+function landsOf(i) {
+  const sets = {};
+  tiles.forEach((t, k) => t.type === "land" && (sets[t.group] ??= []).push(k));
+  return Object.values(sets).filter((set) => set.some((k) => S.owner[k] === i));
+}
+const WEALTH = [["Tiền", "#6fc47c"], ["Đất", "#ffb84d"], ["Gia đình", "#ff8fb0"]];
+/** Tài sản tách làm ba: tiền mặt, đất, gia đình. Cách tính đất giống value() của máy chủ. */
+function wealth(i) {
+  const p = S.players[i], land = tiles.reduce((sum, t, k) => sum + (S.owner[k] === i ? t.price + S.level[k] * Math.floor(t.price / 2) : 0), 0);
+  return [p.money, land, p.worth + p.debt - p.money - land];
+}
+function stackBar(parts, share) {
+  const bar = el("div", { className: "stack", title: WEALTH.map(([name], k) => `${name} ${cash(parts[k])}`).join(" · ") }, ...WEALTH.map(([, c], k) => { const s = el("i"); s.style.cssText = `--s:${c};flex:${Math.max(0, parts[k])}`; return s; }));
+  bar.style.width = `${share * 100}%`;
+  return bar;
 }
 
 /** Số tiền vừa cộng hoặc trừ, bay ra cạnh bảng tên. */
@@ -1699,9 +2149,9 @@ function renderCard() {
   c.hidden = !on;
   if (!on) { cardKey = ""; return false; }
   if (S.icon === "twist") {
-    const [key, icon, title, text] = S.twist;
+    const [key, icon, title, text, , tier] = S.twist;
     c.style.setProperty("--c", "#ffb84d");
-    c.replaceChildren(el("div", { className: "who all" }, "Cả bàn"), el("div", { className: "art" }, pic(icon)), el("h2", { textContent: title }), el("p", { className: "hint", textContent: text }), el("b", { textContent: S.msg === text ? "" : S.msg }));
+    c.replaceChildren(el("div", { className: "who all" }, ISLE_NAMES[tier] ?? "Cả bàn"), el("div", { className: "art" }, pic(icon)), el("h2", { textContent: title }), el("p", { className: "hint", textContent: text }), el("b", { textContent: S.msg === text ? "" : S.msg }));
     if (cardKey !== `twist${S.round}`) { c.classList.remove("flip"); void c.offsetWidth; c.classList.add("flip"); cardKey = `twist${S.round}`; }
     return true;
   }
@@ -1709,13 +2159,19 @@ function renderCard() {
   const info = item ? item[1] : land ? (owner < 0 ? `Giá $${t.price}` : `Đất của ${S.players[owner].name}, thuê $${S.rent[S.at]}`) : t ? TILE_INFO[t.key ?? t.type] : "";
   const kids = [
     el("div", { className: "who" }, faceOf(S.turn), S.players[S.turn].name),
-    el("div", { className: "art" }, pic(t && !item ? artOf(t) : S.icon)),
+    el("div", { className: "art" }, pic(S.art || (t && !item ? artOf(t) : S.icon))),
     el("h2", { textContent: item?.[0] ?? t?.name ?? CARD_TITLE[S.icon] ?? "" }),
   ];
   if (buy) {
     if (o.life) kids.push(el("b", { textContent: o.title }));
     kids.push(el("p", { textContent: o.text }));
-    if (S.turn === S.you) kids.push(btns(btn(`${o.yes} ⏎`, { t: "buy", yes: true }, true), btn("Bỏ qua", { t: "buy", yes: false })));
+    if (o.jobs) kids.push(el("div", { className: "jobs" }, ...o.jobs.map((j, pick) => {
+      const b = btn("", { t: "job", pick });
+      b.append(el("kbd", { textContent: pick + 1 }), j ? j[0] : "Nghề bí mật", el("b", { textContent: j ? `$${j[1]}` : "?" }));
+      b.disabled = S.turn !== S.you; // người khác chỉ xem
+      return b;
+    })));
+    else if (S.turn === S.you) kids.push(btns(btn(`${o.yes} ⏎`, { t: "buy", yes: true }, true), btn("Bỏ qua", { t: "buy", yes: false })));
     kids.push(bar());
   } else {
     kids.push(el("p", { className: "hint", textContent: info }), el("b", { textContent: S.msg }));
@@ -1723,23 +2179,38 @@ function renderCard() {
   }
   c.style.setProperty("--c", item ? TILE_BG.event : t ? tileColor(t) : TILE_BG.chance);
   c.replaceChildren(...kids);
-  const key = `${S.round},${S.turn},${S.at},${item ? S.icon : ""}${t ? "" : S.msg}`;
+  const key = `${S.art}${S.round},${S.turn},${S.at},${item ? S.icon : ""}${t ? "" : S.msg}`;
   if (key !== cardKey) { c.classList.remove("flip"); void c.offsetWidth; c.classList.add("flip"); cardKey = key; sfx("card"); } // chỉ lật khi sang thẻ mới
   return true;
 }
 
+/** Thứ hạng chung cuộc: số thứ tự người chơi, từ nhất tới chót. */
+const ranking = () => S.players.map((_, i) => i).sort((a, b) => S.players[a].out - S.players[b].out || S.players[b].worth - S.players[a].worth);
+const REVEAL = 0.8; // giây giữa hai người lần lượt lên bục
+let overAt = -99; // lúc ván kết thúc
 function renderHud() {
+  if (holding) return void (stale = true);
   const playing = S.phase !== "lobby", cur = S.players[S.turn], mine = S.turn === S.you, mini = S.phase === "mini";
   const best = Math.max(...S.players.map((p) => (p.out ? -1 : p.worth)));
   $("#players").hidden = !playing;
   if (playing) $("#players").replaceChildren(...S.players.map((p, i) => {
     const status = p.out ? "Phá sản" : !p.on ? "Mất mạng" : p.skip === "jail" ? "Trong tù" : p.skip ? "Đóng băng" : "";
     const info = el("div", { className: "info" }, el("div", { className: "row" }, el("b", {}, p.name, p.worth === best && S.round > 1 ? pic("crown") : ""), el("span", { className: "money", id: `m${i}`, textContent: mini ? "" : "$" + p.money })));
-    const d = el("div", { className: `pl${!S.mini && i === S.turn ? " turn" : ""}${p.on && !p.out ? "" : " off"}`, title: `${p.job}, lương $${p.salary}/vòng${p.married ? ", đã cưới" : ""}${p.kids ? `, ${p.kids} con` : ""}` }, faceOf(i), info);
+    const d = el("div", { className: `pl${!S.mini && i === S.turn ? " turn" : ""}${p.on && !p.out ? "" : " off"}`, }, faceOf(i), info);
     d.style.setProperty("--c", COLORS[i]);
+    const sets = mini ? [] : landsOf(i);
+    if (sets.length) info.append(el("div", { className: "pips", ariaHidden: true }, ...sets.map((set) => {
+      const own = set.filter((k) => S.owner[k] === i), s = el("span", { className: own.length === set.length ? "full" : "" }, ...own.map(() => el("i")));
+      s.style.setProperty("--g", GROUPS[tiles[set[0]].group]);
+      return s;
+    })));
     if (!mini) info.append(el("div", { className: "row hint" },
       el("span", { textContent: status || `Tổng ${cash(p.worth)}` }),
       el("span", {}, ...p.items.map(pic))));
+    if (!mini && p.debt && !p.out) { // mốc gần nhất: bị phạt thêm, hoặc bị loại; tới vòng chót để trả thì nổi bật lên
+      const end = Math.min(p.due, p.lose);
+      info.append(el("div", { className: `owe${S.round >= end ? " late" : ""}`, textContent: `Nợ ${cash(p.debt)} · ${p.lose <= p.due ? "thua" : "phạt"} sau vòng ${end}` }));
+    }
     return d;
   }));
   const me = S.players[S.you], [gold, pot] = S.treasure, on = playing && me;
@@ -1749,28 +2220,36 @@ function renderHud() {
   $("#twist").hidden = !lasting;
   $("#twist").replaceChildren(...(lasting ? [pic(S.twist[1]), ` ${S.twist[2]}`] : []));
   $("#twist").title = lasting ? S.twist[3] : "";
-  $("#viewBtn").hidden = !playing || !!S.mini;
+  $("#viewBtn").hidden = !playing || !!S.mini || S.phase === "over";
   $("#gold").replaceChildren(...(playing && !S.mini && S.phase !== "over" ? [pic("bag"), ` $${pot}${far}`] : []));
   const held = watching;
   watch(-1);
   $("#tip").hidden = true; // camera sắp đổi chỗ, chú thích cũ sẽ chỉ nhầm ô
   renderBag(playing && !S.mini && S.phase !== "over" && S.you >= 0 && !S.players[S.you].out);
   const carded = renderCard();
-  banner(playing && !S.mini && !carded && S.phase !== "count" ? S.msg : "");
+  banner(playing && !S.mini && !carded && !["count", "over"].includes(S.phase) ? S.msg : "");
 
   const a = $("#action"), kids = [];
   const name = (i) => S.players[i].name;
   if (S.phase === "lobby" && S.you >= 0) {
-    kids.push(el("h2", { textContent: `Phòng chờ ${S.players.length}/4` }));
-    if (S.host === S.you) {
-      const sel = el("select", { id: "rounds", ariaLabel: "Số vòng" }, ...[5, 10, 15, 20].map((n) => el("option", { value: n, textContent: `${n} vòng`, selected: n === +($("#rounds")?.value ?? 10) })));
-      const go = btn("Bắt đầu", () => ({ t: "start", rounds: +sel.value }), true);
+    const host = S.host === S.you;
+    kids.push(el("div", { className: "seats" }, ...[0, 1, 2, 3].map((i) => {
+      if (!S.players[i]) return el("div", { className: "seat empty", textContent: "Ghế trống" });
+      const tag = i === S.host ? (i === S.you ? "Bạn là chủ" : "Chủ phòng") : i === S.you ? "Bạn" : "";
+      const s = el("div", { className: "seat" }, faceOf(i), el("div", {}, el("b", { textContent: name(i) }), tag ? el("span", { className: "hint", textContent: tag }) : ""));
+      s.style.setProperty("--c", COLORS[i]);
+      return s;
+    })));
+    const edit = el("button", { type: "button", textContent: "Đổi nhân vật", onclick: () => showJoin(true) });
+    if (host) {
+      const go = btn("Bắt đầu", () => ({ t: "start", rounds }), true);
       go.disabled = S.players.length < 2;
-      kids.push(el("p", { className: "hint", textContent: "Giàu nhất khi hết vòng thì thắng" }), btns(sel, go));
-      const drill = el("select", { ariaLabel: "Mini game muốn tập", onchange: () => (drillId = drill.value) }, ...MINIS.map(([id, name]) => el("option", { value: id, textContent: name, selected: id === drillId })));
-      kids.push(btns(drill, btn("Tập thử", () => ({ t: "practice", id: drill.value }))));
-      if (go.disabled) kids.push(el("p", { className: "hint", textContent: "Cần thêm người để vào ván" }));
-    } else kids.push(el("p", { textContent: `Chờ ${name(S.host)} bắt đầu…` }));
+      kids.push(el("div", { className: "setup" },
+        el("div", { className: "rounds", role: "group", ariaLabel: "Số vòng" }, ...[5, 10, 15, 20].map((n) => el("button", { type: "button", textContent: `${n} vòng`, ariaPressed: n === rounds, onclick: () => { rounds = n; renderHud(); } }))), go));
+      kids.push(btns(edit, el("button", { type: "button", textContent: drilling ? "Đóng danh sách" : "Tập mini game", ariaExpanded: drilling, onclick: () => { drilling = !drilling; renderHud(); } })));
+      if (drilling) kids.push(el("div", { className: "drills" }, ...MINIS.map(([id, title]) => { const b = btn(title, { t: "practice", id }); b.style.setProperty("--c", THEMES[id].floor[0]); return b; })));
+      if (go.disabled) kids.push(el("p", { className: "hint", textContent: "Cần ít nhất 2 người để bắt đầu" }));
+    } else kids.push(el("p", { textContent: `Chờ ${name(S.host)} bắt đầu…` }), btns(edit));
     if (S.players.length < 4) {
       const box = el("input", { type: "text", readOnly: true, value: inviteUrl, ariaLabel: "Địa chỉ mời bạn bè", onfocus: () => box.select() });
       const copy = el("button", { type: "button", textContent: "Chép" });
@@ -1793,7 +2272,10 @@ function renderHud() {
         b.style.setProperty("--c", COLORS[i]);
         return [b];
       }), el("button", { textContent: "Hủy", onclick: () => { picked = null; renderHud(); } })));
-    } else if (mine) kids.push(btns(btn("Đổ xúc xắc ⏎", { t: "roll" }, true)));
+    } else if (mine) {
+      const pay = Math.min(cur.debt, Math.floor(cur.money / 500) * 500); // giống repay() của máy chủ
+      kids.push(btns(btn("Đổ xúc xắc ⏎", { t: "roll" }, true), ...(pay > 0 ? [btn(`Trả nợ ${cash(pay)}`, { t: "repay" })] : [])));
+    }
     else kids.push(el("p", { textContent: `Lượt của ${cur.name}` }));
     kids.push(bar());
   } else if (S.phase === "fork") {
@@ -1814,19 +2296,28 @@ function renderHud() {
     if (mut) kids.push(el("p", { className: "mut", textContent: `Biến tấu ${mut[1]}: ${mut[2]}` }));
     const cap = (id) => el("kbd", { id: `key-${id}`, textContent: keyName(settings.keys[id]) });
     kids.push(el("div", { className: "keys" },
-      el("div", {}, el("div", { className: "wasd" }, cap("up"), cap("left"), cap("down"), cap("right")), fixed ? "Bấm theo lệnh" : "Chạy"),
+      S.mini.id === "chop" ? "" : el("div", {}, el("div", { className: "wasd" }, cap("up"), cap("left"), cap("down"), cap("right")), fixed ? "Bấm theo lệnh" : "Chạy"),
       el("div", {}, cap("act"), act),
       dash ? el("div", {}, cap("dash"), "Lao") : ""));
+    const ghosts = S.drill || S.round > S.rounds || S.players.filter((p) => !p.out).length < 3 ? [] : S.players.filter((p) => p.out && !p.revived);
+    if (ghosts.length) kids.push(el("p", { className: "mut", textContent: ghosts.includes(S.players[S.you]) ? "Về nhất trận này là bạn được hồi sinh!" : `Đừng để ${ghosts.map((p) => p.name).join(", ")} về nhất, sẽ được hồi sinh!` }));
     if (S.you >= 0) kids.push(S.players[S.you].ready ? el("p", { textContent: "Đang chờ người khác…" }) : btns(btn("Sẵn sàng ⏎", { t: "ready" }, true)));
     kids.push(el("div", { className: "btns" }, ...S.players.map((p, i) => { const f = faceOf(i); f.classList.toggle("wait", !p.ready && p.on); f.title = `${p.name}${p.ready ? " đã sẵn sàng" : ""}`; return f; })), bar());
   } else if (S.phase === "result") {
     kids.push(el("h2", { textContent: "Kết quả" }), el("table", {}, ...S.result.map((r) =>
-      el("tr", {}, el("td", { textContent: `#${r.place}` }), el("td", {}, dot(r.i), name(r.i)), el("td", { className: "hint", textContent: (S.drill ? [] : [r.first && "đi trước", r.locked && "khóa túi đồ", r.gift]).filter(Boolean).join(" · ") }), el("td", { textContent: S.drill ? "" : `+$${r.gain}` })))), bar());
+      el("tr", {}, el("td", { textContent: r.place ? `#${r.place}` : "–" }), el("td", {}, faceOf(r.i), ` ${name(r.i)}`), el("td", { className: "hint", textContent: (S.drill ? [] : [r.back ? "HỒI SINH!" : !r.place && "đã phá sản", r.first && "đi trước", r.locked && "khóa túi đồ", r.gift]).filter(Boolean).join(" · ") }), el("td", { textContent: S.drill || !r.place ? "" : `+$${r.gain}` })))), bar());
   } else if (S.phase === "over") {
-    const rank = S.players.map((p, i) => ({ p, i })).sort((x, y) => x.p.out - y.p.out || y.p.worth - x.p.worth);
-    kids.push(el("h2", { textContent: `${rank[0].p.name} là tỷ phú!` }), el("table", {}, ...rank.map(({ p, i }, k) =>
-      el("tr", {}, el("td", { textContent: `#${k + 1}` }), el("td", {}, dot(i), p.name), el("td", {}, ...Array.from({ length: p.medals }, () => pic("award"))), el("td", { textContent: p.out ? "Phá sản" : "$" + p.worth })))));
-    if (S.host === S.you) kids.push(btns(btn("Chơi ván mới", { t: "again" }, true)));
+    const rank = ranking(), top = Math.max(1, S.players[rank[0]].worth), late = performance.now() / 1000 - overAt;
+    kids.push(el("h2", { textContent: `${name(rank[0])} là tỷ phú!` }), ...rank.map((i, k) => {
+      const p = S.players[i], prize = (key, text) => el("span", {}, pic(key), ` ${text}`);
+      const d = el("div", { className: `rank${k ? "" : " first"}` }, el("strong", { textContent: k + 1 }), faceOf(i), el("div", {},
+        el("div", { className: "row" }, el("span", { textContent: p.name }), el("span", { textContent: p.out ? "Phá sản" : (p.worth < 0 ? "−$" : "$") + Math.abs(p.worth) })),
+        p.out ? "" : stackBar(wealth(i), Math.max(0, p.worth / top)),
+        el("div", { className: "prizes" }, ...(p.wins ? [prize("crown", `${p.wins} mini game`)] : []), ...p.titles.map((t) => prize("award", t)))));
+      d.style.animationDelay = `${(rank.length - 1 - k) * REVEAL - late}s`; // hiện từ người cuối lên người nhất, khớp với bục
+      return d;
+    }), el("div", { className: "legend" }, ...WEALTH.map(([title, c]) => { const s = el("i"); s.style.setProperty("--s", c); return el("span", {}, s, title); })));
+    kids.push(S.host === S.you ? btns(btn("Chơi ván mới", { t: "again" }, true)) : el("p", { className: "hint", textContent: `Chờ ${name(S.host)} mở ván mới…` }));
   }
   if (held >= 0 && $("#players").matches(":hover")) watch(held); // đang rê chuột thì giữ nguyên thông tin, cập nhật số mới
   $("#pause").hidden = !S.paused;
@@ -1835,7 +2326,7 @@ function renderHud() {
   $("#pauseBtn").hidden = !playing || S.phase === "over" || S.host !== S.you;
   $("#logBtn").hidden = !playing;
   if (!playing) $("#log").hidden = true;
-  a.classList.toggle("intro", S.phase === "intro");
+  for (const name of ["intro", "lobby", "over"]) a.classList.toggle(name, S.phase === name);
   document.body.dataset.phase = S.phase;
   a.hidden = !kids.length;
   a.replaceChildren(...kids);
@@ -1853,8 +2344,9 @@ function showJoin(on) {
 }
 /** Ai đang ở trong phòng, màu nào đã có chủ. */
 function renderRoom() {
-  const inside = S?.players ?? [], taken = new Set(inside.map((p) => p.color)), late = S && S.phase !== "lobby";
+  const inside = S?.players ?? [], editing = S?.you >= 0, taken = new Set(inside.flatMap((p, i) => (i === S.you ? [] : [p.color]))), late = S && S.phase !== "lobby";
   if (taken.has(myColor) && !late) { myColor = TEAM.findIndex((_, i) => !taken.has(i)); if (preview) pick(); }
+  $("#enter").textContent = editing ? "Xong" : "Vào phòng";
   $("#room").replaceChildren(...(late ? ["Ván đang chơi. Vừa rớt mạng thì nhập đúng tên cũ để vào lại."] : inside.length ? ["Đang ở phòng:", ...inside.map((_, i) => faceOf(i))] : ["Bạn là người đầu tiên vào phòng"]));
   [...$("#colors").children].forEach((b, i) => { b.disabled = taken.has(i); b.title = TEAM[i][0] + (b.disabled ? " (đã có người chọn)" : ""); });
 }
@@ -1900,7 +2392,9 @@ $("#join").onsubmit = (e) => {
   e.preventDefault();
   $("#error").textContent = "";
   Object.assign(localStorage, { name: $("#name").value, char: myChar, ...look, color: myColor, png: myPng ?? "" });
-  send({ t: "join", name: $("#name").value, char: myChar, ...look, color: myColor, png: myPng });
+  const editing = S?.you >= 0;
+  send({ t: editing ? "look" : "join", name: $("#name").value, char: myChar, ...look, color: myColor, png: myPng });
+  if (editing) { showJoin(false); renderHud(); }
 };
 
 /* ---------- phím ---------- */
@@ -1914,11 +2408,12 @@ function bindKeys() {
 }
 const keyName = (code) => code.replace(/^(Key|Digit)/, "").replace(/(Left|Right)$/, "").replace("Numpad", "Num ");
 const sameKey = (code) => code.replace(/^(Shift|Control|Alt)Right$/, "$1Left"); // Shift trái phải như nhau
-let lastIn = "0,0";
+let lastIn = "0,0", aim = [0, 0]; // aim: hướng đang bấm
 function sendInput() {
   let x = 0, z = 0;
   for (const k of keys) { x += KEYMAP[k][0]; z += KEYMAP[k][1]; }
   x = Math.sign(x); z = Math.sign(z);
+  aim = [x, z];
   if (lastIn !== (lastIn = `${x},${z}`)) send({ t: "in", x, z });
 }
 const toggleHelp = (on = $("#help").hidden) => { $("#help").hidden = !on; (on ? $("#help .main") : $("#helpBtn")).focus(); };
@@ -1985,7 +2480,13 @@ changed();
 document.addEventListener("fullscreenchange", () => $("#setup").hidden || drawSettings());
 $("#setupBtn").onclick = () => toggleSetup();
 $("#setup .main").onclick = () => toggleSetup(false);
-document.addEventListener("click", (e) => e.target.closest("button") && sfx("click"));
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (!e.detail) dead(b) || sfx("click"); // bấm bằng phím; bấm chuột đã kêu lúc đè xuống
+  else if (!b.closest("[role=dialog]")) b.blur(); // không giữ focus, để Enter sau đó vẫn là nút chính
+});
+const dashSound = () => sfx(snap?.b[S.you]?.[11] > 0.15 ? "nope" : "dash"); // còn đang hồi thì kêu khác để biết chưa lao được
 addEventListener("keydown", (e) => {
   const code = sameKey(e.code), k = settings.keys;
   if (waiting) { e.preventDefault(); return void (e.repeat || rebind(code)); }
@@ -2001,22 +2502,27 @@ addEventListener("keydown", (e) => {
   const digit = /^(?:Digit|Numpad)([1-3])$/.exec(e.code);
   if (digit && canRoll() && !e.repeat) {
     const k = digit[1] - 1;
-    return void (picked === null ? useSlot(k) : $("#action").querySelectorAll(".target")[k]?.click());
+    return tap(picked === null ? $("#bag").children[k] : $("#action").querySelectorAll(".target")[k]);
   }
-  if (digit && S.phase === "fork" && S.turn === S.you && !e.repeat) return send({ t: "fork", way: digit[1] - 1 });
+  if (digit && S.phase === "fork" && S.turn === S.you && !e.repeat) return tap($("#action").querySelectorAll(".way")[digit[1] - 1]);
+  if (digit && S.phase === "buy" && S.turn === S.you && !e.repeat) return tap($("#card").querySelectorAll(".jobs button")[digit[1] - 1]);
   if (e.code === "Escape" && picked !== null) { picked = null; return renderHud(); }
   if (KEYMAP[code]) { keys.add(code); sendInput(); e.preventDefault(); }
   else if (code === k.act) {
     if (S.phase !== "mini") return;
     e.preventDefault();
-    if (!e.repeat) { send({ t: "act" }); sfx(S.mini.act === "Lao" ? "dash" : "jump"); }
+    if (!e.repeat) { send({ t: "act" }); S.mini.act === "Lao" ? dashSound() : sfx("jump"); }
   } else if (code === k.dash) {
-    if (S.phase === "mini" && S.mini.dash && !e.repeat) { send({ t: "dash" }); sfx("dash"); }
+    if (S.phase === "mini" && S.mini.dash && !e.repeat) { send({ t: "dash" }); dashSound(); }
   } else if (e.code === "Enter" || e.code === "NumpadEnter") {
-    if (!e.repeat && S.phase === "show" && S.turn === S.you && performance.now() / 1000 - stateAt > 0.7) return send({ t: "skip" }); // chờ chút để Enter của bước trước không lỡ tay bỏ qua thẻ
+    if (!e.repeat && S.phase === "show" && S.turn === S.you && performance.now() / 1000 - stateAt > 0.7) {
+      e.preventDefault();
+      const b = $("#card:not([hidden]) button");
+      return b ? tap(b) : send({ t: "skip" });
+    } // chờ chút để Enter của bước trước không lỡ tay bỏ qua thẻ
     if (e.repeat || e.target.tagName === "BUTTON" || !["roll", "buy", "fork", "intro"].includes(S.phase)) return;
     e.preventDefault();
-    $("#card:not([hidden]) .main, #action .main")?.click();
+    tap($("#card:not([hidden]) .main, #action .main"));
   }
 });
 addEventListener("keyup", (e) => { if (keys.delete(sameKey(e.code))) sendInput(); });
@@ -2075,9 +2581,13 @@ function frame() {
   frames++;
   if (now - meterAt >= 0.5) { if (settings.meter) $("#fps").textContent = `${Math.round(frames / (now - meterAt))} hình/giây`; frames = 0; meterAt = now; }
   prevT = now;
-  const lobby = !S || S.phase === "lobby" || !entered, inMini = !!arena && entered;
+  const ended = entered && S?.phase === "over", lobby = !S || S.phase === "lobby" || !entered || ended, inMini = !!arena && entered;
   board.visible = !inMini && !lobby;
   stage.visible = !inMini && lobby;
+  podium.visible = ended;
+  if (stage.visible) twinkle?.(now);
+  if (ended) movePodium(now);
+  const ranks = ended ? ranking() : [];
   if (arena) arena.group.visible = inMini;
 
   if (preview) {
@@ -2089,18 +2599,34 @@ function frame() {
   }
   avatars.forEach((a, i) => {
     a.group.visible = entered;
-    a.group.scale.setScalar(inMini && S.mini?.mut?.[0] === "giant" ? 1.55 : 1);
+    a.group.scale.setScalar(inMini && S.mini ? S.mini.radius / 0.6 : 1); // hình to đúng bằng vùng va chạm
     if (!entered) return;
     if (inMini) {
       const b = snap?.b[i];
       if (!b) return void a.group.position.set(5 * Math.cos((2 * Math.PI * i) / avatars.length + Math.PI / 4), 0, 5 * Math.sin((2 * Math.PI * i) / avatars.length + Math.PI / 4));
       a.group.visible = !!b[3] && (!b[8] || i === S.you); // người khác núp trong bụi thì không thấy
       a.target.set(b[0], b[1], b[2]);
-      const moving = Math.hypot(a.target.x - a.group.position.x, a.target.z - a.group.position.z) > 0.06;
-      a.group.position.lerp(a.target, 1 - Math.exp(-18 * dt));
+      const mine = i === S.you && S.phase === "mini" && snap.time > 0 && !b[5] && !S.mini.fixed, was = snap.was?.[i];
+      if (mine && was && Math.hypot(b[0] - was[0], b[2] - was[2]) < 1) { // nhân vật của mình: đoán tiếp đường chạy giữa hai gói tin cho đỡ trễ
+        const k = Math.min(1.5, (now - snap.at) * 30);
+        a.target.x += (b[0] - was[0]) * k;
+        a.target.z += (b[2] - was[2]) * k;
+      }
+      const go = mine && (aim[0] || aim[1]), turn = S.mini?.mut?.[0] === "reverse" ? -1 : 1;
+      const moving = go || Math.hypot(a.target.x - a.group.position.x, a.target.z - a.group.position.z) > 0.06;
+      a.group.position.lerp(a.target, 1 - Math.exp(-(mine ? 30 : 18) * dt));
+      a.ring?.scale.setScalar(1 - 0.6 * Math.min(1, b[11] / 1.2)); // vừa lao xong thì vòng dưới chân co lại, đầy lại là lao được tiếp
       if (b[5]) a.model.rotation.y = now * 12;
+      else if (go) a.face(aim[0] * turn, aim[1] * turn, dt * 2); // quay mặt ngay khi bấm, không chờ máy chủ
       else a.face(b[6], b[7], dt);
       a.bob(now, moving && !!b[9]);
+    } else if (ended) {
+      const k = ranks.indexOf(i), [x, h] = PLACES[k], t = now - overAt - (ranks.length - 1 - k) * REVEAL, won = !k && t > 0.5;
+      a.group.visible = t > 0;
+      a.group.position.set(x, h - 0.07 + Math.max(0, 1 - t / 0.45) * 6, 0);
+      a.face(0, 1, dt);
+      a.bob(now, false);
+      if (won) a.act?.("dance", dt);
     } else if (lobby) {
       a.shown = 0;
       a.group.position.set((i - (avatars.length - 1) / 2) * 2, 0, 0);
@@ -2118,12 +2644,13 @@ function frame() {
   // còn bao nhiêu giây nữa thì bắt đầu: hơn 3 giây thì báo chuẩn bị, sau đó đếm 3, 2, 1
   const racing = entered && S?.phase === "mini" && snap && !snap.keys, opening = entered && S?.phase === "count";
   const wait = racing ? -snap.time : opening ? Math.max(0.01, S.left - (S.paused ? 0 : now - stateAt)) : -9;
-  const cd = wait > 3 ? "Chuẩn bị!" : wait > 0 ? Math.ceil(wait) : racing && wait > -0.7 ? "Chạy!" : "";
+  const sudden = racing && snap.zone != null && snap.time < snap.dur * 0.6 + 1.6;
+  const cd = sudden ? "Sinh tử!" : wait > 3 ? "Chuẩn bị!" : wait > 0 ? Math.ceil(wait) : racing && wait > -0.7 ? "Chạy!" : "";
   if ($("#count").textContent !== String(cd)) {
     $("#count").textContent = cd;
-    $("#count").dataset.sub = wait > 0 ? (racing ? `${S.mini.name}: ${S.mini.goal}` : S.msg) : "";
+    $("#count").dataset.sub = sudden ? "Vào trong vòng lửa, đứng ngoài là cháy" : wait > 0 ? (racing ? `${S.mini.name}: ${S.mini.goal}` : S.msg) : "";
     $("#count").classList.toggle("word", typeof cd === "string");
-    if (cd) sfx(cd === "Chạy!" ? "go" : cd === "Chuẩn bị!" ? "getready" : "beep");
+    if (cd) sfx(sudden ? "sudden" : cd === "Chạy!" ? "go" : cd === "Chuẩn bị!" ? "getready" : "beep");
   }
   const mine = racing && wait > 0 && avatars[S.you]?.group; // mũi tên chỉ nhân vật của mình
   here.visible = !!mine;
@@ -2136,6 +2663,7 @@ function frame() {
     moveLinks(dt);
     moveSea(now);
     moveWeather(now);
+    if (isle) { const t = now - isle.at; t < SHOW ? isle.update(t, dt) : endIsle(); }
     moveToys(now, dt);
     for (const m of forkMarks.children) if (m.userData.y) m.position.y = m.userData.y + Math.abs(Math.sin(now * 5)) * 0.4;
   }
@@ -2151,10 +2679,11 @@ function frame() {
     }
   }
   if (S?.phase === "mini" && snap) {
-    banner(`${S.mini.name} · ${Math.max(0, Math.ceil(snap.dur - Math.max(0, snap.time)))}s${snap.time > snap.dur * 0.6 ? " · Tăng tốc!" : ""}${typeof arena?.hint === "string" && arena.hint ? ` · ${arena.hint}` : ""}`);
-    const unit = { coins: " xu", paint: " ô", hill: " điểm", crown: " điểm", redlight: "%", snowball: " điểm", goals: " mạng", balloon: " điểm", moles: " điểm", chicks: " gà", simon: " điểm" }[S.mini.id];
+    banner(`${S.mini.name} · ${Math.max(0, Math.ceil(snap.dur - Math.max(0, snap.time)))}s${snap.zone != null ? " · Sinh tử!" : snap.time > snap.dur * 0.6 ? " · Tăng tốc!" : ""}${typeof arena?.hint === "string" && arena.hint ? ` · ${arena.hint}` : ""}`);
+    const unit = { coins: " xu", paint: " ô", hill: " điểm", crown: " điểm", redlight: "%", snowball: " điểm", goals: " mạng", balloon: " điểm", moles: " điểm", chicks: " gà", simon: " điểm", chop: " điểm", shells: " điểm", dizzy: " lần", snowroll: " cm", gifts: " quà", toilet: " mạng" }[S.mini.id];
     snap.b.forEach((b, i) => { const m = $(`#m${i}`); if (m) m.textContent = unit ? (unit === "%" && b[4] > 99 ? "Về đích" : b[4] + unit) : b[3] ? "Còn sống" : "Bị loại"; });
   }
+  $("#burn").style.opacity = (racing && snap.b[S.you]?.[3] && snap.b[S.you][12]) || 0; // càng sắp cháy viền màn hình càng đỏ
   const bar = $("#bar i");
   if (bar && S.left != null) bar.style.transform = `scaleX(${Math.max(0, (S.left - (S.paused ? 0 : now - stateAt)) / S.total)})`;
 
@@ -2191,17 +2720,22 @@ function frame() {
   else if (!entered) { // dời tâm nhìn để nhân vật nằm giữa khoảng trống mà hai bảng chừa lại
     const side = innerWidth > 800, box = $("#looks").getBoundingClientRect(), list = $("#roster").getBoundingClientRect();
     const top = side ? 0 : $("#menu").getBoundingClientRect().bottom, bottom = side ? box.top : list.top;
-    const free = { x: side ? (list.right + innerWidth) / 2 : innerWidth / 2, y: (top + bottom) / 2 };
-    const d = 4.3 * innerHeight / Math.max(80, bottom - top), half = Math.tan(Math.PI / 9) * d; // vừa đủ lọt cả con vật lẫn bục
-    const x = -(free.x / innerWidth * 2 - 1) * half * camera.aspect, y = 1.05 - (1 - free.y / innerHeight * 2) * half;
-    wantPos.set(x, y + d * 0.2, d); wantLook.set(x, y, 0);
+    frameStage([side ? list.right : 0, top, innerWidth, bottom], 0, 1.05, 0, 4.3); // vừa đủ lọt cả con vật lẫn bục
   }
-  else if (lobby) { wantPos.set(0, 2.6, 9); wantLook.set(0, 0.8, 0); }
+  else if (lobby) { // chừa chỗ cho bảng bên dưới, hoặc bên phải khi kết thúc ván
+    const box = $("#action").getBoundingClientRect(), n = S?.players.length ?? 1, right = ended && innerWidth > 800 ? box.left : innerWidth;
+    frameStage([0, innerWidth > 800 ? 0 : $("#menu").getBoundingClientRect().bottom, right, right < innerWidth ? innerHeight : box.top || innerHeight], ended && n > 3 ? 0.95 : 0, ended ? 1.9 : 1.2, ended ? (n > 3 ? 10.4 : 8) : n * 2 + 1, ended ? 5 : 3.9);
+  }
   else {
     const p = avatars[S.turn]?.group.position ?? wantLook.set(0, 0, 0);
     const twisting = S.phase === "show" && S.icon === "twist", z = S.phase === "over" || S.phase === "count" || twisting ? wideZoom : zoom, wide = Math.min(far, 1.5), near = Math.min(1, Math.max(0, 2 - z)) * 0.85; // càng xa càng nhìn về giữa bàn
     wantLook.set(p.x * near - 0.5, p.y * near, p.z * near + 0.8);
     wantPos.set(wantLook.x, wantLook.y + 13.5 * z * wide, wantLook.z + 9.5 * z * wide);
+    if (twisting && S.twist[5] != null) { // nhìn gọn vào đảo đang có chuyện
+      const { cx, cz, w, d } = isleArea(S.twist[5]), q = Math.max(w / 7.4, d / 5.6, 1.6) * 0.95 * wide;
+      wantLook.set(cx + w * 0.15, S.twist[5] * RISE, cz + 0.8); // lệch chút vì thẻ nằm bên phải
+      wantPos.set(wantLook.x, wantLook.y + 13.5 * q, wantLook.z + 9.5 * q);
+    }
     if (twisting && S.twist[0] === "quake") { const d = Math.max(0, 2.5 - (now - stateAt)) * 2; wantPos.x += Math.sin(now * 47) * d; wantPos.z += Math.cos(now * 41) * d; } // rung màn hình
   }
   const k = 1 - Math.exp(-4 * dt);

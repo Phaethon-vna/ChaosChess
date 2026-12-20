@@ -199,11 +199,61 @@ def simon(m, i, b):
     return (0, 0, True, False) if m.cmd == "jump" else (*m.MOVES[m.cmd], False, False)
 
 
+def chop(m, i, b):
+    return 0, 0, abs(m.needle - m.spots[i]) < 0.12 + 0.05 * i and m.rng.random() < 0.5, False
+
+
+def shells(m, i, b):
+    if m.state not in ("mix", "pick"):
+        return go(m, b, (i - 1.5) * 3, 4)
+    cup = m.gift if (m.round + i) % 3 else (m.gift + 1) % m.N  # thỉnh thoảng nhìn nhầm cho giống người
+    return go(m, b, m.cups[cup], m.Z + 2.4) if m.state == "pick" else IDLE
+
+
+def dizzy(m, i, b):
+    if b.z > 1:
+        x = min(m.NEAR, key=lambda k: abs(k - b.x))
+        to = (x, 8.0) if abs(b.x - x) > 0.7 and b.z > 7 else (x, 0.2)
+    else:
+        x = min(m.FAR, key=lambda k: abs(k - b.x))
+        to = (x, -0.6) if abs(b.x - x) > 0.7 and b.z > -1.9 else (x, -10)
+    x, z, _, _ = go(m, b, *to, stop=0.1)
+    c, s = math.cos(-m.sway(b) * 0.9), math.sin(-m.sway(b) * 0.9)  # bẻ lái ngược lại cơn say, hơi thiếu một chút
+    return x * c - z * s, x * s + z * c, False, False
+
+
+def snowroll(m, i, b):
+    prey = [(o.x, o.z) for j, o in enumerate(m.bodies) if j != i and m.size[i] > m.size[j] * 1.1 and not m.calm[j]]
+    foe = near(b, prey)
+    if foe and m.size[i] > 0.7:
+        return go(m, b, *foe, act=m.rng.random() < 0.02)
+    a = m.t * 0.9 + i * 1.6
+    return go(m, b, math.cos(a) * 7, math.sin(a) * 7)
+
+
+def gifts(m, i, b):
+    if m.hands[i]:
+        return go(m, b, *m.homes[i])
+    foe = near(b, [(o.x, o.z) for j, o in enumerate(m.bodies) if j != i and m.hands[j]])
+    if foe and math.hypot(foe[0] - b.x, foe[1] - b.z) < 3.5:
+        return go(m, b, *foe, act=m.rng.random() < 0.15)
+    spot = near(b, [(k[1], k[2]) for k in m.loose] + [h for j, h in enumerate(m.homes) if j != i and m.stash[j]])
+    return go(m, b, *spot, stop=0.1) if spot else wander(m, i, b)
+
+
+def toilet(m, i, b):
+    spot = near(b, [(x, z) for x, z, who in m.seats if who < 0])
+    return go(m, b, *spot, act=m.rng.random() < 0.04, stop=0.1) if spot else wander(m, i, b)
+
+
 def play(m, i, clumsy=False):
     """Bước đi của người thứ i. clumsy: phản xạ kém, để màn mẫu cho thấy cả lúc thua."""
     b = m.bodies[i]
     if not b.alive or m.t < 0 or clumsy and m.t % 3 > 1.2:
         return IDLE
+    if m.zone is not None and math.hypot(b.x, b.z) > max(m.zone - 1, 0.5) and (m.id != "colors" or not m.drop and m.left > 1):
+        x, z, act, dash = go(m, b, 0, 0)
+        return (-x, -z, act, dash) if m.mut == "reverse" else (x, z, act, dash)
     box = near(b, [(x, z) for _, x, z in m.boxes])
     if box and math.hypot(box[0] - b.x, box[1] - b.z) < (2.5 if m.elimination else 5) and m.floor((b.x + box[0]) / 2, (b.z + box[1]) / 2):
         x, z, act, dash = go(m, b, *box, stop=0.1)

@@ -11,10 +11,12 @@ export const ANIMALS = [
 ];
 /** Kiểu lông: tên, màu nhuộm (trống là màu gốc), có ánh kim không. */
 export const SKINS = [["Màu gốc"], ["Dâu sữa", "#ff8fb8"], ["Biển xanh", "#5aaeff"], ["Hoàng kim", "#ffc42e", true]];
-/** Phụ kiện: tên, hình trong props.js, cỡ. Mũ đặt trên đỉnh đầu; đồ đeo có thêm độ cao, để ở mặt trước (khăn thì quấn quanh thân). */
-export const HATS = [["Không mũ"], ["Vương miện", "crown", 0.62], ["Nón sinh nhật", "party", 0.62], ["Mũ phù thủy", "wizard", 0.95], ["Mũ cao bồi", "cowboy", 1], ["Mũ đầu bếp", "chef", 0.62], ["Mũ lưỡi trai", "cap", 0.85], ["Nón lá", "leafhat", 1.1], ["Nơ hồng", "bow", 0.62], ["Mầm cây", "sprout", 0.5]];
-export const GEARS = [["Không đeo"], ["Kính râm", "shades", 0.95, 0.72], ["Kính tròn", "glasses", 0.85, 0.68], ["Nơ cổ", "bowtie", 0.42, 0.2], ["Khăn quàng", "scarf", 1.2, 0.12]];
-const SCALE = 0.96; // khối thân của cả bộ đều rộng 1.25; nhân lên thành 1.2 = đúng vùng va chạm của server (RADIUS 0.6). Tai, đuôi, cánh thò ra ngoài không tính
+/** Phụ kiện: tên, hình trong props.js, cỡ. Mũ đặt trên đỉnh đầu, số cuối là hạ xuống bao nhiêu; đồ đeo có thêm độ cao, để ở mặt trước (khăn thì quấn quanh thân). */
+export const HATS = [["Không mũ"], ["Vương miện", "crown", 0.62], ["Nón sinh nhật", "party", 0.62], ["Mũ phù thủy", "wizard", 0.95], ["Mũ cao bồi", "cowboy", 1], ["Mũ đầu bếp", "chef", 0.62], ["Mũ lưỡi trai", "cap", 0.85], ["Nón lá", "leafhat", 1.1], ["Nơ hồng", "bow", 0.62], ["Mầm cây", "sprout", 0.5],
+  ["Mũ Noel", "santa", 0.95], ["Sừng tuần lộc", "antler", 0.95], ["Vầng hào quang", "halo", 0.62], ["Mũ chong chóng", "propeller", 0.75], ["Vịt trên đầu", "duck", 0.7], ["Trứng ốp la", "friedegg", 0.85], ["Mũ Viking", "viking", 0.95], ["Tai nghe mèo", "headset", 1.3, -0.68]];
+export const GEARS = [["Không đeo"], ["Kính râm", "shades", 0.95, 0.72], ["Kính tròn", "glasses", 0.85, 0.68], ["Nơ cổ", "bowtie", 0.42, 0.2], ["Khăn quàng", "scarf", 1.2, 0.12],
+  ["Mũi đỏ", "rednose", 0.22, 0.5], ["Ria mép", "mustache", 0.62, 0.4], ["Kính ngầu", "pixel", 0.95, 0.74], ["Dây chuyền vàng", "chain", 0.8, 0.08], ["Râu ông già", "beard", 0.75, 0.12], ["Ti giả", "pacifier", 0.4, 0.34]];
+const SCALE = 0.96; // khối thân của cả bộ đều rộng 1.25; nhân lên thành 1.2 = bán kính 0.6; vào mini game client phóng theo RADIUS của server. Tai, đuôi, cánh thò ra ngoài không tính
 const coats = {};
 /** Chất liệu đã nhuộm: giữ sáng tối của ảnh gốc nên mắt mũi vẫn rõ. */
 function coat(skin, base) {
@@ -49,9 +51,9 @@ function wear(out, hat, gear) {
     m.updateMatrixWorld(true);
     body.attach(m);
   };
-  if (HATS[hat]?.[1]) add(HATS[hat], Math.max(...[-0.3, 0.3].map((x) => hit([x, 4, 0], [0, -1, 0])?.y ?? 1.35)) - 0.03, 0);
+  if (HATS[hat]?.[1]) add(HATS[hat], Math.max(...[-0.3, 0.3].map((x) => hit([x, 4, 0], [0, -1, 0])?.y ?? 1.35)) - 0.03 + (HATS[hat][3] ?? 0), 0);
   const g = GEARS[gear];
-  if (g?.[1]) add(g, g[3], g[1] === "scarf" ? 0 : Math.max(...[-0.28, 0.28].map((x) => hit([x, g[3] + 0.12, 4], [0, 0, -1])?.z ?? 0.6)) + 0.03);
+  if (g?.[1]) add(g, g[3], g[1] === "scarf" ? 0 : Math.max(...[-0.28, 0.28].flatMap((x) => [0.12, 0.35].map((y) => hit([x, g[3] + y, 4], [0, 0, -1])?.z ?? 0.6))) + 0.03);
 }
 /** Một bản sao đứng trên mặt đất, mặt hướng +z. userData.act(tên hoạt cảnh, dt) cho nó cử động. */
 export function buildAnimal(kind, { skin = 0, hat = 0, gear = 0 } = {}) {

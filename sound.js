@@ -62,6 +62,7 @@ const roll = (n, gap, v = 0.16) => { for (let i = 0; i < n; i++) hiss(0.05, { at
 const SFX = {
   // giao diện
   click: () => tone(720, 0.05, { type: "square", v: 0.06 }),
+  nope: () => { tone(190, 0.07, { type: "square", v: 0.07 }); tone(150, 0.1, { type: "square", v: 0.07, at: 0.08 }); },
   card: () => { hiss(0.12, { from: 1200, to: 5200, v: 0.12, kind: "bandpass" }); tone(900, 0.05, { v: 0.05, at: 0.1 }); },
   join: () => notes([523, 784, 1047], 0.08, { type: "sine", v: 0.2 }),
   leave: () => notes([784, 523], 0.11, { type: "sine", v: 0.16 }),
@@ -83,6 +84,7 @@ const SFX = {
   event: () => notes([392, 370, 523], 0.11, { type: "sine" }),
   chance: () => { notes([523, 622, 740, 880], 0.06, { type: "sine", v: 0.18 }); tone(1175, 0.4, { type: "sine", v: 0.16, at: 0.3 }); },
   life: () => notes([523, 784, 659, 1047], 0.1, { type: "sine", v: 0.2 }),
+  job: () => { hiss(0.04, { from: 2600, v: 0.25, kind: "bandpass" }); hiss(0.04, { from: 1900, v: 0.25, kind: "bandpass", at: 0.09 }); notes([523, 698, 880], 0.09, { at: 0.18 }); },
   gift: () => notes([784, 988, 1175, 1568], 0.06, { type: "sine" }),
   tax: () => { hiss(0.05, { from: 4000, v: 0.25, kind: "highpass" }); clang(1250, 0.08, 0.07); tone(300, 0.3, { to: 150, type: "sawtooth", v: 0.08, at: 0.2 }); },
   rich: () => { for (let i = 0; i < 6; i++) tone(2000 - i * 160, 0.07, { type: "square", v: 0.06, at: i * 0.07 }); tone(260, 0.4, { to: 110, type: "sawtooth", v: 0.1, at: 0.42 }); },
@@ -120,7 +122,19 @@ const SFX = {
   tw_reverse: () => { tone(900, 0.5, { to: 130, type: "sawtooth", v: 0.1 }); tone(130, 0.5, { to: 900, type: "triangle", v: 0.16, at: 0.5 }); },
   tw_boom: () => { SFX.salary(); notes([523, 659, 784, 1047], 0.09, { type: "square", v: 0.08, at: 0.5 }); },
   tw_strike: () => { SFX.revolution(); cheer(1.2, 0.14); },
+  tw_noel: () => { for (let i = 0; i < 10; i++) hiss(0.06, { from: 7000, v: 0.14, kind: "highpass", at: i * 0.13 }); notes([659, 659, 659, 784, 523, 587, 659], 0.14, { type: "sine", v: 0.2, at: 0.1 }); },
+  tw_monkeys: () => { for (let i = 0; i < 7; i++) tone(620 + (i % 3) * 190, 0.09, { to: 1050 + (i % 2) * 200, type: "square", v: 0.07, at: i * 0.13 }); hiss(0.2, { from: 900, to: 3000, v: 0.2, kind: "bandpass", at: 0.95 }); },
+  tw_fruit: () => { for (let i = 0; i < 6; i++) tone(260 + i * 30, 0.1, { to: 130, type: "sine", v: 0.25, at: i * 0.12 }); notes([523, 659, 784, 1047], 0.08, { at: 0.75 }); },
+  tw_wave: () => { hiss(2.6, { from: 200, to: 1800, v: 0.5, kind: "lowpass", attack: 1.3 }); hiss(1, { from: 4000, to: 500, v: 0.25, kind: "bandpass", at: 1.5 }); tone(60, 2, { to: 110, type: "sawtooth", v: 0.07, attack: 1 }); },
+  tw_chest: () => { hiss(0.8, { from: 500, to: 1500, v: 0.18, kind: "bandpass", attack: 0.3 }); notes([659, 784, 988, 1319, 1568], 0.08, { type: "sine", v: 0.2, at: 0.6 }); },
+  tw_blizzard: () => { hiss(2.6, { from: 700, to: 2600, v: 0.35, kind: "bandpass", attack: 0.8, q: 4 }); notes([2093, 1760, 1568], 0.12, { type: "sine", v: 0.12, at: 0.5 }); },
+  tw_aurora: () => [523, 659, 784, 988, 1319, 1568].forEach((f, i) => tone(f, 1.6, { type: "sine", v: 0.09, at: i * 0.16, attack: 0.15 })),
+  tw_karma: () => { SFX.salary(); notes([523, 494, 440, 392], 0.14, { type: "triangle", v: 0.2, at: 0.5 }); },
   // mini game
+  chop: () => { hiss(0.05, { from: 1500, v: 0.45, kind: "bandpass" }); tone(260, 0.09, { type: "square", to: 120, v: 0.16 }); },
+  flush: () => { hiss(1.3, { from: 2400, to: 260, v: 0.28, kind: "bandpass" }); tone(240, 1, { to: 70, type: "sine", v: 0.12, at: 0.2 }); },
+  fart: () => { for (let i = 0; i < 9; i++) tone(120 - i * 4 + (i % 2) * 22, 0.06, { type: "sawtooth", v: 0.15, at: i * 0.05 }); },
+  sudden: () => { for (let i = 0; i < 3; i++) { tone(466, 0.22, { type: "sawtooth", v: 0.1, at: i * 0.3 }); tone(330, 0.22, { type: "sawtooth", v: 0.09, at: i * 0.3 }); } thud(0, 0.4); },
   boom: () => { hiss(0.5, { from: 1200, to: 60, v: 0.5 }); tone(130, 0.4, { to: 38, type: "sine", v: 0.5 }); },
   jump: () => tone(280, 0.16, { to: 640, v: 0.18 }),
   land: () => { tone(170, 0.08, { to: 80, type: "sine", v: 0.2 }); hiss(0.05, { from: 900, v: 0.1 }); },
@@ -202,6 +216,8 @@ export const SONGS = {
     tune: "1.13.1.5 3.1.z.1. 6.a.6.3. 7.5.2.5. 1.35.a.5 4.6.a.6. 5.7.5.2. 5...7..." },
   ice: { bpm: 148, key: 59, scale: MINOR, swing: 0, chords: "16371645", voice: "steel", comp: "bell", bass: "1.8.1.8.", arp: "0.2.3.2.", drums: ["k.k.k.k.", "..s...ss", "jhjhjhjh"], up: 12,
     tune: "a.5.3.5. a.6.3.6. 7.5.3.5. b.7.4.2. 5.a.5.3. 6.a.6.1. 4.6.a.6. 5.7.b..." },
+  noel: { bpm: 116, key: 60, scale: MAJOR, swing: 0.1, chords: "11114155", voice: "bell", comp: "pluck", bass: "1..5.1.5", arp: "..1.2.31", drums: ["k...k...", "..s...s.", "j.j.j.j."],
+    tune: "3.3.3... 3.3.3... 3.5.1.2. 3....... 4.4.4.44 4.3.3.33 5.5.4.2. 1......." }, // "Jingle Bells", bài xưa đã hết bản quyền
   over: { bpm: 124, key: 60, scale: MAJOR, swing: 0, chords: "14516451", voice: "lead", comp: "pluck", bass: "1.1.5.8.", arp: "0.121.2.", drums: ["k..kk.k.", "..s...s.", "h.h.h.h."],
     tune: "1.1.1.35 4.6.a... 7.5.7.b. a...5... 6.6.3.6. 4.6.a.b. c.b.7.5. a......." },
 };

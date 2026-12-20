@@ -1,6 +1,7 @@
 """Server HTTP + WebSocket chỉ dùng thư viện chuẩn. Chạy: python server.py"""
 import asyncio
 import base64
+import ctypes
 import hashlib
 import json
 import math
@@ -21,7 +22,7 @@ FILES = {"/": ("index.html", "text/html"), "/client.js": ("client.js", "text/jav
             for d in ("pets", "kit") for p in (HERE / d).rglob("*.*") if p.suffix in (".glb", ".png")}}
 PORT = int(os.environ.get("PORT", 8000))
 MAX_MSG, MAX_PLAYERS, CHARS = 64_000, 4, len(list((HERE / "pets").glob("*.glb")))
-COLORS, SKINS, HATS, GEARS = 6, 4, 10, 5  # số màu đội trong client.js; số kiểu lông, mũ, đồ đeo trong chars.js
+COLORS, SKINS, HATS, GEARS = 6, 4, 18, 11  # số màu đội trong client.js; số kiểu lông, mũ, đồ đeo trong chars.js
 PNG = re.compile(r"data:image/png;base64,[A-Za-z0-9+/]+={0,2}")
 
 # shortcut: một server = một phòng, thêm mã phòng khi cần nhiều nhóm chơi cùng lúc
@@ -105,26 +106,35 @@ def option(v, n):
     return v if type(v) is int and 0 <= v < n else 0
 
 
-def free_color(want):
+def free_color(want, me=None):
     """Màu đội không trùng nhau: màu muốn có đã bị chọn thì lấy màu trống kế tiếp."""
-    taken = {p["color"] for p in game.players}
+    taken = {p["color"] for p in game.players if p is not me}
     return next(c % COLORS for c in range(want, want + COLORS) if c % COLORS not in taken)
+
+
+def clean_name(m, n):
+    return " ".join(str(m.get("name", "")).split())[:14] or f"Người chơi {n}"
+
+
+def looks(m, me=None):
+    """Ngoại hình đã kiểm tra từ tin của client. av mới để mọi máy dựng lại hình."""
+    png = m.get("png")
+    if not (isinstance(png, str) and len(png) < 40_000 and PNG.fullmatch(png)):
+        png = None
+    return dict(char=option(m.get("char"), CHARS), skin=option(m.get("skin"), SKINS), hat=option(m.get("hat"), HATS), gear=option(m.get("gear"), GEARS),
+                color=free_color(option(m.get("color"), COLORS), me), png=png, av=secrets.token_hex(4))
 
 
 def join(conn, m):
     if conn.player:
         return
-    name = " ".join(str(m.get("name", "")).split())[:14] or f"Người chơi {len(game.players) + 1}"
+    name = clean_name(m, len(game.players) + 1)
     gone = next((q for q in game.players if not q["on"] and q["name"].casefold() == name.casefold()), None)
     if game.phase != "lobby" and gone:  # lỡ đóng tab: nhập lại đúng tên cũ là chơi tiếp
         return attach(conn, gone)
     if game.phase != "lobby" or len(game.players) >= MAX_PLAYERS:
         return conn.send({"t": "error", "text": "Ván đang chơi. Nếu bạn vừa rớt mạng, nhập đúng tên cũ để vào lại" if game.phase != "lobby" else "Phòng đã đủ 4 người"})
-    png = m.get("png")
-    if not (isinstance(png, str) and len(png) < 40_000 and PNG.fullmatch(png)):
-        png = None
-    attach(conn, game.add_player(name, char=option(m.get("char"), CHARS), skin=option(m.get("skin"), SKINS), hat=option(m.get("hat"), HATS), gear=option(m.get("gear"), GEARS), color=free_color(option(m.get("color"), COLORS)), png=png, av=secrets.token_hex(4),
-                                 token=secrets.token_hex(16), conn=None))
+    attach(conn, game.add_player(name, **looks(m), token=secrets.token_hex(16), conn=None))
 
 
 def handle(conn, m):
@@ -146,6 +156,10 @@ def handle(conn, m):
         p["input"][:2] = num(m.get("x")), num(m.get("z"))
     elif t in ("act", "dash"):
         p["input"][2 if t == "act" else 3] = True
+    elif t == "look" and game.phase == "lobby":  # đổi nhân vật khi đang chờ
+        p.update(looks(m, p), name=clean_name(m, game.players.index(p) + 1))
+        broadcast(avatar_msg())
+        game.dirty = True
     elif t == "start" and host and game.phase == "lobby" and len(game.players) >= 2:
         game.start(m["rounds"] if m.get("rounds") in (5, 10, 15, 20) else 10)
     elif t == "practice" and host and game.phase == "lobby":
@@ -165,6 +179,10 @@ def handle(conn, m):
         game.use_item(m.get("slot"), m.get("target"))
     elif t == "buy" and mine and game.phase == "buy":
         game.decide(m.get("yes") is True)
+    elif t == "repay" and mine:
+        game.repay()
+    elif t == "job" and mine:
+        game.pick_job(m.get("pick"))
     elif t == "ready" and game.phase == "intro":
         game.ready(p)
     elif t == "again" and host and game.phase == "over":
@@ -209,9 +227,12 @@ async def client(reader, writer):
 
 
 async def loop():
-    last = empty_since = time.monotonic()
+    if os.name == "nt":  # đồng hồ mặc định của Windows nhảy từng 15,6 ms, chờ 33 ms thành 47 ms: phím bị trễ
+        ctypes.windll.winmm.timeBeginPeriod(1)
+    due = last = empty_since = time.monotonic()
     while True:
-        await asyncio.sleep(1 / 30)
+        due = max(due + 1 / 30, time.monotonic())  # canh theo lịch để thời gian tính toán không làm chậm nhịp
+        await asyncio.sleep(due - time.monotonic())
         now = time.monotonic()
         game.tick(now, min(0.05, now - last), [tuple(p["input"]) for p in game.players])
         last = now

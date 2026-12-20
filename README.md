@@ -10,16 +10,17 @@ Bàn cờ tỷ phú 3D cho 2–4 người, hết mỗi vòng cả nhóm vào m�
 Cần internet để tải three.js và font. Điều khiển: WASD/mũi tên để chạy, Space để nhảy hoặc lao, Shift để lao trong các game có địa hình. Enter để bấm nút chính (đổ xúc xắc, mua, sẵn sàng); cũng có thể giữ chuột vào xúc xắc để lắc rồi thả ra. Nút ⚙ (phím O) mở Cài đặt: âm lượng, toàn màn hình, giới hạn khung hình, đồ họa nhẹ máy và đổi phím. Lăn chuột để phóng to, thu nhỏ bàn cờ.
 
 ## Luật
-- Tiện ích: chủ phòng tạm dừng (P); Enter để qua thẻ nhanh; V xem toàn bản đồ; L mở nhật ký; rê chuột vào bảng tên để xem đất và nghề của người đó. Lỡ đóng tab thì mở lại và nhập đúng tên cũ để chơi tiếp.
+- Tiện ích: chủ phòng tạm dừng (P); Enter để qua thẻ nhanh; V xem toàn bản đồ; L mở nhật ký; vạch màu dưới tên là đất đang có (viền vàng: đủ bộ), rê chuột hoặc chạm vào tên để xem tiền, đất, nghề, gia đình bằng hình. Ở phòng chờ đổi lại nhân vật được. Lỡ đóng tab thì mở lại và nhập đúng tên cũ để chơi tiếp.
 - Vào ván và vào từng mini game đều có nhịp chuẩn bị rồi đếm ngược 3, 2, 1; mũi tên vàng chỉ nhân vật của bạn.
 - Trong game: nút "?" hoặc phím H mở bảng luật ngắn. Trước mỗi mini game, máy diễn mẫu trên sân thật và phím cần bấm sáng lên. Ở phòng chờ, chủ phòng có thể tập riêng từng mini game; thiếu người thì máy vào thế.
 - Bàn 3 tầng, 156 ô (72 + 52 + 32), là ba đường uốn lượn trải dài từ trái sang phải, thêm 3-9 lối tắt; mỗi ván vẽ lại hình mới và trộn lại ô. Đi theo mũi tên trong tầng đang đứng; 🚠 cáp treo đưa lên, 🛝 cầu trượt đưa xuống.
 - Ngã rẽ: còn bước mà tới ngã rẽ thì dừng lại chọn, có báo trước ô sẽ dừng (phím 1-2 hoặc bấm vào ô). Lối tắt ngắn hơn, không phải trả tiền thuê, nhưng toàn ô may rủi. Quá 10 giây thì đi đường chính. Đất tầng cao đắt hơn.
-- Cuộc đời: mỗi người có một nghề và lĩnh lương cuối mỗi vòng. Ô 🎡 cho chọn cưới, sinh con, học thêm, đầu tư, nhảy việc, hoặc gặp chuyện: thăng chức, mất việc, ly hôn, nhập viện, thừa kế. Gia đình cộng $500, mỗi con cộng $400 vào tài sản nhưng tốn $40 mỗi vòng.
+- Cuộc đời: mỗi người có một nghề và lĩnh lương cuối mỗi vòng. Ô 🎡 có 27 chuyện: được chọn (cưới, sinh con, học thêm, đầu tư, nhảy việc, đánh bài, vé số, kiện tụng, bảo hiểm) hoặc tự đến (thăng chức, mất việc, thưởng, ly hôn, sinh nhật, họp lớp, thừa kế, hỏng xe...). Ô 💼 Chọn nghề bắt buộc lấy một trong ba nghề ngẫu nhiên, một nghề úp mặt; hết 15 giây thì máy bốc đại. Gia đình cộng $500, mỗi con cộng $400 vào tài sản nhưng tốn $40 mỗi vòng.
 - Phần lớn sân mini game có địa hình bậc thang (đồi, lòng chảo, sống núi, hai đồi, gợn sóng), mỗi trận bốc một kiểu; đi bộ lên xuống được.
+- Sinh tử: từ 60% thời gian của các mini game loại người, vòng lửa khép dần về giữa sân, đứng ngoài tổng cộng 2 giây là bị loại nên không câu giờ được. Cướp vương miện và Ném tuyết cũng có vòng này, nhưng chỉ bị choáng và hất vào giữa.
 - Mini game khó dần trong trận và qua từng vòng. Hộp bí ẩn rơi xuống sân: có thể được điểm, khiên, chạy nhanh, đóng băng hay tráo chỗ người khác, hoặc xui thì dính keo, nổ hộp.
-- 24 con thú để chọn (bộ Cube Pets của [Kenney](https://kenney.nl/assets/cube-pets), giấy phép CC0), hoặc tự tạo từ ảnh PNG. Mỗi con có 4 kiểu lông, 9 mũ và 4 đồ đeo; 6 màu đội không trùng nhau. Thân con nào cũng rộng bằng nhau, đúng bằng vùng va chạm (vòng màu dưới chân). Ba đảo là ba vùng: rừng rậm có lá bay, biển có sóng vỗ bờ và núi tuyết có gió tuyết. Cảnh vật trên bàn lấy từ [Platformer Kit](https://kenney.nl/assets/platformer-kit) của cùng tác giả, cũng CC0.
-- 21 mini game (né đòn, săn điểm, ném tuyết, giữ khung thành, lùa gà, phản xạ...), một nửa số lần có biến tấu ngẫu nhiên (siêu tốc, mặt trăng, ngược phím, trơn, nảy, khổng lồ).
+- 24 con thú để chọn (bộ Cube Pets của [Kenney](https://kenney.nl/assets/cube-pets), giấy phép CC0), hoặc tự tạo từ ảnh PNG. Mỗi con có 4 kiểu lông, 17 mũ và 10 đồ đeo; 6 màu đội không trùng nhau. Thân con nào cũng rộng bằng nhau, đúng bằng vùng va chạm (vòng màu dưới chân). Ba đảo là ba vùng: rừng rậm có lá bay, biển có sóng vỗ bờ và núi tuyết có gió tuyết. Cảnh vật trên bàn lấy từ [Platformer Kit](https://kenney.nl/assets/platformer-kit) của cùng tác giả, cũng CC0.
+- 27 mini game (né đòn, săn điểm, canh nhịp bổ củi, tinh mắt úp ly, lăn cầu tuyết, trộm quà Noel, say xe về nhà, giành toilet...), một nửa số lần có biến tấu ngẫu nhiên (siêu tốc, mặt trăng, ngược phím, trơn, nảy, khổng lồ).
 - Vật phẩm: túi 3 ô, mỗi lần đổ xúc xắc được dùng một món trước đó (phím 1-2-3). Lấy bằng cách dẫm ô 🎁, về nhất mini game, hoặc là người nghèo nhất bàn lúc lĩnh lương cuối vòng. Túi đầy thì đổi thành $100.
   - 🚀 mất $400 và lùi 5 ô. 🥊 rơi một tầng hoặc vào tù. 🧲 hút $300. 🧊 mất lượt. 🔨 đập nhà hoặc đất. 💣 mìn $400. 🎲 đi gấp đôi. 🛡️ tự đỡ một đòn.
 - Ô sự kiện (nền tím):
@@ -27,15 +28,18 @@ Cần internet để tải three.js và font. Điều khiển: WASD/mũi tên đ
   - 🦹 Trộm: lấy tới $200 của người nhiều tiền mặt nhất. 💰 Thuế nhà giàu: mất 10% tổng tài sản.
   - 🧊 Đóng băng: mất lượt sau. ☄️ Thiên thạch: một ô đất bất kỳ mất một căn nhà, chưa có nhà thì mất luôn đất.
   - 📜 Tráo đất: đổi ngẫu nhiên một ô đất với người khác. ✊ Cách mạng (tầng đỉnh): chia đều tiền mặt cả bàn.
-- Tình huống: từ vòng 2, đầu mỗi vòng rút một tình huống cho cả bàn (10 loại, hết bộ mới lặp):
+- Sự kiện từng đảo: khoảng 1/3 số vòng, tình huống cả bàn nhường chỗ cho chuyện riêng của một đảo đang có người đứng. Đảo rừng: khỉ cướp đồ, mùa trái chín. Đảo biển: sóng thần, kho báu dạt bờ. Đảo tuyết: bão tuyết, cực quang.
+- Tình huống: từ vòng 2, đầu mỗi vòng rút một tình huống cho cả bàn (12 loại, hết bộ mới lặp):
   - Kéo dài cả vòng: đi gấp đôi, đi lùi, tiền thuê x2, miễn tiền thuê, truy nã người giàu nhất (ai đi ngang qua cướp $400).
-  - Xảy ra ngay: bão cuốn mọi người tới ô bất kỳ, động đất phá mỗi người một ô đất, chứng khoán đổi 20-40% tiền mặt, đổi túi đồ vòng tròn, rải 15 quả mìn.
-- Vốn $3000, qua ô đầu tầng 1/2/3 được $200/$250/$150. Đủ bộ màu: tiền thuê x2. Tiền thuê rất gắt và tăng 50% mỗi vòng, nên đất mua sớm càng về sau càng đáng sợ. Về lại đất của mình thì nâng cấp được (tối đa 3).
-- Thiếu tiền thì tự bán đất rẻ nhất với nửa giá; vẫn thiếu là phá sản (vẫn được chơi mini game).
+  - Xảy ra ngay: bão cuốn mọi người tới ô bất kỳ, động đất phá mỗi người một ô đất, chứng khoán đổi 20-40% tiền mặt, đổi túi đồ vòng tròn, rải 15 quả mìn, ông già Noel phát đồ, người nhiều tiền nhất khao cả bàn.
+- Ô Cơ hội có 25 thẻ, nhiều thẻ tếu: kẹt toilet mất lượt, bấm đường dẫn lạ được ăn cả ngã về không, gộp ví chia đôi...
+- Từ 1/12 tới 6/1 game tự trang trí Noel: cây thông, dây đèn, tuyết, khán giả đội mũ và nhạc phòng chờ riêng.
+- Vốn $3000, qua ô đầu tầng 1/2/3 được $200/$250/$150. Đủ bộ màu: tiền thuê x2. Tiền thuê rất gắt và tăng dần tới gấp 10,5 lần ở vòng cuối, ván ngắn hay dài cũng vậy, nên đất mua sớm càng về sau càng đáng sợ. Về lại đất của mình thì nâng cấp được (tối đa 3).
+- Thiếu tiền thì tự bán đất rẻ nhất với nửa giá; vẫn thiếu là vỡ nợ: được cứu trợ $1000 để chơi tiếp, khoản này tính là nợ và trừ vào tổng tài sản. Tới lượt mình thì bấm nút trả nợ; cứ 2 vòng chưa trả hết thì nợ tăng thêm $500, mang nợ quá 1/3 ván thì bị loại. Trong 1/3 cuối ván, vỡ nợ là phá sản luôn. Người phá sản vẫn chơi mini game nhưng không tính vào xếp hạng của những người còn lại; về nhất thì được hồi sinh với $1000 tiền nợ, mỗi người một lần cả ván. Khi chỉ còn hai người thì không cứu trợ, không hồi sinh, ai vỡ nợ trước là thua.
 - Mini game thưởng $300 / $200 / $100 / $0, và thứ tự đi ngay sau đó theo đúng xếp hạng. Người về bét bị khóa túi đồ tới mini game sau (khiên vẫn tự đỡ). Mini game mở giữa vòng: người nhất đi ngay, đã đi rồi thì thêm một lượt. Hết số vòng, ai nhiều tài sản nhất thắng (còn một người chưa phá sản thì thắng luôn).
 - Kho báu: rương vàng ở ô ngẫu nhiên, đi ngang qua hoặc dừng ở đó là lấy được, mỗi vòng chưa ai lấy lại to thêm.
-- Lễ trao giải: hết số vòng thì bốc 3 giải bí mật (vào tù nhiều nhất, bị phá nhiều nhất...), tiền thưởng cộng vào rồi mới chốt thứ hạng.
+- Lễ trao giải: hết số vòng thì bốc 3 giải bí mật (vào tù nhiều nhất, bị phá nhiều nhất...), tiền thưởng cộng vào rồi mới chốt thứ hạng trên bục, kèm thanh màu cho biết tài sản của mỗi người từ đâu ra.
 
 ## Sửa game
-- `game.py`: bàn cờ, giá đất, thẻ Cơ hội, tiền thưởng. `minigames.py`: 13 mini game và biến tấu.
-- `sound.js`: 9 bài nhạc nền, tiếng môi trường và hiệu ứng, tổng hợp bằng WebAudio nên không có file nhạc nào. `client.js`: phần vẽ 3D. `server.py`: mạng. Kiểm tra: `python test_game.py`
+- `game.py`: bàn cờ, giá đất, thẻ Cơ hội, tiền thưởng. `minigames.py`: các mini game và biến tấu.
+- `sound.js`: 10 bài nhạc nền, tiếng môi trường và hiệu ứng, tổng hợp bằng WebAudio nên không có file nhạc nào. `client.js`: phần vẽ 3D. `server.py`: mạng. Kiểm tra: `python test_game.py`

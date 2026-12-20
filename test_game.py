@@ -1,8 +1,8 @@
 """Chạy: python test_game.py"""
 import random
 
-from game import ARENA, AWARD_COUNT, BAG, CHOICES, EVENTS, GOJAIL, ITEMS, JAIL, JOBLESS, JOBS, RINGS, START_MONEY, Game, make_loop
-from minigames import BUSH, MINIGAMES, MUTATORS, PAD, TERRAINS
+from game import ARENA, AWARD_COUNT, BAG, CARDS, CHOICES, EVENTS, FATES, GOJAIL, ITEMS, JAIL, JOBLESS, JOBS, RINGS, START_MONEY, Game, make_loop
+from minigames import BUSH, MINIGAMES, Mini, MUTATORS, PAD, TERRAINS
 
 RING_TILES = sum(n for _, n in RINGS)
 
@@ -69,12 +69,122 @@ def test_rent_and_bankrupt():
     g.owner[c] = 0
     assert g.rent(a) == 540  # đủ bộ màu x2
     g.round = 3
-    assert g.rent(a) == 1080  # lạm phát 50% mỗi vòng
+    assert g.rent(a) == 1680  # vòng 3/10: tăng 2/9 chặng đường tới gấp 10,5
     g.players[0]["money"] = 10
     g.pay(0, 30, 1)  # bán ô rẻ nhất được 30
     assert g.players[0]["money"] == 10 and g.owner[a] == -1 and g.owner[b] == 0
+    g.round = 8  # 1/3 cuối của ván 10 vòng
     g.pay(0, 999, 1)
     assert g.players[0]["out"] and g.players[1]["money"] == START_MONEY + 30 + 10 + 35 + 40
+
+
+def test_no_early_elimination():
+    """Trước 1/3 cuối ván, vỡ nợ thì được cứu trợ và ghi nợ chứ không bị loại; tổng tài sản không tự nhiên tăng."""
+    for rounds in (5, 10, 15, 20):
+        g = started()
+        g.rounds, a = rounds, g.players[0]
+        for g.round in range(1, rounds + 1):
+            if a["out"]:
+                break
+            a["money"], owed, rich = 100, a["debt"], g.players[1]["money"]
+            g.pay(0, 5000, 1)
+            assert g.players[1]["money"] == rich + 100
+            if g.round <= rounds - round(rounds / 3):
+                assert not a["out"] and a["money"] == 1000 and a["debt"] == owed + 1000 and g.worth(0) == -owed
+        assert a["out"] and g.round == rounds - round(rounds / 3) + 2  # vòng đầu của 1/3 cuối bị loại, vòng sau nữa thì dừng
+        g.round = rounds
+        land = next(i for i, t in enumerate(g.tiles) if t["type"] == "land")
+        assert g.base_rent(land, 0) == g.tiles[land]["price"] * 4.5 * 10.5  # vòng cuối ván nào cũng đắt như nhau
+
+
+def test_debt_is_due():
+    g = started()
+    a = g.cur
+    g.round, a["money"], a["salary"] = 2, 0, 0
+    g.pay(0, 100)
+    assert (a["money"], a["debt"], a["due"]) == (1000, 1000, 4)
+    fined = lambda r: (setattr(g, "round", r), g.payday(), a["debt"])[2]  # payday chạy khi vòng r bắt đầu
+    assert [fined(r) for r in (3, 4, 5)] == [1000, 1000, 1500] and not a["out"] and g.public()["players"][0]["lose"] == 5
+    g.turn, g.phase, a["money"] = 0, "roll", 1200
+    g.repay()
+    assert (a["money"], a["debt"]) == (200, 500)
+    g.repay()
+    assert (a["money"], a["debt"]) == (200, 500)  # chưa đủ $500 thì thôi
+    worth, a["money"] = g.worth(0) + 800, 1000
+    g.repay()
+    assert a["debt"] == 0 and g.worth(0) == worth  # trả nợ không làm đổi tổng tài sản
+    assert fined(20) == 0
+    g.phase, a["debt"] = "move", 500
+    g.repay()
+    assert a["debt"] == 500  # chỉ trả được lúc tới lượt, trước khi đổ xúc xắc
+
+
+def test_debt_too_long_loses():
+    for rounds, limit in ((5, 2), (10, 3), (15, 5), (20, 7)):
+        g = started()
+        a, g.rounds, g.round = g.players[0], rounds, 1
+        g.owner[land := next(i for i, t in enumerate(g.tiles) if t["type"] == "land")] = 0
+        g.lend(a)
+        for g.round in range(2, limit + 2):
+            g.payday()
+            assert not a["out"], (rounds, g.round)
+        g.round = limit + 2
+        g.payday()
+        assert a["out"] and a["money"] == a["debt"] == 0 and g.owner[land] == -1 and "PHÁ SẢN" in g.msg
+    g = started(2)  # còn hai người: vỡ nợ là thua ngay, ván kết thúc
+    g.round = 2
+    g.pay(0, 99999, 1)
+    assert g.players[0]["out"] and g.duel
+    g.next_turn()
+    assert g.phase == "over"
+    g = started(2)  # cả hai cùng nợ quá lâu thì vẫn còn một người thắng
+    for p in g.players:
+        g.lend(p)
+    g.round, g.queue = 8, []
+    g.next_turn()
+    assert sum(p["out"] for p in g.players) == 1 and not g.queue[1:]
+    g.tick(g.deadline)
+    assert g.phase == "over"
+
+
+def test_revive_once():
+    class Won:  # trận giả với thứ hạng cho trước
+        def __init__(self, raw):
+            self.raw = raw
+
+        def places(self):
+            return self.raw
+
+    def match(raw, fresh=True):
+        g.mini, g.fresh, g.queue = Won(raw), fresh, [i for i in (1, 2, 3) if not g.players[i]["out"]]
+        cash = [p["money"] for p in g.players]
+        g.end_mini()
+        return [p["money"] - c for p, c in zip(g.players, cash)]
+
+    g = started(4)
+    a, b, c, d = g.players
+    g.round = 9
+    a.update(out=True, money=0)
+    assert match([1, 0, 2, 3]) == [0, 300, 200, 100]  # người phá sản không chiếm hạng của người còn lại
+    assert a["out"] and g.locked == 3 and [r["place"] for r in g.result] == [1, 2, 3, None]
+    assert match([0, 1, 2, 3]) == [1000, 300, 200, 100]
+    assert not a["out"] and a["revived"] and a["debt"] == 1000 and a["due"] == 11 and g.back == [0] and b["wins"] == 2
+    g.after_mini()
+    assert [g.turn, *g.queue] == [1, 2, 3, 0]  # hồi sinh thì đi cuối vòng
+    g.bust(0)
+    match([0, 1, 2, 3])
+    assert a["out"]  # chỉ một lần
+    d["out"] = True
+    match([2, 1, 3, 0])
+    assert d["out"]  # còn hai người sống thì không hồi sinh ai nữa
+    a["out"], g.round = False, 11
+    match([1, 2, 3, 0])
+    assert d["out"]  # ván đã hết vòng
+    g.round = 10
+    match([0, 0, 0, 0])
+    assert d["out"]  # hòa cả bàn không tính là về nhất
+    match([1, 2, 3, 0])
+    assert not d["out"]
 
 
 def test_every_character_has_its_model():
@@ -83,7 +193,7 @@ def test_every_character_has_its_model():
     source = (server.HERE / "chars.js").read_text("utf8")
     ids = re.findall(r'\["(\w+)", "', source.split("];")[0])
     assert len(ids) == len(set(ids)) == server.CHARS and all(f"/pets/animal-{k}.glb" in server.FILES for k in ids)
-    skins, hats, gears = (re.search(rf"const {k} = \[(.*)\];", source)[1].count("[") for k in ("SKINS", "HATS", "GEARS"))
+    skins, hats, gears = (re.search(rf"const {k} = \[(.*?)\];", source, re.S)[1].count("[") for k in ("SKINS", "HATS", "GEARS"))
     team = re.search(r"const TEAM = \[(.*)\];", (server.HERE / "client.js").read_text("utf8"))[1]
     assert (skins, hats, gears, team.count("[")) == (server.SKINS, server.HATS, server.GEARS, server.COLORS)
     kit = re.search(r"const KIT = \[(.*?)\];", (server.HERE / "props.js").read_text("utf8"), re.S)[1]
@@ -98,10 +208,10 @@ def test_every_event_has_its_sound():
     import server
     sounds = set(re.findall(r"^  (\w+): \(", (server.HERE / "sound.js").read_text("utf8"), re.M))
     used = set(re.findall(r'sfx\("(\w+)"', (server.HERE / "client.js").read_text("utf8")))
-    need = {f"tw_{k}" for k in game.TWISTS} | {f"box_{k}" for k in minigames.BOXES} | set(EVENTS) | {"ladder", "slide", "chance", "life", "gift", "tax", "arena", "salary", "award"}
+    need = {f"tw_{k}" for k in (*game.TWISTS, *game.ISLES)} | {f"box_{k}" for k in minigames.BOXES} | set(EVENTS) | {"ladder", "slide", "chance", "life", "job", "gift", "tax", "arena", "salary", "award"}
     assert not (used | need) - sounds
     tunes = re.findall(r'tune: "(.*?)"', (server.HERE / "sound.js").read_text("utf8"))
-    assert len(tunes) == 9 and all(len(t.replace(" ", "")) == 64 and not set(t) - set("xyz1234567abcdefg. ") for t in tunes)
+    assert len(tunes) == 10 and all(len(t.replace(" ", "")) == 64 and not set(t) - set("xyz1234567abcdefg. ") for t in tunes)
 
 
 def test_map_changes_every_game():
@@ -261,6 +371,79 @@ def test_life():
             a["money"] = 0
 
 
+def test_every_life_event():
+    """Ép ra từng chuyện một: không lỗi, không ai âm tiền, tiền chuyển qua lại giữa người chơi không sinh thêm."""
+    seen = set()
+    for key in [*CHOICES, *FATES, "promote", "fired", "divorce", "bonus", "birthday", "reunion", "repair"]:
+        for money in (30, 500, 3000):
+            for seed in range(6):
+                g = started()
+                a = g.cur
+                for p in g.players:
+                    p.update(money=money, items=[])
+                a.update(married=key in ("child", "divorce"), kids=1)
+                land = next(i for i, t in enumerate(g.tiles) if t["type"] == "land")
+                g.owner[land] = g.turn
+                g.rng = random.Random(seed)
+                choice, g.rng.choice = g.rng.choice, lambda seq, real=g.rng.choice: key if key in seq else real(seq)
+                a["job"] = JOBLESS if key == "hop" else "Shipper"
+                g.life()
+                if key in CHOICES and (not g.offer or g.offer.get("life") != key):
+                    assert CHOICES[key][0] > money
+                    continue
+                if g.offer:
+                    g.decide(True)
+                seen.add(key)
+                assert g.phase == "show" and g.msg and all(p["money"] >= 0 for p in g.players), (key, g.msg)
+                if key in ("poker", "birthday", "reunion") and g.owner[land] == g.turn:
+                    assert sum(p["money"] for p in g.players) == 3 * money, key
+                assert g.level[land] == (key == "repair")
+    assert len(seen) == len(CHOICES) + len(FATES) + 7
+
+
+def test_job_tile():
+    g = started()
+    assert {t["tier"] for t in g.tiles if t["type"] == "job"} == {0, 1, 2}
+    for k in (0, 1, 2, None):  # None: để hết giờ
+        a, old = g.cur, g.cur["job"]
+        a["pos"] = next(i for i, t in enumerate(g.tiles) if t["type"] == "job")
+        g.land()
+        jobs = g.offer["jobs"]
+        assert g.phase == "buy" and len({j[0] for j in jobs[:2]} | {old}) == 3 and jobs[2] is None
+        for bad in (3, -1, True, "0"):
+            g.pick_job(bad)
+            assert g.offer
+        g.decide(False) if k is None else g.pick_job(k)
+        assert a["job"] != old and a["salary"] == JOBS[a["job"]] and g.offer is None and g.phase == "show"
+        assert k not in (0, 1) or a["job"] == jobs[k][0]
+        assert k != 2 or a["job"] not in (jobs[0][0], jobs[1][0])
+
+
+def test_sudden_death():
+    """Câu giờ không được: game loại người luôn phân thắng bại trước khi hết giờ, kể cả khi ai cũng né giỏi."""
+    for cls in MINIGAMES:
+        m = cls(2, random.Random(1))
+        assert m.zone is None
+        m.t = m.dur * 0.75
+        assert (m.zone is not None) == (m.elimination or cls.id in ("crown", "snowball")), cls.id
+        if not m.elimination:
+            continue
+        m.t, m.move, m.update, m.lucky, m.bomb_every = 0.0, lambda *_: None, lambda dt: None, False, 0  # không gì khác giết được
+        a, b = m.bodies
+        (a.x, a.z), (b.x, b.z) = (2, 0), (5, 0)
+        a.shield = True
+        while not m.done:
+            m.step(1 / 30, [(0, 0, False)] * 2)
+        assert m.t < m.dur and a.alive and not b.alive, cls.id
+    m = next(c for c in MINIGAMES if c.id == "crown")(2, random.Random(1))
+    m.t, b = m.dur * 0.89, m.bodies[0]
+    b.x, b.z = 10, 0
+    m.take(b)
+    for _ in range(61):
+        m.step_zone(1 / 30)
+    assert b.alive and b.stun and b.vx < 0 and m.holder is None  # cháy thì rơi vương miện chứ không bị loại
+
+
 def test_mutators():
     seen = {cls(4, random.Random(s)).mut for cls in MINIGAMES for s in range(30)}
     assert seen == {None, *MUTATORS}
@@ -354,7 +537,7 @@ def test_bots_play_every_minigame():
                     scored += sum(b.score for b in m.bodies)
                 else:
                     idle += total
-        duel = cls.id in ("sumo", "bomb")  # đối kháng: không ai chơi thì chẳng ai bị loại, nên không so được
+        duel = cls.id in ("sumo", "bomb", "toilet")  # đối kháng: không ai chơi thì chẳng ai bị loại, nên không so được
         assert duel or (lived > idle if cls.elimination else scored > 0), (cls.id, lived, idle, scored)
 
 
@@ -440,6 +623,29 @@ def test_pause_and_skip():
     assert g.deadline == g.now + 10
 
 
+def test_change_look_in_lobby():
+    """Đổi nhân vật khi đang chờ: giữ nguyên chỗ, không cướp được màu của người khác, vào ván rồi thì thôi."""
+    import server
+    class Conn:
+        player = None
+        def send(self, _): ...
+    a, b = Conn(), Conn()
+    server.game = Game(random.Random(1))
+    for c, color in ((a, 0), (b, 1)):
+        c.writer = None
+        server.handle(c, {"t": "join", "name": f"N{color}", "color": color})
+    old = a.player["av"]
+    server.handle(a, {"t": "look", "name": " Mới ", "char": 5, "hat": 99, "color": 0})
+    assert server.game.players[0] is a.player and (a.player["name"], a.player["char"], a.player["hat"], a.player["color"]) == ("Mới", 5, 0, 0)
+    assert a.player["av"] != old
+    server.handle(a, {"t": "look", "name": "Mới", "color": 1})
+    assert a.player["color"] == 2 and b.player["color"] == 1
+    server.game.start(10)
+    server.handle(a, {"t": "look", "name": "Khác", "char": 7})
+    assert a.player["name"] == "Mới"
+    server.game = Game()
+
+
 def test_rejoin_by_name():
     import server
 
@@ -474,6 +680,30 @@ def test_rejoin_by_name():
         assert server.game.phase == "roll"  # đang dừng thì không đổ được
     finally:
         server.game = was
+
+
+def test_early_press_counts():
+    """Bấm nhảy ngay trước khi chạm đất, bấm lao ngay trước khi hồi xong thì vẫn được tính; bấm quá sớm thì không."""
+    for early, again in ((0.1, True), (0.4, False)):
+        m = Mini(1, random.Random(1))
+        m.t, b = 0, m.bodies[0]
+        b.ground, b.y = True, 0.0
+        m.move(b, 1 / 30, 0, 0, True)
+        assert b.vy > 0 and not b.act, "một lần bấm chỉ nhảy một lần"
+        air = 1
+        while not b.ground:
+            m.move(b, 1 / 30, 0, 0, False)
+            air += 1
+        b.ground, b.y = True, 0.0
+        press = air - round(early * 30)
+        for k in range(air + 3):
+            m.move(b, 1 / 30, 0, 0, k in (0, press))
+        assert (not b.ground) == again, (early, air, b.y)
+        b.ground, b.y, b.vy, b.cool, m.dash, b.act = True, 0.0, 0.0, early, True, 0.0
+        m.move(b, 1 / 30, 1, 0, False, True)
+        for _ in range(14):
+            m.move(b, 1 / 30, 1, 0, False)
+        assert (b.cool > 0) == again
 
 
 def test_relief():
@@ -587,6 +817,74 @@ def test_new_minigames():
     m.cmd, m.left, m.marks = "stop", 0.01, [0] * 4
     m.step(1 / 30, [(-1, 0, False), idle, (1, 0, False), idle])
     assert [b.score for b in m.bodies] == [1, 3, 1, 1]
+
+
+def test_silly_minigames():
+    idle, dt = (0, 0, False), 1 / 30
+    m = plain("chop")
+    m.phase, m.spots = 0.0, [0.1, 0.25, -0.9, 0.1]
+    m.step(dt, [(0, 0, True)] * 3 + [idle])
+    assert [b.score for b in m.bodies] == [3, 1, 0, 0] and m.bodies[2].stun and not m.bodies[3].stun
+    x = m.bodies[0].x
+    for _ in range(20):
+        m.step(dt, [(1, 0, False)] * 4)
+    assert m.bodies[0].x == x  # đứng tại chỗ
+
+    m = plain("shells")
+    assert m.extra()[2] == m.gift
+    while m.state != "pick":
+        m.step(dt, [idle] * 4)
+        assert m.state == "show" or m.extra()[2] == -1  # không để lộ đáp án
+    assert sorted(round(x, 3) for x in m.cups) == [-7.6, -3.8, 0.0, 3.8, 7.6]
+    a, b = m.bodies[:2]
+    a.x, a.z, b.x, b.z, m.left = m.cups[m.gift], m.Z + 2.5, m.cups[(m.gift + 1) % 5], m.Z + 2.5, dt / 2
+    m.step(dt, [idle] * 4)
+    assert (a.score, b.score) == (3, 0) and b.stun and not a.stun
+
+    m = plain("dizzy")
+    a = m.bodies[0]
+    a.x, a.z = 2.5, 4.0
+    for _ in range(40):
+        m.step(dt, [idle] * 4)
+    assert a.z > 8 and a.score == 0 and a.alive  # hụt cầu: làm lại từ đầu
+    a.z, a.y, a.vy, a.stun = -8.7, 0.0, 0.0, 0.0
+    m.step(dt, [idle] * 4)
+    assert a.score == 1 and a.z > 8
+
+    m = plain("snowroll")
+    a, b = m.bodies[:2]
+    m.size[:2], a.x, a.z, a.fx, a.fz, b.x, b.z = [1.2, 0.8], -5.0, 0.0, 1, 0, -2.8, 0.0
+    m.balls[0] = [-3.2, 0.0]
+    m.step(dt, [idle] * 4)
+    assert b.stun and abs(m.size[1] - 0.45) < 0.01 and not a.stun and m.places()[0] == 0
+
+    m = plain("gifts")
+    a, b = m.bodies[:2]
+    m.next, m.loose = 99, []
+    (hx, hz), (tx, tz) = m.homes[:2]
+    a.x, a.z = tx, tz
+    b.x = b.z = 0.0
+    m.step(dt, [idle] * 4)
+    assert m.stash[:2] == [2, 1] and m.hands[0]
+    a.x, a.z = hx, hz
+    m.step(dt, [idle] * 4)
+    assert m.stash[:2] == [3, 1] and a.score == 3
+    m.hands[0], a.x, a.z, b.x, b.z, b.cool = True, 0.0, 0.0, 1.0, 0.0, 1.2
+    m.touch(a, b)
+    assert a.stun and not m.hands[0] and len(m.loose) == 1  # bị húc thì rơi quà
+
+    m = plain("toilet")
+    m.left = 0
+    m.step(dt, [idle] * 4)
+    assert m.state == "rush" and len(m.seats) == 3
+    for b, s in zip(m.bodies, m.seats):
+        b.x, b.z = s[:2]
+    m.bodies[3].x = m.bodies[3].z = 10.5
+    m.step(dt, [idle] * 4)
+    assert m.state == "flush" and [b.score for b in m.bodies] == [2, 2, 2, 1]
+    while not m.done:
+        m.step(dt, [idle] * 4)
+    assert m.t < m.dur
 
 
 def test_red_light():
@@ -738,6 +1036,39 @@ def test_last_place_cannot_use_items():
     assert all(can_use(i) for i in range(3))
 
 
+def test_looks_match_client():
+    """Số mũ, đồ đeo máy chủ cho phép phải khớp danh sách trong chars.js, món nào cũng có hình."""
+    import re
+    import server
+    chars, props = ((server.HERE / f).read_text("utf8") for f in ("chars.js", "props.js"))
+    made = set(re.findall(r"^  (\w+)\(", props, re.M))
+    for name, count in (("HATS", server.HATS), ("GEARS", server.GEARS)):
+        items = re.findall(r'\["[^"]+"(?:, "(\w+)")?', re.search(rf"export const {name} = (.*?);\r?\n", chars, re.S)[1])
+        assert len(items) == count and set(items[1:]) <= made, name
+    assert {c[3] for c in CARDS} <= made
+
+
+def test_every_card():
+    for card in CARDS:
+        for seed in range(4):
+            g = started()
+            g.rng = random.Random(seed)
+            real = g.rng.choice
+            g.rng.choice = lambda seq: card if seq is CARDS else real(seq)
+            g.cur["items"] = []
+            before = sum(p["money"] for p in g.players)
+            g.card()
+            assert g.phase == "show" and g.public()["art"] == card[3] and all(p["money"] >= 0 for p in g.players)
+            if card[1] in ("each", "share", "freeze"):
+                assert sum(p["money"] for p in g.players) == before
+            if card[1] == "freeze":
+                assert g.cur["skip"] == "freeze"
+            if card[1] == "item":
+                assert len(g.cur["items"]) == 1
+            if card[1] == "gamble":
+                assert abs(g.cur["money"] - START_MONEY) == card[2]
+
+
 def test_twists():
     def stirred(key):
         g = started(3)
@@ -785,6 +1116,14 @@ def test_twists():
     g.deck = ["bags"]
     g.stir()
     assert [q["items"] for q in g.players] == [["mine"], ["ice"], []]
+    g.deck = ["noel"]
+    g.stir()
+    assert [len(q["items"]) for q in g.players] == [2, 2, 1]
+    g.players[1]["money"], g.deck = 9000, ["karma"]
+    g.stir()
+    assert g.players[1]["money"] == 8700 and g.players[0]["money"] == g.players[2]["money"]
+    for q in g.players:
+        q["money"] = START_MONEY
     g.deck = ["stock"]
     g.stir()
     assert all(abs(q["money"] / START_MONEY - 1) >= 0.19 for q in g.players)
@@ -796,6 +1135,40 @@ def test_twists():
     assert g.twist and g.phase == "show" and g.icon == "twist"
     g.then()
     assert g.phase in ("roll", "show") and g.icon != "twist"
+
+
+def test_isle_events():
+    """Chỉ người đang đứng trên đảo bị ảnh hưởng, và không bốc trúng đảo vắng người."""
+    from game import ISLES
+    assert [v[4] for v in ISLES.values()] == [0, 0, 1, 1, 2, 2]
+
+    def at(tier, key):
+        g = started(3)
+        a, b, c = g.players
+        a["pos"], b["pos"], c["pos"] = RINGS[tier][0] + 5, RINGS[tier][0] + 6, RINGS[(tier + 1) % 3][0] + 5
+        a["items"], b["items"], c["items"] = ["ice"], [], ["mine"]
+        far = dict(c)
+        g.isle_event(key)
+        assert c == far and g.icon == "twist" and g.msg and g.public()["twist"][:1] + g.public()["twist"][5:] == [key, tier]
+        return g, a, b
+
+    g, a, b = at(0, "monkeys")
+    assert a["items"] == [] and a["money"] == START_MONEY and b["money"] == START_MONEY - 150
+    g, a, b = at(0, "fruit")
+    assert a["money"] == b["money"] == START_MONEY + 250
+    g, a, b = at(1, "wave")
+    assert all(g.tiles[p["pos"]]["tier"] == 0 and p["fly"] for p in (a, b))
+    g, a, b = at(1, "chest")
+    assert g.tiles[g.treasure]["tier"] == 1 and g.pot == 1000 and g.treasure not in (a["pos"], b["pos"])
+    g, a, b = at(2, "blizzard")
+    assert a["skip"] == b["skip"] == "freeze"
+    g, a, b = at(2, "aurora")
+    assert a["money"] == START_MONEY + 200 and len(a["items"]) == 2 and len(b["items"]) == 1
+    g = started(2)  # mọi người ở đảo rừng
+    for _ in range(30):
+        g.isle_event()
+        assert ISLES[g.twist][4] in {g.tiles[p["pos"]]["tier"] for p in g.players}
+        assert all(p["pos"] == 0 for p in g.players)
 
 
 def test_treasure():
@@ -824,7 +1197,7 @@ def test_awards():
     assert g.phase == "show" and g.prize == 350 and sorted(i for _, i in g.awards) == [1, 1, 2]
     while g.phase != "over":
         g.tick(g.deadline)
-    assert (a["money"], b["money"], c["money"]) == (1000, 1700, 1350) and b["medals"] == 2
+    assert (a["money"], b["money"], c["money"]) == (1000, 1700, 1350) and len(b["titles"]) == 2 and not a["titles"]
     g = started()
     g.players[1]["out"] = g.players[2]["out"] = True
     g.finish()
