@@ -2102,7 +2102,14 @@ function stateSounds(old, s) {
 }
 
 /* ---------- cảnh ghé nhà: cả bàn cùng thấy ai vừa vào đất của ai ---------- */
-const VISIT_LINES = ["Khách tới! Khách tới!", "Mời vào, tiền để ngoài cửa", "Đi đâu mà vội mà vàng", "Nhà nghỉ này không cho ở chùa", "Chờ mãi mới có người ghé", "Quẹt thẻ hay tiền mặt?", "Ủa, bạn thân! Vẫn tính tiền nha", "Wifi miễn phí, còn lại tính tiền"];
+const VISIT_LINES = [
+  "Khách tới! Khách tới!", "Mời vào, tiền để ngoài cửa", "Đi đâu mà vội mà vàng", "Nhà nghỉ này không cho ở chùa", "Chờ mãi mới có người ghé", "Quẹt thẻ hay tiền mặt?", "Ủa, bạn thân! Vẫn tính tiền nha", "Wifi miễn phí, còn lại tính tiền",
+  "Nhìn ví là biết khách quý", "Đừng sợ, đau một chút thôi", "Nhớ để dép ngay ngắn", "Bạn bè gì tầm này", "Giá này là giá người nhà rồi đó", "Vào dễ lắm, ra mới khó", "Hên quá, đang thiếu tiền điện", "Có check-in thì có trả tiền",
+  "Nhà em chó không cắn, chủ mới cắn", "Ngồi chơi, tiền tự chạy", "Tưởng ai, hóa ra cây ATM", "Trả bằng nụ cười không nhận nha", "Đừng giả vờ đi nhầm", "Hôm nay không giảm giá", "Ghé hoài vậy, nhớ tui hả?", "Xin chào và tạm biệt ví bạn",
+];
+const PAID_LINES = ["Lần sau nhớ ghé nữa nha", "Cảm ơn nhà tài trợ", "Tiền thối hả? Không có đâu", "Đánh giá 5 sao giùm nha", "Ví nhẹ đi cho dễ bay", "Tối nay có lẩu rồi!", "Khách sộp quá", "Đi đường cẩn thận, hết tiền rồi mà"];
+const SOLD_LINES = ["Nhà tui mà! Nhà tui mà!", "Cho tui xin lại cái rèm", "Ủa khoan, nồi cơm còn trong đó", "Cầm tiền mà lòng đau như cắt", "Tui mới lau nhà xong", "Nhớ cho con mèo ăn giùm", "Bán nhà chứ không bán kỷ niệm", "Vậy tối nay ngủ đâu?"];
+const lineOf = (lines, tile) => lines[(tile * 5 + S.round * 3 + S.turn) % lines.length]; // tính từ trạng thái chung nên máy nào cũng thấy cùng một câu
 let visitKey = "", visitEnd = 0;
 /** Tấm bưu thiếp: khách a ở đất tile của chủ b. deal: "rent" trả thuê, "buy" mua đứt, bỏ trống là vừa tới. */
 function playVisit(a, b, tile, price, deal) {
@@ -2114,11 +2121,11 @@ function playVisit(a, b, tile, price, deal) {
   if (deal) {
     for (let k = 0; k < 4; k++) { const m = pic(deal === "buy" ? "hut" : "salary"); m.classList.add("fly", deal); m.style.animationDelay = `${0.15 + k * 0.18}s`; scene.append(m); }
     scene.append(el("div", { className: `stamp ${deal}` }, deal === "buy" ? "Mua đứt!" : "Đã trả thuê", el("b", { textContent: `$${price}` })));
-  } else scene.append(el("div", { className: "bubble", textContent: VISIT_LINES[(tile + S.round * 3 + S.turn) % VISIT_LINES.length] })); // tính từ trạng thái chung nên máy nào cũng thấy cùng một câu
+  } else scene.append(el("div", { className: "bubble", textContent: lineOf(VISIT_LINES, tile) }));
   box.className = deal ?? "";
   box.style.setProperty("--h", COLORS[owner]);
   box.replaceChildren(el("div", { className: "post" }, scene, el("h2", {}, tag(a), deal === "buy" ? " lấy nhà của " : deal ? " trả tiền cho " : " vào đất của ", tag(b)),
-    el("p", {}, t.name, deal || !price ? "" : el("b", { textContent: `Thuê $${price}` }))));
+    el("p", {}, deal ? `${S.players[b].name}: "${lineOf(deal === "buy" ? SOLD_LINES : PAID_LINES, tile)}"` : t.name, deal || !price ? "" : el("b", { textContent: `Thuê $${price}` }))));
   box.hidden = false;
   visitEnd = performance.now() + secs * 1000;
   document.body.classList.add("visiting"); // thẻ chờ cảnh này xong mới hiện

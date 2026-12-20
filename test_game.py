@@ -1394,6 +1394,10 @@ def test_every_card():
                 assert sum(p["money"] for p in g.players) == before
             if card[1] == "freeze":
                 assert g.cur["skip"] == "freeze"
+            if card[1] == "prank":  # người khác bị đá đi, mình đứng yên
+                assert g.cur["pos"] == 0 and sum(p["pos"] != 0 for p in g.players) == 1
+            if card[1] == "sleepy":
+                assert not g.cur["skip"] and sum(p["skip"] == "freeze" for p in g.players) == 1
             if card[1] == "item":
                 assert len(g.cur["items"]) == 1
             if card[1] == "gamble":
@@ -1440,6 +1444,7 @@ def test_meeting_on_the_road():
             for p in g.players:
                 p.update(money=cash, items=["ice"] if kind in ("gift", "swap") else [])
             a["pos"], b["pos"], c["pos"], b["items"] = 1, 4, 30, b["items"] and ["rocket"]
+            b.update(job="Shipper", salary=7)
             g.rng = random.Random(k)
             real, pick = g.rng.choice, game.MEETS[k]
             g.rng.choice = lambda seq: pick if seq is game.MEETS else real(seq)
@@ -1456,13 +1461,63 @@ def test_meeting_on_the_road():
                 assert (a["items"], b["items"]) == (["ice", "rocket"], [])
             if kind == "swap":
                 assert (a["items"], b["items"]) == (["rocket"], ["ice"])
+            if kind == "job":
+                assert (a["job"], a["salary"], b["job"], b["salary"]) == ("Shipper", 7, "Lập trình viên", 500)
             g.then()
-            assert g.meet is None and g.at == 6
+            assert g.meet is None and g.at == (4 if kind == "place" else 6) and (kind != "place" or b["pos"] == 6)  # va nhau đổi chỗ thì dừng ở chỗ cũ của người kia
     g = started(2)
     g.players[0]["pos"], g.players[1]["pos"], game.MEET = 1, 12, 1
     g.walk(5)
     game.MEET = 0
     assert g.meet is None and g.then == g.land
+
+
+def test_chaos_twists():
+    """Tình huống gây loạn: chỉ xáo trộn đồ đang có, người đã thua không dính, không ai âm tiền."""
+    for seed in range(5):
+        for key in ("jobswap", "wallets", "chairs", "sneeze", "builders", "deeds", "gossip", "lotto"):
+            for cash in (0, 60, 3000):
+                g = started(4)
+                g.rng = random.Random(seed)
+                lands = [i for i, t in enumerate(g.tiles) if t["type"] == "land"][:6]
+                for k, (p, job) in enumerate(zip(g.players, JOBS)):
+                    p.update(job=job, salary=k, money=cash + k, pos=k * 5)
+                gone = g.players[3]
+                gone.update(out=True, money=0)
+                for k, i in enumerate(lands):
+                    g.owner[i] = k % 3
+                was = [dict(p) for p in g.players]
+                g.stir(key)
+                now, ps, old = g.players, g.players[:3], was[:3]
+                assert gone == was[3] and all(p["money"] >= 0 for p in now) and g.icon == "twist" and "{" not in g.msg
+                money = sum(p["money"] for p in ps) - sum(p["money"] for p in old)
+                assert money == (500 if key == "lotto" else 0)
+                if key == "jobswap":
+                    assert [(p["job"], p["salary"]) for p in ps] == [(old[k - 1]["job"], old[k - 1]["salary"]) for k in range(3)]
+                if key == "wallets":
+                    assert sorted(p["money"] for p in ps) == sorted(p["money"] for p in old) and sum(p["money"] != q["money"] for p, q in zip(ps, old)) == 2
+                if key == "chairs":
+                    assert [p["pos"] for p in ps] == [old[k - 1]["pos"] for k in range(3)]
+                if key == "sneeze":
+                    assert all(p["pos"] != q["pos"] for p, q in zip(ps, old))
+                if key == "deeds":
+                    assert sorted(g.owner[i] for i in lands) == [0, 0, 1, 1, 2, 2]
+                if key == "builders":
+                    assert sum(g.level) == 3 and all(sum(g.level[i] for i in lands if g.owner[i] == k) == 1 for k in range(3))
+    for key in ("builders", "deeds"):  # chưa ai có đất
+        g = started()
+        g.stir(key)
+        assert sum(g.level) == 0 and set(g.owner) == {-1}
+    g = started(2)
+    i = next(i for i, t in enumerate(g.tiles) if t["type"] == "land")
+    g.owner[i], g.discount = 1, lambda *_: 1
+    usual = g.toll(i)
+    g.twist = "customs"
+    assert usual and abs(g.toll(i) - 5 * usual) <= 5
+    g = started(2)
+    g.players[0]["pos"], g.players[1]["pos"], g.twist = 1, 14, "party"  # đứng xa tám ô vẫn đụng mặt
+    g.walk(5)
+    assert g.meet == 1
 
 
 def test_land_earns():
