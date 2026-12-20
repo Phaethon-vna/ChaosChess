@@ -133,6 +133,8 @@ const SFX = {
   tw_karma: () => { SFX.salary(); notes([523, 494, 440, 392], 0.14, { type: "triangle", v: 0.2, at: 0.5 }); },
   // mini game
   chop: () => { hiss(0.05, { from: 1500, v: 0.45, kind: "bandpass" }); tone(260, 0.09, { type: "square", to: 120, v: 0.16 }); },
+  meet: () => { notes([587, 784], 0.09, { type: "sine", v: 0.2 }); notes([494, 659, 494], 0.09, { type: "triangle", v: 0.18, at: 0.24 }); },
+  clink: () => { [2600, 3300, 4100, 5200].forEach((f, i) => tone(f, 0.16, { type: "triangle", v: 0.1, at: i * 0.03 })); hiss(0.25, { from: 7000, to: 3000, v: 0.2, kind: "highpass" }); },
   flush: () => { hiss(1.3, { from: 2400, to: 260, v: 0.28, kind: "bandpass" }); tone(240, 1, { to: 70, type: "sine", v: 0.12, at: 0.2 }); },
   fart: () => { for (let i = 0; i < 9; i++) tone(120 - i * 4 + (i % 2) * 22, 0.06, { type: "sawtooth", v: 0.15, at: i * 0.05 }); },
   sudden: () => { for (let i = 0; i < 3; i++) { tone(466, 0.22, { type: "sawtooth", v: 0.1, at: i * 0.3 }); tone(330, 0.22, { type: "sawtooth", v: 0.09, at: i * 0.3 }); } thud(0, 0.4); },

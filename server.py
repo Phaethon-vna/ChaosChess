@@ -159,6 +159,8 @@ def handle(conn, m):
         return
     if game.paused and t != "in":
         return
+    if t in ("in", "act", "dash") and p.get("out"):
+        return  # người đã phá sản chỉ xem mini game
     if t == "in":
         p["input"][:2] = num(m.get("x")), num(m.get("z"))
     elif t in ("act", "dash"):
@@ -168,7 +170,7 @@ def handle(conn, m):
         broadcast(avatar_msg())
         game.dirty = True
     elif t == "start" and host and game.phase == "lobby" and len(game.players) >= 2:
-        game.start(m["rounds"] if m.get("rounds") in (5, 10, 15, 20) else 10)
+        game.start(m["rounds"] if m.get("rounds") in (10, 20, 30, 40) else 20)
     elif t == "practice" and host and game.phase == "lobby":
         cls = next((c for c in MINIGAMES if c.id == m.get("id")), None)
         if cls:

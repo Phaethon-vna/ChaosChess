@@ -223,7 +223,7 @@ def dizzy(m, i, b):
 
 
 def snowroll(m, i, b):
-    prey = [(o.x, o.z) for j, o in enumerate(m.bodies) if j != i and m.size[i] > m.size[j] * 1.1 and not m.calm[j]]
+    prey = [(o.x, o.z) for j, o in m.here if j != i and m.size[i] > m.size[j] * 1.1 and not m.calm[j]]
     foe = near(b, prey)
     if foe and m.size[i] > 0.7:
         return go(m, b, *foe, act=m.rng.random() < 0.02)
@@ -234,7 +234,7 @@ def snowroll(m, i, b):
 def gifts(m, i, b):
     if m.hands[i]:
         return go(m, b, *m.homes[i])
-    foe = near(b, [(o.x, o.z) for j, o in enumerate(m.bodies) if j != i and m.hands[j]])
+    foe = near(b, [(o.x, o.z) for j, o in m.here if j != i and m.hands[j]])
     if foe and math.hypot(foe[0] - b.x, foe[1] - b.z) < 3.5:
         return go(m, b, *foe, act=m.rng.random() < 0.15)
     spot = near(b, [(k[1], k[2]) for k in m.loose] + [h for j, h in enumerate(m.homes) if j != i and m.stash[j]])
@@ -244,6 +244,37 @@ def gifts(m, i, b):
 def toilet(m, i, b):
     spot = near(b, [(x, z) for x, z, who in m.seats if who < 0])
     return go(m, b, *spot, act=m.rng.random() < 0.04, stop=0.1) if spot else wander(m, i, b)
+
+
+def lava(m, i, b):
+    if m.state == "safe" and m.left > 0.6:
+        return wander(m, i, b)
+    if b.y > 0.9:
+        return IDLE
+    x, z, *_ = min((k for k in m.blocks if k[4] == 0 and k[5] == 1.2), key=lambda k: math.hypot(k[0] - b.x, k[1] - b.z))
+    return go(m, b, x, z, act=math.hypot(b.vx, b.vz) < 5)
+
+
+def draw(m, i, b):
+    return 0, 0, m.rng.random() < (0.1 if m.state == "fire" else 0.004 if m.word > 0 else 0), False
+
+
+def glass(m, i, b):
+    edge = m.ROWS * m.GAP / 2
+    row = -1 if b.z > edge else m.ROWS if b.z < -edge else round((m.ROWS - 1) / 2 - b.z / m.GAP)
+    if row >= m.ROWS - 1:
+        return go(m, b, b.x, -11)
+    lane = m.safe[row + 1]
+    if (i * 3 + row + m.crossed + int(m.t / 4)) % 6 == 0:  # thỉnh thoảng nhớ nhầm
+        lane = (lane + 1) % m.LANES
+    x, z = m.spot(row + 1, lane)
+    if row < 0 and abs(b.x - x) > 0.5:
+        return go(m, b, x, edge + 0.9, stop=0.2)
+    return go(m, b, x, z, act=abs(b.x - x) > 1.5, stop=0.1)
+
+
+def spicy(m, i, b):
+    return 0, 0, m.hot[i] < 0.86 - 0.09 * i and m.rng.random() < 0.4, False
 
 
 def play(m, i, clumsy=False):
