@@ -1295,15 +1295,16 @@ def test_bag_limit():
 def test_gifts_never_reward_losing():
     g = started()
 
-    def prize(places):
+    def gifts(places):
         for p in g.players:
-            p.update(items=[], money=0)
+            p["items"] = []
         g.mini = type("M", (), {"places": lambda self: places})()
         g.end_mini()
-        assert not any(p["items"] for p in g.players)  # thắng mini game chỉ được tiền theo hạng, không có đồ thêm
-        return [p["money"] for p in g.players]
+        return [len(p["items"]) for p in g.players]
 
-    assert prize([2, 0, 1]) == [100, 300, 200] and prize([0, 0, 2]) == [300, 300, 100]
+    assert gifts([2, 0, 1]) == [0, 1, 0]
+    assert gifts([0, 0, 2]) == [1, 1, 0]
+    assert gifts([0, 0, 0]) == [0, 0, 0]  # cùng đứng yên để hòa thì không được gì
     for p, money in zip(g.players, (5000, 100, 3000)):
         p.update(items=[], money=money, salary=0)
     g.payday()
@@ -1320,10 +1321,10 @@ def test_winner_rolls_first():
     g = started(4)
     g.queue = [0, 1, 2, 3]  # vòng mới
     assert after(g, [3, 1, 0, 2]) == (2, [1, 3, 0]) and g.phase == "roll"  # cả vòng theo xếp hạng
-    g.queue = [0, 3]  # giữa vòng, người 1 thắng nhưng đã đi rồi: không được thêm lượt, những người còn lại đi theo hạng
-    assert after(g, [3, 0, 1, 2]) == (3, [0])
+    g.queue = [0, 3]  # giữa vòng, người 1 đã đi: thêm một lượt, rồi những người còn lại theo hạng
+    assert after(g, [3, 0, 1, 2]) == (1, [3, 0])
     g.next_turn()
-    assert g.turn == 0
+    assert g.turn == 3
     g.queue = [0, 1, 2, 3]
     assert {after(g, [0, 0, 2, 3])[0] for _ in range(40) if g.queue.clear() is None and g.queue.extend(range(4)) is None} == {0, 1}  # đồng hạng: bốc thăm
     g.queue = [0, 1, 2, 3]

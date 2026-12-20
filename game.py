@@ -1576,8 +1576,9 @@ class Game:
             p = self.players[i]
             gain = REWARDS[place] * (1 + (p["job"] == "Ca sĩ phòng trà"))
             p["money"] += gain
-            p["wins"] += place == 0 and any(alive.values())  # cả bàn hòa thì không ai thắng
-            self.result.append({"i": i, "place": place + 1, "gain": gain, "first": i in [j for j in self.ranking if j in self.queue][:1], "locked": i == self.locked})
+            lucky = place == 0 and any(alive.values())  # chỉ hạng nhất; cả bàn hòa thì thôi
+            p["wins"] += lucky
+            self.result.append({"i": i, "place": place + 1, "gain": gain, "gift": self.give(i) if lucky else "", "first": i in self.ranking[:1], "locked": i == self.locked})
         self.result.sort(key=lambda r: r["place"])
         self.wait("result", 6, self.after_mini)
 
@@ -1588,10 +1589,10 @@ class Game:
         self.msg = ""
         if self.round > self.rounds:
             return self.finish()
-        if self.ranking:  # những người chưa đi trong vòng này đi theo xếp hạng
+        if self.ranking:  # đi theo xếp hạng; người thắng đã đi trong vòng này rồi thì được thêm một lượt
             w = self.ranking[0]
-            self.msg = f"{self.players[w]['name']} thắng mini game{', được đi trước' if w in self.queue else ''}!"
-            self.queue = [i for i in self.ranking if i in self.queue]
+            self.msg = f"{self.players[w]['name']} thắng mini game, {'được đi trước' if w in self.queue else 'được thêm một lượt'}!"
+            self.queue = [i for i in self.ranking if i == w or i in self.queue]
         self.turn = self.queue.pop(0)
         if not self.fresh:
             return self.begin_roll()

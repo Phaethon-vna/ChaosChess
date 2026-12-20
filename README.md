@@ -45,7 +45,7 @@ Cần internet để tải three.js và font. Điều khiển: WASD/mũi tên đ
 - Đất sinh tiền: cuối mỗi vòng, mỗi ô đất mang về 40% giá đất, mỗi căn nhà thêm 40% nữa.
 - Giảm chênh lệch: nghèo hơn chủ đất thì tiền thuê giảm theo tỉ lệ tài sản hai bên, nhiều nhất một nửa. Cuối mỗi vòng, ai có tài sản vượt 1,2 lần mức trung bình thì góp 1/4 phần vượt bằng tiền mặt vào quỹ chung, chia đều cho những người còn lại. Người nghèo nhất còn nhận Quà của kẻ khờ: 10% tiền mặt của người giàu nhất.
 - Chống dồn đòn: ai vừa dính một vật phẩm (kể cả khi đỡ được bằng khiên) thì được miễn đòn cho tới khi tự đổ xúc xắc; lượt bị mất không tính. Ai cố đánh người đang được miễn thì mất trắng món đồ.
-- Vật phẩm: túi 5 ô, đầu ván có sẵn 2 món, mỗi lần đổ xúc xắc được dùng một món trước đó (phím 1 tới 5); tới lượt mà còn đồ thì túi sáng lên nhắc. Khiên ra ít hơn các món khác. Lấy bằng cách dẫm ô 🎁, hoặc là người nghèo nhất bàn lúc lĩnh lương cuối vòng. Túi đầy thì đổi thành $100.
+- Vật phẩm: túi 5 ô, đầu ván có sẵn 2 món, mỗi lần đổ xúc xắc được dùng một món trước đó (phím 1 tới 5); tới lượt mà còn đồ thì túi sáng lên nhắc. Khiên ra ít hơn các món khác. Lấy bằng cách dẫm ô 🎁, về nhất mini game, hoặc là người nghèo nhất bàn lúc lĩnh lương cuối vòng. Túi đầy thì đổi thành $100.
   - 🚀 mất $400 và lùi 5 ô. 🥊 rơi một tầng hoặc vào tù. 🧲 hút ít nhất $500, hoặc 20% tiền mặt của người đó. 🧊 mất lượt. 🔨 đập nhà hoặc đất. 💣 mìn $400. 🎲 đi gấp đôi. 🛡️ tự đỡ một đòn.
 - Ô sự kiện (nền tím):
   - 🌀 Hố đen: văng tới ô bất kỳ. ⏪ Đi lùi: 2-6 ô. 🔀 Tráo chỗ: đổi vị trí với một người ngẫu nhiên.
@@ -60,7 +60,7 @@ Cần internet để tải three.js và font. Điều khiển: WASD/mũi tên đ
 - Từ 1/12 tới 6/1 game tự trang trí Noel: cây thông, dây đèn, tuyết, khán giả đội mũ và nhạc phòng chờ riêng.
 - Vốn $3000, qua ô đầu tầng 1/2/3 được $200/$250/$300. Đủ bộ màu: tiền thuê x2. Tiền thuê rất gắt và tăng dần tới gấp 7 lần ở vòng cuối, ván ngắn hay dài cũng vậy, nên đất mua sớm càng về sau càng đáng sợ. Về lại đất của mình thì nâng cấp được (tối đa 3).
 - Thiếu tiền thì tự bán đất rẻ nhất với nửa giá; vẫn thiếu là vỡ nợ: được cứu trợ $1000 để chơi tiếp, khoản này tính là nợ và trừ vào tổng tài sản. Tới lượt mình thì bấm nút trả nợ; trả từng ít cũng được; cứ 4 vòng chưa trả hết thì nợ tăng thêm $200, mang nợ quá 1/3 ván thì bị loại. Trong 1/3 cuối ván (nhiều nhất 6 vòng), vỡ nợ là phá sản luôn. Người phá sản chỉ xem mini game chứ không chơi, nghỉ 2 vòng rồi được hồi sinh với $1000 tiền nợ, mỗi người một lần cả ván. Khi chỉ còn hai người thì không cứu trợ, không hồi sinh, ai vỡ nợ trước là thua.
-- Mini game thưởng $300 / $200 / $100 / $0, và thứ tự đi ngay sau đó theo đúng xếp hạng. Người về bét bị khóa túi đồ tới mini game sau (khiên vẫn tự đỡ). Thắng mini game không được tặng đồ hay thêm lượt. Mini game mở giữa vòng: những người chưa đi sẽ đi theo xếp hạng. Hết số vòng, ai nhiều tài sản nhất thắng (còn một người chưa phá sản thì thắng luôn).
+- Mini game thưởng $300 / $200 / $100 / $0, và thứ tự đi ngay sau đó theo đúng xếp hạng. Người về bét bị khóa túi đồ tới mini game sau (khiên vẫn tự đỡ). Mini game mở giữa vòng: người nhất đi ngay, đã đi rồi thì thêm một lượt. Hết số vòng, ai nhiều tài sản nhất thắng (còn một người chưa phá sản thì thắng luôn).
 - Kho báu: rương vàng ở ô ngẫu nhiên, đi ngang qua hoặc dừng ở đó là lấy được, mỗi vòng chưa ai lấy lại to thêm.
 - Lễ trao giải: hết số vòng thì trao 3 danh hiệu bí mật cho vui (vào tù nhiều nhất, bị phá nhiều nhất...), không kèm tiền, rồi lên bục theo tài sản, kèm thanh màu cho biết tài sản của mỗi người từ đâu ra.
 
