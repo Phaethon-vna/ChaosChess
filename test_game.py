@@ -3,7 +3,7 @@ import random
 
 import game
 
-from game import ARENA, AWARD_COUNT, BAG, CARDS, CHOICES, EVENTS, FATES, GOJAIL, ITEMS, JAIL, JOBLESS, JOBS, RINGS, START_MONEY, Game, make_loop
+from game import CITIES, ARENA, AWARD_COUNT, BAG, CARDS, CHOICES, EVENTS, FATES, GOJAIL, ITEMS, JAIL, JOBLESS, JOBS, RINGS, START_MONEY, Game, make_loop
 from minigames import BUSH, MINIGAMES, Mini, MUTATORS, PAD, TERRAINS
 
 game.MEET = 0  # chạm mặt là ngẫu nhiên, có bài kiểm tra riêng; các bài khác tắt đi cho dễ tính
@@ -295,8 +295,8 @@ def test_map_changes_every_game():
             if "to" in t:
                 assert g.tiles[t["to"]]["tier"] == t["tier"] + (1 if t["type"] == "ladder" else -1)
         lands = [t for t in g.tiles if t["type"] == "land"]
-        assert len({t["name"] for t in lands}) == 54
-        assert all(sum(t["group"] == k for t in lands) == 3 for k in range(18))
+        assert len({t["name"] for t in lands}) == 3 * sum(CITIES)
+        assert all(sum(t["group"] == k for t in lands) == 3 for k in range(sum(CITIES)))
         at = [(t["x"], t["z"]) for t in g.tiles]
         assert len(set(at)) == len(at)
         for off, n in RINGS:  # mỗi tầng là một đường liền khép kín, không tự chạm
@@ -315,7 +315,8 @@ def test_map_changes_every_game():
             assert j - i > k and g.behind(j, j - i) == i
         kinds = [(t["tier"], t["type"]) for t in g.tiles if "to" in t]
         assert [kinds.count(k) for k in ((0, "ladder"), (1, "ladder"), (1, "slide"), (2, "slide"))] == [4, 3, 2, 2]
-        assert all("to" not in g.tiles[t["to"]] for t in g.tiles if "to" in t), "thang dẫn thẳng vào thang"
+        ends = {t["to"] for t in g.tiles if "to" in t}
+        assert {i for i, t in enumerate(g.tiles) if t["type"] == "station"} == ends and len(ends) == 11  # đầu cáp treo, cầu trượt nào cũng là khu chung, không ai mua được
     assert len(seen) == 50
 
 
@@ -1317,10 +1318,10 @@ def test_twists():
     g.walk(1)
     assert g.players[1]["money"] == 8300 and g.cur["money"] >= START_MONEY + 700 and g.hunters == {2}
     g, p = stirred("mines")
-    assert len(g.mines) == 15
+    assert len(g.mines) == 10
     p["pos"] = next(iter(g.mines))
     g.land()
-    assert p["money"] == START_MONEY - 400 and len(g.mines) == 14 and sum(q["money"] for q in g.players) == 3 * START_MONEY - 400
+    assert p["money"] == START_MONEY - 400 and len(g.mines) == 9 and sum(q["money"] for q in g.players) == 3 * START_MONEY - 400
     g = started(3)
     g.owner[land], g.level[land], g.deck = 0, 1, ["quake"]
     g.stir()
@@ -1386,6 +1387,22 @@ def test_isle_events():
         g.isle_event()
         assert ISLES[g.twist][4] in {g.tiles[p["pos"]]["tier"] for p in g.players}
         assert all(p["pos"] == 0 for p in g.players)
+
+
+def test_ride_fee_and_stations():
+    """Đi cáp treo, cầu trượt thì đóng phí vào rương chung rồi dừng ở ga; ga không ai mua được, không ai thu thuê."""
+    for kind, fee in (("ladder", 100), ("slide", 50)):
+        for cash, paid in ((3000, fee), (20, 20)):
+            g = started()
+            a = g.cur
+            i = next(i for i, t in enumerate(g.tiles) if t["type"] == kind)
+            a["pos"], a["money"], pot = i, cash, g.pot
+            g.land()
+            assert a["money"] == cash - paid and g.pot == pot + paid and not a["debt"]  # không đủ tiền thì đóng bấy nhiêu, không vỡ nợ
+            g.then()
+            g.then()
+            assert a["pos"] == g.tiles[i]["to"] and g.tiles[a["pos"]]["type"] == "station"
+            assert g.phase == "show" and g.offer is None and g.owner[a["pos"]] == -1 and a["money"] == cash - paid
 
 
 def test_treasure():

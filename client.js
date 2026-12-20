@@ -309,7 +309,7 @@ function photo(key, build, frame) {
 const pic = (key) => el("img", { className: "pic", alt: "", src: photo(key, () => new THREE.Mesh(propGeometry(key), propMat())) });
 const HAT_FRAME = new THREE.Sphere(new THREE.Vector3(0, 1.12, 0), 1.35);
 const facePic = (kind, look = {}) => el("img", { alt: "", src: photo(`face${kind}-${look.skin ?? 0}-${look.hat ?? 0}-${look.gear ?? 0}`, () => buildAnimal(kind, look), look.hat ? HAT_FRAME : PET_FRAME) });
-const TILE_BG = { go: "#c9f0bf", chance: "#ffe3a6", tax: "#e4d9f5", jail: "#d8deea", arena: "#ffc9b3", gojail: "#c6d5f3", land: "#fff6e3", ladder: "#bfe9f5", slide: "#ffc9d2", life: "#ffcfe4", job: "#c8ebdd", gift: "#fff0a0", event: "#d9c9f7" };
+const TILE_BG = { go: "#c9f0bf", chance: "#ffe3a6", tax: "#e4d9f5", jail: "#d8deea", arena: "#ffc9b3", gojail: "#c6d5f3", land: "#fff6e3", ladder: "#bfe9f5", slide: "#ffc9d2", life: "#ffcfe4", job: "#c8ebdd", station: "#d5e9f3", gift: "#fff0a0", event: "#d9c9f7" };
 const tileColor = (t) => (t.type === "land" ? GROUPS[t.group] : TILE_BG[t.type]);
 const WAYS = ["#ff8a5c", "#5cbcec"]; // màu đường chính và lối tắt khi chọn ngã rẽ
 
@@ -750,7 +750,7 @@ function buildIsland(tier) {
 // một dòng giải thích cho từng loại ô, hiện khi rê chuột
 const TILE_INFO = {
   go: "Đi qua được thưởng", chance: "Rút một thẻ hên xui", tax: "Nộp $150", jail: "Ghé thăm, không sao cả", arena: "Cả bàn vào mini game",
-  gojail: "Vào tù, mất một lượt", ladder: "Cáp treo đưa lên tầng trên", slide: "Trượt xuống tầng dưới", life: "Một biến cố cuộc đời", job: "Bắt buộc chọn một trong ba nghề", gift: "Nhận một vật phẩm",
+  gojail: "Vào tù, mất một lượt", ladder: "Cáp treo lên tầng trên, phí $100", slide: "Trượt xuống tầng dưới, phí $50", station: "Khu của chung, không ai mua được", life: "Một biến cố cuộc đời", job: "Bắt buộc chọn một trong ba nghề", gift: "Nhận một vật phẩm",
   hole: "Văng tới ô bất kỳ", thief: "Móc ít nhất $400 của người nhiều tiền nhất", swap: "Đổi chỗ với một người", freeze: "Mất lượt sau",
   meteor: "Phá một ô đất bất kỳ", back: "Lùi 2 đến 6 ô", landswap: "Đổi một ô đất với người khác", rich: "Mất 10% tài sản", revolution: "Chia đều tiền mặt cả bàn",
 };

@@ -19,10 +19,12 @@ RELIEF = 0.5  # nghèo hơn chủ đất thì tiền thuê giảm theo tỉ lệ
 LEVY, LEVY_FROM = 0.25, 1.2  # quỹ chung cuối vòng: phần tài sản vượt LEVY_FROM lần mức trung bình bị thu LEVY, chia đều cho những người còn lại
 THIEF, MAGNET, STEAL = 400, 500, 0.2  # ô Trộm và Nam châm lấy ít nhất chừng này, hoặc STEAL số tiền mặt của nạn nhân nếu nhiều hơn
 REWARDS = [300, 200, 100, 0]
-RINGS = [(0, 72), (72, 52), (124, 32)]  # (ô đầu, số ô) của từng tầng, từ dưới lên
+RINGS = [(0, 48), (48, 36), (84, 24)]  # (ô đầu, số ô) của từng tầng, từ dưới lên
 GO_PAY = [200, 250, 150]  # tiền qua ô đầu mỗi tầng; tầng đỉnh ngắn nên trả ít hơn
-FORKS = [6, 4, 2]  # số ngã rẽ nhiều nhất ở mỗi tầng
-JAIL, ARENA, GOJAIL = 18, 36, 54  # ba ô cố định của tầng 1
+FORKS = [4, 3, 2]  # số ngã rẽ nhiều nhất ở mỗi tầng
+JAIL, ARENA, GOJAIL = 12, 24, 36  # ba ô cố định của tầng 1
+RIDE = {"ladder": 100, "slide": 50}  # phí đi cáp treo, cầu trượt; tiền vào rương kho báu chung
+CITIES = [6, 4, 2]  # số bộ màu ở mỗi tầng, mỗi bộ ba thành phố
 
 # Cuộc đời: nghề và lương mỗi vòng
 JOBS = {"Bán trà đá": 160, "Shipper": 220, "Giáo viên": 280, "Streamer": 320, "Ca sĩ phòng trà": 360,
@@ -74,7 +76,7 @@ TWISTS = {
     "bags": ("gift", "Lộn túi đồ", "Túi đồ của mỗi người chuyển sang người kế bên", False),
     "noel": ("gift", "Ông già Noel ghé thăm", "Mỗi người được một món đồ, túi đầy thì nhận $100", False),
     "karma": ("salary", "Luật hoa quả", "Người nhiều tiền mặt nhất phải khao mỗi người $150", False),
-    "mines": ("mine", "Bãi mìn", "15 quả mìn vừa rải khắp bàn, đạp trúng mất $400", False),
+    "mines": ("mine", "Bãi mìn", "10 quả mìn vừa rải khắp bàn, đạp trúng mất $400", False),
 }
 # Sự kiện riêng của từng đảo, chỉ ảnh hưởng người đang đứng trên đảo: như trên, thêm tầng của đảo
 ISLES = {
@@ -170,7 +172,7 @@ def make_links(spots, taken, rng):
             if not kinds:
                 break
             start = i if kinds[-1] else j
-            if start in taken or used & {i - 1, i, i + 1, j - 1, j, j + 1} or any(cross(spots[i], spots[j], *line) for line in lines):
+            if i in taken or j in taken or used & {i - 1, i, i + 1, j - 1, j, j + 1} or any(cross(spots[i], spots[j], *line) for line in lines):
                 continue
             links[start] = j if kinds.pop() else i
             used |= {i, j}
@@ -207,17 +209,18 @@ def make_branches(spots, rng):
 def make_map(rng):
     """Bàn 3 tầng, mỗi tầng một vòng kín có lối tắt, nối nhau bằng cáp treo và cầu trượt. Vài ô cố định, còn lại trộn.
     next: các ô đi tiếp được; từ ô thứ hai trong danh sách là lối tắt."""
-    names = iter(rng.sample(PLACES, 54))
+    names = iter(rng.sample(PLACES, 3 * sum(CITIES)))
     chance, arena = {"type": "chance", "name": "Cơ hội"}, {"type": "arena", "name": "Đấu trường"}
     life = {"type": "life", "name": "Cuộc đời"}
     job = {"type": "job", "name": "Chọn nghề"}
     ev = lambda *keys: [{"type": "event", "key": k, "name": EVENTS[k]} for k in keys]
     tax, gift = {"type": "tax", "name": "Thuế", "price": 150}, {"type": "gift", "name": "Hộp quà"}
-    groups = [range(9), range(9, 15), range(15, 18)]  # đất tầng cao đắt hơn
+    station = {"type": "station", "name": "Ga chung"}
+    groups = [range(sum(CITIES[:k]), sum(CITIES[:k + 1])) for k in range(3)]  # đất tầng cao đắt hơn
     extras = [
-        [chance] * 5 + [job] * 3 + [life] * 7 + [gift] * 6 + [tax] * 2 + [arena] * 2 + ev(*(k for k in EVENTS if k != "revolution"), "thief", "swap", "back", "meteor"),
-        [chance] * 3 + [job] * 2 + [life] * 5 + [gift] * 4 + [tax, arena] + ev(*(k for k in EVENTS if k != "revolution"), "hole", "landswap", "rich", "thief"),
-        [chance] * 2 + [job] * 2 + [life] * 4 + [gift] * 3 + [arena] * 2 + ev("revolution", "thief", "hole", "meteor", "swap", "freeze", "back"),
+        [chance] * 3 + [job] + [life] * 4 + [gift] * 3 + [tax, arena] + ev("hole", "thief", "swap", "freeze", "meteor", "back", "rich"),
+        [chance, job] + [life] * 2 + [gift] * 2 + [arena] + ev("landswap", "thief", "hole", "rich", "meteor"),
+        [chance, job] + [life] * 2 + [gift] * 2 + [arena] + ev("revolution", "thief", "meteor", "swap", "freeze"),
     ]
     corners = {0: {"type": "go", "name": "Xuất phát"}, JAIL: {"type": "jail", "name": "Nhà tù"}, ARENA: arena,
                GOJAIL: {"type": "gojail", "name": "Vào tù"}, RINGS[1][0]: {"type": "go", "name": "Trạm giữa"},
@@ -226,17 +229,20 @@ def make_map(rng):
     while len(links) < 11 or sum(i < RINGS[1][0] for i, *_ in branches) < 2 or not any(RINGS[1][0] <= i < RINGS[2][0] for i, *_ in branches):
         spots = make_layout(rng)  # hình quá chật để đặt cáp treo hoặc ngã rẽ thì vẽ lại
         links, branches = make_links(spots, corners, rng), make_branches(spots, rng)
+    stations = set(links.values())  # đầu cáp treo, cầu trượt: ai đi cũng dừng đúng đây nên để làm khu chung, không bán
     tiles = []
     for tier, (off, n) in enumerate(RINGS):
-        lands = [{"type": "land", "name": next(names), "price": 60 + 25 * g + 10 * k, "group": g}
+        lands = [{"type": "land", "name": next(names), "price": 60 + 38 * g + 10 * k, "group": g}
                  for g in rng.sample(groups[tier], len(groups[tier])) for k in range(3)]  # cùng màu vẫn gần nhau
         special = rng.sample(extras[tier], len(extras[tier]))
-        free = [i for i in range(off, off + n) if i not in corners and i not in links]
+        free = [i for i in range(off, off + n) if i not in corners and i not in links and i not in stations]
         mixed = set(rng.sample(free, len(special)))
         for i in range(off, off + n):
             if i in links:
                 up = links[i] > i
                 t = {"type": "ladder" if up else "slide", "name": "Cáp treo" if up else "Cầu trượt", "to": links[i]}
+            elif i in stations:
+                t = dict(station)
             else:
                 t = dict(corners.get(i) or (special.pop() if i in mixed else lands.pop(0)))
             t.update(tier=tier, x=spots[i][0], z=spots[i][1], next=[off + (i - off + 1) % n])
@@ -654,7 +660,7 @@ class Game:
                 self.pay(self.turn, 400, None if wild else boss)
                 return self.wait("show", 2.6, self.end_turn if p["out"] else self.land)
         kind = t["type"]
-        self.icon = "" if kind in ("land", "go", "jail") else t.get("key", kind)  # ô vừa giẫm, để client hiện thông báo to
+        self.icon = "" if kind in ("land", "go", "jail", "station") else t.get("key", kind)  # ô vừa giẫm, để client hiện thông báo to
         if self.chain > 2 and kind != "land":  # bị hất tới hất lui đủ rồi, dừng để lượt chơi không kéo dài mãi
             self.msg = f"{name} choáng váng dừng ở {t['name']}"
         elif kind == "land":
@@ -786,7 +792,7 @@ class Game:
                     self.pay(rich, 150, i)
         elif key == "mines":
             free = [i for i in range(len(self.tiles)) if i not in self.mines and i not in {p["pos"] for p in ps}]
-            self.mines.update(dict.fromkeys(rng.sample(free, 15), -1))
+            self.mines.update(dict.fromkeys(rng.sample(free, 10), -1))
 
     def isle_event(self, key=None):
         """Sự kiện của một đảo đang có người đứng."""
@@ -835,7 +841,10 @@ class Game:
         lands = lambda k: [j for j, o in enumerate(self.owner) if o == k]
         if key in ("ladder", "slide"):
             to = self.tiles[i]["to"]
-            self.msg = f"{name} {'đi cáp treo lên' if key == 'ladder' else 'trượt một mạch xuống'} tầng {self.tiles[to]['tier'] + 1}"
+            fee = min(p["money"], RIDE[key])
+            p["money"] -= fee
+            self.pot += fee
+            self.msg = f"{name} {'đi cáp treo lên' if key == 'ladder' else 'trượt một mạch xuống'} tầng {self.tiles[to]['tier'] + 1}, đóng ${fee} vào rương kho báu chung"
             after = lambda: self.fly(to, 2.5)
         elif key == "hole":
             to = rng.choice([j for j in range(len(self.tiles)) if j != i])

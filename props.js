@@ -187,6 +187,11 @@ const THINGS = {
   shell() { for (let k = -3; k < 4; k++) P(0.07, 0.42, k % 2 ? "#ffd9c7" : "#ffb59c", [Math.sin(k * 0.3) * 0.24, 0.12, -Math.cos(k * 0.3) * 0.24], [PI / 2, 0, k * 0.3]); S(0.1, "#ffb59c", [0, 0.1, 0.06]); },
   beachball() { ["#ff7a6b", WHITE, "#ffd04d", WHITE, "#5aa9f0", WHITE].forEach((c, k) => put(new THREE.SphereGeometry(0.4, 5, 12, (k * PI) / 3, PI / 3), c, [0, 0.4, 0], [0.5, 0, 0.4])); },
   sailboat() { R(0.9, 0.2, 0.36, "#c9744c", [0, 0.14, 0]); R(0.98, 0.06, 0.42, CREAM, [0, 0.26, 0]); C(0.025, 0.025, 1, WOOD, [0, 0.75, 0], [], 8); const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(0.42, 0.04); s.lineTo(0, 0.78); put(slab(s, 0.04, 0.01), WHITE, [0.05, 0.36, 0]); const j = new THREE.Shape(); j.moveTo(0, 0); j.lineTo(-0.32, 0.04); j.lineTo(0, 0.6); put(slab(j, 0.04, 0.01), "#ff9d7a", [-0.05, 0.36, 0]); },
+  station() { // nhà ga nhỏ: mái che, ghế dài, biển tên
+    R(1.1, 0.08, 0.6, "#d9e3ec", [0, 0.04, 0]); for (const x of [-0.42, 0.42]) P(0.035, 0.62, STEEL, [x, 0.42, -0.14]);
+    R(1.16, 0.09, 0.72, "#4fb3d9", [0, 0.8, 0], [-0.12, 0, 0]); R(0.7, 0.07, 0.2, WOOD, [0, 0.28, 0.02]); for (const x of [-0.26, 0.26]) R(0.07, 0.2, 0.16, WOOD, [x, 0.15, 0.02]);
+    R(0.5, 0.2, 0.05, WHITE, [0, 0.62, 0.18]); S(0.06, "#ffb938", [-0.14, 0.62, 0.21], [1, 1, 0.4]); R(0.2, 0.05, 0.02, INK, [0.06, 0.62, 0.21]);
+  },
   heart() { const s = new THREE.Shape(); s.moveTo(0, -0.42); s.bezierCurveTo(-0.75, 0.05, -0.5, 0.62, 0, 0.26); s.bezierCurveTo(0.5, 0.62, 0.75, 0.05, 0, -0.42); put(slab(s, 0.34, 0.1), "#ff6f91", [0, 0.5, 0]); S(0.07, WHITE, [-0.24, 0.7, 0.17], [1.3, 0.8, 0.5], [0, 0, 0.6]); },
   bottle() { C(0.24, 0.26, 0.6, "#eaf6ff", [0, 0.32, 0]); C(0.245, 0.265, 0.34, WHITE, [0, 0.2, 0]); C(0.28, 0.28, 0.12, "#7ec8ee", [0, 0.67, 0]); S(0.19, "#ffc3a0", [0, 0.74, 0], [1, 0.6, 1]); S(0.08, "#ffc3a0", [0, 0.9, 0], [1, 1.3, 1]); for (const y of [0.2, 0.32, 0.44]) R(0.14, 0.025, 0.03, "#7ec8ee", [0.04, y, 0.26]); },
   hut() { R(0.8, 0.5, 0.6, CREAM, [0, 0.25, 0]); for (const s of [-1, 1]) R(0.62, 0.08, 0.76, "#e0705a", [s * 0.23, 0.63, 0], [0, 0, -s * 0.7]); C(0.3, 0.3, 0.58, CREAM, [0, 0.5, 0], [PI / 2, PI / 2, 0], 3); R(0.18, 0.32, 0.05, WOOD, [0, 0.17, 0.31]); for (const s of [-1, 1]) R(0.15, 0.15, 0.05, GLASS, [s * 0.26, 0.28, 0.31]); R(0.11, 0.3, 0.11, "#b98a6a", [0.26, 0.82, -0.12]); },
@@ -296,7 +301,7 @@ export function propGeometry(key) {
   cache.set(key, out);
   return out;
 }
-export const PROP_KEYS = [...Object.keys(CITY), "go", "chance", "tax", "jail", "arena", "gojail", "ladder", "slide", "life", "job", "gift", "hole", "bag", "thief", "swap", "freeze", "meteor", "back", "landswap", "rich", "revolution", "salary", "award", "crown", "rocket", "punch", "magnet", "ice", "hammer", "mine", "boost", "shield"];
+export const PROP_KEYS = [...Object.keys(CITY), "go", "chance", "tax", "jail", "arena", "gojail", "ladder", "slide", "life", "job", "station", "gift", "hole", "bag", "thief", "swap", "freeze", "meteor", "back", "landswap", "rich", "revolution", "salary", "award", "crown", "rocket", "punch", "magnet", "ice", "hammer", "mine", "boost", "shield"];
 
 /* ---- cảnh vật: bộ Platformer Kit của Kenney (kenney.nl, CC0) trong thư mục kit/ ---- */
 const KIT = ["block-grass-overhang-large", "block-grass-overhang-large-tall", "block-snow-overhang-large-tall", "tree", "tree-pine", "tree-pine-small", "tree-snow", "tree-pine-snow", "tree-pine-snow-small",
