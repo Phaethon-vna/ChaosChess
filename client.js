@@ -2104,17 +2104,22 @@ function stateSounds(old, s) {
 /* ---------- cảnh ghé nhà: cả bàn cùng thấy ai vừa vào đất của ai ---------- */
 const VISIT_LINES = ["Khách tới! Khách tới!", "Mời vào, tiền để ngoài cửa", "Đi đâu mà vội mà vàng", "Nhà nghỉ này không cho ở chùa", "Chờ mãi mới có người ghé", "Quẹt thẻ hay tiền mặt?", "Ủa, bạn thân! Vẫn tính tiền nha", "Wifi miễn phí, còn lại tính tiền"];
 let visitKey = "", visitEnd = 0;
-/** a ghé b. fly: hình bay giữa hai người, back: bay từ b về a. */
-function playVisit(a, b, title, text, fly, back) {
-  const box = $("#visit"), who = (i, side) => {
-    const d = el("div", { className: `who ${side}` }, faceOf(i), el("b", { textContent: S.players[i].name }));
-    d.style.setProperty("--c", COLORS[i]);
-    return d;
-  };
-  box.className = fly ? "deal" : "";
-  box.replaceChildren(el("div", { className: "row" }, who(a, "guest"), ...(fly ? [0, 1, 2].map((k) => { const m = pic(fly); m.classList.add("fly", ...(back ? ["back"] : [])); m.style.animationDelay = `${0.15 + k * 0.3}s`; return m; }) : []), who(b, "host")), el("h2", { textContent: title }), el("p", { textContent: text }));
+/** Tấm bưu thiếp: khách a ở đất tile của chủ b. deal: "rent" trả thuê, "buy" mua đứt, bỏ trống là vừa tới. */
+function playVisit(a, b, tile, price, deal) {
+  const box = $("#visit"), t = tiles[tile], owner = deal === "buy" ? a : b, secs = deal ? 2.6 : 3.2; // khớp với thời lượng trong index.html
+  const tag = (i) => { const c = el("span", { className: "tag", textContent: S.players[i].name }); c.style.setProperty("--c", COLORS[i]); return c; };
+  const who = (i, side) => el("div", { className: `who ${side}` }, faceOf(i), tag(i));
+  const sign = el("div", { className: "sign", textContent: `Nhà ${S.players[owner].name}` });
+  const scene = el("div", { className: "scene" }, el("div", { className: "rays" }), el("div", { className: "hill" }), el("div", { className: "city" }, pic(artOf(t)), sign), who(a, "guest"), who(b, "host"));
+  if (deal) {
+    for (let k = 0; k < 4; k++) { const m = pic(deal === "buy" ? "hut" : "salary"); m.classList.add("fly", deal); m.style.animationDelay = `${0.15 + k * 0.18}s`; scene.append(m); }
+    scene.append(el("div", { className: `stamp ${deal}` }, deal === "buy" ? "Mua đứt!" : "Đã trả thuê", el("b", { textContent: `$${price}` })));
+  } else scene.append(el("div", { className: "bubble", textContent: VISIT_LINES[(tile + S.round * 3 + S.turn) % VISIT_LINES.length] })); // tính từ trạng thái chung nên máy nào cũng thấy cùng một câu
+  box.className = deal ?? "";
+  box.style.setProperty("--h", COLORS[owner]);
+  box.replaceChildren(el("div", { className: "post" }, scene, el("h2", {}, tag(a), deal === "buy" ? " lấy nhà của " : deal ? " trả tiền cho " : " vào đất của ", tag(b)),
+    el("p", {}, t.name, deal || !price ? "" : el("b", { textContent: `Thuê $${price}` }))));
   box.hidden = false;
-  const secs = fly ? 2.6 : 3.2; // khớp với thời lượng trong index.html
   visitEnd = performance.now() + secs * 1000;
   document.body.classList.add("visiting"); // thẻ chờ cảnh này xong mới hiện
   setTimeout(() => performance.now() < visitEnd - 30 || endVisit(), secs * 1000);
@@ -2124,12 +2129,11 @@ function watchVisit(old, s) {
   const i = s.at, o = s.owner[i], t = s.tiles[i], key = `${s.round},${s.turn},${s.path?.n},${i}`;
   if (old.phase === "buy" && old.offer?.no && s.phase === "show") {
     const { tile, cost, rent } = old.offer, host = old.owner[tile], bought = s.owner[tile] === s.turn;
-    if (bought) playVisit(s.turn, host, "Mua đứt!", `${s.players[s.turn].name} lấy ${s.tiles[tile].name} với giá $${cost}`, "hut", true);
-    else if (rent) playVisit(s.turn, host, `Trả thuê $${rent}`, `${s.players[host].name} cảm ơn quý khách`, "salary");
+    if (bought || rent) playVisit(s.turn, host, tile, bought ? cost : rent, bought ? "buy" : "rent");
   } else if (t?.type === "land" && o >= 0 && o !== s.turn && key !== visitKey && !s.icon && (s.offer?.no ? s.phase === "buy" : s.phase === "show" && /tiền thuê|miễn phí/.test(s.msg))) {
     visitKey = key;
     sfx("meet");
-    playVisit(s.turn, o, `${s.players[s.turn].name} vào đất của ${s.players[o].name}!`, `${t.name} · "${VISIT_LINES[(i + s.round * 3 + s.turn) % VISIT_LINES.length]}"`); // câu nói tính từ trạng thái chung nên máy nào cũng thấy giống nhau
+    playVisit(s.turn, o, i, s.offer?.rent ?? +(/trả \$(\d+)/.exec(s.msg)?.[1] ?? 0));
   }
 }
 
