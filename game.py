@@ -17,6 +17,7 @@ INCOME = 0.4  # mỗi vòng một ô đất tự sinh chừng này phần giá �
 MEET = 0.75  # đi ngang, dừng cùng ô hoặc dừng cách người khác không quá 3 ô thì khả năng có chuyện xảy ra giữa hai người
 RELIEF = 0.5  # nghèo hơn chủ đất thì tiền thuê giảm theo tỉ lệ tài sản hai bên, giảm nhiều nhất tới mức này
 LEVY, LEVY_FROM = 0.25, 1.2  # quỹ chung cuối vòng: phần tài sản vượt LEVY_FROM lần mức trung bình bị thu LEVY, chia đều cho những người còn lại
+TOLL = 0.1  # đi ngang đất người khác thì đóng chừng này tiền thuê; có bao nhiêu đóng bấy nhiêu, không ai vỡ nợ vì phí
 AID = 0.1  # Quà của kẻ khờ: cuối vòng người giàu nhất đưa người nghèo nhất chừng này tiền mặt
 THIEF, MAGNET, STEAL = 400, 500, 0.2  # ô Trộm và Nam châm lấy ít nhất chừng này, hoặc STEAL số tiền mặt của nạn nhân nếu nhiều hơn
 REWARDS = [300, 200, 100, 0]
@@ -26,16 +27,16 @@ FORKS = [3, 3, 3]  # số ngã rẽ nhiều nhất ở mỗi tầng
 JAIL, ARENA, GOJAIL = 10, 20, 30  # ba ô cố định của tầng 1
 RIDE = {"ladder": 100, "slide": 50}  # phí đi cáp treo, cầu trượt; tiền vào rương kho báu chung
 LINKS = [(6, 2), (5, 2)]  # số cáp treo lên, cầu trượt xuống giữa tầng 1-2 và 2-3; lên nhiều hơn xuống để không ai kẹt ở tầng thấp
-CITIES = [4, 4, 4]  # số bộ màu ở mỗi tầng, mỗi bộ ba thành phố
+CITIES = [6, 5, 7]  # số bộ màu ở mỗi tầng, mỗi bộ ba thành phố
 
 # Cuộc đời: nghề -> (lương mỗi vòng, tài riêng). Tài càng mạnh thì lương càng thấp
 JOBS = {
     "Lập trình viên": (500, "Lương cao nhất, không có tài lẻ"),
-    "Bán kem": (150, "Quen lạnh nên không mất lượt vì đóng băng"),
-    "Công an": (170, "Không mất lượt vì ngồi tù, trộm chừa mặt"),
+    "Bán kem": (80, "Quen lạnh nên không mất lượt vì đóng băng"),
+    "Công an": (100, "Không mất lượt vì ngồi tù, trộm chừa mặt"),
     "Kế toán": (380, "Không phải nộp thuế"),
     "Phi công": (340, "Cáp treo, cầu trượt miễn phí, còn được thưởng $200"),
-    "Luật sư": (300, "Trả tiền thuê ít hơn 25%"),
+    "Luật sư": (340, "Trả tiền thuê ít hơn 25%"),
     "Thợ xây": (300, "Nâng cấp nhà chỉ tốn nửa giá"),
     "Thầy bói": (300, "Rút thẻ Cơ hội nào cũng được thêm $200"),
     "Môi giới nhà đất": (280, "Mua đất rẻ hơn 25%"),
@@ -241,9 +242,9 @@ def make_map(rng):
     station = {"type": "station", "name": "Ga chung"}
     groups = [range(sum(CITIES[:k]), sum(CITIES[:k + 1])) for k in range(3)]  # đất tầng cao đắt hơn
     extras = [
-        [chance] * 3 + [job] + [life] * 3 + [gift] * 3 + [tax, arena] + ev("hole", "thief", "swap", "meteor"),
-        [chance, job] + [life] * 2 + [gift] * 2 + [arena] + ev("landswap", "thief", "hole", "rich", "back"),
-        [chance] * 2 + [job] + [life] * 3 + [gift] * 3 + [arena] * 2 + ev("revolution", "thief", "meteor", "swap", "freeze", "back", "rich", "hole", "landswap"),
+        [chance] * 2 + [job] + [life] * 2 + [gift] * 2 + [tax] + ev("hole", "thief"),
+        [chance, job, life] + [gift] * 2 + [arena] + ev("landswap", "thief", "rich"),
+        [chance, job, gift, arena] + [life] * 2 + ev("revolution", "meteor", "swap", "freeze", "back"),
     ]
     corners = {0: {"type": "go", "name": "Xuất phát"}, JAIL: {"type": "jail", "name": "Nhà tù"}, ARENA: arena,
                GOJAIL: {"type": "gojail", "name": "Vào tù"}, RINGS[1][0]: {"type": "go", "name": "Trạm giữa"},
@@ -255,7 +256,7 @@ def make_map(rng):
     stations = set(links.values())  # đầu cáp treo, cầu trượt: ai đi cũng dừng đúng đây nên để làm khu chung, không bán
     tiles = []
     for tier, (off, n) in enumerate(RINGS):
-        lands = [{"type": "land", "name": next(names), "price": 60 + 38 * g + 10 * k, "group": g}
+        lands = [{"type": "land", "name": next(names), "price": 60 + 25 * g + 10 * k, "group": g}
                  for g in rng.sample(groups[tier], len(groups[tier])) for k in range(3)]  # cùng màu vẫn gần nhau
         special = rng.sample(extras[tier], len(extras[tier]))
         free = [i for i in range(off, off + n) if i not in corners and i not in links and i not in stations]
@@ -279,7 +280,7 @@ def make_map(rng):
             for k in old:
                 del tile[k]
             tile.update(new)
-    lures = [gift, gift, chance, life] + ev("thief", "hole", "swap", "meteor", "rich", "freeze", "landswap")
+    lures = [gift, gift, chance, life] + ev("thief", "hole", "swap", "meteor", "rich", "freeze", "landswap", "back")
     for i, way, j in branches:  # lối tắt: ngắn hơn, không có đất, toàn ô may rủi
         tiles[i]["next"].append(len(tiles))
         for k, (x, z) in enumerate(way):
@@ -626,6 +627,9 @@ class Game:
                 pay = GO_PAY[t["tier"]] + 300 * (p["job"] == "Shipper")
                 p["money"] += pay
                 self.msg += f" · qua {t['name']} +${pay}"
+        fees = sum(map(self.toll, path if steps else path[:-1]))  # ô dừng hẳn thì trả tiền thuê, không tính phí
+        if fees:
+            self.msg += f" · phí đi ngang ${fees}"
         p["stats"]["steps"] += len(path)
         close, j = set(path), i
         for _ in range(0 if steps else 3):  # đứng ngay phía trước chỗ dừng cũng coi như gặp nhau
@@ -747,7 +751,7 @@ class Game:
                     verb = "Nâng cấp" if up else "Mua"
                     same = sum(self.owner[j] == self.turn for j, u in enumerate(self.tiles) if u.get("group") == t["group"])
                     self.offer = {"tile": i, "cost": cost, "up": up, "title": f"{verb} {t['name']}?", "yes": f"{verb} ${cost}",
-                                  "text": f"Thu thuê ${int(self.base_rent(i, self.level[i] + up))} · Cùng màu: {same}/3"}
+                                  "text": f"Thu thuê ${(full := int(self.base_rent(i, self.level[i] + up)))}, đi ngang ${int(full * TOLL)} · Cùng màu: {same}/3"}
                     return self.wait("buy", 20 if p["on"] else 1, lambda: self.decide(False))
                 self.msg = f"{name} về nhà mình ở {t['name']}" if up else f"{name} không đủ tiền mua {t['name']}"
             else:
@@ -1290,6 +1294,17 @@ class Game:
         victim["money"] -= got
         thief["money"] += got
         return got
+
+    def toll(self, i):
+        """Người đang đi trả phí đi ngang ô i cho chủ đất, nhiều nhất là hết tiền mặt. Trả về số đã trả."""
+        o, p = self.owner[i], self.cur
+        if o < 0 or o == self.turn or self.players[o]["out"]:
+            return 0
+        fee = min(p["money"], int(self.rent(i) * self.discount(self.turn, o) * TOLL * (0.75 if p["job"] == "Luật sư" else 1)))
+        p["money"] -= fee
+        p["stats"]["rent"] += fee
+        self.players[o]["money"] += fee
+        return fee
 
     def discount(self, pid, owner):
         """Phần tiền thuê phải trả: nghèo hơn chủ đất thì được giảm."""

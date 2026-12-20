@@ -492,6 +492,26 @@ def test_job_tile():
         assert k != 2 or a["job"] not in (jobs[0][0], jobs[1][0])
 
 
+def test_toll():
+    """Đi ngang đất người khác thì đóng một phần tiền thuê; đất mình, đất trống, ô dừng thì không; không ai vỡ nợ vì phí."""
+    for job, cash, part in (("Shipper", 9000, 1), ("Luật sư", 9000, 0.75), ("Shipper", 5, None)):
+        g = started()
+        a, b, c = g.players
+        g.employ(a, job)
+        g.discount = lambda *_: 1
+        lands = [i for i, t in enumerate(g.tiles[:RINGS[0][1]]) if t["type"] == "land"][:4]
+        for i, o in zip(lands, (1, 0, 2, 1)):
+            g.owner[i] = o
+        a["pos"], a["money"], g.meet = 0, cash, None
+        fees = [int(g.rent(i) * game.TOLL * (part or 1)) for i in lands]
+        g.walk(lands[3])
+        if part:
+            assert fees[0] and b["money"] == START_MONEY + fees[0] and c["money"] == START_MONEY + fees[2]
+            assert a["money"] == cash - fees[0] - fees[2] and f"phí đi ngang ${fees[0] + fees[2]}" in g.msg
+        else:
+            assert a["money"] == 0 and b["money"] == START_MONEY + 5 and not a["debt"] and not a["out"]
+
+
 def test_fool_gift():
     """Cuối vòng người giàu nhất (còn trong ván) trợ cấp người nghèo nhất 10% tiền mặt, kèm một món đồ nếu túi còn chỗ."""
     game.AID = 0.1
