@@ -326,6 +326,9 @@ def started(n=3):
     for i in range(n):
         g.add_player(f"P{i}")
     g.start(10)
+    g.open()
+    for p in g.players:
+        g.employ(p, "Lập trình viên")  # nghề không có tài lẻ, để các bài khác khỏi bị lệch số
     g.chain, g.treasure = 0, -100  # cất kho báu để các test tiền không bị ảnh hưởng
     for t in g.tiles:
         t["next"] = t["next"][:1]  # bỏ ngã rẽ cho dễ tính
@@ -413,7 +416,6 @@ def test_events():
 def test_life():
     g = started()
     a, b, c = g.players
-    assert len({p["job"] for p in g.players}) == 3 and a["salary"] == JOBS[a["job"]]
     g.offer = {"life": "marry", "cost": 200}
     g.decide(True)
     assert a["married"] and a["money"] == START_MONEY and b["money"] == START_MONEY - 100
@@ -484,9 +486,131 @@ def test_job_tile():
             g.pick_job(bad)
             assert g.offer
         g.decide(False) if k is None else g.pick_job(k)
-        assert a["job"] != old and a["salary"] == JOBS[a["job"]] and g.offer is None and g.phase == "show"
+        assert a["job"] != old and a["salary"] == JOBS[a["job"]][0] and g.offer is None and g.phase == "show"
         assert k not in (0, 1) or a["job"] == jobs[k][0]
         assert k != 2 or a["job"] not in (jobs[0][0], jobs[1][0])
+
+
+def test_fool_gift():
+    """Túi đầy thì lấy 10% tiền mặt của người nhiều tiền nhất còn trong ván; chính mình nhiều nhất thì $100."""
+    g = started()
+    a, b, c = g.players
+    a.update(items=["rocket"] * BAG, money=500)
+    b["money"], c["money"] = 4000, 9000
+    assert "kẻ khờ" in g.give(0) and (a["money"], b["money"], c["money"]) == (900 + 500, 4000, 8100)
+    c["out"] = True
+    g.give(0)
+    assert a["money"] == 1400 + 400 and b["money"] == 3600 and len(a["items"]) == BAG
+    a["money"] = 9999
+    g.give(0)
+    assert a["money"] == 10099 and b["money"] == 3600
+
+
+def test_event_every_round():
+    for seed in range(6):
+        g = Game(random.Random(seed))
+        for i in range(3):
+            g.add_player(f"P{i}")
+        g.start(10)
+        g.open()
+        assert g.phase == "count"
+        g.then()
+        assert g.phase == "show" and g.icon == "twist" and g.twist in game.OPENING and all(p["pos"] == 0 for p in g.players)
+        g.then()
+        assert g.phase == "roll" and g.round == 1 and g.turn == 0
+        for _ in range(3):  # các vòng sau: xong mini game là có chuyện mới
+            g.queue, was = [], g.round
+            g.next_turn()
+            g.mini, g.ranking = None, []
+            g.after_mini()
+            assert g.round == was + 1 and g.phase == "show" and g.icon == "twist" and g.twist
+
+
+def test_job_perks():
+    def fresh(job):
+        g = started()
+        g.employ(g.cur, job)
+        g.levy = lambda: ""
+        return g, g.cur, g.players[1]
+
+    def at(g, kind):
+        g.cur["pos"] = next(i for i, t in enumerate(g.tiles) if t.get("key", t["type"]) == kind)
+        return g.cur["pos"]
+
+    g = started()
+    g.start(10)
+    g.players[2]["on"] = False  # người rớt mạng không bắt cả bàn chờ
+    g.first_job(g.players[0], 0)
+    g.first_job(g.players[1], 3)
+    assert g.phase == "count" and all(p["job"] in JOBS and p["pick"] is None for p in g.players)
+    for job, skip in (("Công an", "jail"), ("Bán kem", "freeze")):
+        for who, phase in ((job, "roll"), ("Shipper", "show")):
+            g, a, b = fresh(who)
+            a["skip"] = skip
+            g.begin_roll()
+            assert g.phase == phase and not a["skip"]
+    g, a, b = fresh("Shipper")
+    b["job"], b["money"] = "Công an", 9000  # trộm chừa mặt công an
+    g.event("thief")
+    assert b["money"] == 9000 and g.players[2]["money"] < START_MONEY
+    for job, kind, diff in (("Kế toán", "tax", 0), ("Shipper", "tax", -150), ("Kế toán", "rich", 0), ("Phi công", "ladder", 200), ("Phi công", "slide", 200)):
+        g, a, b = fresh(job)
+        at(g, kind)
+        g.land()
+        assert a["money"] == START_MONEY + diff, (job, kind)
+    for job, part in (("Luật sư", 0.75), ("Shipper", 1)):
+        g, a, b = fresh(job)
+        i = at(g, "land")
+        g.owner[i] = 1
+        g.discount = lambda *_: 1
+        g.land()
+        assert a["money"] == START_MONEY - int(g.rent(i) * part)
+    for job, mine, quarters in (("Môi giới nhà đất", False, 3), ("Thợ xây", False, 4), ("Thợ xây", True, 1), ("Shipper", True, 2)):
+        g, a, b = fresh(job)
+        i = at(g, "land")
+        g.owner[i] = 0 if mine else -1
+        g.land()
+        assert g.offer["cost"] == g.tiles[i]["price"] * quarters // 4, job
+    g, a, b = fresh("Shipper")
+    a["pos"] = RINGS[0][1] - 1
+    g.walk(1)
+    assert a["money"] == START_MONEY + 500
+    g, a, b = fresh("Thợ săn kho báu")
+    g.pot = 700
+    g.loot()
+    assert a["money"] == START_MONEY + 1400
+    g, a, b = fresh("Bán trà đá")
+    g.meet, was = 1, game.MEETS[:]
+    game.MEETS[:] = [m for m in was if m[1] == "hug"]
+    g.greet()
+    game.MEETS[:] = was
+    assert a["money"] == START_MONEY + 150 and b["money"] == START_MONEY
+    g, a, b = fresh("Ăn bám")
+    b["money"] = 30  # xin không làm ai âm tiền
+    g.payday()
+    assert a["money"] == START_MONEY + 130 and b["money"] == b["salary"]
+    g, a, b = fresh("Giáo viên")
+    g.payday()
+    g.payday()
+    assert a["money"] == START_MONEY + 2 * JOBS["Giáo viên"][0] + 25
+    for job, most in (("Streamer", 400), ("Bán vé số", 1500)):
+        g, a, b = fresh(job)
+        g.give, got = lambda i: "", []  # quà của người nghèo nhất không tính vào đây
+        for _ in range(80):
+            was = a["money"]
+            g.payday()
+            got.append(a["money"] - was - a["salary"])
+        assert min(got) < 60 and most * 0.8 <= max(got) <= most
+    g, a, b = fresh("Nông dân")
+    i = at(g, "land")
+    g.owner[i] = 0
+    g.payday()
+    assert a["money"] == START_MONEY + a["salary"] + int(g.tiles[i]["price"] * game.INCOME * 1.5)
+    g, a, b = fresh("Ảo thuật gia")
+    a["items"] = []
+    for _ in range(60):
+        g.payday()
+    assert len(a["items"]) == BAG
 
 
 def test_sudden_death():
@@ -772,8 +896,20 @@ def test_rejoin_by_name():
         assert [(p["color"], p["skin"], p["hat"], p["gear"], p["char"]) for p in server.game.players] == [(0, 0, 0, 0, 0), (1, 0, 3, 0, 0)]
         server.game.start(5)
         server.handle(a, {"t": "roll"})
-        assert server.game.phase == "count"  # đang đếm ngược thì chưa đổ được
+        assert server.game.phase == "jobs"  # đang chọn nghề thì chưa đổ được
+        picks = [p["pick"] for p in server.game.players]
+        assert len({*picks[0], *picks[1]}) == 2 * game.PICKS  # không ai trùng nghề
+        for bad in (game.PICKS, -1, True, None):
+            server.handle(b, {"t": "job", "pick": bad})
+        assert b.player["pick"]
+        server.handle(b, {"t": "job", "pick": 2})  # không cần tới lượt, ai cũng chọn cùng lúc
+        assert b.player["job"] == picks[1][2] and b.player["salary"] == JOBS[picks[1][2]][0] and server.game.phase == "jobs"
+        server.handle(a, {"t": "job", "pick": 0})
+        assert a.player["job"] == picks[0][0] and server.game.phase == "count"  # chọn đủ thì vào ván luôn
+        server.handle(a, {"t": "roll"})
+        assert server.game.phase == "count"
         server.game.then()
+        server.game.then()  # chuyện bất ngờ đầu vòng 1
         old = b.player
         server.join(c, {"name": "Bình"})  # còn đang chơi thì không cướp được chỗ
         assert c.player is None and c.got[-1]["t"] == "error"

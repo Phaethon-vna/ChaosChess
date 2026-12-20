@@ -32,7 +32,8 @@ Cần internet để tải three.js và font. Điều khiển: WASD/mũi tên đ
 - Trong game: nút "?" hoặc phím H mở bảng luật ngắn. Trước mỗi mini game, máy diễn mẫu trên sân thật và phím cần bấm sáng lên. Ở phòng chờ, chủ phòng có thể tập riêng từng mini game; thiếu người thì máy vào thế.
 - Bàn 3 tầng, 120 ô (40 + 40 + 40, 12 ô đầu không có ô xấu), là ba đường uốn lượn trải dài từ trái sang phải, thêm 3-9 lối tắt; mỗi ván vẽ lại hình mới và trộn lại ô. Đi theo mũi tên trong tầng đang đứng; 🚠 cáp treo đưa lên, 🛝 cầu trượt đưa xuống.
 - Ngã rẽ: còn bước mà tới ngã rẽ thì dừng lại chọn, có báo trước ô sẽ dừng (phím 1-2 hoặc bấm vào ô). Lối tắt ngắn hơn, không phải trả tiền thuê, nhưng toàn ô may rủi. Quá 10 giây thì đi đường chính. Đất tầng cao đắt hơn.
-- Cuộc đời: mỗi người có một nghề và lĩnh lương cuối mỗi vòng. Ô 🎡 có 27 chuyện: được chọn (cưới, sinh con, học thêm, đầu tư, nhảy việc, đánh bài, vé số, kiện tụng, bảo hiểm) hoặc tự đến (thăng chức, mất việc, thưởng, ly hôn, sinh nhật, họp lớp, thừa kế, hỏng xe...). Ô 💼 Chọn nghề bắt buộc lấy một trong ba nghề ngẫu nhiên, một nghề úp mặt; hết 15 giây thì máy bốc đại. Gia đình cộng $500, mỗi con cộng $400 vào tài sản nhưng tốn $40 mỗi vòng.
+- Nghề: đầu ván cả bàn cùng chọn, mỗi người một trong bốn nghề không trùng ai. Có 19 nghề, mỗi nghề một tài riêng (Luật sư trả ít tiền thuê, Phi công đi cáp treo được thưởng, Công an không ngồi tù, Ăn bám đi xin tiền...), lương càng thấp tài càng mạnh; bảng `JOBS` trong `game.py`.
+- Cuộc đời: lĩnh lương cuối mỗi vòng. Ô 🎡 có 27 chuyện: được chọn (cưới, sinh con, học thêm, đầu tư, nhảy việc, đánh bài, vé số, kiện tụng, bảo hiểm) hoặc tự đến (thăng chức, mất việc, thưởng, ly hôn, sinh nhật, họp lớp, thừa kế, hỏng xe...). Ô 💼 Chọn nghề bắt buộc lấy một trong ba nghề ngẫu nhiên, một nghề úp mặt; hết 15 giây thì máy bốc đại. Gia đình cộng $500, mỗi con cộng $400 vào tài sản nhưng tốn $40 mỗi vòng.
 - Phần lớn sân mini game có địa hình bậc thang (đồi, lòng chảo, sống núi, hai đồi, gợn sóng), mỗi trận bốc một kiểu; đi bộ lên xuống được.
 - Sinh tử: từ 60% thời gian của các mini game loại người, vòng lửa khép dần về giữa sân, đứng ngoài tổng cộng 2 giây là bị loại nên không câu giờ được. Cướp vương miện và Ném tuyết cũng có vòng này, nhưng chỉ bị choáng và hất vào giữa.
 - Mini game khó dần trong trận và qua từng vòng. Hộp bí ẩn rơi xuống sân: có thể được điểm, khiên, chạy nhanh, đóng băng hay tráo chỗ người khác, hoặc xui thì dính keo, nổ hộp.
@@ -42,7 +43,7 @@ Cần internet để tải three.js và font. Điều khiển: WASD/mũi tên đ
 - Đất sinh tiền: cuối mỗi vòng, mỗi ô đất mang về 40% giá đất, mỗi căn nhà thêm 40% nữa.
 - Giảm chênh lệch: nghèo hơn chủ đất thì tiền thuê giảm theo tỉ lệ tài sản hai bên, nhiều nhất một nửa. Cuối mỗi vòng, ai có tài sản vượt 1,2 lần mức trung bình thì góp 1/4 phần vượt bằng tiền mặt vào quỹ chung, chia đều cho những người còn lại.
 - Chống dồn đòn: ai vừa dính một vật phẩm (kể cả khi đỡ được bằng khiên) thì được miễn đòn cho tới khi tự đổ xúc xắc; lượt bị mất không tính. Ai cố đánh người đang được miễn thì mất trắng món đồ.
-- Vật phẩm: túi 5 ô, đầu ván có sẵn 2 món, mỗi lần đổ xúc xắc được dùng một món trước đó (phím 1 tới 5); tới lượt mà còn đồ thì túi sáng lên nhắc. Khiên ra ít hơn các món khác. Lấy bằng cách dẫm ô 🎁, về nhất mini game, hoặc là người nghèo nhất bàn lúc lĩnh lương cuối vòng. Túi đầy thì đổi thành $100.
+- Vật phẩm: túi 5 ô, đầu ván có sẵn 2 món, mỗi lần đổ xúc xắc được dùng một món trước đó (phím 1 tới 5); tới lượt mà còn đồ thì túi sáng lên nhắc. Khiên ra ít hơn các món khác. Lấy bằng cách dẫm ô 🎁, về nhất mini game, hoặc là người nghèo nhất bàn lúc lĩnh lương cuối vòng. Túi đầy thì nhận Quà của kẻ khờ: 10% tiền mặt của người nhiều tiền nhất.
   - 🚀 mất $400 và lùi 5 ô. 🥊 rơi một tầng hoặc vào tù. 🧲 hút ít nhất $500, hoặc 20% tiền mặt của người đó. 🧊 mất lượt. 🔨 đập nhà hoặc đất. 💣 mìn $400. 🎲 đi gấp đôi. 🛡️ tự đỡ một đòn.
 - Ô sự kiện (nền tím):
   - 🌀 Hố đen: văng tới ô bất kỳ. ⏪ Đi lùi: 2-6 ô. 🔀 Tráo chỗ: đổi vị trí với một người ngẫu nhiên.
@@ -50,7 +51,7 @@ Cần internet để tải three.js và font. Điều khiển: WASD/mũi tên đ
   - 🧊 Đóng băng: mất lượt sau. ☄️ Thiên thạch: một ô đất bất kỳ mất một căn nhà, chưa có nhà thì mất luôn đất.
   - 📜 Tráo đất: đổi ngẫu nhiên một ô đất với người khác. ✊ Cách mạng (tầng đỉnh): chia đều tiền mặt cả bàn.
 - Sự kiện từng đảo: khoảng 1/3 số vòng, tình huống cả bàn nhường chỗ cho chuyện riêng của một đảo đang có người đứng. Đảo rừng: khỉ cướp đồ, mùa trái chín. Đảo biển: sóng thần, kho báu dạt bờ. Đảo tuyết: bão tuyết, cực quang.
-- Tình huống: từ vòng 2, đầu mỗi vòng rút một tình huống cho cả bàn (12 loại, hết bộ mới lặp):
+- Tình huống: đầu mỗi vòng (vòng 1 chỉ loại nhẹ) rút một tình huống cho cả bàn (12 loại, hết bộ mới lặp):
   - Kéo dài cả vòng: đi gấp đôi, đi lùi, tiền thuê x2, miễn tiền thuê, truy nã người giàu nhất (ai đi ngang qua cướp $700).
   - Xảy ra ngay: bão cuốn mọi người tới ô bất kỳ, động đất phá mỗi người một ô đất, chứng khoán đổi 20-40% tiền mặt, đổi túi đồ vòng tròn, rải 10 quả mìn, ông già Noel phát đồ, người nhiều tiền nhất khao cả bàn.
 - Ô Cơ hội có 25 thẻ, nhiều thẻ tếu: kẹt toilet mất lượt, bấm đường dẫn lạ được ăn cả ngã về không, gộp ví chia đôi...

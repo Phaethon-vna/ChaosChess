@@ -2132,7 +2132,7 @@ function onState(s) {
       arena = { id, group, live: decorate(group, s.mini.half), update: ARENAS[id](group), terrain: s.mini.map && buildTerrain(group, s.mini.map), hazards: buildHazards(group) };
     }
   }
-  if (s.phase === "count") drilling = false;
+  if (s.phase === "jobs") drilling = false;
   if (s.phase === "over" && prev && prev.phase !== "over") overAt = stateAt;
   if (!entered && s.you >= 0 && s.phase !== "lobby") showJoin(false); // đang đổi nhân vật thì chủ phòng bắt đầu
   if (!entered) renderRoom();
@@ -2258,6 +2258,7 @@ function watch(i) {
   box.style.setProperty("--c", COLORS[i]);
   box.replaceChildren(
     el("div", { className: "stats" }, stat("salary", cash(p.money), "Tiền mặt"), stat("hut", cash(sum[1]), "Giá trị đất"), stat("job", `${cash(p.salary)}/vòng`, p.job), p.married ? pic("heart") : "", p.kids ? stat("bottle", `×${p.kids}`, "Con") : "", p.debt ? stat("tax", cash(-p.debt), "Nợ cứu trợ") : ""),
+    el("p", { className: "hint" }, el("b", { textContent: p.job }), p.perk ? `: ${p.perk}` : ""),
     stackBar(sum, 1),
     sets.length ? el("div", { className: "sets" }, ...sets.map((set) => {
       const own = set.filter((k) => S.owner[k] === i), d = el("div", { className: `set${own.length === set.length ? " full" : ""}` },
@@ -2404,6 +2405,14 @@ function floatMoney(i, delta) {
 const bar = () => el("div", { id: "bar" }, el("i"));
 const btns = (...b) => el("div", { className: "btns" }, ...b);
 
+/** Danh sách nghề để chọn: phím số, tên, lương, tài riêng. null là nghề bí mật. */
+const jobList = (jobs, disabled = false) => el("div", { className: "jobs" }, ...jobs.map((j, pick) => {
+  const b = btn("", { t: "job", pick });
+  b.append(el("kbd", { textContent: pick + 1 }), el("span", {}, j ? j[0] : "Nghề bí mật", el("small", { textContent: j ? j[2] : "Chọn rồi mới biết" })), el("b", { textContent: j ? `$${j[1]}` : "?" }));
+  b.disabled = disabled;
+  return b;
+}));
+
 /** Thẻ bài lật ra khi ai đó dừng ở một ô hoặc gặp sự kiện; mua đất và chuyện Cuộc đời cũng bấm ngay trên thẻ. Trả về true nếu đang hiện. */
 const CARD_TITLE = { jail: "Ngồi tù", freeze: "Đóng băng", gojail: "Vào tù", salary: "Lĩnh lương", award: "Giải bí mật", meet: "Chạm mặt" };
 let cardKey = "", peek = false; // peek: tạm ẩn thẻ để nhìn bàn, thẻ mới thì lại hiện
@@ -2430,12 +2439,7 @@ function renderCard() {
   if (buy) {
     if (o.life) kids.push(el("b", { textContent: o.title }));
     kids.push(el("p", { textContent: o.text }));
-    if (o.jobs) kids.push(el("div", { className: "jobs" }, ...o.jobs.map((j, pick) => {
-      const b = btn("", { t: "job", pick });
-      b.append(el("kbd", { textContent: pick + 1 }), j ? j[0] : "Nghề bí mật", el("b", { textContent: j ? `$${j[1]}` : "?" }));
-      b.disabled = S.turn !== S.you; // người khác chỉ xem
-      return b;
-    })));
+    if (o.jobs) kids.push(jobList(o.jobs, S.turn !== S.you)); // người khác chỉ xem
     else if (S.turn === S.you) kids.push(btns(btn(`${o.yes} ⏎`, { t: "buy", yes: true }, true), btn("Bỏ qua", { t: "buy", yes: false })));
     kids.push(bar());
   } else {
@@ -2492,9 +2496,9 @@ function renderHud() {
   const held = watching;
   watch(-1);
   $("#tip").hidden = true; // camera sắp đổi chỗ, chú thích cũ sẽ chỉ nhầm ô
-  renderBag(playing && !S.mini && S.phase !== "over" && S.you >= 0 && !S.players[S.you].out);
+  renderBag(playing && !S.mini && !["jobs", "over"].includes(S.phase) && S.you >= 0 && !S.players[S.you].out);
   const carded = renderCard();
-  banner(playing && !S.mini && !carded && !["count", "over"].includes(S.phase) ? S.msg : "");
+  banner(playing && !S.mini && !carded && !["jobs", "count", "over"].includes(S.phase) ? S.msg : "");
 
   const a = $("#action"), kids = [];
   const name = (i) => S.players[i].name;
@@ -2528,6 +2532,12 @@ function renderHud() {
       };
       kids.push(el("div", { className: "invite" }, el("span", { className: "hint", textContent: "Mời bạn bè:" }), box, copy));
     }
+  } else if (S.phase === "jobs") {
+    const me = S.players[S.you], busy = S.players.filter((p) => p.pick.length && p.on);
+    kids.push(el("h2", { textContent: "Chọn nghề của bạn" }));
+    if (me?.pick.length) kids.push(el("p", { className: "hint", textContent: "Lương nhận cuối mỗi vòng. Mỗi nghề có một tài riêng, ai cũng chọn cùng lúc." }), jobList(me.pick));
+    else kids.push(el("p", {}, ...(me ? ["Bạn làm ", el("b", { textContent: me.job }), `. ${me.perk}.`] : [])), el("p", { className: "hint", textContent: `Đang chờ ${busy.map((p) => p.name).join(", ")}…` }));
+    kids.push(el("div", { className: "btns" }, ...S.players.map((p, i) => { const f = faceOf(i); f.classList.toggle("wait", p.pick.length > 0 && p.on); f.title = `${p.name}${p.pick.length ? " đang chọn" : `: ${p.job}`}`; return f; })), bar());
   } else if (S.phase === "roll") {
     if (mine && picked !== null) {
       const [title, text] = ITEMS[cur.items[picked]], slot = picked;
@@ -2597,6 +2607,7 @@ function renderHud() {
   if ($("#chatBtn").hidden) toggleChat(false); else refreshFaces();
   if (!playing) $("#log").hidden = true;
   for (const name of ["intro", "lobby", "over"]) a.classList.toggle(name, S.phase === name);
+  a.classList.toggle("career", S.phase === "jobs");
   document.body.dataset.phase = S.phase;
   if (carded && peek) kids.push(btns(el("button", { type: "button", className: "main", textContent: `Hiện lại thẻ (${keyName(settings.keys.peek)})`, onclick: togglePeek })), bar());
   a.hidden = !kids.length;
@@ -2782,6 +2793,7 @@ addEventListener("keydown", (e) => {
     return tap(picked === null ? $("#bag").children[k] : $("#action").querySelectorAll(".target")[k]);
   }
   if (digit && S.phase === "fork" && S.turn === S.you && !e.repeat) return tap($("#action").querySelectorAll(".way")[digit[1] - 1]);
+  if (digit && S.phase === "jobs" && !e.repeat) return tap($("#action").querySelectorAll(".jobs button")[digit[1] - 1]);
   if (digit && !peek && S.phase === "buy" && S.turn === S.you && !e.repeat) return tap($("#card").querySelectorAll(".jobs button")[digit[1] - 1]);
   if (e.code === "Escape" && picked !== null) { picked = null; return renderHud(); }
   if (KEYMAP[code]) { keys.add(code); sendInput(); e.preventDefault(); }
@@ -3010,7 +3022,7 @@ function frame() {
   }
   else {
     const p = avatars[S.turn]?.group.position ?? wantLook.set(0, 0, 0);
-    const twisting = S.phase === "show" && S.icon === "twist", wide = Math.min(far, 1.5), all = S.phase === "over" || S.phase === "count" || twisting || eye === "all";
+    const twisting = S.phase === "show" && S.icon === "twist", wide = Math.min(far, 1.5), all = ["over", "jobs", "count"].includes(S.phase) || twisting || eye === "all";
     const isle = twisting ? S.twist[5] : eye === "isle" && !all ? tiles[S.players[S.turn].pos].tier : null;
     const aim = (x, y, z, q) => { autoZoom = q; aimed.set(x, y, z); };
     if (isle != null) { // nhìn gọn vào một đảo

@@ -190,6 +190,8 @@ def handle(conn, m):
         game.decide(m.get("yes") is True)
     elif t == "repay" and mine:
         game.repay()
+    elif t == "job" and game.phase == "jobs":
+        game.first_job(p, m.get("pick"))
     elif t == "job" and mine:
         game.pick_job(m.get("pick"))
     elif t == "ready" and game.phase == "intro":

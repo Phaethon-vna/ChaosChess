@@ -231,8 +231,8 @@ body[data-phase=over] #players { display: none; }
   #chatBtn { left: auto; right: 12px; bottom: 206px; }
   #chat { left: 12px; bottom: 268px; }
   body #twistNow { top: 284px; font-size: 18px; }
-  body:is([data-phase=lobby], [data-phase=over], [data-phase=intro]) #chatBtn { top: 70px; bottom: auto; }
-  body:is([data-phase=lobby], [data-phase=over], [data-phase=intro]) #chat { top: 130px; bottom: auto; }
+  body:is([data-phase=lobby], [data-phase=over], [data-phase=intro], [data-phase=jobs]) #chatBtn { top: 70px; bottom: auto; }
+  body:is([data-phase=lobby], [data-phase=over], [data-phase=intro], [data-phase=jobs]) #chat { top: 130px; bottom: auto; }
   .seats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #action.lobby { max-height: 62vh; gap: 9px; padding: 10px 12px 14px; }
   .setup { gap: 8px; }
@@ -280,9 +280,11 @@ body[data-phase=over] #players { display: none; }
 .mut strong { display: block; font-size: 30px; line-height: 1.1; }
 @keyframes pulse { from { box-shadow: 0 0 0 0 #7f66bd90; } to { box-shadow: 0 0 0 7px #7f66bd30; } }
 #twistNow { position: fixed; left: 50%; top: 72px; transform: translateX(-50%); padding: 3px 18px; border-radius: 18px; background: #7f66bd; color: #fff; border: 3px solid #fff; font-weight: 800; font-size: 22px; white-space: nowrap; pointer-events: none; }
-#card .jobs { display: grid; gap: 7px; width: 100%; }
-#card .jobs button { display: flex; align-items: center; gap: 8px; }
-#card .jobs b { margin-left: auto; }
+.jobs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; width: 100%; }
+.jobs button { display: flex; align-items: center; gap: 10px; text-align: left; line-height: 1.2; white-space: normal; }
+.jobs span { flex: 1; } .jobs small { display: block; font-size: 13px; font-weight: 500; }
+#action.career { width: min(440px, 94vw); max-width: none; gap: 10px; }
+.jobs b { margin-left: auto; }
 .jobs kbd { padding: 0 7px; border-radius: 8px; background: #ffffffb0; font: inherit; font-size: 13px; }
 #burn { position: fixed; inset: 0; pointer-events: none; opacity: 0; box-shadow: inset 0 0 130px 40px #ff2d20; }
 #count { position: fixed; inset: 0; display: grid; justify-items: center; align-content: end; padding-bottom: 7vh; text-align: center; line-height: 1.1; font-size: 150px; font-weight: 800; color: #fff; -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; pointer-events: none; }
@@ -328,6 +330,7 @@ td:last-child { text-align: right; }
   <p><b>Lượt đi</b> Đổ xúc xắc, dừng ở đất trống thì mua. Ai giẫm vào đất bạn phải trả tiền thuê, và tiền thuê tăng sau mỗi vòng. Nghèo hơn chủ đất thì được giảm, nhiều nhất một nửa.</p>
   <p><b>Tạm ẩn thẻ</b> Phím C hoặc nút Tạm ẩn cất thẻ đi để nhìn bàn, bấm lần nữa để hiện lại.</p>
   <p><b>Góc nhìn</b> Máy quay tự theo người tới lượt. Kéo chuột để xem chỗ khác, lăn để phóng, phím V đổi giữa gần, cả đảo và cả bàn.</p>
+  <p><b>Nghề</b> Đầu ván chọn một trong bốn nghề. Lương lĩnh cuối mỗi vòng, nghề nào cũng có tài riêng: lương càng thấp thì tài càng mạnh. Ô Chọn nghề bắt bạn đổi nghề giữa ván. Rê chuột vào tên để xem nghề của từng người.</p>
   <p><b>Ngã rẽ</b> Lối tắt ngắn hơn và không phải trả thuê, nhưng toàn ô may rủi.</p>
   <p><b>Lên xuống</b> Cáp treo ($100) đưa lên đảo trên, đất đắt hơn. Cầu trượt ($50) đưa xuống. Phí vào rương kho báu chung, và ga ở hai đầu không ai mua được.</p>
   <p><b>Đủ 3 ô cùng màu</b> Tiền thuê gấp đôi. Về lại đất mình thì nâng cấp được.</p>
@@ -338,8 +341,8 @@ td:last-child { text-align: right; }
   <p><b>Vỡ nợ</b> Được cứu trợ $1000, trả lại bằng nút Trả nợ. Trả từng ít cũng được. Cứ 4 vòng chưa trả hết thì nợ tăng thêm $200, quá 1/3 ván thì thua.</p>
   <p><b>Phá sản</b> Do nợ quá lâu, hoặc vỡ nợ trong 1/3 cuối ván. Nghỉ 2 vòng rồi được hồi sinh với $1000 tiền nợ, mỗi người một lần. Trong lúc đó chỉ xem mini game chứ không chơi.</p>
   <p><b>Còn 2 người</b> Không cứu trợ, không hồi sinh. Ai vỡ nợ trước là thua.</p>
-  <p><b>Túi đồ</b> Dùng trước khi đổ xúc xắc, phím 1 tới 5, mỗi lần đổ một món. Ai vừa bị đánh thì hiện khiên cạnh tên, được miễn đòn cho tới khi đi xong lượt của mình; cố đánh thì mất trắng món đồ.</p>
-  <p><b>Tình huống</b> Từ vòng 2, mỗi vòng có một chuyện bất ngờ xảy ra với cả bàn: bão, động đất, truy nã, đi lùi... Thỉnh thoảng là chuyện riêng của một đảo, chỉ ai đang đứng ở đó mới dính.</p>
+  <p><b>Túi đồ</b> Dùng trước khi đổ xúc xắc, phím 1 tới 5, mỗi lần đổ một món. Ai vừa bị đánh thì hiện khiên cạnh tên, được miễn đòn cho tới khi đi xong lượt của mình; cố đánh thì mất trắng món đồ. Túi đầy mà được thêm đồ thì nhận Quà của kẻ khờ: 10% tiền mặt của người nhiều tiền nhất.</p>
+  <p><b>Tình huống</b> Đầu mỗi vòng có một chuyện bất ngờ xảy ra với cả bàn: bão, động đất, truy nã, đi lùi... Thỉnh thoảng là chuyện riêng của một đảo, chỉ ai đang đứng ở đó mới dính.</p>
   <p><b>Mini game</b> Sau mỗi vòng, càng về cuối càng khó. Hộp bí ẩn mở ra có thể hên hoặc xui. Cuối trận có vòng lửa khép lại, đứng ngoài là cháy. Nhất được thưởng và đi trước, bét bị khóa túi đồ tới mini game sau.</p>
   <p><b>Phím</b> Enter: nút chính, cũng để qua thẻ nhanh. Các phím khác xem và đổi trong Cài đặt ⚙&#xFE0E;.</p>
   <p><b>Chat nhanh</b> Phím T hoặc nút mặt cười, rồi bấm số để thả emoji chọc nhau. Không muốn thấy thì tắt trong Cài đặt.</p>
