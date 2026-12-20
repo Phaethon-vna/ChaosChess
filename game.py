@@ -341,7 +341,7 @@ AWARDS = {
     "events": ("Nam châm xui xẻo", "dẫm ô sự kiện nhiều nhất"),
     "kids": ("Gia đình đông vui", "nhiều con nhất"),
 }
-AWARD_COUNT, AWARD_SHARE = 3, 0.35  # số giải; tiền mỗi giải so với tài sản trung bình cả bàn (lật kèo ~20-25% số ván)
+AWARD_COUNT = 3  # số giải; chỉ là danh hiệu cho vui, không kèm tiền để không lật kèo phút chót
 POT, POT_GROW = 500, 250  # kho báu lúc mới xuất hiện, tiền cộng thêm mỗi vòng
 
 # (nội dung, loại, giá trị)
@@ -453,7 +453,7 @@ class Game:
         self.paused = False
         self.demo, self.drill = None, False  # trận mẫu máy tự diễn lúc giới thiệu; đang tập mini game, không phải ván thật
         self.at, self.path = -1, None  # ô vừa dừng (để hiện thẻ); đoạn đường vừa đi (để client diễn lại)
-        self.awards, self.prize = None, 0
+        self.awards = None
         self.treasure, self.pot = self.rng.randrange(1, len(self.tiles)), POT
         self.locked = None  # người về bét: khóa túi đồ tới mini game sau
         self.queue, self.ranking = [], []  # những người còn lượt trong vòng; xếp hạng mini game vừa rồi
@@ -1384,14 +1384,13 @@ class Game:
         """Hết ván: còn từ hai người thì trao giải bí mật rồi mới chốt thứ hạng."""
         alive = [i for i, p in enumerate(self.players) if not p["out"]]
         if len(alive) > 1 and self.awards is None:
-            self.prize = max(0, int(sum(map(self.worth, alive)) / len(alive) * AWARD_SHARE) // 10 * 10)
             self.awards = []
             for key in self.rng.sample(list(AWARDS), len(AWARDS)):
                 score = {i: self.players[i]["kids"] if key == "kids" else self.players[i]["stats"][key] for i in alive}
                 top = max(score.values())
                 if top and len(self.awards) < AWARD_COUNT:
                     self.awards.append((key, self.rng.choice([i for i in alive if score[i] == top])))
-            self.msg, self.icon = f"Hết giờ! Lễ trao giải bí mật, mỗi giải ${self.prize}", "award"
+            self.msg, self.icon = "Hết giờ! Lễ trao danh hiệu bí mật, cho vui chứ không có tiền", "award"
             return self.wait("show", 3.5, self.next_award)
         self.close()
 
@@ -1399,9 +1398,8 @@ class Game:
         if not self.awards:
             return self.close()
         key, self.turn = self.awards.pop(0)  # camera nhìn theo người đang đến lượt
-        self.cur["money"] += self.prize
         self.cur["titles"].append(AWARDS[key][0])
-        self.msg = f"{AWARDS[key][0]} ({AWARDS[key][1]}): {self.cur['name']} +${self.prize}"
+        self.msg = f"{AWARDS[key][0]} ({AWARDS[key][1]}): {self.cur['name']}!"
         self.wait("show", 4, self.next_award)
 
     def close(self):

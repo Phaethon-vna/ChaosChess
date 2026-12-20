@@ -62,7 +62,7 @@ Cần internet để tải three.js và font. Điều khiển: WASD/mũi tên đ
 - Thiếu tiền thì tự bán đất rẻ nhất với nửa giá; vẫn thiếu là vỡ nợ: được cứu trợ $1000 để chơi tiếp, khoản này tính là nợ và trừ vào tổng tài sản. Tới lượt mình thì bấm nút trả nợ; trả từng ít cũng được; cứ 4 vòng chưa trả hết thì nợ tăng thêm $200, mang nợ quá 1/3 ván thì bị loại. Trong 1/3 cuối ván (nhiều nhất 6 vòng), vỡ nợ là phá sản luôn. Người phá sản chỉ xem mini game chứ không chơi, nghỉ 2 vòng rồi được hồi sinh với $1000 tiền nợ, mỗi người một lần cả ván. Khi chỉ còn hai người thì không cứu trợ, không hồi sinh, ai vỡ nợ trước là thua.
 - Mini game thưởng $300 / $200 / $100 / $0, và thứ tự đi ngay sau đó theo đúng xếp hạng. Người về bét bị khóa túi đồ tới mini game sau (khiên vẫn tự đỡ). Thắng mini game không được tặng đồ hay thêm lượt. Mini game mở giữa vòng: những người chưa đi sẽ đi theo xếp hạng. Hết số vòng, ai nhiều tài sản nhất thắng (còn một người chưa phá sản thì thắng luôn).
 - Kho báu: rương vàng ở ô ngẫu nhiên, đi ngang qua hoặc dừng ở đó là lấy được, mỗi vòng chưa ai lấy lại to thêm.
-- Lễ trao giải: hết số vòng thì bốc 3 giải bí mật (vào tù nhiều nhất, bị phá nhiều nhất...), tiền thưởng cộng vào rồi mới chốt thứ hạng trên bục, kèm thanh màu cho biết tài sản của mỗi người từ đâu ra.
+- Lễ trao giải: hết số vòng thì trao 3 danh hiệu bí mật cho vui (vào tù nhiều nhất, bị phá nhiều nhất...), không kèm tiền, rồi lên bục theo tài sản, kèm thanh màu cho biết tài sản của mỗi người từ đâu ra.
 
 ## Sửa game
 - `game.py`: bàn cờ, giá đất, thẻ Cơ hội, tiền thưởng. `minigames.py`: các mini game và biến tấu.

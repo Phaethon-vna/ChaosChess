@@ -1674,10 +1674,10 @@ def test_awards():
     b["stats"].update(jail=3, hits=2)
     c["stats"]["steps"] = 50
     g.finish()
-    assert g.phase == "show" and g.prize == 350 and sorted(i for _, i in g.awards) == [1, 1, 2]
+    assert g.phase == "show" and sorted(i for _, i in g.awards) == [1, 1, 2]
     while g.phase != "over":
         g.tick(g.deadline)
-    assert (a["money"], b["money"], c["money"]) == (1000, 1700, 1350) and len(b["titles"]) == 2 and not a["titles"]
+    assert (a["money"], b["money"], c["money"]) == (1000, 1000, 1000) and len(b["titles"]) == 2 and not a["titles"]  # chỉ có danh hiệu, không có tiền
     g = started()
     g.players[1]["out"] = g.players[2]["out"] = True
     g.finish()
