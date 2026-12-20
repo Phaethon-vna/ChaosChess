@@ -2195,7 +2195,7 @@ function renderHud() {
   $("#players").hidden = !playing;
   if (playing) $("#players").replaceChildren(...S.players.map((p, i) => {
     const status = p.out ? "Phá sản" : !p.on ? "Mất mạng" : p.skip === "jail" ? "Trong tù" : p.skip ? "Đóng băng" : "";
-    const info = el("div", { className: "info" }, el("div", { className: "row" }, el("b", {}, p.name, p.worth === best && S.round > 1 ? pic("crown") : ""), el("span", { className: "money", id: `m${i}`, textContent: mini ? "" : "$" + p.money })));
+    const info = el("div", { className: "info" }, el("div", { className: "row" }, el("b", {}, p.name, p.worth === best && S.round > 1 ? pic("crown") : "", !mini && p.immune && !p.out ? Object.assign(pic("shield"), { title: "Đang được miễn vật phẩm", alt: "Miễn vật phẩm" }) : ""), el("span", { className: "money", id: `m${i}`, textContent: mini ? "" : "$" + p.money })));
     const d = el("div", { className: `pl${!S.mini && i === S.turn ? " turn" : ""}${p.on && !p.out ? "" : " off"}`, }, faceOf(i), info);
     d.style.setProperty("--c", COLORS[i]);
     const sets = mini ? [] : landsOf(i);
@@ -2265,11 +2265,13 @@ function renderHud() {
     if (mine && picked !== null) {
       const [title, text] = ITEMS[cur.items[picked]], slot = picked;
       kids.push(el("p", {}, el("b", { textContent: `${title}: ` }), text));
+      if (S.players.some((p, i) => p.immune && !p.out && i !== S.you)) kids.push(el("p", { className: "hint", textContent: "Người có khiên đang được miễn đòn, cố đánh là mất trắng món đồ" }));
       kids.push(btns(...S.players.flatMap((p, i) => {
         if (i === S.you || p.out) return [];
         const b = btn(p.name, { t: "item", slot, target: i });
         b.className = "target";
         b.style.setProperty("--c", COLORS[i]);
+        if (p.immune) { b.prepend(pic("shield"), " "); b.title = "Đang được miễn đòn: đánh vào là mất trắng món đồ"; }
         return [b];
       }), el("button", { textContent: "Hủy", onclick: () => { picked = null; renderHud(); } })));
     } else if (mine) {

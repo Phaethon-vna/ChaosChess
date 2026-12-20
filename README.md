@@ -21,6 +21,7 @@ Cần internet để tải three.js và font. Điều khiển: WASD/mũi tên đ
 - Mini game khó dần trong trận và qua từng vòng. Hộp bí ẩn rơi xuống sân: có thể được điểm, khiên, chạy nhanh, đóng băng hay tráo chỗ người khác, hoặc xui thì dính keo, nổ hộp.
 - 24 con thú để chọn (bộ Cube Pets của [Kenney](https://kenney.nl/assets/cube-pets), giấy phép CC0), hoặc tự tạo từ ảnh PNG. Mỗi con có 4 kiểu lông, 17 mũ và 10 đồ đeo; 6 màu đội không trùng nhau. Thân con nào cũng rộng bằng nhau, đúng bằng vùng va chạm (vòng màu dưới chân). Ba đảo là ba vùng: rừng rậm có lá bay, biển có sóng vỗ bờ và núi tuyết có gió tuyết. Cảnh vật trên bàn lấy từ [Platformer Kit](https://kenney.nl/assets/platformer-kit) của cùng tác giả, cũng CC0.
 - 27 mini game (né đòn, săn điểm, canh nhịp bổ củi, tinh mắt úp ly, lăn cầu tuyết, trộm quà Noel, say xe về nhà, giành toilet...), một nửa số lần có biến tấu ngẫu nhiên (siêu tốc, mặt trăng, ngược phím, trơn, nảy, khổng lồ).
+- Chống dồn đòn: ai vừa dính một vật phẩm (kể cả khi đỡ được bằng khiên) thì được miễn đòn cho tới khi tự đổ xúc xắc; lượt bị mất không tính. Ai cố đánh người đang được miễn thì mất trắng món đồ.
 - Vật phẩm: túi 3 ô, mỗi lần đổ xúc xắc được dùng một món trước đó (phím 1-2-3). Lấy bằng cách dẫm ô 🎁, về nhất mini game, hoặc là người nghèo nhất bàn lúc lĩnh lương cuối vòng. Túi đầy thì đổi thành $100.
   - 🚀 mất $400 và lùi 5 ô. 🥊 rơi một tầng hoặc vào tù. 🧲 hút $300. 🧊 mất lượt. 🔨 đập nhà hoặc đất. 💣 mìn $400. 🎲 đi gấp đôi. 🛡️ tự đỡ một đòn.
 - Ô sự kiện (nền tím):

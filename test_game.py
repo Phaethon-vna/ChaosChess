@@ -904,7 +904,7 @@ def test_items():
     a, b, c = g.players
 
     def use(key, target=1):
-        a["items"], g.used, g.phase = [key], False, "roll"
+        a["items"], g.used, g.phase, b["immune"] = [key], False, "roll", False
         g.use_item(0, target)
         return not a["items"]
 
@@ -939,6 +939,37 @@ def test_items():
     a["pos"], g.doubles = 0, 0
     g.roll()
     assert a["pos"] == 2 * sum(g.dice) and not a["boost"]
+
+
+def test_no_ganging_up():
+    """Bị đánh rồi thì được miễn đòn, ai cố đánh thêm thì mất trắng món đồ, tới khi người đó thật sự được đi."""
+    g = started()
+    a, b, c = g.players
+
+    def hit(who, target, key="ice"):
+        g.turn, g.used, g.phase, g.players[who]["items"] = who, False, "roll", [key]
+        g.use_item(0, target)
+        return not g.players[who]["items"]
+
+    b["items"] = []
+    assert hit(0, 1) and b["immune"] and g.public()["players"][1]["immune"]
+    b["items"], b["skip"], pos, money, hits = ["shield"], "", b["pos"], b["money"], b["stats"]["hits"]
+    for key in ("ice", "rocket", "punch", "magnet"):
+        assert hit(2, 1, key) and g.used and g.fx["blocked"] and "mất trắng" in g.msg
+    assert (b["skip"], b["pos"], b["money"], b["stats"]["hits"], b["items"]) == ("", pos, money, hits, ["shield"]) and b["immune"]
+    b["items"], b["skip"] = [], "freeze"
+    g.turn = 1
+    g.begin_roll()  # b đang đóng băng: mất lượt thì vẫn còn miễn
+    assert g.phase == "show" and b["immune"]
+    g.turn = 1
+    g.begin_roll()
+    g.roll()
+    assert not b["immune"] and hit(2, 1)
+    assert hit(2, None, "boost") and not c["immune"]  # tự dùng cho mình thì không tính là bị đánh
+    a["items"], a["immune"] = ["shield"], False
+    g.turn, g.used, g.phase, c["items"] = 2, False, "roll", ["rocket"]
+    g.use_item(0, 0)
+    assert a["items"] == [] and a["immune"]  # đỡ bằng khiên cũng tính
 
 
 def test_mine():

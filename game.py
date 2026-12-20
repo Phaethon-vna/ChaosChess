@@ -340,7 +340,7 @@ class Game:
     def seat(self):
         for p, job in zip(self.players, self.rng.sample(list(JOBS), len(self.players))):
             p.update(money=START_MONEY, pos=0, skip="", fly=False, out=False, ready=False,
-                     job=job, salary=JOBS[job], married=False, kids=0, debt=0, since=0, due=0, revived=False,  # since: vòng bắt đầu mang nợ; due: vòng cuối cùng chưa bị phạt; revived: đã dùng lần hồi sinh chưa
+                     job=job, salary=JOBS[job], married=False, kids=0, debt=0, since=0, due=0, revived=False, immune=False,  # immune: vừa dính vật phẩm, chưa bị nhắm tiếp được; since: vòng bắt đầu mang nợ; due: vòng cuối cùng chưa bị phạt; revived: đã dùng lần hồi sinh chưa
                      items=[self.rng.choice(list(ITEMS))], boost=False,
                      stats=dict.fromkeys(AWARDS, 0), titles=[], wins=0)  # tên giải bí mật đã nhận; số mini game về nhất
 
@@ -428,11 +428,15 @@ class Game:
         self.used, self.icon = True, key
         p["stats"]["used"] += 1
         q, name = self.players[target], p["name"]
-        blocked = target != me and "shield" in q["items"]
+        bully = target != me and q["immune"]  # cố đánh hội đồng: mất trắng món đồ, người kia không sao
+        blocked = bully or target != me and "shield" in q["items"]
         self.fx = {"n": (self.fx or {"n": 0})["n"] + 1, "key": key, "from": me, "to": target, "blocked": blocked}
-        q["stats"]["hits"] += target != me
+        q["stats"]["hits"] += target != me and not bully
+        q["immune"] = target != me  # chống dồn đòn: miễn vật phẩm cho tới khi tự đổ xúc xắc, lượt bị mất không tính
         tier = self.tiles[q["pos"]]["tier"]
-        if blocked:
+        if bully:
+            self.icon, self.msg = "shield", f"{name} định đánh hội đồng {q['name']}: mất trắng {ITEMS[key][0]}!"
+        elif blocked:
             q["items"].remove("shield")
             self.icon, self.msg = "shield", f"{q['name']} giơ khiên đỡ {ITEMS[key][0]} của {name}!"
         elif key == "rocket":
@@ -484,6 +488,7 @@ class Game:
 
     def roll(self):
         p = self.cur
+        p["immune"] = False
         self.dice = [self.rng.randint(1, 6), self.rng.randint(1, 6)]
         self.doubles = self.doubles + 1 if self.dice[0] == self.dice[1] else 0
         p["stats"]["doubles"] += self.doubles > 0
@@ -1215,7 +1220,7 @@ class Game:
         self.wait("show", 5, go)
 
     def public(self):
-        keys = ("name", "char", "skin", "hat", "gear", "color", "av", "money", "pos", "skip", "fly", "out", "on", "ready", "job", "salary", "married", "kids", "debt", "due", "revived", "items", "boost", "titles", "wins")
+        keys = ("name", "char", "skin", "hat", "gear", "color", "av", "money", "pos", "skip", "fly", "out", "on", "ready", "job", "salary", "married", "kids", "debt", "due", "revived", "immune", "items", "boost", "titles", "wins")
         return {
             "phase": self.phase, "turn": self.turn, "round": min(self.round, self.rounds), "rounds": self.rounds,
             "drill": self.drill, "paused": self.paused, "left": max(0, self.deadline - self.now) if self.deadline is not None else None, "total": self.total,
