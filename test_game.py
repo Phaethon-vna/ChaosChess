@@ -641,6 +641,8 @@ def test_quick_chat():
     source = (server.HERE / "stickers.js").read_text("utf8")
     faces = len(re.findall(r'^  \["', source, re.M))
     phrases = re.search(r"PHRASES = \[(.*)\];", source)[1].count('", "') + 1
+    for table in ("EYE", "MOUTH"):  # thêm con vật mới thì phải canh mắt miệng cho nó
+        assert len(re.search(rf"const {table} = \[(.*)\];", source)[1].split(",")) == server.CHARS
     assert faces + phrases == server.SAYS and "/stickers.js" in server.FILES
     a, b, guest = Conn(), Conn(), Conn()
     server.game, old = Game(random.Random(1)), server.conns

@@ -78,11 +78,11 @@ input[type=text], select { width: 100%; border: 2px solid var(--line); border-ra
 .owe.late { background: #b3261e; color: #fff; border-radius: 8px; padding: 0 7px; justify-self: start; }
 .pl .hint .pic { width: 23px; height: 23px; margin: -4px 0 -4px 1px; }
 
-#chatBtn { position: fixed; left: 12px; bottom: 92px; width: 52px; height: 52px; padding: 5px; border-radius: 50%; background: var(--paper); border: 3px solid #fff; z-index: 6; }
+#chatBtn { position: fixed; left: 12px; bottom: 92px; width: 56px; height: 56px; padding: 2px; border-radius: 50%; background: var(--paper); border: 3px solid #fff; z-index: 6; }
 #chatBtn img { display: block; width: 100%; height: 100%; }
 #chatBtn.wait { opacity: .5; }
-#chat { position: fixed; left: 72px; bottom: 92px; width: 336px; max-width: calc(100vw - 24px); padding: 10px; display: grid; gap: 8px; z-index: 6; }
-#chat .faces { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
+#chat { position: fixed; left: 76px; bottom: 92px; width: 336px; max-width: calc(100vw - 24px); padding: 10px; display: grid; gap: 8px; z-index: 6; }
+#chat .faces { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
 #chat .faces button { position: relative; padding: 3px; border-radius: 15px; background: #fff; box-shadow: 0 2px 0 #5b463626; }
 #chat .faces img { display: block; width: 100%; aspect-ratio: 1; }
 #chat .faces kbd { position: absolute; right: 2px; bottom: 0; padding: 0 4px; border-radius: 6px; background: #ffffffd0; font: 700 11px/1.3 "Baloo 2", sans-serif; }
@@ -90,7 +90,7 @@ input[type=text], select { width: 100%; border: 2px solid var(--line); border-ra
 #chat .lines button { padding: 6px 4px; font-size: 14px; border-radius: 13px; }
 .say { position: fixed; z-index: 5; display: grid; place-items: center; min-width: 60px; height: 60px; padding: 4px; border-radius: 22px; background: #fff; border: 3px solid var(--c); font-weight: 800; pointer-events: none; animation: say 2.6s cubic-bezier(.3, 1.6, .5, 1) forwards; }
 .say.line { height: auto; padding: 5px 13px; white-space: nowrap; }
-.say img { width: 50px; height: 50px; }
+.say img { width: 62px; height: 62px; margin: -6px; }
 @keyframes say { 0% { opacity: 0; transform: scale(.2) rotate(-18deg); } 9%, 86% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-10px); } }
 .pips { display: flex; flex-wrap: wrap; gap: 3px 5px; margin: 2px 0 1px; }
 .pips span { display: flex; gap: 1px; border-radius: 4px; }

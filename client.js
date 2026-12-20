@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { kitSize, loadKit, placeKit, propGeometry } from "./props.js";
 import { ANIMALS, GEARS, HATS, SKINS, buildAnimal, loadAnimals } from "./chars.js";
 import { applyVolume, audio, setMusic, sfx, startAudio } from "./sound.js";
-import { STICKERS, PHRASES, stickerUrl, drawSticker } from "./stickers.js";
+import { STICKERS, PHRASES, stickerBase, stickerUrl, drawSticker } from "./stickers.js";
 
 const $ = (s) => document.querySelector(s);
 const TEAM = [["Đỏ", "#e5484d"], ["Xanh dương", "#2f80ed"], ["Vàng", "#f5b301"], ["Xanh lá", "#2ba84a"], ["Tím", "#8e4ec6"], ["Hồng", "#f062a6"]];
@@ -287,16 +287,17 @@ function prop(key, size, x, y, z, parent) {
 const photos = {};
 let studio = null;
 const PET_FRAME = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.2); // chụp con nào cũng cùng khung để nhìn đều nhau
+function openStudio() {
+  if (studio) return studio;
+  const r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }), s = new THREE.Scene(), key = new THREE.DirectionalLight("#fff3d6", 2.4);
+  r.setSize(224, 224);
+  key.position.set(2, 4, 5);
+  s.add(new THREE.HemisphereLight("#ffffff", "#e0c3a8", 1.9), key);
+  return (studio = { r, s, cam: new THREE.PerspectiveCamera(26, 1, 0.1, 50) });
+}
 function photo(key, build, frame) {
   if (photos[key]) return photos[key];
-  if (!studio) {
-    const r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }), s = new THREE.Scene(), key = new THREE.DirectionalLight("#fff3d6", 2.4);
-    r.setSize(224, 224);
-    key.position.set(2, 4, 5);
-    s.add(new THREE.HemisphereLight("#ffffff", "#e0c3a8", 1.9), key);
-    studio = { r, s, cam: new THREE.PerspectiveCamera(26, 1, 0.1, 50) };
-  }
-  const { r, s, cam } = studio, m = build();
+  const { r, s, cam } = openStudio(), m = build();
   s.add(m);
   const { center, radius } = frame ?? new THREE.Box3().setFromObject(m).getBoundingSphere(new THREE.Sphere()), look = center;
   cam.position.set(0.28, 0.36, 1).normalize().multiplyScalar(radius * 0.93 / Math.sin((13 * Math.PI) / 180)).add(look);
@@ -2129,6 +2130,30 @@ function stackBar(parts, share) {
 }
 
 /** Số tiền vừa cộng hoặc trừ, bay ra cạnh bảng tên. */
+/** Nền emoji của một người: ảnh chụp thẳng mặt nhân vật họ đang dùng. Chụp một lần cho mỗi kiểu ăn mặc. */
+const bases = {}, GLASSES = new Set(["shades", "glasses", "pixel"]);
+const SHOT = 256, SPAN = 1.6, FLOOR = -0.08; // khung 200 x 200 trong stickers.js ứng với ô vuông cạnh SPAN, đáy ở độ cao FLOOR
+function baseOf(p) {
+  const png = !!pngs[p.av], key = png ? "png" : `${p.char}-${p.skin}-${p.hat}-${p.gear}`;
+  if (bases[key]) return bases[key];
+  if (png) return (bases[key] = stickerBase());
+  const pet = buildAnimal(p.char, { skin: p.skin, hat: p.hat, gear: GLASSES.has(GEARS[p.gear]?.[1]) ? 0 : p.gear }); // kính che mất mắt nên bỏ ra
+  const { min, max } = new THREE.Box3().setFromObject(pet), tall = Math.max(SPAN, max.y - FLOOR + 0.04, Math.min(2, max.x - min.x + 0.04)); // đội mũ cao, tai hay càng rộng thì lùi ra cho đủ khung
+  const s = new THREE.Scene(), sunny = new THREE.DirectionalLight("#fff3d6", 1.6), cam = new THREE.OrthographicCamera(-tall / 2, tall / 2, tall / 2, -tall / 2, 0.1, 20);
+  sunny.position.set(1, 3, 5);
+  s.add(new THREE.HemisphereLight("#ffffff", "#e0c3a8", 2.4), sunny, pet);
+  cam.position.set(0, FLOOR + tall / 2, 6);
+  const { r } = openStudio(), size = r.getSize(new THREE.Vector2());
+  r.setSize(SHOT, SHOT);
+  r.render(s, cam);
+  const image = Object.assign(document.createElement("canvas"), { width: SHOT, height: SHOT });
+  image.getContext("2d", { willReadFrequently: true }).drawImage(r.domElement, 0, 0, SHOT, SHOT);
+  r.setSize(size.x, size.y);
+  dispose(pet);
+  const zoom = SPAN / tall;
+  return (bases[key] = stickerBase({ image, zoom, drop: 200 * (1 - zoom) }, p.char));
+}
+
 /* ---- chat nhanh: mã nhỏ hơn số emoji là emoji, còn lại là câu có sẵn ---- */
 const bubbles = []; // bong bóng trên đầu nhân vật: { m, i, t }
 const SAY_GAP = 1200; // giống SAY_GAP của máy chủ
@@ -2158,7 +2183,7 @@ function showSay(i, k) {
     c.beginPath(); c.roundRect(10, top, w - 20, h, 54); c.stroke(); c.fill();
     c.beginPath(); c.moveTo(w / 2 - 20, top + h - 3); c.lineTo(w / 2, top + h + 27); c.lineTo(w / 2 + 20, top + h - 3); c.stroke(); c.fill();
     c.fillRect(w / 2 - 24, top + h - 12, 48, 10);
-    if (!line) return drawSticker(c, k, 32, 18, 192);
+    if (!line) return drawSticker(c, k, 24, 10, 208, baseOf(S.players[i]));
     c.font = "800 62px 'Baloo 2', sans-serif"; c.fillStyle = "#4a3a31"; c.textAlign = "center"; c.textBaseline = "middle";
     c.fillText(line, w / 2, top + h / 2 + 5, w - 56);
   }) }));
@@ -2171,7 +2196,7 @@ function showSay(i, k) {
   document.querySelector(`.say[data-i="${i}"]`)?.remove();
   const card = $("#players").children[i], r = card?.getBoundingClientRect();
   if (!r?.width) return;
-  const d = el("div", { className: `say${line ? " line" : ""}` }, line ?? el("img", { src: stickerUrl(k), alt: STICKERS[k] }));
+  const d = el("div", { className: `say${line ? " line" : ""}` }, line ?? el("img", { src: stickerUrl(k, baseOf(S.players[i])), alt: STICKERS[k] }));
   d.dataset.i = i;
   d.style.setProperty("--c", COLORS[i]);
   document.body.append(d);
@@ -2193,10 +2218,19 @@ function moveBubbles(dt) {
   }
   bubbles.splice(0, bubbles.length, ...bubbles.filter((b) => b.t < 1));
 }
-$("#chatBtn").append(el("img", { src: stickerUrl(0), alt: "" }));
+$("#chatBtn").append(el("img", { alt: "" }));
+let myFaces = null; // nền emoji đang hiện trong bảng chat
+/** Bảng chat dùng mặt nhân vật của mình; đổi nhân vật thì vẽ lại. */
+function refreshFaces() {
+  const base = baseOf(S.players[S.you]);
+  if (base === myFaces) return;
+  myFaces = base;
+  $("#chatBtn img").src = stickerUrl(0, base);
+  document.querySelectorAll("#chat .faces img").forEach((img, k) => (img.src = stickerUrl(k, base)));
+}
 $("#chatBtn").onclick = () => toggleChat();
 $("#chat").append(
-  el("div", { className: "faces" }, ...STICKERS.map((name, k) => el("button", { type: "button", title: name, ariaLabel: name, onclick: () => say(k) }, el("img", { src: stickerUrl(k), alt: "" }), k < 10 ? el("kbd", { textContent: (k + 1) % 10 }) : ""))),
+  el("div", { className: "faces" }, ...STICKERS.map((name, k) => el("button", { type: "button", title: name, ariaLabel: name, onclick: () => say(k) }, el("img", { alt: "" }), k < 10 ? el("kbd", { textContent: (k + 1) % 10 }) : ""))),
   el("div", { className: "lines" }, ...PHRASES.map((text, k) => el("button", { type: "button", textContent: text, onclick: () => say(STICKERS.length + k) }))));
 
 function floatMoney(i, delta) {
@@ -2400,7 +2434,7 @@ function renderHud() {
   $("#pauseBtn").hidden = !playing || S.phase === "over" || S.host !== S.you;
   $("#logBtn").hidden = !playing;
   $("#chatBtn").hidden = S.you < 0 || !settings.chat;
-  if ($("#chatBtn").hidden) toggleChat(false);
+  if ($("#chatBtn").hidden) toggleChat(false); else refreshFaces();
   if (!playing) $("#log").hidden = true;
   for (const name of ["intro", "lobby", "over"]) a.classList.toggle(name, S.phase === name);
   document.body.dataset.phase = S.phase;
