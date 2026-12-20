@@ -492,9 +492,31 @@ def test_job_tile():
         assert k != 2 or a["job"] not in (jobs[0][0], jobs[1][0])
 
 
+def test_rent_or_buy_out():
+    """Dừng ở đất người khác: trả thuê hoặc mua đứt cả nhà, tiền về chủ cũ; không đủ tiền mua thì trả thuê luôn."""
+    for pick in (True, False, None, "nghèo"):
+        g = started()
+        a, b, c = g.players
+        g.discount = lambda *_: 1
+        i = next(i for i, t in enumerate(g.tiles) if t["type"] == "land")
+        g.owner[i], g.level[i], a["pos"] = 1, 2, i
+        rent, cost = g.rent(i), int(max(2 * g.value(i), 1.5 * g.rent(i)))
+        assert cost > rent
+        a["money"] = money = cost - 1 if pick == "nghèo" else 9000
+        g.land()
+        if pick == "nghèo":
+            assert g.phase == "show" and g.offer is None
+        else:
+            assert g.phase == "buy" and (g.offer["cost"], g.offer["rent"]) == (cost, rent) and a["money"] == money
+            g.then() if pick is None else g.decide(pick)  # None: để hết giờ thì coi như trả thuê
+        paid = cost if pick is True else rent
+        assert a["money"] == money - paid and b["money"] == START_MONEY + paid
+        assert g.owner[i] == (0 if pick is True else 1) and g.level[i] == 2 and g.phase == "show" and g.offer is None
+
+
 def test_toll():
     """Đi ngang đất người khác thì đóng một phần tiền thuê; đất mình, đất trống, ô dừng thì không; không ai vỡ nợ vì phí."""
-    for job, cash, part in (("Shipper", 9000, 1), ("Luật sư", 9000, 0.75), ("Shipper", 5, None)):
+    for job, cash, part in (("Shipper", 9000, 1), ("Luật sư", 9000, 0.75), ("Kế toán", 9000, 0), ("Shipper", 5, None)):
         g = started()
         a, b, c = g.players
         g.employ(a, job)
@@ -503,11 +525,13 @@ def test_toll():
         for i, o in zip(lands, (1, 0, 2, 1)):
             g.owner[i] = o
         a["pos"], a["money"], g.meet = 0, cash, None
-        fees = [int(g.rent(i) * game.TOLL * (part or 1)) for i in lands]
+        fees = [int(g.rent(i) * game.TOLL * (1 if part is None else part)) for i in lands]
         g.walk(lands[3])
-        if part:
+        if part == 0:
+            assert [p["money"] for p in g.players] == [cash, START_MONEY, START_MONEY]
+        elif part:
             assert fees[0] and b["money"] == START_MONEY + fees[0] and c["money"] == START_MONEY + fees[2]
-            assert a["money"] == cash - fees[0] - fees[2] and f"phí đi ngang ${fees[0] + fees[2]}" in g.msg
+            assert a["money"] == cash - fees[0] - fees[2] and f"thuế nhập cảnh ${fees[0] + fees[2]}" in g.msg
         else:
             assert a["money"] == 0 and b["money"] == START_MONEY + 5 and not a["debt"] and not a["out"]
 
@@ -591,6 +615,8 @@ def test_job_perks():
         g.owner[i] = 1
         g.discount = lambda *_: 1
         g.land()
+        if g.offer:
+            g.decide(False)  # trả thuê chứ không mua lại
         assert a["money"] == START_MONEY - int(g.rent(i) * part)
     for job, mine, quarters in (("Môi giới nhà đất", False, 3), ("Thợ xây", False, 4), ("Thợ xây", True, 1), ("Shipper", True, 2)):
         g, a, b = fresh(job)
@@ -1473,6 +1499,8 @@ def test_twists():
         assert g.rent(land) == round(k * g.base_rent(land, 0))
         due = int(g.rent(land) * g.discount(0, 1))
         g.land()
+        if g.offer:
+            g.decide(False)
         assert p["money"] == START_MONEY - due and due <= g.rent(land)
     g = started(3)
     g.players[1]["money"], g.players[1]["pos"], g.deck = 9000, 20, ["chase"]

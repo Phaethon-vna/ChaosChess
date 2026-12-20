@@ -17,7 +17,8 @@ INCOME = 0.4  # mỗi vòng một ô đất tự sinh chừng này phần giá �
 MEET = 0.75  # đi ngang, dừng cùng ô hoặc dừng cách người khác không quá 3 ô thì khả năng có chuyện xảy ra giữa hai người
 RELIEF = 0.5  # nghèo hơn chủ đất thì tiền thuê giảm theo tỉ lệ tài sản hai bên, giảm nhiều nhất tới mức này
 LEVY, LEVY_FROM = 0.25, 1.2  # quỹ chung cuối vòng: phần tài sản vượt LEVY_FROM lần mức trung bình bị thu LEVY, chia đều cho những người còn lại
-TOLL = 0.1  # đi ngang đất người khác thì đóng chừng này tiền thuê; có bao nhiêu đóng bấy nhiêu, không ai vỡ nợ vì phí
+BUYOUT = 2, 1.5  # mua lại đất người khác: gấp chừng này giá trị đất, ít nhất chừng này lần tiền thuê phải trả
+TOLL = 0.1  # thuế nhập cảnh: đi ngang đất người khác thì đóng chừng này tiền thuê; có bao nhiêu đóng bấy nhiêu, không ai vỡ nợ vì thuế này
 AID = 0.1  # Quà của kẻ khờ: cuối vòng người giàu nhất đưa người nghèo nhất chừng này tiền mặt
 THIEF, MAGNET, STEAL = 400, 500, 0.2  # ô Trộm và Nam châm lấy ít nhất chừng này, hoặc STEAL số tiền mặt của nạn nhân nếu nhiều hơn
 REWARDS = [300, 200, 100, 0]
@@ -34,7 +35,7 @@ JOBS = {
     "Lập trình viên": (500, "Lương cao nhất, không có tài lẻ"),
     "Bán kem": (80, "Quen lạnh nên không mất lượt vì đóng băng"),
     "Công an": (100, "Không mất lượt vì ngồi tù, trộm chừa mặt"),
-    "Kế toán": (380, "Không phải nộp thuế"),
+    "Kế toán": (200, "Miễn mọi loại thuế, kể cả thuế nhập cảnh"),
     "Phi công": (340, "Cáp treo, cầu trượt miễn phí, còn được thưởng $200"),
     "Luật sư": (340, "Trả tiền thuê ít hơn 25%"),
     "Thợ xây": (300, "Nâng cấp nhà chỉ tốn nửa giá"),
@@ -627,9 +628,9 @@ class Game:
                 pay = GO_PAY[t["tier"]] + 300 * (p["job"] == "Shipper")
                 p["money"] += pay
                 self.msg += f" · qua {t['name']} +${pay}"
-        fees = sum(map(self.toll, path if steps else path[:-1]))  # ô dừng hẳn thì trả tiền thuê, không tính phí
+        fees = sum(map(self.toll, path if steps else path[:-1]))  # ô dừng hẳn thì trả tiền thuê, không tính thuế nhập cảnh
         if fees:
-            self.msg += f" · phí đi ngang ${fees}"
+            self.msg += f" · thuế nhập cảnh ${fees}"
         p["stats"]["steps"] += len(path)
         close, j = set(path), i
         for _ in range(0 if steps else 3):  # đứng ngay phía trước chỗ dừng cũng coi như gặp nhau
@@ -751,17 +752,18 @@ class Game:
                     verb = "Nâng cấp" if up else "Mua"
                     same = sum(self.owner[j] == self.turn for j, u in enumerate(self.tiles) if u.get("group") == t["group"])
                     self.offer = {"tile": i, "cost": cost, "up": up, "title": f"{verb} {t['name']}?", "yes": f"{verb} ${cost}",
-                                  "text": f"Thu thuê ${(full := int(self.base_rent(i, self.level[i] + up)))}, đi ngang ${int(full * TOLL)} · Cùng màu: {same}/3"}
+                                  "text": f"Thu thuê ${(full := int(self.base_rent(i, self.level[i] + up)))}, nhập cảnh ${int(full * TOLL)} · Cùng màu: {same}/3"}
                     return self.wait("buy", 20 if p["on"] else 1, lambda: self.decide(False))
                 self.msg = f"{name} về nhà mình ở {t['name']}" if up else f"{name} không đủ tiền mua {t['name']}"
             else:
-                full = self.rent(i)
-                part, law = self.discount(self.turn, o), p["job"] == "Luật sư"
-                rent = int(full * part * (0.75 if law else 1))
-                off = f" (giảm {100 - round(100 * rent / full)}% {'nhờ giỏi luật' if law else 'vì nghèo hơn'})" if rent < full else ""
-                self.msg = f"{name} trả ${rent} tiền thuê {t['name']} cho {self.players[o]['name']}{off}" if rent else f"Đình công! {name} ở {t['name']} miễn phí"
-                p["stats"]["rent"] += rent
-                self.pay(self.turn, rent, o)
+                rent = self.owed(i)
+                cost = int(max(BUYOUT[0] * self.value(i), BUYOUT[1] * rent) * (0.75 if p["job"] == "Môi giới nhà đất" else 1))
+                if p["money"] >= cost:
+                    owner = self.players[o]["name"]
+                    self.offer = {"tile": i, "cost": cost, "up": False, "rent": rent, "title": f"{t['name']} của {owner}", "yes": f"Mua lại ${cost}", "no": f"Trả thuê ${rent}" if rent else "Ở miễn phí",
+                                  "text": f"Đất của {owner}. Trả thuê rồi đi tiếp, hay mua đứt{' cả nhà' if self.level[i] else ''}?"}
+                    return self.wait("buy", 20 if p["on"] else 1, lambda: self.decide(False))
+                self.pay_rent(i)
         elif kind == "tax":
             free = p["job"] == "Kế toán"
             self.msg = f"{name} làm sổ sách khéo, khỏi nộp thuế" if free else f"{name} nộp thuế ${t['price']}"
@@ -786,6 +788,18 @@ class Game:
         else:
             self.msg = f"{name} dừng ở {t['name']}"
         self.wait("show", 2.5, self.end_turn)
+
+    def owed(self, i):
+        """Tiền thuê người đang đi phải trả ở ô i, sau khi giảm."""
+        return int(self.rent(i) * self.discount(self.turn, self.owner[i]) * (0.75 if self.cur["job"] == "Luật sư" else 1))
+
+    def pay_rent(self, i):
+        p, o, full, rent = self.cur, self.owner[i], self.rent(i), self.owed(i)
+        name, place = p["name"], self.tiles[i]["name"]
+        off = f" (giảm {100 - round(100 * rent / full)}% {'nhờ giỏi luật' if p['job'] == 'Luật sư' else 'vì nghèo hơn'})" if rent < full else ""
+        self.msg = f"{name} trả ${rent} tiền thuê {place} cho {self.players[o]['name']}{off}" if rent else f"Đình công! {name} ở {place} miễn phí"
+        p["stats"]["rent"] += rent
+        self.pay(self.turn, rent, o)
 
     def card(self):
         text, kind, v, self.art = self.rng.choice(CARDS)
@@ -1182,6 +1196,16 @@ class Game:
                 self.choose(o["life"], o["cost"])
             return self.wait("show", 3, self.end_turn)
         t, p = self.tiles[o["tile"]], self.cur
+        if "rent" in o and not yes:
+            self.pay_rent(o["tile"])
+            return self.wait("show", 2.5, self.end_turn)
+        if "rent" in o:
+            boss = self.players[self.owner[o["tile"]]]
+            p["money"] -= o["cost"]
+            boss["money"] += o["cost"]
+            self.owner[o["tile"]] = self.turn
+            self.msg = f"{p['name']} mua đứt {t['name']} của {boss['name']} với giá ${o['cost']}"
+            return self.wait("show", 2.5, self.end_turn)
         if yes:
             p["money"] -= o["cost"]
             if o["up"]:
@@ -1296,9 +1320,9 @@ class Game:
         return got
 
     def toll(self, i):
-        """Người đang đi trả phí đi ngang ô i cho chủ đất, nhiều nhất là hết tiền mặt. Trả về số đã trả."""
+        """Người đang đi trả thuế nhập cảnh ô i cho chủ đất, nhiều nhất là hết tiền mặt. Trả về số đã trả."""
         o, p = self.owner[i], self.cur
-        if o < 0 or o == self.turn or self.players[o]["out"]:
+        if o < 0 or o == self.turn or self.players[o]["out"] or p["job"] == "Kế toán":
             return 0
         fee = min(p["money"], int(self.rent(i) * self.discount(self.turn, o) * TOLL * (0.75 if p["job"] == "Luật sư" else 1)))
         p["money"] -= fee

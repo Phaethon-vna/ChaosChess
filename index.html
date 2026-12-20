@@ -189,7 +189,8 @@ body[data-phase=over] #players { display: none; }
 .slot .pic { width: 66px; height: 66px; vertical-align: middle; filter: drop-shadow(0 3px 2px #5b463640); }
 .slot { transition: transform .15s; }
 .slot:not(:disabled):hover { transform: translateY(-4px) rotate(-3deg); }
-#card .btns { display: flex; gap: 8px; justify-content: center; }
+#card { grid-template-columns: minmax(0, 1fr); } /* chữ dài thì xuống dòng chứ không đẩy thẻ rộng ra */
+#card .btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 #card #bar { width: 100%; }
 #card.flip { animation: flip .5s cubic-bezier(.3, 1.5, .5, 1); }
 #card.flip .art { animation: pop .6s .15s cubic-bezier(.3, 1.8, .5, 1) backwards; }
@@ -333,7 +334,8 @@ td:last-child { text-align: right; }
   <p><b>Nghề</b> Đầu ván chọn một trong bốn nghề. Lương lĩnh cuối mỗi vòng, nghề nào cũng có tài riêng: lương càng thấp thì tài càng mạnh. Ô Chọn nghề bắt bạn đổi nghề giữa ván. Rê chuột vào tên để xem nghề của từng người.</p>
   <p><b>Ngã rẽ</b> Lối tắt ngắn hơn và không phải trả thuê, nhưng toàn ô may rủi.</p>
   <p><b>Lên xuống</b> Cáp treo ($100) đưa lên đảo trên, đất đắt hơn. Cầu trượt ($50) đưa xuống. Phí vào rương kho báu chung, và ga ở hai đầu không ai mua được.</p>
-  <p><b>Phí đi ngang</b> Đi qua đất người khác thì đóng 10% tiền thuê, dừng đúng ô mới trả đủ. Có bao nhiêu đóng bấy nhiêu, không ai vỡ nợ vì phí này.</p>
+  <p><b>Thuế nhập cảnh</b> Đi ngang đất người khác thì đóng 10% tiền thuê. Có bao nhiêu đóng bấy nhiêu, không ai vỡ nợ vì thuế này.</p>
+  <p><b>Trả thuê hay mua lại</b> Dừng ở đất người khác thì chọn: trả tiền thuê, hoặc mua đứt cả đất lẫn nhà. Giá gấp đôi giá trị đất và luôn đắt hơn tiền thuê, tiền về tay chủ cũ.</p>
   <p><b>Đủ 3 ô cùng màu</b> Tiền thuê gấp đôi. Về lại đất mình thì nâng cấp được.</p>
   <p><b>Tài sản</b> Vạch màu dưới tên là đất đang có, viền vàng là đủ bộ. Rê chuột hoặc chạm vào tên để xem kỹ.</p>
   <p><b>Chạm mặt</b> Đi ngang hoặc dừng gần người khác là dễ có chuyện: cá cược, đền tiền, đổi đồ, hoặc chỉ ôm nhau.</p>

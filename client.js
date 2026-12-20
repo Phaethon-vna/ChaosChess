@@ -2440,7 +2440,9 @@ function renderCard() {
     if (o.life) kids.push(el("b", { textContent: o.title }));
     kids.push(el("p", { textContent: o.text }));
     if (o.jobs) kids.push(jobList(o.jobs, S.turn !== S.you)); // người khác chỉ xem
-    else if (S.turn === S.you) kids.push(btns(btn(`${o.yes} ⏎`, { t: "buy", yes: true }, true), btn("Bỏ qua", { t: "buy", yes: false })));
+    else if (S.turn === S.you) kids.push(btns(...(o.no // đất người khác: Enter là trả thuê, không lỡ tay mua đắt
+      ? [btn(`${o.no} ⏎`, { t: "buy", yes: false }, true), btn(o.yes, { t: "buy", yes: true })]
+      : [btn(`${o.yes} ⏎`, { t: "buy", yes: true }, true), btn("Bỏ qua", { t: "buy", yes: false })])));
     kids.push(bar());
   } else {
     kids.push(el("p", { className: "hint", textContent: info }), el("b", { textContent: S.msg }));
