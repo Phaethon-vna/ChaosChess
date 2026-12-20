@@ -194,7 +194,10 @@ input[type=text], select { width: 100%; border: 2px solid var(--line); border-ra
 .slot .tip b { display: block; font-size: 16px; }
 .slot:hover .tip, .slot:focus-visible .tip { visibility: visible; }
 .mut { background: #7f66bd; color: #fff; border-radius: 12px; padding: 6px 12px; font-weight: 700; }
-#count { position: fixed; inset: 0; display: grid; place-items: center; font-size: 150px; font-weight: 800; color: #fff; -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; pointer-events: none; }
+#count { position: fixed; inset: 0; display: grid; justify-items: center; align-content: end; padding-bottom: 7vh; text-align: center; line-height: 1.1; font-size: 150px; font-weight: 800; color: #fff; -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; pointer-events: none; }
+#count.word { font-size: clamp(56px, 11vw, 120px); }
+#count::after { content: attr(data-sub); font-size: clamp(22px, 3vw, 34px); padding: 0 16px; -webkit-text-stroke-width: 4px; }
+#count:empty::after { content: none; }
 table { border-collapse: collapse; width: 100%; text-align: left; }
 td { padding: 5px 8px; border-top: 2px solid var(--line); font-weight: 700; }
 td:last-child { text-align: right; }
@@ -248,7 +251,7 @@ td:last-child { text-align: right; }
 <div id="card" aria-live="polite" hidden></div>
 <div id="tip" hidden></div>
 <div id="action" class="panel" hidden></div>
-<div id="count"></div>
+<div id="count" aria-live="assertive"></div>
 <script type="module" src="client.js"></script>
 </body>
 </html>

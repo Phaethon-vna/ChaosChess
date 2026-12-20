@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { kitSize, loadKit, placeKit, propGeometry } from "./props.js";
 import { ANIMALS, GEARS, HATS, SKINS, buildAnimal, loadAnimals } from "./chars.js";
+import { applyVolume, audio, setMusic, sfx, startAudio } from "./sound.js";
 
 const $ = (s) => document.querySelector(s);
 const TEAM = [["Đỏ", "#e5484d"], ["Xanh dương", "#2f80ed"], ["Vàng", "#f5b301"], ["Xanh lá", "#2ba84a"], ["Tím", "#8e4ec6"], ["Hồng", "#f062a6"]];
@@ -9,108 +10,39 @@ const GROUPS = ["#d3a679", "#9bd5f0", "#f7adc9", "#ffc07a", "#f58f80", "#fbe07a"
 
 
 
-/* ---------- âm thanh: tổng hợp bằng WebAudio, không cần file ---------- */
+/* ---------- cài đặt ---------- */
 const KEYS = { up: "KeyW", left: "KeyA", down: "KeyS", right: "KeyD", act: "Space", dash: "ShiftLeft", view: "KeyV", log: "KeyL", pause: "KeyP", help: "KeyH", mute: "KeyM", full: "KeyF", setup: "KeyO" }; // phím mặc định
-const DEFAULTS = { master: 80, music: 80, sfx: 100, mute: false, fps: 0, light: false, meter: false };
+const DEFAULTS = { master: 80, music: 80, sfx: 100, ambient: 70, mute: false, fps: 0, light: false, meter: false };
 const settings = (() => {
   let saved = {};
   try { saved = JSON.parse(localStorage.settings ?? "{}"); } catch { /* dữ liệu hỏng thì dùng mặc định */ }
   return { ...DEFAULTS, ...saved, keys: { ...KEYS, ...saved.keys } };
 })();
 const saveSettings = () => (localStorage.settings = JSON.stringify(settings));
-const audio = { last: {} };
-function startAudio() {
-  if (audio.ctx) return void audio.ctx.resume();
-  const ctx = (audio.ctx = new AudioContext()), limit = ctx.createDynamicsCompressor();
-  limit.connect(ctx.destination);
-  audio.sfx = ctx.createGain();
-  audio.music = ctx.createGain();
-  audio.sfx.connect(limit);
-  audio.music.connect(limit);
-  const n = (audio.noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate)).getChannelData(0);
-  for (let i = 0; i < n.length; i++) n[i] = Math.random() * 2 - 1;
-  applyVolume();
-  audio.next = ctx.currentTime + 0.1;
-  setInterval(playMusic, 60);
-}
+audio.settings = settings;
 addEventListener("pointerdown", startAudio);
 addEventListener("keydown", startAudio);
-function applyVolume() {
-  if (!audio.ctx) return;
-  const all = settings.mute ? 0 : settings.master / 100;
-  audio.sfx.gain.value = all * (settings.sfx / 100);
-  audio.music.gain.value = all * (settings.music / 100) * 0.45;
-}
-function envelope(node, dur, v, at, bus) {
-  const g = audio.ctx.createGain(), t = audio.ctx.currentTime + at;
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(v, t + 0.008);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  node.connect(g).connect(bus);
-  return t;
-}
-function tone(freq, dur, { type = "triangle", v = 0.25, to = freq, at = 0, bus = audio.sfx } = {}) {
-  const o = audio.ctx.createOscillator(), t = envelope(o, dur, v, at, bus);
-  o.type = type;
-  o.frequency.setValueAtTime(freq, t);
-  o.frequency.exponentialRampToValueAtTime(to, t + dur);
-  o.start(t);
-  o.stop(t + dur);
-}
-function hiss(dur, { v = 0.25, from = 2000, to = from, at = 0, kind = "lowpass", bus = audio.sfx } = {}) {
-  const b = audio.ctx.createBufferSource(), f = audio.ctx.createBiquadFilter(), t = envelope(b.connect(f) && f, dur, v, at, bus);
-  b.buffer = audio.noise;
-  f.type = kind;
-  f.frequency.setValueAtTime(from, t);
-  f.frequency.exponentialRampToValueAtTime(to, t + dur);
-  b.start(t, Math.random() * 0.5, dur);
-}
-const notes = (list, gap, opt) => list.forEach((f, i) => tone(f, gap * 1.8, { ...opt, at: i * gap }));
-const SFX = {
-  click: () => tone(720, 0.05, { type: "square", v: 0.06 }),
-  hop: () => tone(380, 0.09, { to: 620, v: 0.16 }),
-  dice: () => { for (let i = 0; i < 7; i++) hiss(0.04, { at: i * 0.11 + Math.random() * 0.04, from: 3500, v: 0.3, kind: "bandpass" }); },
-  turn: () => notes([659, 880], 0.12),
-  coin: () => notes([988, 1319], 0.07, { type: "square", v: 0.08 }),
-  lose: () => tone(320, 0.35, { type: "sawtooth", to: 110, v: 0.12 }),
-  buy: () => notes([523, 659, 784], 0.08),
-  event: () => notes([392, 370, 523], 0.11, { type: "sine" }),
-  gift: () => notes([784, 988, 1175, 1568], 0.06, { type: "sine" }),
-  boom: () => { hiss(0.5, { from: 1200, to: 60, v: 0.5 }); tone(130, 0.4, { to: 38, type: "sine", v: 0.5 }); },
-  fire: () => { hiss(0.6, { from: 400, to: 4000, v: 0.2, kind: "bandpass" }); tone(200, 0.6, { to: 900, type: "sawtooth", v: 0.06 }); },
-  ice: () => notes([2093, 1760, 2349, 1976], 0.05, { type: "sine", v: 0.15 }),
-  block: () => { tone(1400, 0.4, { type: "square", to: 1380, v: 0.08 }); tone(2110, 0.3, { v: 0.12 }); },
-  jump: () => tone(280, 0.16, { to: 640, v: 0.18 }),
-  dash: () => hiss(0.18, { from: 900, to: 3800, v: 0.22, kind: "bandpass" }),
-  hit: () => { tone(190, 0.2, { type: "square", to: 60, v: 0.2 }); hiss(0.1, { v: 0.3 }); },
-  steal: () => notes([523, 784], 0.06, { type: "square", v: 0.09 }),
-  out: () => tone(520, 0.5, { to: 80, type: "sawtooth", v: 0.13 }),
-  beep: () => tone(520, 0.14, { type: "square", v: 0.12 }),
-  go: () => tone(1040, 0.4, { type: "square", v: 0.12 }),
-  red: () => tone(160, 0.3, { type: "square", v: 0.16 }),
-  win: () => notes([523, 659, 784, 1047, 784, 1047], 0.11, { type: "square", v: 0.1 }),
-  end: () => notes([523, 440, 392], 0.14),
-};
-function sfx(name) {
-  if (audio.ctx?.state !== "running" || settings.mute) return;
-  const t = audio.ctx.currentTime;
-  if (t - (audio.last[name] ?? -1) < 0.06) return; // nhiều tiếng giống nhau cùng lúc thì chỉ phát một
-  audio.last[name] = t;
-  SFX[name]();
-}
-const CHORDS = [[48, 64, 67, 72], [43, 62, 67, 71], [45, 60, 64, 69], [41, 60, 65, 69]];
-let beat = 0;
-function playMusic() {
-  const { ctx, music: bus } = audio;
-  if (ctx.state !== "running" || settings.mute || !settings.music || document.hidden) return void (audio.next = ctx.currentTime + 0.1);
-  const fast = ["intro", "mini"].includes(S?.phase), step = fast ? 0.19 : 0.29;
-  const hz = (m) => 440 * 2 ** ((m - 69) / 12);
-  for (; audio.next < ctx.currentTime + 0.2; audio.next += step, beat++) {
-    const at = Math.max(0, audio.next - ctx.currentTime), c = CHORDS[((beat / 8) | 0) % 4], k = beat % 8;
-    if (k % 4 === 0 || (fast && k % 2 === 0)) tone(hz(c[0]), step * 1.6, { at, bus, v: 0.35 });
-    if (fast || k % 2 === 0 || k === 5) tone(hz(c[1 + ([0, 1, 2, 1, 2, 0, 1, 2][k])] + (fast && k > 3 ? 12 : 0)), step * 1.2, { at, bus, type: "square", v: 0.07 });
-    if (fast || k === 4) hiss(0.05, { at, bus, from: 7000, kind: "highpass", v: k % 4 === 2 ? 0.25 : 0.1 });
+/** Bài nhạc hợp với khung cảnh đang thấy. */
+function chooseMusic(now) {
+  const phase = entered ? S?.phase : "lobby", quiet = !!S?.paused;
+  if (!phase || phase === "lobby") return setMusic("lobby");
+  if (phase === "over") return setMusic("over");
+  if (phase === "intro") return setMusic("prep", { quiet });
+  if (phase === "mini") {
+    if (!snap || snap.keys || snap.time < 0) return setMusic("prep", { quiet: true });
+    return setMusic(["grass", "dusk", "ice"][theme.land], { quiet, speed: snap.dur - snap.time < 10 ? 1.15 : 1 }); // mười giây cuối nhanh hẳn lên
   }
+  const place = tiles[(S.players[S.you] ?? S.players[S.turn])?.pos]?.tier ?? 0; // mỗi đảo một bài, theo chỗ mình đang đứng
+  setMusic(["jungle", "sea", "snow"][place], { quiet, place, speed: S.round >= S.rounds ? 1.12 : 1 });
+}
+let lastTick = -1;
+/** Năm giây cuối của lượt mình hoặc của mini game thì kêu tích tắc. */
+function clockTicks(now) {
+  const turn = entered && S && S.turn === S.you && ["roll", "buy", "fork"].includes(S.phase) && S.left !== null ? S.left - (now - stateAt) : -1;
+  const left = S?.paused ? -1 : S?.phase === "mini" && snap && !snap.keys && snap.time > 0 ? snap.dur - snap.time : turn;
+  const k = left > 0 && left <= 5 ? Math.ceil(left) : -1;
+  if (k !== lastTick && k > 0) sfx("tick");
+  lastTick = k;
 }
 
 /* ---------- cảnh 3D ---------- */
@@ -519,6 +451,137 @@ function moveSea(now) {
   for (const b of sea.boats) { const { y, i } = b.userData; b.position.y = y + Math.sin(now * 1.4 + i) * 0.07; b.rotation.z = Math.sin(now * 1.1 + i * 2) * 0.09; }
 }
 
+/* Thời tiết trên bàn cờ: card đồ họa tự tính chuyển động, mỗi khung chỉ cập nhật đồng hồ. */
+const sky = { uTime: { value: 0 }, uScale: { value: 1 } };
+let weather = null; // nhóm hạt bay và gió; chế độ nhẹ máy thì ẩn
+const shader = (uniforms, vertexShader, fragmentShader) => new THREE.ShaderMaterial({
+  uniforms: { ...sky, ...Object.fromEntries(Object.entries(uniforms).map(([k, v]) => [k, { value: typeof v === "string" ? new THREE.Color(v) : v }])) },
+  vertexShader: `uniform float uTime, uScale; ${vertexShader}`, fragmentShader: `uniform float uTime; ${fragmentShader}`, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+function fx(Kind, attributes, material, parent) {
+  const g = new THREE.BufferGeometry();
+  for (const k in attributes) g.setAttribute(k, new THREE.Float32BufferAttribute(attributes[k][0].flat(), attributes[k][1]));
+  const m = new Kind(g, material);
+  m.frustumCulled = false;
+  m.renderOrder = 1; // luôn vẽ sau mặt nước, không thì nước đè lên sóng
+  parent.add(m);
+}
+/** Hạt rơi chéo theo gió (tuyết, lá) trên các ô đã cho. */
+function falling(cells, y, count, look) {
+  const at = Array.from({ length: count }, () => { const [x, z] = cells[(Math.random() * cells.length) | 0], [px, , pz] = place(x + Math.random() - 0.5, 0, z + Math.random() - 0.5); return [px, y, pz]; });
+  fx(THREE.Points, { position: [at, 3], seed: [at.map(() => [Math.random(), Math.random()]), 2] }, shader(look, `
+    uniform float uSize, uTall, uSpeed, uDrift, uSway; attribute vec2 seed; varying float vA, vTurn;
+    void main() {
+      float t = fract(seed.x + uTime * uSpeed * (0.7 + 0.6 * seed.y));
+      vec3 p = position + vec3(uDrift * (t - 0.5) + sin(uTime * 1.3 + seed.y * 40.0) * uSway, uTall * (1.0 - t), uDrift * 0.25 * (t - 0.5) + cos(uTime + seed.x * 30.0) * uSway);
+      vA = smoothstep(0.0, 0.12, t) * smoothstep(1.0, 0.92, t);
+      vTurn = uTime * (1.0 + seed.y * 2.0) + seed.x * 6.28;
+      vec4 mv = modelViewMatrix * vec4(p, 1.0);
+      gl_PointSize = max(2.0, uSize * (0.6 + 0.8 * seed.y) * uScale / -mv.z);
+      gl_Position = projectionMatrix * mv;
+    }`, `
+    uniform vec3 uCore, uRim; uniform float uFlat; varying float vA, vTurn;
+    void main() {
+      vec2 q = gl_PointCoord - 0.5;
+      q = mat2(cos(vTurn), sin(vTurn), -sin(vTurn), cos(vTurn)) * q; q.y *= uFlat;
+      float d = length(q);
+      if (d > 0.5) discard;
+      gl_FragColor = vec4(mix(uCore, uRim, smoothstep(0.22, 0.5, d)), vA * 0.95);
+      #include <colorspace_fragment>
+    }`), weather);
+}
+/** Vệt gió cong lướt ngang đảo. */
+function gusts(cells, y) {
+  const spots = Array.from({ length: 34 }, () => { const [x, z] = cells[(Math.random() * cells.length) | 0]; return place(x, y + 0.8 + Math.random() * 2.2, z); });
+  const position = [], uv = [], seed = [];
+  for (const [x, h, z] of spots) {
+    const s = Math.random();
+    for (let k = 0; k < 24; k++) for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) { position.push([x + ((k + a) / 24 - 0.5) * 8, h, z]); uv.push([(k + a) / 24, b]); seed.push([s]); }
+  }
+  fx(THREE.Mesh, { position: [position, 3], uv: [uv, 2], seed: [seed, 1] }, shader({}, `
+    attribute float seed; varying vec2 vUv; varying float vT;
+    void main() {
+      vUv = uv; vT = fract(uTime * 0.16 + seed);
+      vec3 p = position;
+      float bend = sin(uv.x * 7.0 + seed * 20.0) * 0.22;
+      p.x += vT * 5.0; p.y += bend + (uv.y - 0.5) * 0.17; p.z += bend * 0.5 - (uv.y - 0.5) * 0.17;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+    }`, `
+    varying vec2 vUv; varying float vT;
+    void main() {
+      float head = vT * 1.7 - 0.2, a = smoothstep(head - 0.5, head, vUv.x) * smoothstep(head + 0.04, head, vUv.x) * smoothstep(0.5, 0.2, abs(vUv.y - 0.5));
+      gl_FragColor = vec4(vec3(0.62, 0.82, 1.0), a * 0.9);
+      #include <colorspace_fragment>
+    }`), weather);
+}
+/** Sóng bạc đầu chạy vào bờ cát, đập vào rồi rút ra, kèm giọt nước bắn lên. Bờ là cạnh giữa ô cát và ô nước. */
+function buildWaves(solid, top) {
+  const H = (STEP + 1) / 2, R = 1.7, position = [], local = [], drops = [], seeds = [];
+  const quad = (corners) => { for (const k of [0, 1, 2, 0, 2, 3]) { const [x, z, a, b] = corners[k]; position.push([x, top, z]); local.push([a, b]); } };
+  for (const key of solid) {
+    const [x, z] = key.split(",").map(Number), [px, , pz] = place(x, 0, z), land = (a, b) => solid.has(`${x + a},${z + b}`);
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      if (land(dx, dz)) continue;
+      const at = (along, out) => [px + dx * out + dz * along, pz + dz * out + dx * along];
+      const [from, to] = [-1, 1].map((s) => s * (land(dz * s, dx * s) ? STEP / 2 : H)); // góc lồi thì kéo tới sát góc
+      quad([[...at(from, H), 0, 0], [...at(to, H), 0, 0], [...at(to, H + R), 0, R], [...at(from, H + R), 0, R]]);
+      for (let k = 0; k < 4; k++) { const [a, b] = at((Math.random() - 0.5) * STEP, H + 0.08); drops.push([a, top, b]); seeds.push([Math.random(), dx, dz]); }
+    }
+    for (const [dx, dz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) if (!land(dx, 0) && !land(0, dz) && !land(dx, dz)) {
+      const cx = px + dx * H, cz = pz + dz * H;
+      quad([[cx, cz, 0, 0], [cx + dx * R, cz, R, 0], [cx + dx * R, cz + dz * R, R, R], [cx, cz + dz * R, 0, R]]);
+    }
+  }
+  const phase = "float phase(vec2 w, float lag) { return fract(uTime * 0.17 + lag + 0.6 * sin(w.x * 0.3) + 0.5 * sin(w.y * 0.37)); }"; // hai lớp sóng nối đuôi (lag 0 và 0.5), mỗi đoạn bờ tới lệch nhau một chút
+  fx(THREE.Mesh, { position: [position, 3], local: [local, 2] }, shader({}, `
+    attribute vec2 local; varying vec2 vL, vW;
+    void main() { vL = local; vW = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`, `
+    varying vec2 vL, vW; ${phase}
+    float wave(float d, float ph, float ripple) {
+      float far = ${R.toFixed(1)}, front = far * (1.0 - ph) + ripple * 0.07, born = smoothstep(0.0, 0.3, ph);
+      float crest = smoothstep(0.24, 0.08, abs(d - front)) * born;
+      float bubbles = smoothstep(0.0, 0.6, sin(vW.x * 8.0 + ripple * 2.0) * sin(vW.y * 8.0 - ripple * 2.0));
+      float trail = step(front, d) * smoothstep(0.8, 0.0, d - front) * bubbles * 0.7 * born;
+      float reach = 0.16 + 0.62 * exp(-ph * 4.0) + ripple * 0.05, wash = smoothstep(reach, reach - 0.12, d) * (0.6 + 0.4 * exp(-ph * 4.0)); // vừa vỗ vào thì bọt lan rộng rồi rút
+      return max(max(crest, trail), wash) * smoothstep(far, far - 0.35, d);
+    }
+    void main() {
+      float d = length(vL), ripple = sin(vW.x * 4.1 + uTime) * 0.5 + sin(vW.y * 5.3 - uTime * 0.8) * 0.5;
+      float a = max(wave(d, phase(vW, 0.0), ripple), wave(d, phase(vW, 0.5), ripple));
+      if (a < 0.01) discard;
+      gl_FragColor = vec4(vec3(1.0), a * 0.92);
+      #include <colorspace_fragment>
+    }`), map);
+  fx(THREE.Points, { position: [drops, 3], seed: [seeds, 3] }, shader({}, `
+    attribute vec3 seed; varying float vA; ${phase}
+    void main() {
+      float s = phase(position.xz, step(0.5, seed.x) * 0.5) / 0.17 - seed.x * 0.15, up = 3.4 + seed.x * 1.8; // số giây kể từ lúc sóng đập vào bờ
+      vec3 p = position + vec3(seed.y * s * 0.7, max(0.0, up * s - 5.2 * s * s), seed.z * s * 0.7);
+      vA = step(0.0, s) * step(5.2 * s, up);
+      vec4 mv = modelViewMatrix * vec4(p, 1.0);
+      gl_PointSize = max(2.0, (0.1 + 0.1 * seed.x) * uScale / -mv.z) * vA;
+      gl_Position = projectionMatrix * mv;
+    }`, `
+    varying float vA;
+    void main() {
+      if (vA < 0.5 || length(gl_PointCoord - 0.5) > 0.5) discard;
+      gl_FragColor = vec4(0.93, 0.99, 1.0, 0.95);
+      #include <colorspace_fragment>
+    }`), weather);
+}
+function buildWeather(tier, solid, y) {
+  if (!tier) { weather = new THREE.Group(); map.add(weather); }
+  const cells = [...solid, ...ringOf(solid)].map((k) => k.split(",").map(Number));
+  if (tier === 0) falling(cells, y - 0.3, 70, { uSize: 0.34, uTall: 6, uSpeed: 0.11, uDrift: 4, uSway: 0.5, uFlat: 2.1, uCore: "#b7dd5a", uRim: "#6fb246" });
+  else if (tier === 1) buildWaves(solid, y - 1.03);
+  else { falling(cells, y - 0.2, 1300, { uSize: 0.15, uTall: 8, uSpeed: 0.17, uDrift: 6, uSway: 0.25, uFlat: 1, uCore: "#ffffff", uRim: "#dbe8f8" }); gusts(cells, y); }
+}
+function moveWeather(now) {
+  if (!weather) return;
+  sky.uTime.value = now;
+  sky.uScale.value = renderer.domElement.height / (2 * Math.tan((camera.fov * Math.PI) / 360));
+  weather.visible = !settings.light;
+}
+
 /** Vành rừng rậm quanh đảo, mọc trên bậc đất thấp hơn nên không che ô; mép ngoài buông dây leo. */
 const LEDGE = 1.7; // bậc rừng thấp hơn mặt đường chừng này
 function buildJungle(solid, y, size, name, tier) {
@@ -568,6 +631,7 @@ function buildIsland(tier) {
   placeKit(name, cells.map(([x, z]) => place(x, y - 0.16 - tall * size, z).concat(size)), map).forEach((m) => tier === 1 && m.material.color.set("#ffe3a8")); // đảo giữa là cát
   if (tier === 1) buildSea(solid, y, size); else
   buildJungle(solid, y, size, name.replace("large", "large-tall").replace("-tall-tall", "-tall"), tier);
+  buildWeather(tier, solid, y);
   return free.map(([x, z]) => place(x, y - 0.16, z));
 }
 
@@ -605,7 +669,7 @@ function buildBoard() {
   const mid = (k) => (Math.min(...tiles.map((t) => t[k])) + Math.max(...tiles.map((t) => t[k]))) / 2, mx = mid("x"), mz = mid("z");
   place = (x, y, z) => [(x - mx) * STEP, y, (z - mz) * STEP]; // ô lưới -> tọa độ, giữa bàn là gốc
   spots = tiles.map((t) => place(t.x, t.tier * RISE, t.z));
-  wideZoom = Math.max(...spots.map(([x, , z]) => Math.max((Math.abs(x) + 2 * STEP) / 8.4, (Math.abs(z) + 2 * STEP) / 5.6)));
+  wideZoom = Math.max(...spots.map(([x, , z]) => Math.max((Math.abs(x) + 2 * STEP) / 7.4, (Math.abs(z) + 2 * STEP) / 5.6)));
   for (const tier of [0, 1, 2]) {
     const free = buildIsland(tier);
     if (tier === 2) { // ngôi sao vàng trên đỉnh
@@ -982,7 +1046,7 @@ function buildHazards(g) {
       const [n, i, , text, good] = snap.opened;
       opened = n;
       if (avatars[i]) shout(avatars[i].group, text, good);
-      sfx(good ? "gift" : "lose");
+      sfx(`box_${snap.opened[2]}`);
     }
     bombs(snap.bombs, (m, [, , , left]) => {
       m.userData.bomb.position.y = 0.5 + left * 9;
@@ -1363,8 +1427,8 @@ function shoot({ key, from, to, blocked, hit }) {
   const s = prop(key, 1.5, 0, 0, 0, null);
   scene.add(s);
   avatars[to].hold = performance.now() / 1000 + (from === to ? 0 : 0.75); // chờ trúng đòn rồi mới văng
-  shots.push({ s, a, b, t: 0, self: from === to, loud: hit || ["rocket", "punch", "hammer"].includes(key), blocked });
-  sfx(hit ? "boom" : key === "ice" ? "ice" : from === to ? "gift" : "fire");
+  shots.push({ s, a, b, key, t: 0, self: from === to, loud: hit || ["rocket", "punch", "hammer"].includes(key), blocked });
+  sfx(hit ? "boom" : key === "rocket" ? "fire" : ["punch", "hammer"].includes(key) ? "dash" : key); // đấm và búa kêu lúc trúng
   if (hit) boom(b.x, b.z, 1.6, b.y);
 }
 function moveShots(dt) {
@@ -1376,7 +1440,7 @@ function moveShots(dt) {
     if (k.t < 1) continue;
     dispose(k.s);
     if (k.blocked) { sfx("block"); shots.push({ s: prop("shield", 2, 0, 0, 0, scene), a: k.b, b: k.b, t: 0, self: true }); }
-    else if (k.loud) boom(k.b.x, k.b.z, 1.6, k.b.y);
+    else if (k.loud) { boom(k.b.x, k.b.z, 1.6, k.b.y); if (k.key !== "rocket") sfx(k.key); }
     else if (!k.self) sfx("hit");
   }
   shots.splice(0, shots.length, ...shots.filter((k) => k.t < 1));
@@ -1457,11 +1521,15 @@ function connect() {
   ws.onclose = () => { banner("Mất kết nối, đang thử lại…"); setTimeout(connect, 1500); };
 }
 
+const SCORE_SOUND = { coins: "coin", snowball: "splat", balloon: "pump", moles: "bonk", simon: "coin", chicks: "chirp", redlight: "coin" };
 function miniSounds(old, m) {
   if (!old || S?.phase !== "mini") return;
   const me = m.b[S.you], was = old.b[S.you], id = S.mini.id;
   if (me && me[5] > was[5]) sfx("hit");
-  if (me && ["coins", "snowball", "balloon", "moles", "simon"].includes(id) && me[4] > was[4]) sfx("coin");
+  if (me && SCORE_SOUND[id] && me[4] > was[4]) sfx(SCORE_SOUND[id]);
+  if (me && me[9] && !was[9] && me[3]) sfx("land");
+  if (m.bulls.some((k) => !old.bulls.some((o) => o[0] === k[0]))) sfx("gallop");
+  if (m.boxes?.some((k) => !old.boxes?.some((o) => o[0] === k[0]))) sfx("drop");
   if (me && id === "goals" && me[4] < was[4]) sfx("lose");
   if (m.b.some((b, i) => !b[3] && old.b[i][3])) sfx("out");
   if ((id === "crown" || id === "bomb") && m.x[0] !== old.x[0] && m.x[0] >= 0) sfx("steal");
@@ -1469,16 +1537,21 @@ function miniSounds(old, m) {
 }
 function stateSounds(old, s) {
   if (!old || s.you < 0) return;
+  if (s.phase === "lobby" && old.phase === "lobby" && s.players.length !== old.players.length) sfx(s.players.length > old.players.length ? "join" : "leave");
+  if (s.phase === "intro" && old.phase === "intro" && s.players.filter((p) => p.ready).length > old.players.filter((p) => p.ready).length) sfx("ready");
+  if (s.players.some((p, i) => p.out && old.players[i] && !old.players[i].out)) sfx("bankrupt");
   const me = s.players[s.you], was = old.players[s.you], changed = s.phase !== old.phase;
   if (changed && old.phase === "roll" && s.phase === "move") sfx("dice");
   if (changed && s.phase === "roll" && s.turn === s.you) sfx("turn");
-  if (changed && s.phase === "show" && s.icon && old.phase !== "roll") sfx(s.icon === "gift" ? "gift" : "event");
-  if (old.phase === "buy" && s.owner.some((o, i) => o !== old.owner[i] || s.level[i] > old.level[i])) sfx("buy");
+  if (changed && s.phase === "fork" && s.turn === s.you) sfx("fork");
+  if (s.phase === "show" && s.icon && (changed || s.icon !== old.icon) && old.phase !== "roll") sfx(s.icon === "twist" ? `tw_${s.twist[0]}` : s.icon === "gojail" ? "jail" : s.icon);
+  if (old.phase === "buy" && s.owner.some((o, i) => o !== old.owner[i])) sfx("buy");
+  else if (old.phase === "buy" && s.level.some((v, i) => v > old.level[i])) sfx("build");
   else if (me && was && s.phase !== "lobby" && old.phase !== "lobby" && me.money !== was.money) sfx(me.money > was.money ? "coin" : "lose");
   if (changed && s.phase === "result") sfx(s.result.find((r) => r.i === s.you)?.place === 1 ? "win" : "end");
-  if (changed && s.phase === "over") sfx("win");
-  if (s.icon === "award" && s.msg !== old.msg) sfx("win");
-  if (s.phase !== "lobby" && old.phase !== "lobby" && s.treasure[0] !== old.treasure[0]) sfx("gift");
+  if (changed && s.phase === "over") sfx("victory");
+  if (s.icon === "award" && s.icon === old.icon && s.msg !== old.msg) sfx("win");
+  if (s.phase !== "lobby" && old.phase !== "lobby" && s.treasure[0] !== old.treasure[0]) sfx("treasure");
 }
 
 function onState(s) {
@@ -1629,7 +1702,7 @@ function renderCard() {
     const [key, icon, title, text] = S.twist;
     c.style.setProperty("--c", "#ffb84d");
     c.replaceChildren(el("div", { className: "who all" }, "Cả bàn"), el("div", { className: "art" }, pic(icon)), el("h2", { textContent: title }), el("p", { className: "hint", textContent: text }), el("b", { textContent: S.msg === text ? "" : S.msg }));
-    if (cardKey !== `twist${S.round}`) { c.classList.remove("flip"); void c.offsetWidth; c.classList.add("flip"); cardKey = `twist${S.round}`; if (key === "quake" || key === "mines") sfx("boom"); }
+    if (cardKey !== `twist${S.round}`) { c.classList.remove("flip"); void c.offsetWidth; c.classList.add("flip"); cardKey = `twist${S.round}`; }
     return true;
   }
   const item = ITEMS[S.icon], land = t?.type === "land" && !item, owner = land ? S.owner[S.at] : -1;
@@ -1651,7 +1724,7 @@ function renderCard() {
   c.style.setProperty("--c", item ? TILE_BG.event : t ? tileColor(t) : TILE_BG.chance);
   c.replaceChildren(...kids);
   const key = `${S.round},${S.turn},${S.at},${item ? S.icon : ""}${t ? "" : S.msg}`;
-  if (key !== cardKey) { c.classList.remove("flip"); void c.offsetWidth; c.classList.add("flip"); cardKey = key; } // chỉ lật khi sang thẻ mới
+  if (key !== cardKey) { c.classList.remove("flip"); void c.offsetWidth; c.classList.add("flip"); cardKey = key; sfx("card"); } // chỉ lật khi sang thẻ mới
   return true;
 }
 
@@ -1683,7 +1756,7 @@ function renderHud() {
   $("#tip").hidden = true; // camera sắp đổi chỗ, chú thích cũ sẽ chỉ nhầm ô
   renderBag(playing && !S.mini && S.phase !== "over" && S.you >= 0 && !S.players[S.you].out);
   const carded = renderCard();
-  banner(playing && !S.mini && !carded ? S.msg : "");
+  banner(playing && !S.mini && !carded && S.phase !== "count" ? S.msg : "");
 
   const a = $("#action"), kids = [];
   const name = (i) => S.players[i].name;
@@ -1790,7 +1863,7 @@ function pick(happy) {
   preview = new Avatar("preview", { char: myChar, ...look }, -1, myPng);
   mesh(cyl(1.25, 1.4, 0.3, 48), TEAM[myColor][1], 0, -0.15, 0, preview.group);
   mesh(cyl(1.1, 1.1, 0.04, 48), "#fff6e0", 0, 0.005, 0, preview.group);
-  if (happy) danceUntil = performance.now() / 1000 + 1.5;
+  if (happy) { danceUntil = performance.now() / 1000 + 1.5; sfx("voice", myChar); }
   const press = (box, k) => [...$(box).children].forEach((b, i) => b.setAttribute("aria-pressed", i === k));
   press("#chars", myPng ? ANIMALS.length : myChar);
   $("#chars").children[myPng ? ANIMALS.length : myChar]?.scrollIntoView({ block: "nearest", inline: "nearest" });
@@ -1890,7 +1963,7 @@ function drawSettings() {
   const fps = el("select", { ariaLabel: "Giới hạn khung hình", onchange: (e) => { settings.fps = +e.target.value; changed(); } },
     ...[0, 30, 60, 75, 120, 144, 165, 240].map((n) => el("option", { value: n, textContent: n ? `${n} hình/giây` : "Theo màn hình", selected: n === settings.fps })));
   $("#setup .body").replaceChildren(
-    el("h3", { textContent: "Âm thanh" }), slider("master", "Âm lượng chung"), slider("music", "Nhạc nền"), slider("sfx", "Hiệu ứng"), toggle("Tắt tiếng", settings.mute, settings.mute ? "Đang tắt" : "Đang bật", toggleMute),
+    el("h3", { textContent: "Âm thanh" }), slider("master", "Âm lượng chung"), slider("music", "Nhạc nền"), slider("sfx", "Hiệu ứng"), slider("ambient", "Tiếng môi trường"), toggle("Tắt tiếng", settings.mute, settings.mute ? "Đang tắt" : "Đang bật", toggleMute),
     el("h3", { textContent: "Hình ảnh" }), toggle("Toàn màn hình", !!document.fullscreenElement, document.fullscreenElement ? "Thoát" : "Bật", toggleFull), row("Giới hạn khung hình", fps),
     toggle("Đồ họa", settings.light, settings.light ? "Nhẹ máy" : "Đẹp", flip("light")), toggle("Hiện số khung hình", settings.meter, settings.meter ? "Đang hiện" : "Đang ẩn", flip("meter")),
     el("h3", { textContent: "Phím" }), el("p", { className: "hint", textContent: waiting ? `Bấm phím mới cho "${KEY_LABELS[waiting]}", Esc để thôi` : "Bấm vào ô rồi bấm phím mới. Trùng phím thì hai bên đổi cho nhau. Mũi tên luôn dùng để chạy, Enter luôn là nút chính." }),
@@ -1984,12 +2057,13 @@ function moveOnBoard(a, i, now, dt) {
       a.group.position.copy(from).lerp(end, a.hop);
       a.group.position.y += Math.sin(Math.PI * a.hop) * high;
     }
-    if (a.hop === 1) { a.hop = 0; a.shown = to; a.route.shift(); sfx("hop"); }
+    if (a.hop === 1) { a.hop = 0; a.shown = to; a.route.shift(); sfx("hop", (a.steps = (a.steps ?? 0) + 1)); }
   }
   a.bob(now, false, to !== null && !link);
   if (link && !link.ladder) a.model.rotation.x = -0.75; // ngả người ra sau khi trượt
 }
 
+const here = mesh(new THREE.ConeGeometry(0.55, 1, 4).rotateX(Math.PI), mat("#ffd04d", { emissive: "#ff9d00", emissiveIntensity: 0.6 }), 0, 0, 0, scene);
 function frame() {
   requestAnimationFrame(frame);
   const now = performance.now() / 1000;
@@ -2041,16 +2115,27 @@ function frame() {
     arena.terrain?.(now);
     arena.hazards(now);
   }
-  const cd = S?.phase === "mini" && snap && !snap.keys ? (snap.time < 0 ? Math.ceil(-snap.time) : snap.time < 0.7 ? "Chạy!" : "") : "";
+  // còn bao nhiêu giây nữa thì bắt đầu: hơn 3 giây thì báo chuẩn bị, sau đó đếm 3, 2, 1
+  const racing = entered && S?.phase === "mini" && snap && !snap.keys, opening = entered && S?.phase === "count";
+  const wait = racing ? -snap.time : opening ? Math.max(0.01, S.left - (S.paused ? 0 : now - stateAt)) : -9;
+  const cd = wait > 3 ? "Chuẩn bị!" : wait > 0 ? Math.ceil(wait) : racing && wait > -0.7 ? "Chạy!" : "";
   if ($("#count").textContent !== String(cd)) {
     $("#count").textContent = cd;
-    if (cd) sfx(cd === "Chạy!" ? "go" : "beep");
+    $("#count").dataset.sub = wait > 0 ? (racing ? `${S.mini.name}: ${S.mini.goal}` : S.msg) : "";
+    $("#count").classList.toggle("word", typeof cd === "string");
+    if (cd) sfx(cd === "Chạy!" ? "go" : cd === "Chuẩn bị!" ? "getready" : "beep");
   }
+  const mine = racing && wait > 0 && avatars[S.you]?.group; // mũi tên chỉ nhân vật của mình
+  here.visible = !!mine;
+  if (mine) here.position.copy(mine.position).setY(mine.position.y + 3.5 + Math.sin(now * 7) * 0.25);
+  chooseMusic(now);
+  clockTicks(now);
   moveShots(dt);
   moveShouts(dt);
   if (board.visible) {
     moveLinks(dt);
     moveSea(now);
+    moveWeather(now);
     moveToys(now, dt);
     for (const m of forkMarks.children) if (m.userData.y) m.position.y = m.userData.y + Math.abs(Math.sin(now * 5)) * 0.4;
   }
@@ -2114,7 +2199,7 @@ function frame() {
   else if (lobby) { wantPos.set(0, 2.6, 9); wantLook.set(0, 0.8, 0); }
   else {
     const p = avatars[S.turn]?.group.position ?? wantLook.set(0, 0, 0);
-    const twisting = S.phase === "show" && S.icon === "twist", z = S.phase === "over" || twisting ? wideZoom : zoom, wide = Math.min(far, 1.5), near = Math.min(1, Math.max(0, 2 - z)) * 0.85; // càng xa càng nhìn về giữa bàn
+    const twisting = S.phase === "show" && S.icon === "twist", z = S.phase === "over" || S.phase === "count" || twisting ? wideZoom : zoom, wide = Math.min(far, 1.5), near = Math.min(1, Math.max(0, 2 - z)) * 0.85; // càng xa càng nhìn về giữa bàn
     wantLook.set(p.x * near - 0.5, p.y * near, p.z * near + 0.8);
     wantPos.set(wantLook.x, wantLook.y + 13.5 * z * wide, wantLook.z + 9.5 * z * wide);
     if (twisting && S.twist[0] === "quake") { const d = Math.max(0, 2.5 - (now - stateAt)) * 2; wantPos.x += Math.sin(now * 47) * d; wantPos.z += Math.cos(now * 41) * d; } // rung màn hình

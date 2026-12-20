@@ -91,6 +91,19 @@ def test_every_character_has_its_model():
     assert all((server.HERE / name).is_file() for name, _ in server.FILES.values())
 
 
+def test_every_event_has_its_sound():
+    import re
+    import game
+    import minigames
+    import server
+    sounds = set(re.findall(r"^  (\w+): \(", (server.HERE / "sound.js").read_text("utf8"), re.M))
+    used = set(re.findall(r'sfx\("(\w+)"', (server.HERE / "client.js").read_text("utf8")))
+    need = {f"tw_{k}" for k in game.TWISTS} | {f"box_{k}" for k in minigames.BOXES} | set(EVENTS) | {"ladder", "slide", "chance", "life", "gift", "tax", "arena", "salary", "award"}
+    assert not (used | need) - sounds
+    tunes = re.findall(r'tune: "(.*?)"', (server.HERE / "sound.js").read_text("utf8"))
+    assert len(tunes) == 9 and all(len(t.replace(" ", "")) == 64 and not set(t) - set("xyz1234567abcdefg. ") for t in tunes)
+
+
 def test_map_changes_every_game():
     g, seen = Game(random.Random(3)), set()
     for _ in range(50):
@@ -355,7 +368,7 @@ def test_intro_demo_and_practice():
     for _ in range(60):
         now += 1 / 30
         g.tick(now, 1 / 30)
-    assert g.snapshot()["keys"] and g.demo.t > 1 and g.mini.t == -3 and not g.mini.items  # diễn mẫu không đụng tới trận thật
+    assert g.snapshot()["keys"] and g.demo.t > 1 and g.mini.t == -5 and not g.mini.items  # diễn mẫu không đụng tới trận thật
     g.ready(g.players[0])
     while g.phase != "lobby":
         now += 1 / 30
@@ -442,6 +455,9 @@ def test_rejoin_by_name():
         server.join(b, {"name": "Bình", "color": 0, "skin": 99, "hat": 3, "gear": -1, "char": "x"})  # màu 0 đã có An lấy, số lạ thì về mặc định
         assert [(p["color"], p["skin"], p["hat"], p["gear"], p["char"]) for p in server.game.players] == [(0, 0, 0, 0, 0), (1, 0, 3, 0, 0)]
         server.game.start(5)
+        server.handle(a, {"t": "roll"})
+        assert server.game.phase == "count"  # đang đếm ngược thì chưa đổ được
+        server.game.then()
         old = b.player
         server.join(c, {"name": "Bình"})  # còn đang chơi thì không cướp được chỗ
         assert c.player is None and c.got[-1]["t"] == "error"

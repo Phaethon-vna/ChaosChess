@@ -113,7 +113,7 @@ class Mini:
     bomb_every, blast = 0, 13.0  # giây giữa hai quả bom rơi (0: không có), sức hất
 
     def __init__(self, n, rng):
-        self.rng, self.t, self.done = rng, -3.0, False  # 3 giây đếm ngược
+        self.rng, self.t, self.done = rng, -5.0, False  # 2 giây chuẩn bị rồi đếm ngược 3 giây
         self.gravity, self.radius = GRAVITY, RADIUS
         self.mut = rng.choice(list(MUTATORS)) if self.mutable and rng.random() < 0.5 else None
         if self.mut == "fast":

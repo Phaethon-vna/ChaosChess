@@ -11,13 +11,14 @@ Cần internet để tải three.js và font. Điều khiển: WASD/mũi tên đ
 
 ## Luật
 - Tiện ích: chủ phòng tạm dừng (P); Enter để qua thẻ nhanh; V xem toàn bản đồ; L mở nhật ký; rê chuột vào bảng tên để xem đất và nghề của người đó. Lỡ đóng tab thì mở lại và nhập đúng tên cũ để chơi tiếp.
+- Vào ván và vào từng mini game đều có nhịp chuẩn bị rồi đếm ngược 3, 2, 1; mũi tên vàng chỉ nhân vật của bạn.
 - Trong game: nút "?" hoặc phím H mở bảng luật ngắn. Trước mỗi mini game, máy diễn mẫu trên sân thật và phím cần bấm sáng lên. Ở phòng chờ, chủ phòng có thể tập riêng từng mini game; thiếu người thì máy vào thế.
 - Bàn 3 tầng, 156 ô (72 + 52 + 32), là ba đường uốn lượn trải dài từ trái sang phải, thêm 3-9 lối tắt; mỗi ván vẽ lại hình mới và trộn lại ô. Đi theo mũi tên trong tầng đang đứng; 🚠 cáp treo đưa lên, 🛝 cầu trượt đưa xuống.
 - Ngã rẽ: còn bước mà tới ngã rẽ thì dừng lại chọn, có báo trước ô sẽ dừng (phím 1-2 hoặc bấm vào ô). Lối tắt ngắn hơn, không phải trả tiền thuê, nhưng toàn ô may rủi. Quá 10 giây thì đi đường chính. Đất tầng cao đắt hơn.
 - Cuộc đời: mỗi người có một nghề và lĩnh lương cuối mỗi vòng. Ô 🎡 cho chọn cưới, sinh con, học thêm, đầu tư, nhảy việc, hoặc gặp chuyện: thăng chức, mất việc, ly hôn, nhập viện, thừa kế. Gia đình cộng $500, mỗi con cộng $400 vào tài sản nhưng tốn $40 mỗi vòng.
 - Phần lớn sân mini game có địa hình bậc thang (đồi, lòng chảo, sống núi, hai đồi, gợn sóng), mỗi trận bốc một kiểu; đi bộ lên xuống được.
 - Mini game khó dần trong trận và qua từng vòng. Hộp bí ẩn rơi xuống sân: có thể được điểm, khiên, chạy nhanh, đóng băng hay tráo chỗ người khác, hoặc xui thì dính keo, nổ hộp.
-- 24 con thú để chọn (bộ Cube Pets của [Kenney](https://kenney.nl/assets/cube-pets), giấy phép CC0), hoặc tự tạo từ ảnh PNG. Mỗi con có 4 kiểu lông, 9 mũ và 4 đồ đeo; 6 màu đội không trùng nhau. Thân con nào cũng rộng bằng nhau, đúng bằng vùng va chạm (vòng màu dưới chân). Ba đảo là ba vùng: rừng rậm, biển và núi tuyết. Cảnh vật trên bàn lấy từ [Platformer Kit](https://kenney.nl/assets/platformer-kit) của cùng tác giả, cũng CC0.
+- 24 con thú để chọn (bộ Cube Pets của [Kenney](https://kenney.nl/assets/cube-pets), giấy phép CC0), hoặc tự tạo từ ảnh PNG. Mỗi con có 4 kiểu lông, 9 mũ và 4 đồ đeo; 6 màu đội không trùng nhau. Thân con nào cũng rộng bằng nhau, đúng bằng vùng va chạm (vòng màu dưới chân). Ba đảo là ba vùng: rừng rậm có lá bay, biển có sóng vỗ bờ và núi tuyết có gió tuyết. Cảnh vật trên bàn lấy từ [Platformer Kit](https://kenney.nl/assets/platformer-kit) của cùng tác giả, cũng CC0.
 - 21 mini game (né đòn, săn điểm, ném tuyết, giữ khung thành, lùa gà, phản xạ...), một nửa số lần có biến tấu ngẫu nhiên (siêu tốc, mặt trăng, ngược phím, trơn, nảy, khổng lồ).
 - Vật phẩm: túi 3 ô, mỗi lần đổ xúc xắc được dùng một món trước đó (phím 1-2-3). Lấy bằng cách dẫm ô 🎁, về nhất mini game, hoặc là người nghèo nhất bàn lúc lĩnh lương cuối vòng. Túi đầy thì đổi thành $100.
   - 🚀 mất $400 và lùi 5 ô. 🥊 rơi một tầng hoặc vào tù. 🧲 hút $300. 🧊 mất lượt. 🔨 đập nhà hoặc đất. 💣 mìn $400. 🎲 đi gấp đôi. 🛡️ tự đỡ một đòn.
@@ -37,4 +38,4 @@ Cần internet để tải three.js và font. Điều khiển: WASD/mũi tên đ
 
 ## Sửa game
 - `game.py`: bàn cờ, giá đất, thẻ Cơ hội, tiền thưởng. `minigames.py`: 13 mini game và biến tấu.
-- `client.js`: phần vẽ 3D. `server.py`: mạng. Kiểm tra: `python test_game.py`
+- `sound.js`: 9 bài nhạc nền, tiếng môi trường và hiệu ứng, tổng hợp bằng WebAudio nên không có file nhạc nào. `client.js`: phần vẽ 3D. `server.py`: mạng. Kiểm tra: `python test_game.py`

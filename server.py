@@ -16,7 +16,7 @@ from minigames import MINIGAMES
 
 HERE = Path(__file__).parent
 FILES = {"/": ("index.html", "text/html"), "/client.js": ("client.js", "text/javascript"), "/props.js": ("props.js", "text/javascript"),
-         "/chars.js": ("chars.js", "text/javascript"),
+         "/chars.js": ("chars.js", "text/javascript"), "/sound.js": ("sound.js", "text/javascript"),
          **{"/" + p.relative_to(HERE).as_posix(): (p.relative_to(HERE), "image/png" if p.suffix == ".png" else "model/gltf-binary")
             for d in ("pets", "kit") for p in (HERE / d).rglob("*.*") if p.suffix in (".glb", ".png")}}
 PORT = int(os.environ.get("PORT", 8000))

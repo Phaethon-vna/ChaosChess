@@ -297,9 +297,9 @@ class Game:
     def start(self, rounds):
         self.seat()
         self.rounds = rounds
-        self.msg = "Bắt đầu!"
+        self.msg = f"{self.cur['name']} đi trước"
         self.queue = list(range(1, len(self.players)))
-        self.begin_roll()
+        self.wait("count", 5, self.begin_roll)  # ngắm bàn cờ và đếm ngược rồi mới tới lượt đầu
 
     # ---- đồng hồ ----
     def wait(self, phase, secs, then):
