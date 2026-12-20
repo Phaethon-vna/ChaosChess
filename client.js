@@ -2101,6 +2101,38 @@ function stateSounds(old, s) {
   if (s.phase !== "lobby" && old.phase !== "lobby" && s.treasure[0] !== old.treasure[0]) sfx("treasure");
 }
 
+/* ---------- cảnh ghé nhà: cả bàn cùng thấy ai vừa vào đất của ai ---------- */
+const VISIT_LINES = ["Khách tới! Khách tới!", "Mời vào, tiền để ngoài cửa", "Đi đâu mà vội mà vàng", "Nhà nghỉ này không cho ở chùa", "Chờ mãi mới có người ghé", "Quẹt thẻ hay tiền mặt?", "Ủa, bạn thân! Vẫn tính tiền nha", "Wifi miễn phí, còn lại tính tiền"];
+let visitKey = "", visitEnd = 0;
+/** a ghé b. fly: hình bay giữa hai người, back: bay từ b về a. */
+function playVisit(a, b, title, text, fly, back) {
+  const box = $("#visit"), who = (i, side) => {
+    const d = el("div", { className: `who ${side}` }, faceOf(i), el("b", { textContent: S.players[i].name }));
+    d.style.setProperty("--c", COLORS[i]);
+    return d;
+  };
+  box.className = fly ? "deal" : "";
+  box.replaceChildren(el("div", { className: "row" }, who(a, "guest"), ...(fly ? [0, 1, 2].map((k) => { const m = pic(fly); m.classList.add("fly", ...(back ? ["back"] : [])); m.style.animationDelay = `${0.15 + k * 0.3}s`; return m; }) : []), who(b, "host")), el("h2", { textContent: title }), el("p", { textContent: text }));
+  box.hidden = false;
+  const secs = fly ? 2.6 : 3.2; // khớp với thời lượng trong index.html
+  visitEnd = performance.now() + secs * 1000;
+  document.body.classList.add("visiting"); // thẻ chờ cảnh này xong mới hiện
+  setTimeout(() => performance.now() < visitEnd - 30 || endVisit(), secs * 1000);
+}
+const endVisit = () => { $("#visit").hidden = true; document.body.classList.remove("visiting"); };
+function watchVisit(old, s) {
+  const i = s.at, o = s.owner[i], t = s.tiles[i], key = `${s.round},${s.turn},${s.path?.n},${i}`;
+  if (old.phase === "buy" && old.offer?.no && s.phase === "show") {
+    const { tile, cost, rent } = old.offer, host = old.owner[tile], bought = s.owner[tile] === s.turn;
+    if (bought) playVisit(s.turn, host, "Mua đứt!", `${s.players[s.turn].name} lấy ${s.tiles[tile].name} với giá $${cost}`, "hut", true);
+    else if (rent) playVisit(s.turn, host, `Trả thuê $${rent}`, `${s.players[host].name} cảm ơn quý khách`, "salary");
+  } else if (t?.type === "land" && o >= 0 && o !== s.turn && key !== visitKey && !s.icon && (s.offer?.no ? s.phase === "buy" : s.phase === "show" && /tiền thuê|miễn phí/.test(s.msg))) {
+    visitKey = key;
+    sfx("meet");
+    playVisit(s.turn, o, `${s.players[s.turn].name} vào đất của ${s.players[o].name}!`, `${t.name} · "${VISIT_LINES[(i + s.round * 3 + s.turn) % VISIT_LINES.length]}"`); // câu nói tính từ trạng thái chung nên máy nào cũng thấy giống nhau
+  }
+}
+
 function onState(s) {
   const prev = S;
   S = s;
@@ -2154,6 +2186,7 @@ function onState(s) {
   else if (s.twist[5] != null && prev && (prev.phase !== "show" || prev.icon !== "twist")) startIsle(s.twist[0], s.twist[5]);
   if (s.phase !== "roll" || s.turn !== s.you || s.used) picked = null;
   stateSounds(prev, s);
+  if (prev && entered && s.phase !== "lobby") watchVisit(prev, s);
   if (s.phase === "lobby") diary.length = 0;
   else if (s.msg && s.msg !== prev?.msg) { diary.push([s.turn, s.msg]); if (diary.length > 30) diary.shift(); renderDiary(); }
   const call = s.you >= 0 && !s.paused && (["roll", "buy", "fork"].includes(s.phase) && s.turn === s.you ? "Đến lượt bạn!" : s.phase === "intro" && !s.players[s.you].ready ? "Sắp vào mini game!" : "");
@@ -2806,6 +2839,7 @@ addEventListener("keydown", (e) => {
   } else if (code === k.dash) {
     if (S.phase === "mini" && S.mini.dash && !e.repeat && !S.players[S.you]?.out) { send({ t: "dash" }); dashSound(); }
   } else if (e.code === "Enter" || e.code === "NumpadEnter") {
+    if (document.body.classList.contains("visiting")) { e.preventDefault(); return e.repeat || endVisit(); } // thẻ chưa hiện thì Enter chỉ tắt cảnh ghé nhà, không lỡ tay chọn
     if (!e.repeat && S.phase === "show" && S.turn === S.you && performance.now() / 1000 - stateAt > 0.7) {
       e.preventDefault();
       if (peek) return togglePeek();

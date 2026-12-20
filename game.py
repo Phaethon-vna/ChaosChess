@@ -762,8 +762,9 @@ class Game:
                     owner = self.players[o]["name"]
                     self.offer = {"tile": i, "cost": cost, "up": False, "rent": rent, "title": f"{t['name']} của {owner}", "yes": f"Mua lại ${cost}", "no": f"Trả thuê ${rent}" if rent else "Ở miễn phí",
                                   "text": f"Đất của {owner}. Trả thuê rồi đi tiếp, hay mua đứt{' cả nhà' if self.level[i] else ''}?"}
-                    return self.wait("buy", 20 if p["on"] else 1, lambda: self.decide(False))
+                    return self.wait("buy", 24 if p["on"] else 4, lambda: self.decide(False))  # gồm cả lúc diễn cảnh ghé nhà
                 self.pay_rent(i)
+                return self.wait("show", 4, self.end_turn)
         elif kind == "tax":
             free = p["job"] == "Kế toán"
             self.msg = f"{name} làm sổ sách khéo, khỏi nộp thuế" if free else f"{name} nộp thuế ${t['price']}"
@@ -1198,14 +1199,14 @@ class Game:
         t, p = self.tiles[o["tile"]], self.cur
         if "rent" in o and not yes:
             self.pay_rent(o["tile"])
-            return self.wait("show", 2.5, self.end_turn)
+            return self.wait("show", 3.2, self.end_turn)
         if "rent" in o:
             boss = self.players[self.owner[o["tile"]]]
             p["money"] -= o["cost"]
             boss["money"] += o["cost"]
             self.owner[o["tile"]] = self.turn
             self.msg = f"{p['name']} mua đứt {t['name']} của {boss['name']} với giá ${o['cost']}"
-            return self.wait("show", 2.5, self.end_turn)
+            return self.wait("show", 3.2, self.end_turn)
         if yes:
             p["money"] -= o["cost"]
             if o["up"]:
