@@ -57,7 +57,7 @@ input[type=text], select { width: 100%; border: 2px solid var(--line); border-ra
 #looks .go { display: flex; gap: 10px; }
 #looks .go .main { flex: 1; }
 .pic { width: 1.5em; height: 1.5em; object-fit: contain; vertical-align: -.42em; }
-#join:not([hidden]) ~ :is(#chatBtn, #chat, .say, #twistNow, #players, #deeds, #top, #bag, #card, #action, #count, #log, #pause) { display: none !important; } /* ván đang chơi dở thì không đè lên màn vào phòng */
+#join:not([hidden]) ~ :is(#chatBtn, #chat, .say, #twistNow, #players, #deeds, #top, #bag, #ahead, #card, #action, #count, #log, #pause) { display: none !important; } /* ván đang chơi dở thì không đè lên màn vào phòng */
 .hint { font-size: 14px; color: #7d6756; font-weight: 500; }
 #error:empty { display: none; }
 #error { color: #b3261e; font-weight: 700; }
@@ -255,6 +255,19 @@ body[data-phase=over] #players { display: none; }
 #menu span { white-space: nowrap; }
 #tip { position: fixed; left: 0; top: 0; max-width: 230px; padding: 5px 12px; border-radius: 10px; background: var(--ink); color: #fff; font-size: 14px; line-height: 1.3; pointer-events: none; }
 #tip b { display: block; }
+#tip { z-index: 6; }
+#ahead { position: fixed; left: 50%; bottom: 122px; transform: translateX(-50%); display: grid; grid-template-columns: repeat(11, 62px); gap: 12px 5px; }
+body:is([data-eye=isle], [data-eye=all]) #ahead { display: none; } /* đang xem bản đồ thì đừng che */
+#ahead em { place-self: center end; font-style: normal; font-weight: 800; background: var(--paper); border-radius: 12px; padding: 1px 10px; white-space: nowrap; }
+.step { position: relative; display: grid; justify-items: center; align-content: start; height: 84px; padding: 9px 2px 3px; border-radius: 14px; border: 3px solid #fff; background: var(--c); box-shadow: 0 3px 0 #5b463640; text-align: center; line-height: 1.05; }
+.step > b { position: absolute; top: -11px; min-width: 22px; padding: 0 5px; border-radius: 11px; background: var(--ink); color: #fff; font-size: 15px; line-height: 22px; }
+.step .pic { width: 34px; height: 34px; }
+.step span { width: 100%; font-size: 12px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.step i { font-style: normal; font-size: 13px; font-weight: 800; }
+.step.bad { border-color: #d8433b; } .step.bad > b { background: #d8433b; } .step.bad i { color: #b3261e; background: #ffffffd0; border-radius: 7px; padding: 0 4px; }
+.step.good { border-color: #3fa35b; } .step.good > b { background: #3fa35b; }
+@media (max-width: 1180px) { #ahead { grid-template-columns: repeat(11, 46px); gap: 12px 4px; } .step { height: 64px; } .step span { display: none; } .step i { font-size: 12px; } }
+@media (max-width: 800px) { #ahead { bottom: 272px; grid-template-columns: repeat(11, minmax(0, 1fr)); width: calc(100vw - 12px); gap: 12px 2px; } .step { height: 52px; border-width: 2px; border-radius: 9px; padding: 9px 0 0; } .step .pic { width: 24px; height: 24px; } .step i { font-size: 10px; } .step.bad i { padding: 0 1px; } }
 .float { position: fixed; font-weight: 800; font-size: 22px; -webkit-text-stroke: 4px #fff; paint-order: stroke fill; pointer-events: none; animation: float 2.2s ease-out forwards; }
 .float.up { color: #1d8a3e; }
 .float.down { color: #c62828; }
@@ -319,11 +332,13 @@ td:last-child { text-align: right; }
 
 <div id="players"></div>
 <div id="top" aria-live="polite"><div class="panel" hidden></div></div>
-<div id="menu" class="panel"><span id="round"></span><span id="gold"></span><span id="twist" hidden></span><button id="viewBtn" data-key="view" type="button" aria-label="Xem toàn bản đồ" hidden>⤢</button><button id="logBtn" data-key="log" type="button" aria-label="Nhật ký" hidden>≡</button><button id="pauseBtn" data-key="pause" type="button" aria-label="Tạm dừng" hidden>‖</button><button id="helpBtn" data-key="help" type="button" aria-label="Luật chơi">?</button><button id="setupBtn" data-key="setup" type="button" aria-label="Cài đặt">⚙&#xFE0E;</button></div>
+<div id="menu" class="panel"><span id="round"></span><span id="gold"></span><span id="twist" hidden></span><button id="viewBtn" data-key="view" type="button" aria-label="Đổi góc nhìn: gần, cả đảo, cả bàn" hidden>⤢</button><button id="logBtn" data-key="log" type="button" aria-label="Nhật ký" hidden>≡</button><button id="pauseBtn" data-key="pause" type="button" aria-label="Tạm dừng" hidden>‖</button><button id="helpBtn" data-key="help" type="button" aria-label="Luật chơi">?</button><button id="setupBtn" data-key="setup" type="button" aria-label="Cài đặt">⚙&#xFE0E;</button></div>
 <div id="help" class="panel" role="dialog" aria-label="Luật chơi" hidden>
   <h2>Chơi thế nào?</h2>
   <p><b>Thắng</b> Giàu nhất khi hết vòng, hoặc là người duy nhất chưa phá sản.</p>
   <p><b>Lượt đi</b> Đổ xúc xắc, dừng ở đất trống thì mua. Ai giẫm vào đất bạn phải trả tiền thuê, và tiền thuê tăng sau mỗi vòng. Nghèo hơn chủ đất thì được giảm, nhiều nhất một nửa.</p>
+  <p><b>Xem trước</b> Trước khi đổ, số trên mỗi ô là số xúc xắc sẽ đưa bạn tới đó. Viền đỏ là đất người khác, viền xanh là đất mình.</p>
+  <p><b>Góc nhìn</b> Máy quay tự theo người tới lượt. Kéo chuột để xem chỗ khác, lăn để phóng, phím V đổi giữa gần, cả đảo và cả bàn.</p>
   <p><b>Ngã rẽ</b> Lối tắt ngắn hơn và không phải trả thuê, nhưng toàn ô may rủi.</p>
   <p><b>Lên xuống</b> Cáp treo ($100) đưa lên đảo trên, đất đắt hơn. Cầu trượt ($50) đưa xuống. Phí vào rương kho báu chung, và ga ở hai đầu không ai mua được.</p>
   <p><b>Đủ 3 ô cùng màu</b> Tiền thuê gấp đôi. Về lại đất mình thì nâng cấp được.</p>
@@ -352,6 +367,7 @@ td:last-child { text-align: right; }
 <button id="chatBtn" data-key="chat" type="button" aria-label="Chat nhanh" aria-expanded="false" hidden></button>
 <div id="chat" class="panel" role="group" aria-label="Chat nhanh" hidden></div>
 <div id="deeds" class="panel" hidden></div>
+<div id="ahead" role="group" aria-label="Các ô phía trước theo số xúc xắc" hidden></div>
 <div id="tip" hidden></div>
 <div id="action" class="panel" hidden></div>
 <div id="twistNow" hidden></div>
