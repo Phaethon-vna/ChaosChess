@@ -2,11 +2,27 @@
 
 Bàn cờ tỷ phú 3D cho 2–4 người, hết mỗi vòng cả nhóm vào một mini game để giành tiền.
 
-## Chơi
-1. Một người làm chủ: cài Python 3.11 trở lên, bấm đúp `start.bat`. Windows hỏi tường lửa thì chọn cho phép mạng riêng.
-2. Cùng Wi-Fi/LAN: bạn bè mở địa chỉ `http://192.168...:8000` in trong cửa sổ server.
-3. Khác mạng: cả nhóm vào chung một mạng ảo (Radmin VPN, Tailscale...) rồi mở `http://<IP ảo của chủ>:8000`.
+## Cài và chơi với bạn bè
+**Chỉ một người (chủ phòng) phải cài.** Những người còn lại chỉ cần máy tính có trình duyệt và bàn phím. Điện thoại mở được trang nhưng không chơi được mini game vì chưa có nút cảm ứng.
 
+### Chủ phòng
+1. Cài [Python](https://www.python.org/downloads/) 3.11 trở lên, nhớ tick **Add python.exe to PATH** ở màn hình đầu.
+2. [Tải game (ZIP)](https://github.com/Phaethon-vna/ChaosChess/archive/refs/heads/demo-1.3.zip), bấm chuột phải chọn **Extract All** để giải nén. Chạy ngay trong file ZIP sẽ không được.
+3. Mở thư mục vừa giải nén, bấm đúp `start.bat`. Trình duyệt tự mở; nếu báo chưa kết nối được thì đợi vài giây rồi tải lại trang.
+4. Windows hỏi tường lửa thì tick **Private networks** rồi bấm **Allow access**.
+5. Vào phòng, gửi cho bạn bè địa chỉ ở dòng **Mời bạn bè**. Đừng đóng cửa sổ đen trong lúc chơi, đóng là cả phòng mất kết nối.
+
+### Bạn bè
+- **Chung Wi-Fi:** mở địa chỉ chủ phòng gửi, dạng `http://192.168.x.x:8000`.
+- **Khác nhà:** mọi người, kể cả chủ phòng, cài [Radmin VPN](https://www.radmin-vpn.com/) và vào chung một mạng. Sau đó mở `http://<IP Radmin của chủ phòng>:8000`, IP dạng `26.x.x.x` hiện cạnh tên chủ phòng trong Radmin.
+
+### Không vào được?
+- Thử trên máy chủ phòng trước: `http://localhost:8000`. Không lên thì `start.bat` chưa chạy.
+- Máy chủ phòng vào được mà bạn bè không vào được: thường do tường lửa. Mở *Windows Security → Firewall → Allow an app through firewall* và cho phép Python ở cả Private lẫn Public (mạng Radmin hay bị coi là Public).
+- Địa chỉ phải bắt đầu bằng `http://`, không phải `https://`.
+- Phòng không có mật khẩu: ai có địa chỉ và chung mạng đều vào được, nên chỉ gửi cho người quen.
+
+## Điều khiển
 Cần internet để tải three.js và font. Điều khiển: WASD/mũi tên để chạy, Space để nhảy hoặc lao, Shift để lao trong các game có địa hình. Enter để bấm nút chính (đổ xúc xắc, mua, sẵn sàng); cũng có thể giữ chuột vào xúc xắc để lắc rồi thả ra. Nút ⚙ (phím O) mở Cài đặt: âm lượng, toàn màn hình, giới hạn khung hình, đồ họa nhẹ máy và đổi phím. Lăn chuột để phóng to, thu nhỏ bàn cờ.
 
 ## Luật
