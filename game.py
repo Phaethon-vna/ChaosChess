@@ -8,13 +8,15 @@ from minigames import MINIGAMES, MUTATORS
 
 START_MONEY, MAX_LEVEL = 3000, 3
 RENT = [4.5, 10.5, 20, 33]  # tiền thuê = giá đất x hệ số theo cấp nhà 0..3
-PEAK = 6.0  # tới vòng cuối tiền thuê tăng thêm 600% mức gốc, chia đều cho các vòng nên ván dài tăng chậm
+PEAK = 2.0  # tới vòng cuối tiền thuê tăng thêm 200% mức gốc, chia đều cho các vòng nên ván dài tăng chậm
 SHOW = 1.5  # thẻ và thông báo hiện lâu hơn chừng này lần so với số giây ghi ở từng chỗ; người tới lượt bấm Enter để qua nhanh
 RESCUE = 1000  # vỡ nợ trước 1/3 cuối ván thì được cứu trợ để chơi tiếp, khoản này tính là nợ
 REST = 2  # phá sản thì nghỉ chừng này vòng rồi được quay lại, mỗi người một lần cả ván
 FINALE = 6  # 1/3 cuối ván vỡ nợ là phá sản luôn, nhưng không dài quá chừng này vòng để ván dài không ai phải ngồi chờ lâu
 TERM, FINE = 4, 200  # hạn trả nợ tính bằng vòng; quá hạn thì nợ tăng thêm chừng này và gia hạn một kỳ nữa
-INCOME = 0.4  # mỗi vòng một ô đất tự sinh chừng này phần giá đất, mỗi căn nhà thêm một phần nữa: không ai đạp vào thì vẫn có tiền
+SPENDING, SPEND_FLOOR = 0.15, 2000  # cuối vòng mỗi người tiêu chừng này phần tiền mặt vượt mức sàn: giàu thì tiêu nhiều, nghèo thì không mất gì
+PROPERTY_TAX = 0.05  # cuối mỗi vòng chủ đất nộp chừng này giá trị đất và nhà đang có; chỉ lấy tiền mặt đang có, không làm ai vỡ nợ
+INCOME = 0.25  # mỗi vòng một ô đất tự sinh chừng này phần giá đất, mỗi căn nhà thêm một phần nữa: không ai đạp vào thì vẫn có tiền
 MEET = 0.75  # đi ngang, dừng cùng ô hoặc dừng cách người khác không quá 3 ô thì khả năng có chuyện xảy ra giữa hai người
 RELIEF = 0.5  # nghèo hơn chủ đất thì tiền thuê giảm theo tỉ lệ tài sản hai bên, giảm nhiều nhất tới mức này
 LEVY, LEVY_FROM = 0.25, 1.2  # quỹ chung cuối vòng: phần tài sản vượt LEVY_FROM lần mức trung bình bị thu LEVY, chia đều cho những người còn lại
@@ -38,8 +40,8 @@ CITIES = [6, 5, 7]  # số bộ màu ở mỗi tầng, mỗi bộ ba thành ph�
 JOBS = {
     "Lập trình viên": (500, "Lương cao nhất, không có tài lẻ"),
     "Bán kem": (80, "Quen lạnh nên không mất lượt vì đóng băng"),
-    "Công an": (100, "Không mất lượt vì ngồi tù, trộm chừa mặt"),
-    "Kế toán": (200, "Miễn mọi loại thuế, kể cả thuế nhập cảnh"),
+    "Công an": (160, "Không mất lượt vì ngồi tù, trộm chừa mặt"),
+    "Kế toán": (120, "Miễn mọi loại thuế, kể cả thuế nhập cảnh và thuế nhà đất"),
     "Phi công": (340, "Cáp treo, cầu trượt miễn phí, còn được thưởng $200"),
     "Luật sư": (340, "Trả tiền thuê ít hơn 25%"),
     "Thợ xây": (300, "Nâng cấp nhà chỉ tốn nửa giá"),
@@ -50,7 +52,7 @@ JOBS = {
     "Ca sĩ phòng trà": (260, "Tiền thưởng mini game gấp đôi"),
     "Ảo thuật gia": (180, "Mỗi vòng 50% biến ra một món đồ"),
     "Bán trà đá": (280, "Chạm mặt ai cũng bán được trà, thu $150"),
-    "Giáo viên": (240, "Thâm niên: mỗi vòng lương tăng thêm $25"),
+    "Giáo viên": (240, "Thâm niên: mỗi vòng lương tăng thêm $15"),
     "Bán vé số": (220, "Mỗi vòng có 1/8 cơ hội tự trúng $1500"),
     "Thợ săn kho báu": (220, "Nhặt kho báu được gấp đôi"),
     "Streamer": (270, "Mỗi vòng nhận donate hên xui $0 tới $400"),
@@ -1348,7 +1350,7 @@ class Game:
             p["money"] += max(0, p["salary"] - KID_COST * p["kids"])
             job, got = p["job"], 0
             if job == "Giáo viên":
-                p["salary"] += 25
+                p["salary"] += 15
             elif job == "Streamer":
                 got = self.rng.randrange(0, 401, 10)
                 extra += f" · {p['name']} được donate ${got}"
@@ -1368,6 +1370,19 @@ class Game:
         for i, o in enumerate(self.owner):
             if o >= 0:
                 self.players[o]["money"] += int(self.price(i) * INCOME * (1 + self.level[i]) * (1.5 if self.players[o]["job"] == "Nông dân" else 1))
+        taxed = spent = 0
+        for k, p in enumerate(self.players):
+            if p["out"]:
+                continue
+            tax = 0 if p["job"] == "Kế toán" else min(p["money"], int(PROPERTY_TAX * sum(self.value(i) for i, o in enumerate(self.owner) if o == k)))
+            p["money"] -= tax
+            spend = int(SPENDING * max(0, p["money"] - SPEND_FLOOR))
+            p["money"] -= spend
+            taxed, spent = taxed + tax, spent + spend
+        if taxed:
+            extra += f" · cả bàn nộp ${taxed} thuế nhà đất"
+        if spent:
+            extra += f" · tiêu xài sinh hoạt ${spent}"
         news = extra + self.levy()
         for p in self.players:
             if p["out"] and p["back"] and self.round >= p["back"] and self.round <= self.rounds and not self.duel:

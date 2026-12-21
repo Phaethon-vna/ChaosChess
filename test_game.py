@@ -7,7 +7,7 @@ from game import CITIES, LINKS, ARENA, AWARD_COUNT, BAG, CARDS, CHOICES, EVENTS,
 from minigames import BUSH, MINIGAMES, Mini, MUTATORS, PAD, TERRAINS
 
 game.AID = 0  # trợ cấp người nghèo nhất có bài riêng
-game.VOLATILITY = game.LITTER = 0  # giá đất và đồ rơi cũng vậy
+game.VOLATILITY = game.LITTER = game.PROPERTY_TAX = game.SPENDING = 0  # giá đất, đồ rơi, thuế nhà đất và chi tiêu cũng vậy
 game.MEET = 0  # chạm mặt là ngẫu nhiên, có bài kiểm tra riêng; các bài khác tắt đi cho dễ tính
 RING_TILES = sum(n for _, n in RINGS)
 
@@ -74,7 +74,7 @@ def test_rent_and_bankrupt():
     g.owner[c] = 0
     assert g.rent(a) == 540  # đủ bộ màu x2
     g.round = 3
-    assert g.rent(a) == 1260  # vòng 3/10: tăng 2/9 chặng đường tới gấp 7
+    assert g.rent(a) == round(540 * (1 + game.PEAK * 2 / 9))  # vòng 3/10: tăng 2/9 chặng đường tới mức cuối ván
     g.players[0]["money"] = 10
     g.pay(0, 30, 1)  # bán ô rẻ nhất được 30
     assert g.players[0]["money"] == 10 and g.owner[a] == -1 and g.owner[b] == 0
@@ -99,7 +99,7 @@ def test_no_early_elimination():
         assert a["out"] and g.round == rounds - min(6, round(rounds / 3)) + 2  # vòng đầu của 1/3 cuối bị loại, vòng sau nữa thì dừng
         g.round = rounds
         land = next(i for i, t in enumerate(g.tiles) if t["type"] == "land")
-        assert g.base_rent(land, 0) == g.tiles[land]["price"] * 4.5 * 7  # vòng cuối ván nào cũng đắt như nhau
+        assert g.base_rent(land, 0) == g.tiles[land]["price"] * 4.5 * (1 + game.PEAK)  # vòng cuối ván nào cũng đắt như nhau
 
 
 def test_debt_is_due():
@@ -646,7 +646,7 @@ def test_job_perks():
     g, a, b = fresh("Giáo viên")
     g.payday()
     g.payday()
-    assert a["money"] == START_MONEY + 2 * JOBS["Giáo viên"][0] + 25
+    assert a["money"] == START_MONEY + 2 * JOBS["Giáo viên"][0] + 15
     for job, most in (("Streamer", 400), ("Bán vé số", 1500)):
         g, a, b = fresh(job)
         g.give, got = lambda i: "", []  # quà của người nghèo nhất không tính vào đây
@@ -1504,6 +1504,44 @@ def test_land_market():
         assert check(b, [g.market[i] for i in lands]), key
 
 
+def test_property_tax():
+    """Cuối vòng chủ đất nộp một phần giá trị đất và nhà; chỉ lấy tiền đang có; Kế toán miễn."""
+    game.PROPERTY_TAX = 0.05
+    try:
+        for job, cash in (("Shipper", 9000), ("Kế toán", 9000), ("Shipper", 10)):
+            g = started(2)
+            a, b = g.players
+            g.employ(a, job)
+            g.levy, g.give = (lambda: ""), (lambda i: "")
+            lands = [i for i, t in enumerate(g.tiles) if t["type"] == "land"][:3]
+            for i in lands:
+                g.owner[i] = 0
+            g.level[lands[0]] = 2
+            for p in g.players:
+                p.update(salary=0)
+            a["money"], due = cash, int(0.05 * sum(g.value(i) for i in lands))
+            income = sum(int(g.price(i) * game.INCOME * (1 + g.level[i])) for i in lands)
+            g.payday()
+            paid = 0 if job == "Kế toán" else min(cash + income, due)
+            assert a["money"] == cash + income - paid and b["money"] == START_MONEY and not a["debt"]
+    finally:
+        game.PROPERTY_TAX = 0
+
+
+def test_spending():
+    """Cuối vòng tiêu một phần tiền mặt vượt mức sàn; dưới mức sàn thì không mất gì."""
+    game.SPENDING = 0.15
+    try:
+        g = started(3)
+        g.levy, g.give = (lambda: ""), (lambda i: "")
+        for p, cash in zip(g.players, (12000, 2500, 900)):
+            p.update(money=cash, salary=0)
+        g.payday()
+        assert [p["money"] for p in g.players] == [12000 - 1500, 2500 - 75, 900] and "sinh hoạt $1575" in g.msg
+    finally:
+        game.SPENDING = 0
+
+
 def test_litter():
     g = started(2)
     a = g.cur
@@ -1621,7 +1659,7 @@ def test_land_earns():
         p["salary"] = 0
     before = g.players[1]["money"]
     g.payday()
-    assert g.players[1]["money"] == before + int(g.tiles[land]["price"] * 0.4 * 3) and g.players[0]["money"] == START_MONEY
+    assert g.players[1]["money"] == before + int(g.tiles[land]["price"] * game.INCOME * 3) and g.players[0]["money"] == START_MONEY
 
 
 def test_twists():

@@ -2517,6 +2517,7 @@ function renderEcon(playing) {
     line,
     S.trend[best[0]] > 0 ? move1(best[0], "Tăng mạnh") : "", S.trend[best.at(-1)] < 0 ? move1(best.at(-1), "Giảm mạnh") : "",
     el("div", { className: "row" }, el("span", { textContent: "Rương" }), el("b", { className: "fit", textContent: cash(S.treasure[1]) }), el("span", { textContent: `Nhập cảnh ${S.twist?.[0] === "customs" ? 50 : 10}%` })),
+    el("div", { className: "hint", textContent: "Cuối vòng: thuế nhà đất 5%, tiêu 15% số tiền mặt trên $2000" }),
     lasting ? el("div", { className: "law", textContent: lasting }) : "",
     el("div", { className: "row" }, el("span", { textContent: "Tài sản" }), el("b", { textContent: `${S.players[top[0]].name} giữ ${Math.round((100 * top[1]) / total)}%` })), bar);
 }
