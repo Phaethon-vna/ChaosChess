@@ -306,6 +306,102 @@ function photo(key, build, frame) {
   dispose(m);
   return (photos[key] = r.domElement.toDataURL());
 }
+/** Thẻ sự kiện vẽ theo khung bộ 3D Card Kit (Quaternius, CC0): viền đen bo góc, hoa văn trắng bốn góc, nền chuyển màu có tia sáng, giữa là ảnh chụp đồ 3D của game. Màu nền cho biết chuyện tốt hay xấu. */
+const CARD_MOOD = { bad: ["#ff6a5c", "#c92b45", "sparks"], good: ["#7fe08a", "#23a26b", "coins"], chaos: ["#b98cff", "#6a3fd1", "swirl"], win: ["#ffe27a", "#f08a1c", "coins"], item: ["#7cc8ff", "#2f6fd6", "shine"], life: ["#ffb3d6", "#e0558f", "shine"], plain: ["#ffd88a", "#f2994a", "shine"] };
+const MOOD_OF = {
+  bad: "tax jail gojail thief meteor hole freeze back mine punch hammer ice police banana toilet chain needle tunnel",
+  good: "salary gift award rich wallet bag heart go station",
+  win: "crown",
+  chaos: "swap landswap revolution ufo party fiesta casino duck magnet",
+  life: "life",
+};
+const moodOf = (key) => Object.keys(MOOD_OF).find((m) => MOOD_OF[m].split(" ").includes(key)) ?? "plain";
+const CARD_EXTRA = { meteor: "streaks" };
+const cardFaces = {};
+/** Vẽ mặt thẻ một lần rồi giữ lại; mood là tên trong CARD_MOOD hoặc một màu (đất vẽ theo màu nhóm). */
+async function cardFace(key, mood = moodOf(key)) {
+  const id = `${key}|${mood}`;
+  if (cardFaces[id]) return cardFaces[id];
+  const [lite, deep, kind] = CARD_MOOD[mood] ?? [new THREE.Color(mood).lerp(new THREE.Color("#ffffff"), 0.45).getStyle(), mood, "shine"], extra = CARD_EXTRA[key] ?? kind;
+  const W = 300, H = 420, c = document.createElement("canvas");
+  c.width = W; c.height = H;
+  const g = c.getContext("2d"), rnd = (k) => Math.abs(Math.sin(k * 91.7 + key.length * 13.1) * 4375.5) % 1;
+  g.fillStyle = "#333"; g.beginPath(); g.roundRect(0, 0, W, H, 26); g.fill(); // viền đen
+  g.save(); g.beginPath(); g.roundRect(10, 10, W - 20, H - 20, 18); g.clip();
+  const bg = g.createLinearGradient(0, 0, W * 0.4, H); bg.addColorStop(0, lite); bg.addColorStop(1, deep);
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  g.fillStyle = "#ffffff26"; // tia sáng từ góc trên phải
+  for (let k = 0; k < 9; k++) { const a = Math.PI * (0.52 + k * 0.055); g.beginPath(); g.moveTo(W - 10, 10); g.lineTo(W - 10 + Math.cos(a) * 900, 10 + Math.sin(a) * 900); g.lineTo(W - 10 + Math.cos(a + 0.025) * 900, 10 + Math.sin(a + 0.025) * 900); g.fill(); }
+  const glow = g.createRadialGradient(W / 2, H * 0.5, 10, W / 2, H * 0.5, 150); glow.addColorStop(0, "#ffffff70"); glow.addColorStop(1, "#ffffff00");
+  g.fillStyle = glow; g.fillRect(0, 0, W, H);
+  const sparkle = () => { g.fillStyle = "#fff"; for (const [x, y, s] of [[70, 110, 14], [236, 300, 18], [222, 96, 10], [66, 318, 10]]) { g.beginPath(); for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4, l = i % 2 ? s * 0.3 : s; g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); } g.fill(); } };
+  const doodle = (front) => {
+    if (extra === "sparks" && front) {
+      g.fillStyle = "#ffe14a"; g.strokeStyle = "#7a1d1d"; g.lineWidth = 3;
+      for (const [x, y, s] of [[58, 140, 1], [242, 120, -1], [250, 250, -1], [50, 270, 1]]) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + 26 * s, y + 14); g.lineTo(x + 12 * s, y + 20); g.lineTo(x + 36 * s, y + 44); g.lineTo(x + 6 * s, y + 26); g.lineTo(x + 18 * s, y + 20); g.closePath(); g.fill(); g.stroke(); }
+      g.font = "900 64px 'Baloo 2', sans-serif"; g.textAlign = "center"; g.fillStyle = "#fff"; g.lineWidth = 6; g.strokeText("!", 236, 98); g.fillText("!", 236, 98);
+    }
+    if (extra === "streaks" && !front) { g.lineCap = "round"; for (let k = 0; k < 7; k++) { g.strokeStyle = k % 2 ? "#ffd24a" : "#ff8a3a"; g.lineWidth = 10 - k; const x = 90 + k * 22, y = 120 + k * 14; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 150, y - 130); g.stroke(); } }
+    if (extra === "streaks" && front) { g.fillStyle = "#ffffffc0"; for (let k = 0; k < 10; k++) { g.beginPath(); g.arc(50 + rnd(k) * 200, 300 + rnd(k + 9) * 70, 12 + rnd(k + 3) * 16, 0, 7); g.fill(); } } // bụi khói chỗ rơi
+    if (extra === "coins" && !front) for (let k = 0; k < 9; k++) {
+      const x = 40 + rnd(k) * 220, y = 40 + rnd(k + 5) * 340, r = 12 + rnd(k + 2) * 10;
+      g.save(); g.translate(x, y); g.rotate(rnd(k + 7) * 2); g.scale(1, 0.55 + rnd(k + 4) * 0.45);
+      g.fillStyle = "#c98a12"; g.beginPath(); g.arc(0, 3, r, 0, 7); g.fill(); g.fillStyle = "#ffd23f"; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill();
+      g.fillStyle = "#c98a12"; g.font = `900 ${r * 1.2}px 'Baloo 2', sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("$", 0, 1); g.restore();
+    }
+    if (extra === "swirl" && !front) { g.strokeStyle = "#ffffff40"; g.lineWidth = 8; for (let k = 0; k < 5; k++) { g.beginPath(); g.arc(W / 2, H / 2, 40 + k * 34, k * 1.3, k * 1.3 + 4); g.stroke(); } }
+    if (front && extra !== "sparks" && extra !== "streaks") sparkle();
+  };
+  doodle(false);
+  const img = new Image();
+  img.src = photo(key, () => new THREE.Mesh(propGeometry(key), propMat()));
+  await img.decode();
+  g.drawImage(img, 30, 80, 240, 240);
+  doodle(true);
+  g.restore();
+  corners(g, W, H, "#fff");
+  return (cardFaces[id] = c.toDataURL());
+}
+/** Hoa văn trắng ở bốn góc như bộ gốc. */
+function corners(g, W, H, color) {
+  g.strokeStyle = color; g.lineWidth = 6; g.lineJoin = "miter";
+  for (const [sx, sy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+    g.save(); g.translate(sx > 0 ? 24 : W - 24, sy > 0 ? 24 : H - 24); g.scale(sx, sy);
+    g.beginPath(); g.moveTo(0, 46); g.lineTo(0, 0); g.lineTo(46, 0); g.moveTo(12, 34); g.lineTo(12, 12); g.lineTo(30, 12); g.lineTo(30, 26); g.lineTo(20, 26); g.stroke();
+    g.restore();
+  }
+}
+/** Mặt lưng chung: nền đỏ viền vàng, tia vàng hình chữ thập, ngọc xanh ở giữa. */
+let cardBackUrl = "";
+function cardBack() {
+  if (cardBackUrl) return cardBackUrl;
+  const W = 300, H = 420, c = document.createElement("canvas");
+  c.width = W; c.height = H;
+  const g = c.getContext("2d");
+  g.fillStyle = "#e8a81c"; g.beginPath(); g.roundRect(0, 0, W, H, 26); g.fill();
+  g.fillStyle = "#ffd23f"; g.beginPath(); g.roundRect(6, 6, W - 12, H - 12, 22); g.fill();
+  const bg = g.createRadialGradient(W / 2, H / 2, 20, W / 2, H / 2, 260); bg.addColorStop(0, "#b8203a"); bg.addColorStop(1, "#7a1424");
+  g.fillStyle = bg; g.beginPath(); g.roundRect(22, 22, W - 44, H - 44, 14); g.fill();
+  g.strokeStyle = "#ffd23f"; g.lineWidth = 7;
+  for (const r of [96, 120]) { g.beginPath(); g.arc(W / 2, H / 2, r, 0, 7); g.stroke(); }
+  g.fillStyle = "#ffd23f";
+  for (const [dx, dy, l] of [[0, -1, 170], [0, 1, 170], [-1, 0, 128], [1, 0, 128]]) { // tia nhọn hình chữ thập
+    g.beginPath(); g.moveTo(W / 2 + dx * l, H / 2 + dy * l); g.lineTo(W / 2 + dy * 14, H / 2 - dx * 14); g.lineTo(W / 2 - dy * 14, H / 2 + dx * 14); g.fill();
+  }
+  const gem = g.createRadialGradient(W / 2 - 12, H / 2 - 12, 4, W / 2, H / 2, 46); gem.addColorStop(0, "#d6ff9a"); gem.addColorStop(0.6, "#6fdc3a"); gem.addColorStop(1, "#2f8a1a");
+  g.fillStyle = "#ffd23f"; g.beginPath(); g.arc(W / 2, H / 2, 54, 0, 7); g.fill();
+  g.fillStyle = gem; g.beginPath(); g.arc(W / 2, H / 2, 44, 0, 7); g.fill();
+  corners(g, W, H, "#ffd23f");
+  return (cardBackUrl = c.toDataURL());
+}
+/** Lá bài hai mặt cho thẻ sự kiện: lưng úp trước, lật ra mặt tranh. */
+function cardArt(key, mood) {
+  const front = el("img", { className: "front", alt: "" });
+  const id = `${key}|${mood ?? moodOf(key)}`;
+  if (cardFaces[id]) front.src = cardFaces[id];
+  else cardFace(key, mood).then((u) => (front.src = u)).catch(() => (front.src = photo(key, () => new THREE.Mesh(propGeometry(key), propMat()))));
+  return el("div", { className: "art tcard" }, el("img", { className: "back", alt: "", src: cardBack() }), front);
+}
 const pic = (key) => el("img", { className: "pic", alt: "", src: photo(key, () => new THREE.Mesh(propGeometry(key), propMat())) });
 const HAT_FRAME = new THREE.Sphere(new THREE.Vector3(0, 1.12, 0), 1.35);
 const facePic = (kind, look = {}) => el("img", { alt: "", src: photo(`face${kind}-${look.skin ?? 0}-${look.hat ?? 0}-${look.gear ?? 0}`, () => buildAnimal(kind, look), look.hat ? HAT_FRAME : PET_FRAME) });
@@ -2648,7 +2744,7 @@ function renderCard() {
   if (S.icon === "twist") {
     const [key, icon, title, text, , tier] = S.twist;
     c.style.setProperty("--c", "#ffb84d");
-    c.replaceChildren(el("div", { className: "who all" }, ISLE_NAMES[tier] ?? "Cả bàn"), el("div", { className: "art" }, pic(icon)), el("h2", { textContent: title }), el("p", { className: "hint", textContent: text }), el("b", { textContent: S.msg === text ? "" : S.msg }), hide);
+    c.replaceChildren(el("div", { className: "who all" }, ISLE_NAMES[tier] ?? "Cả bàn"), cardArt(icon, "chaos"), el("h2", { textContent: title }), el("p", { className: "hint", textContent: text }), el("b", { textContent: S.msg === text ? "" : S.msg }), hide);
     if (cardKey !== `twist${S.round}`) { peek = false; c.classList.remove("flip"); void c.offsetWidth; c.classList.add("flip"); cardKey = `twist${S.round}`; }
     c.hidden = peek;
     return true;
@@ -2657,7 +2753,7 @@ function renderCard() {
   const info = meeting ? "Đi ngang mặt nhau, và thế là…" : slip ? "Ai vứt ra đây vậy?" : item ? item[1] : land ? (owner < 0 ? `Giá $${S.price[S.at]}${trendText(S.at)}` : `Đất của ${S.players[owner].name}, thuê $${S.rent[S.at]}`) : t ? TILE_INFO[t.key ?? t.type] : "";
   const kids = [
     el("div", { className: "who" }, faceOf(S.turn), S.players[S.turn].name, ...(meeting ? [" ×", faceOf(S.meet), S.players[S.meet].name] : [])),
-    el("div", { className: "art" }, pic(S.art || (t && !item ? artOf(t) : S.icon))),
+    cardArt(S.art || (t && !item ? artOf(t) : S.icon), meeting ? "chaos" : slip ? "bad" : item ? "item" : S.icon === "champ" ? "win" : land ? GROUPS[t.group] : undefined),
     el("h2", { textContent: (meeting ? CARD_TITLE.meet : slip ? "Vỏ chuối!" : null) ?? item?.[0] ?? t?.name ?? CARD_TITLE[S.icon] ?? "" }),
   ];
   if (buy) {
