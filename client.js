@@ -903,7 +903,8 @@ function buildGate(t, x, y, z) {
   g.position.set(x, y + 0.1, z - 0.35);
   map.add(g);
   const checker = canvasTexture(64, 256, (c) => { for (let k = 0; k < 16; k++) for (let j = 0; j < 4; j++) { c.fillStyle = (k + j) % 2 ? "#2f2a3a" : "#ffffff"; c.fillRect(j * 16, k * 16, 16, 16); } });
-  for (const s of [-1, 1]) mesh(box(0.26, H, 0.26), mat("#ffffff", { map: checker }), s * W, H / 2, 0, g);
+  const P = H - 0.45; // trụ dừng ở mép dưới băng rôn, không đâm xuyên lên chữ
+  for (const s of [-1, 1]) mesh(box(0.26, P, 0.26), mat("#ffffff", { map: checker }), s * W, P / 2, 0, g);
   const sign = canvasTexture(512, 128, (c) => {
     c.fillStyle = "#e8432a"; c.beginPath(); c.roundRect(4, 4, 504, 120, 28); c.fill();
     c.strokeStyle = "#ffffff"; c.lineWidth = 8; c.stroke();
@@ -913,7 +914,7 @@ function buildGate(t, x, y, z) {
   const banner = mesh(box(2 * W + 0.7, 0.8, 0.16), [mat("#c9341e"), mat("#c9341e"), mat("#c9341e"), mat("#c9341e"), mat("#ffffff", { map: sign }), mat("#c9341e")], 0, H - 0.05, 0, g);
   banner.rotation.x = -0.25; // ngả về phía máy quay cho dễ đọc
   const flag = 1.3 / kitSize("race-flag").y; // cờ caro đua xe của Racing Kit
-  placeKit("race-flag", [[-W, H + 0.2, 0, flag, 0.3], [W, H + 0.2, 0, flag, -0.3]], g);
+  placeKit("race-flag", [[-W, H + 0.3, -0.1, flag, 0.3], [W, H + 0.3, -0.1, flag, -0.3]], g); // cắm trên nóc băng rôn
   const ring = mesh(new THREE.TorusGeometry(1.3, 0.09, 8, 40), mat("#ffd94a", { emissive: "#ffb300", emissiveIntensity: 0.9 }), 0, 0.06, 0.35, g);
   ring.rotation.x = Math.PI / 2;
   ring.castShadow = false;
