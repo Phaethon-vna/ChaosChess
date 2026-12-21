@@ -57,7 +57,7 @@ input[type=text], select { width: 100%; border: 2px solid var(--line); border-ra
 #looks .go { display: flex; gap: 10px; }
 #looks .go .main { flex: 1; }
 .pic { width: 1.5em; height: 1.5em; object-fit: contain; vertical-align: -.42em; }
-#join:not([hidden]) ~ :is(#chatBtn, #chat, .say, #twistNow, #flip, #ticker, #players, #deeds, #top, #bag, #card, #visit, #action, #count, #log, #pause) { display: none !important; } /* ván đang chơi dở thì không đè lên màn vào phòng */
+#join:not([hidden]) ~ :is(#chatBtn, #chat, .say, #twistNow, #flip, #ticker, #econ, #players, #deeds, #top, #bag, #card, #visit, #action, #count, #log, #pause) { display: none !important; } /* ván đang chơi dở thì không đè lên màn vào phòng */
 .hint { font-size: 14px; color: #7d6756; font-weight: 500; }
 #error:empty { display: none; }
 #error { color: #b3261e; font-weight: 700; }
@@ -128,6 +128,22 @@ input[type=text], select { width: 100%; border: 2px solid var(--line); border-ra
 .binds .wait { background: #ffb938; }
 #fps { position: fixed; left: 50%; bottom: 4px; transform: translateX(-50%); font-size: 12px; padding: 0 8px; border-radius: 8px; background: #ffffffb0; pointer-events: none; z-index: 12; }
 #log { position: fixed; right: 12px; top: 104px; width: 290px; max-height: 44vh; overflow: auto; padding: 10px 14px; font-size: 14px; line-height: 1.3; z-index: 4; }
+#econ { position: fixed; right: 12px; top: 96px; width: 196px; padding: 6px 10px 8px; display: grid; gap: 3px; font-size: 12.5px; line-height: 1.25; border-radius: 22px; }
+#log:not([hidden]) ~ #econ { display: none; } /* nhật ký mở thì nhường chỗ */
+#econ .head { display: flex; align-items: center; gap: 6px; width: 100%; padding: 0; background: none; box-shadow: none; color: var(--ink); font-size: 14px; text-align: left; }
+#econ .head span { flex: 1; font-weight: 800; }
+#econ .head b { font-size: 19px; line-height: 1; }
+#econ .head small { width: 14px; font-size: 13px; }
+#econ i { font-style: normal; font-weight: 800; } #econ .up { color: #1d7f39; } #econ .down { color: #c2352c; }
+#econ .mood { font-weight: 800; } #econ .mood.hot { color: #d9541e; } #econ .mood.cold { color: #3f6fb3; }
+#econ svg { width: 100%; height: 30px; overflow: visible; }
+#econ svg .base { stroke: #d8c6ad; stroke-dasharray: 4 4; stroke-width: 1.5; }
+#econ svg polyline { fill: none; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; stroke: #1d7f39; } #econ svg polyline.down { stroke: #c2352c; }
+#econ .row { display: flex; align-items: baseline; gap: 6px; } #econ .row span { color: #7d6756; } #econ .row b { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#econ .row b.fit { flex: none; } #econ .row b.fit + span { margin-left: auto; }
+@media (max-width: 1180px) { body:has(#card:not([hidden]), #visit:not([hidden])) #econ { display: none; } } /* màn vừa thì thẻ sự kiện nằm đè chỗ này */
+#econ .law { padding: 1px 7px; border-radius: 9px; background: #7f66bd; color: #fff; font-weight: 700; font-size: 12px; }
+#econ .share { display: flex; height: 7px; border-radius: 4px; overflow: hidden; background: var(--line); }
 #log ol { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 5px; }
 #pause { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; background: #5b463655; }
 #pause .panel { display: grid; gap: 10px; justify-items: center; padding: 22px 34px; }
@@ -281,6 +297,7 @@ body.visiting #card { visibility: hidden; }
   body .slot .tip { bottom: 64px; }
   #chatBtn { left: auto; right: 12px; bottom: 206px; }
   #chat { left: 12px; bottom: 268px; }
+  #econ { top: auto; right: auto; left: 12px; bottom: 228px; width: 176px; padding: 5px 9px; } #econ svg { height: 26px; }
   body #ticker { left: 10px; right: 10px; bottom: 12px; font-size: 14px; }
   body #twistNow { top: 280px; font-size: 32px; padding: 3px 20px 6px; max-width: 94vw; }
   #flip { gap: 6px; } #flip div { padding: 5px 10px 5px 6px; font-size: 15px; gap: 6px; } #flip kbd { min-width: 34px; height: 34px; font-size: 18px; } #flip b { font-size: 24px; }
@@ -410,6 +427,7 @@ td:last-child { text-align: right; }
   <p><b>Ngã rẽ</b> Lối tắt ngắn hơn và không phải trả thuê, nhưng toàn ô may rủi.</p>
   <p><b>Lên xuống</b> Cáp treo ($100) đưa lên đảo trên, đất đắt hơn. Cầu trượt ($50) đưa xuống. Phí vào rương kho báu chung, và ga ở hai đầu không ai mua được.</p>
   <p><b>Sàn nhà đất</b> Giá đất lên xuống sau mỗi vòng như cổ phiếu, ▲ là vừa tăng, ▼ là vừa giảm. Tiền thuê, giá nâng cấp và tài sản của bạn chạy theo giá mới.</p>
+  <p><b>Bảng kinh tế</b> Góc trên bên phải: chỉ số giá đất (100 là giá lúc đầu ván), nơi lên xuống mạnh nhất, luật đang áp dụng và ai đang giữ bao nhiêu phần tài sản. Bấm tiêu đề để thu gọn.</p>
   <p><b>Đồ rơi</b> Cọc tiền: đi ngang là nhặt được $150. Vỏ chuối: dừng trúng là trượt thêm vài ô.</p>
   <p><b>Thuế nhập cảnh</b> Đi ngang đất người khác thì đóng 10% tiền thuê. Có bao nhiêu đóng bấy nhiêu, không ai vỡ nợ vì thuế này.</p>
   <p><b>Trả thuê hay mua lại</b> Dừng ở đất người khác thì chọn: trả tiền thuê, hoặc mua đứt cả đất lẫn nhà. Giá gấp đôi giá trị đất và luôn đắt hơn tiền thuê, tiền về tay chủ cũ.</p>
@@ -434,6 +452,7 @@ td:last-child { text-align: right; }
 <div id="setup" class="panel" role="dialog" aria-label="Cài đặt" hidden><h2>Cài đặt</h2><div class="body"></div><button class="main" type="button">Xong</button></div>
 <div id="fps" hidden></div>
 <div id="log" class="panel" hidden><b>Nhật ký</b><ol></ol></div>
+<div id="econ" class="panel" aria-label="Tình hình kinh tế" hidden></div>
 <div id="pause" role="alert" hidden><div class="panel"><h2>Tạm dừng</h2><p></p><button class="main" type="button">Chơi tiếp</button></div></div>
 <div id="bag" hidden></div>
 <div id="card" aria-live="polite" hidden></div>

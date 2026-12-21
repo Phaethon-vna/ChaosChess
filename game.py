@@ -472,6 +472,7 @@ class Game:
         self.queue, self.ranking = [], []  # những người còn lượt trong vòng; xếp hạng mini game vừa rồi
         self.mines, self.fx, self.used = {}, None, False  # mìn: ô -> người đặt
         self.market, self.before = [1.0] * len(self.tiles), None  # giá đất so với giá gốc; bảng giá vòng trước
+        self.history = []  # chỉ số giá đất lúc khép mỗi vòng, cho bảng kinh tế
         self.litter, self.spot, self.tipsy = {}, -1, False  # đồ rơi trên bàn: ô -> "cash" hoặc "peel"; ô đang có chuyện lớn; lượt này say đi lùi
         self.twist, self.deck, self.fresh, self.hunters = None, [], False, set()  # tình huống vòng này; bộ bài tình huống; vừa sang vòng mới; ai còn được săn tiền thưởng
         self.meet = None  # người vừa chạm mặt trên đường đi, sẽ có chuyện trước khi dừng ở ô đích
@@ -1491,9 +1492,15 @@ class Game:
             return
         rng, lands = self.rng, [i for i, t in enumerate(self.tiles) if t["type"] == "land"]
         self.before = {i: self.price(i) for i in lands}
+        self.history = (self.history + [self.index()])[-40:]
         for i in lands:
             lucky = rng.random()
             self.shock(i, self.market[i] ** -0.08 * math.exp(rng.gauss(0, VOLATILITY)) * (1.5 if lucky < 0.06 else 0.65 if lucky > 0.94 else 1))
+
+    def index(self):
+        """Chỉ số giá đất: giá trung bình cả bàn so với giá gốc, tính theo phần trăm."""
+        lands = [i for i, t in enumerate(self.tiles) if t["type"] == "land"]
+        return round(100 * sum(self.market[i] for i in lands) / max(1, len(lands)))
 
     def trend(self, i):
         """Phần trăm lên xuống so với vòng trước."""
@@ -1706,7 +1713,7 @@ class Game:
             "drill": self.drill, "paused": self.paused, "left": max(0, self.deadline - self.now) if self.deadline is not None else None, "total": self.total,
             "tiles": self.tiles, "dice": self.dice, "msg": self.msg, "icon": self.icon, "art": self.art, "meet": self.meet, "at": self.at, "path": self.path, "owner": self.owner, "level": self.level,
             "treasure": [self.treasure, self.pot], "used": self.used, "twist": self.twist and [self.twist, *(TWISTS.get(self.twist) or ISLES[self.twist])], "locked": self.locked, "fx": self.fx, "offer": self.offer, "result": self.result,
-            "rent": [self.rent(i) if o >= 0 else 0 for i, o in enumerate(self.owner)], "litter": list(self.litter.items()), "spot": self.spot,
+            "rent": [self.rent(i) if o >= 0 else 0 for i, o in enumerate(self.owner)], "litter": list(self.litter.items()), "spot": self.spot, "index": self.history + [self.index()],
             "price": [self.price(i) if t["type"] == "land" else 0 for i, t in enumerate(self.tiles)], "trend": [self.trend(i) for i in range(len(self.tiles))],
             "mini": self.mini and {"id": self.mini.id, "name": self.mini.name, "desc": self.mini.desc, "act": self.mini.act, "dash": self.mini.dash, "fixed": self.mini.fixed,
                                    "goal": self.mini.goal or ("Sống sót lâu nhất" if self.mini.elimination else "Nhiều điểm nhất"),

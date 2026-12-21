@@ -1487,6 +1487,7 @@ def test_land_market():
         assert all(0.39 * base[i] <= g.price(i) <= 2.51 * base[i] and g.trend(i) == round(100 * (g.price(i) / old[i] - 1)) for i in lands)
         seen.append(sum(g.market[i] for i in lands) / len(lands))
     assert [t.get("price") for t in g.tiles] == base and 0.8 < sum(seen) / len(seen) < 1.35  # không trôi mãi một chiều
+    assert len(g.history) == 40 and g.public()["index"][-1] == g.index() and 40 <= min(g.history) and max(g.history) <= 250  # bảng kinh tế giữ 40 vòng gần nhất
     ups = [g.trend(i) > 0 for i in lands]
     assert any(ups) and not all(ups) and g.public()["price"][lands[0]] == g.price(lands[0])
     game.VOLATILITY = 0

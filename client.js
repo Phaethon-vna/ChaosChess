@@ -2489,6 +2489,38 @@ const jobList = (jobs, disabled = false) => el("div", { className: "jobs" }, ...
 
 /** Thẻ bài lật ra khi ai đó dừng ở một ô hoặc gặp sự kiện; mua đất và chuyện Cuộc đời cũng bấm ngay trên thẻ. Trả về true nếu đang hiện. */
 const CARD_TITLE = { jail: "Ngồi tù", freeze: "Đóng băng", gojail: "Vào tù", salary: "Lĩnh lương", award: "Giải bí mật", meet: "Chạm mặt" };
+/** Bảng kinh tế ở góc màn hình: chỉ số giá đất qua các vòng, nơi lên xuống mạnh nhất, luật đang có hiệu lực, ai đang giữ bao nhiêu phần tài sản. */
+let econOpen = localStorage.econ ? localStorage.econ === "1" : innerWidth > 800, econKey = "";
+function renderEcon(playing) {
+  const box = $("#econ"), on = playing && !S.mini && !["jobs", "over"].includes(S.phase) && S.you >= 0;
+  box.hidden = !on;
+  if (!on) return;
+  const idx = S.index, now = idx.at(-1), was = idx.at(-2) ?? 100, move = now - was, lasting = S.twist?.[4] ? S.twist[2] : "";
+  const key = JSON.stringify([econOpen, idx, S.trend, S.owner, S.players.map((p) => [p.worth, p.out]), S.treasure, lasting]);
+  if (key === econKey) return;
+  econKey = key;
+  const mood = move >= 5 ? ["Sốt đất", "hot"] : move <= -5 ? ["Ảm đạm", "cold"] : ["Ổn định", ""];
+  const head = el("button", { type: "button", className: "head", ariaExpanded: econOpen, onclick: () => { econOpen = !econOpen; localStorage.econ = econOpen ? "1" : "0"; renderHud(); } },
+    el("span", { textContent: "Kinh tế" }), el("b", { textContent: `${now}` }), el("i", { className: move > 0 ? "up" : move < 0 ? "down" : "", textContent: move ? `${move > 0 ? "▲" : "▼"}${Math.abs(move)}` : "–" }), el("small", { textContent: econOpen ? "▾" : "▸" }));
+  if (!econOpen) return box.replaceChildren(head);
+  const lo = Math.min(...idx, 90), hi = Math.max(...idx, 110), w = 200, h = 44, pts = idx.map((v, k) => `${idx.length > 1 ? (k * w) / (idx.length - 1) : w},${h - ((v - lo) / (hi - lo)) * h}`).join(" ");
+  const line = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  line.setAttribute("viewBox", `-2 -4 ${w + 4} ${h + 8}`);
+  line.innerHTML = `<line x1="0" x2="${w}" y1="${h - ((100 - lo) / (hi - lo)) * h}" y2="${h - ((100 - lo) / (hi - lo)) * h}" class="base"/><polyline points="${pts}" class="${move < 0 ? "down" : "up"}"/>`;
+  const lands = tiles.map((_, i) => i).filter((i) => tiles[i].type === "land"), best = [...lands].sort((a, b) => S.trend[b] - S.trend[a]);
+  const move1 = (i, word) => (i == null || !S.trend[i] ? "" : el("div", { className: "row" }, el("span", { textContent: word }), el("b", { textContent: tiles[i].name }), el("i", { className: S.trend[i] > 0 ? "up" : "down", textContent: `${S.trend[i] > 0 ? "▲" : "▼"}${Math.abs(S.trend[i])}%` })));
+  const worth = S.players.map((p, i) => [i, p.out ? 0 : Math.max(0, p.worth)]), total = worth.reduce((s, [, v]) => s + v, 0) || 1;
+  const bar = el("div", { className: "share" }, ...worth.filter(([, v]) => v).map(([i, v]) => { const seg = el("span", { title: `${S.players[i].name}: ${Math.round((100 * v) / total)}%` }); seg.style.cssText = `flex: ${v}; background: ${COLORS[i]}`; return seg; }));
+  const top = worth.reduce((a, b) => (b[1] > a[1] ? b : a));
+  box.replaceChildren(head,
+    el("div", { className: `mood ${mood[1]}` }, mood[0], el("span", { className: "hint", textContent: " · so với đầu ván" })),
+    line,
+    S.trend[best[0]] > 0 ? move1(best[0], "Tăng mạnh") : "", S.trend[best.at(-1)] < 0 ? move1(best.at(-1), "Giảm mạnh") : "",
+    el("div", { className: "row" }, el("span", { textContent: "Rương" }), el("b", { className: "fit", textContent: cash(S.treasure[1]) }), el("span", { textContent: `Nhập cảnh ${S.twist?.[0] === "customs" ? 50 : 10}%` })),
+    lasting ? el("div", { className: "law", textContent: lasting }) : "",
+    el("div", { className: "row" }, el("span", { textContent: "Tài sản" }), el("b", { textContent: `${S.players[top[0]].name} giữ ${Math.round((100 * top[1]) / total)}%` })), bar);
+}
+
 /** Bảng tin sàn nhà đất chạy ngang lúc đầu vòng: những nơi lên xuống mạnh nhất. */
 let tickerKey = "";
 function renderTicker(playing) {
@@ -2591,6 +2623,7 @@ function renderHud() {
   renderBag(playing && !S.mini && !["jobs", "over"].includes(S.phase) && S.you >= 0 && !S.players[S.you].out);
   const carded = renderCard();
   renderTicker(playing);
+  renderEcon(playing);
   banner(playing && !S.mini && !carded && !["jobs", "count", "over"].includes(S.phase) ? S.msg : "");
 
   const a = $("#action"), kids = [];
