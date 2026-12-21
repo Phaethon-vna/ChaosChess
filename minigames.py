@@ -13,6 +13,11 @@ MUTATORS = {
     "slippery": ("Trơn như mỡ", "Phanh không ăn"),
     "bouncy": ("Nảy tưng tưng", "Chạm nhau là văng xa"),
     "giant": ("Khổng lồ", "Ai cũng to gấp rưỡi, khó né hơn"),
+    "tiny": ("Tí hon", "Ai cũng bé xíu, khó trúng mà cũng khó húc"),
+    "drunk": ("Say xỉn", "Tay lái lảo đảo, chạy không thẳng"),
+    "bombs": ("Mưa bom", "Bom rơi khắp sân, nhắm cả vào người"),
+    "boxes": ("Mưa hộp bí ẩn", "Hộp bí ẩn rơi dày gấp ba"),
+    "wind": ("Gió lùa", "Gió thổi lệch cả sân, đổi hướng liên tục"),
 }
 
 
@@ -88,6 +93,7 @@ BOXES = {
 
 # Sinh tử: từ 60% thời gian, vòng an toàn thu từ REACH về tâm, khép hẳn lúc 90%; đứng ngoài đủ BURN giây thì cháy
 SUDDEN, CLOSED, REACH, BURN = 0.6, 0.9, 14.0, 2.0
+MUT_ODDS = 0.7  # phần trận có biến tấu
 EARLY = 0.15  # bấm sớm chừng này giây, lúc chưa chạm đất hoặc chưa hồi xong, vẫn được tính
 
 
@@ -118,7 +124,7 @@ class Mini:
     relief, N = (), 14  # các kiểu địa hình bậc thang có thể bốc trúng; số ô mỗi cạnh
     tiers = ()  # sân tròn nhiều tầng: (bán kính, độ cao), từ ngoài vào trong
     lucky, prize = True, 0  # có rơi hộp bí ẩn không; số điểm khi mở trúng điểm thưởng
-    ring = None  # vòng sinh tử thu tới bán kính này; None: game loại người thì khép hẳn, game tính điểm thì không có vòng
+    sudden, ring = False, None  # có vòng sinh tử khép lại cuối trận không; vòng thu tới bán kính ring, None là khép hẳn
     level = 0.0  # 0 ở vòng đầu, 1 ở vòng cuối ván: vòng sau vào trận đã khó sẵn
     bomb_every, blast = 0, 13.0  # giây giữa hai quả bom rơi (0: không có), sức hất
 
@@ -126,7 +132,8 @@ class Mini:
         """absent: số thứ tự những người vắng mặt (đã phá sản). Chỗ của họ vẫn giữ để số thứ tự không lệch, nhưng không ai thấy hay chạm được."""
         self.rng, self.t, self.done = rng, -5.0, False  # 2 giây chuẩn bị rồi đếm ngược 3 giây
         self.gravity, self.radius = GRAVITY, RADIUS
-        self.mut = rng.choice(list(MUTATORS)) if self.mutable and rng.random() < 0.5 else None
+        self.mut = rng.choice([k for k in MUTATORS if k != "boxes" or self.lucky]) if self.mutable and rng.random() < MUT_ODDS else None
+        self.draft, self.gust = (0.0, 0.0), 0.0
         if self.mut == "fast":
             self.speed *= 1.5
         elif self.mut == "moon":
@@ -137,6 +144,10 @@ class Mini:
             self.bounce = 14
         elif self.mut == "giant":
             self.radius = 1.05
+        elif self.mut == "tiny":
+            self.radius = 0.4
+        elif self.mut == "bombs":
+            self.bomb_every = min(self.bomb_every or 9, 2.4)
         self.bodies = [Body(6 * math.cos(a), 6 * math.sin(a))
                        for a in (2 * math.pi * i / n + math.pi / 4 for i in range(n))]
         for i in absent:
@@ -188,7 +199,7 @@ class Mini:
     def zone(self):
         """Bán kính vòng an toàn; None khi chưa tới pha sinh tử."""
         past = self.t / self.dur - SUDDEN
-        if past < 0 or not self.elimination and self.ring is None:
+        if past < 0 or not self.sudden:
             return None
         return max(self.ring or 0.0, REACH * (1 - past / (CLOSED - SUDDEN)))
 
@@ -212,8 +223,9 @@ class Mini:
 
     def step_boxes(self, dt):
         self.box_next -= dt
-        if self.box_next <= 0 and len(self.boxes) < 3:
-            self.box_next, self.uid = self.rng.uniform(5, 9) / self.heat, self.uid + 1
+        rain = self.mut == "boxes"
+        if self.box_next <= 0 and len(self.boxes) < (6 if rain else 3):
+            self.box_next, self.uid = self.rng.uniform(5, 9) / self.heat / (3 if rain else 1), self.uid + 1
             r = (self.half or 9) - 1.5
             for _ in range(12):
                 x, z = self.rng.uniform(-r, r), self.rng.uniform(-r, r)
@@ -337,6 +349,13 @@ class Mini:
                 self.move(b, dt, *inp)
         self.collide()
         self.update(dt)
+        if self.mut == "wind":
+            self.gust -= dt
+            if self.gust <= 0:
+                a, w = self.rng.uniform(0, 2 * math.pi), 3 + 3 * self.heat
+                self.draft, self.gust = (math.cos(a) * w, math.sin(a) * w), self.rng.uniform(2.5, 4.5)
+            for b in self.alive:
+                b.vx, b.vz = b.vx + self.draft[0] * dt, b.vz + self.draft[1] * dt
         self.step_zone(dt)
         if self.bomb_every:
             self.step_bombs(dt)
@@ -355,6 +374,9 @@ class Mini:
             b.act = b.lunge = 0.0
         if self.mut == "reverse":
             ix, iz = -ix, -iz
+        elif self.mut == "drunk":  # xoay hướng bấm qua lại theo nhịp lảo đảo
+            a = 0.75 * math.sin(self.t * 2.1) + 0.35 * math.sin(self.t * 5.3)
+            ix, iz = ix * math.cos(a) - iz * math.sin(a), ix * math.sin(a) + iz * math.cos(a)
         n = math.hypot(ix, iz)
         if n > 1:
             ix, iz = ix / n, iz / n
@@ -636,7 +658,7 @@ class Paint(Mini):
 class Meteors(Mini):
     id, name = "meteors", "Tận thế"
     desc = "Thiên thạch rơi vào vòng đỏ. Chạy ra ngoài trước khi nó chạm đất, càng lúc càng dày!"
-    dur, relief = 45, ("hill", "bowl", "ridge", "valley", "twin", "waves")
+    dur, relief, sudden = 45, ("hill", "bowl", "ridge", "valley", "twin", "waves"), True
 
     def setup(self):
         self.rocks, self.next = [], 0.5  # [id, x, z, bán kính, giây còn lại]
@@ -644,9 +666,9 @@ class Meteors(Mini):
     def update(self, dt):
         self.next -= dt
         if self.next <= 0:
-            self.next, self.uid = max(0.07, 0.42 - self.t * 0.014) / (1 + 0.3 * self.level), self.uid + 1
+            self.next, self.uid = max(0.06, 0.4 - self.t * 0.017) / (1 + 0.3 * self.level), self.uid + 1
             x, z = self.rng.uniform(-11, 11), self.rng.uniform(-11, 11)
-            if self.alive and self.rng.random() < 0.4:  # nhắm thẳng vào một người
+            if self.alive and self.rng.random() < 0.55:  # nhắm thẳng vào một người
                 b = self.rng.choice(self.alive)
                 x, z = b.x, b.z
             self.rocks.append([self.uid, x, z, self.rng.uniform(1.4, 2.7), 1.4])
@@ -698,7 +720,7 @@ class Hill(Mini):
 class Crown(Mini):
     id, name = "crown", "Cướp vương miện"
     desc = "Đội vương miện để ghi điểm, chạm vào là cướp được, trúng bom thì rơi. Núp bụi được nhưng không có điểm!"
-    dur, elimination, terrain, dash, bomb_every, prize, ring = 45, False, True, True, 2.0, 150, 5.0
+    dur, elimination, terrain, dash, bomb_every, prize = 45, False, True, True, 2.0, 150
 
     def setup(self):
         self.holder, self.lock = None, 0.0
@@ -744,7 +766,7 @@ class Crown(Mini):
 class Bulls(Mini):
     id, name = "bulls", "Bò tót"
     desc = "Đàn bò lao ngang sân và không có tường chắn. Né hoặc nhảy qua, bị húc là văng khỏi sân!"
-    dur, half, relief = 50, None, ("hill", "ridge", "twin", "waves")
+    dur, half, relief, sudden = 50, None, ("hill", "ridge", "twin", "waves"), True
 
     def floor(self, x, z):
         return abs(x) <= 11 and abs(z) <= 11
@@ -756,7 +778,7 @@ class Bulls(Mini):
 class Storm(Mini):
     id, name, act = "storm", "Bão trên băng", "Lao"
     desc = "Sàn băng trơn trượt, gió đổi hướng liên tục và mạnh dần. Đừng để bị thổi bay!"
-    dur, half, grip, R = 60, None, 1.6, 10.5
+    dur, half, grip, R, sudden = 60, None, 1.6, 10.5, True
     tiers = ((7.6, 0.45), (4.6, 0.9))
 
     def setup(self):
@@ -858,7 +880,7 @@ class RedLight(Mini):
 class Snowball(Mini):
     id, name, act = "snowball", "Ném tuyết", "Ném"
     desc = "Ném cầu tuyết theo hướng đang nhìn, trúng ai được 1 điểm và làm người đó choáng. Nấp sau tường mà bắn!"
-    dur, elimination, terrain, dash, bomb_every, prize, ring = 45, False, True, True, 4.0, 3, 5.0
+    dur, elimination, terrain, dash, bomb_every, prize = 45, False, True, True, 4.0, 3
 
     def setup(self):
         self.bomb_next = 12.0  # nửa sau trận mới có bom, phá thế nấp một chỗ
@@ -937,10 +959,10 @@ class Walls(Mini):
         return abs(x) <= 11 and abs(z) <= 7.5
 
     def update(self, dt):
-        speed = min(12, 4.5 + 1.5 * self.level + self.t * 0.13)
+        speed = min(13, 5 + 1.5 * self.level + self.t * 0.17)
         self.next -= dt
         if self.next <= 0:
-            self.next, self.uid = max(1.1, 2.6 - self.t * 0.035), self.uid + 1
+            self.next, self.uid = max(0.85, 2.4 - self.t * 0.04), self.uid + 1
             way = self.rng.choice((-1, 1)) if self.t > 15 else 1
             low = self.rng.random() < 0.25
             gaps = [] if low else [self.rng.uniform(-9.3, 9.3) for _ in range(self.rng.choice((1, 1, 2)))]
@@ -1463,7 +1485,7 @@ class Lava(Mini):
         self.left -= dt
         if self.left <= 0:
             self.state = {"safe": "warn", "warn": "lava", "lava": "safe"}[self.state]
-            self.left = {"safe": self.rng.uniform(1.4, 3.2), "warn": 2.0, "lava": 1.8}[self.state] / (1 if self.state == "lava" else self.heat ** 0.5)
+            self.left = {"safe": self.rng.uniform(1.4, 3.2), "warn": 1.4, "lava": 2.2}[self.state] / (1 if self.state == "lava" else self.heat ** 0.5)
         for i, b in self.here:
             self.calm[i] = max(0, self.calm[i] - dt)
             if self.state == "lava" and b.alive and b.y < 0.7 and not self.calm[i] and self.lose_life(b):
@@ -1654,25 +1676,25 @@ class Tug(Mini):
 
 class Lights(Mini):
     id, name = "lights", "Đèn pha nhà tù"
-    desc = "Trời tối, đèn pha rọi khắp sân. Đứng trong vùng sáng quá lâu là bị bắt, mất một mạng. Hết 3 mạng là bị loại!"
-    dur, dash, CATCH = 50, True, 0.55
+    desc = "Trời tối, đèn pha rọi khắp sân. Đứng trong vùng sáng quá lâu là bị bắt, mất một mạng. Hết 2 mạng là bị loại!"
+    dur, dash, CATCH = 50, True, 0.4
 
     def setup(self):
         self.beams = []  # [x, z, bán kính, pha chuyển động, tốc độ]
         self.calm = [0.0] * len(self.bodies)
         self.seen = [0.0] * len(self.bodies)
         for b in self.bodies:
-            b.score = 3
-        for _ in range(2):
+            b.score = 2
+        for _ in range(3):
             self.add_beam()
 
     def add_beam(self):
         rng = self.rng
-        self.beams.append([0.0, 0.0, rng.uniform(2.2, 3.0), rng.uniform(0, 6.28), rng.uniform(0.35, 0.6), rng.uniform(0.5, 0.9)])
+        self.beams.append([0.0, 0.0, rng.uniform(2.5, 3.3), rng.uniform(0, 6.28), rng.uniform(0.45, 0.75), rng.uniform(0.5, 0.9)])
 
     def update(self, dt):
         h = self.half - 1.5
-        if self.t > 0 and len(self.beams) < 2 + int(self.t / 12):  # càng về sau càng nhiều đèn
+        if self.t > 0 and len(self.beams) < 3 + int(self.t / 8):  # càng về sau càng nhiều đèn
             self.add_beam()
         for k in self.beams:
             k[3] += dt * k[4] * self.heat ** 0.5

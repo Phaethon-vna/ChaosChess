@@ -1,4 +1,5 @@
 """Chạy: python test_game.py"""
+import math
 import random
 
 import game
@@ -709,13 +710,14 @@ def test_job_perks():
 
 
 def test_sudden_death():
-    """Câu giờ không được: game loại người luôn phân thắng bại trước khi hết giờ, kể cả khi ai cũng né giỏi."""
+    """Màn có vòng sinh tử thì câu giờ không được: luôn phân thắng bại trước khi hết giờ, kể cả khi ai cũng né giỏi."""
+    assert {c.id for c in MINIGAMES if c.sudden} == {"meteors", "bulls", "storm"}
     for cls in MINIGAMES:
         m = cls(2, random.Random(1))
         assert m.zone is None
         m.t = m.dur * 0.75
-        assert (m.zone is not None) == (m.elimination or cls.id in ("crown", "snowball")), cls.id
-        if not m.elimination:
+        assert (m.zone is not None) == m.sudden, cls.id
+        if not m.sudden:
             continue
         m.t, m.move, m.update, m.lucky, m.bomb_every = 0.0, lambda *_: None, lambda dt: None, False, 0  # không gì khác giết được
         a, b = m.bodies
@@ -724,23 +726,22 @@ def test_sudden_death():
         while not m.done:
             m.step(1 / 30, [(0, 0, False)] * 2)
         assert m.t < m.dur and a.alive and not b.alive, cls.id
-    m = next(c for c in MINIGAMES if c.id == "crown")(2, random.Random(1))
-    m.t, b = m.dur * 0.89, m.bodies[0]
-    b.x, b.z = 10, 0
-    m.take(b)
-    for _ in range(61):
-        m.step_zone(1 / 30)
-    assert b.alive and b.stun and b.vx < 0 and m.holder is None  # cháy thì rơi vương miện chứ không bị loại
 
 
 def test_mutators():
-    seen = {cls(4, random.Random(s)).mut for cls in MINIGAMES for s in range(30)}
+    seen = {cls(4, random.Random(s)).mut for cls in MINIGAMES for s in range(200)}
     assert seen == {None, *MUTATORS}
     m = next(m for m in (MINIGAMES[5](2, random.Random(s)) for s in range(99)) if m.mut == "reverse")
     m.t, (a, b) = 0, m.bodies[:2]
     x, z = a.x, b.z
     m.step(0.1, [(1, 0, False), (0, 1, False)])
     assert a.x < x and b.z < z  # đảo cả bốn hướng
+    m = next(m for m in (MINIGAMES[5](2, random.Random(s)) for s in range(99)) if m.mut == "wind")
+    m.t, a = 0, m.bodies[0]
+    x, z = a.x, a.z
+    for _ in range(30):
+        m.step(1 / 30, [(0, 0, False)] * 2)
+    assert math.hypot(a.x - x, a.z - z) > 0.2  # đứng im cũng bị gió đẩy
 
 
 def plain(id, n=4):
@@ -1629,7 +1630,7 @@ def test_tug_and_lights():
         a.x, a.z = m.beams[0][:2]  # người đầu đứng lì dưới đèn, đèn chỉ trôi chút ít mỗi khung hình
         b.x, b.z = m.beams[0][0] + 12, m.beams[0][1] + 12
         m.step(1 / 30, [(0, 0, False)] * 2)
-    assert a.score < 3 and b.score == 3 and m.places() == [1, 0]
+    assert a.score < 2 and b.score == 2 and m.places() == [1, 0]
 
 
 def test_new_tiles_and_twists():
