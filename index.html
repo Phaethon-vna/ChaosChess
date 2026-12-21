@@ -384,6 +384,7 @@ body.visiting #card { visibility: hidden; }
 .wasd.flip kbd:nth-child(1)::after { content: "↓"; } .wasd.flip kbd:nth-child(2)::after { content: "→"; } .wasd.flip kbd:nth-child(3)::after { content: "↑"; } .wasd.flip kbd:nth-child(4)::after { content: "←"; }
 .wasd.flip kbd.on { background: #ffb938; color: var(--ink); }
 #twistNow { position: fixed; left: 50%; top: 66px; transform: translateX(-50%); padding: 4px 34px 8px; border-radius: 30px; background: #7f66bd; color: #fff; border: 5px solid #fff; box-shadow: 0 6px 0 #5b463640; font-weight: 800; font-size: clamp(34px, 4.2vw, 54px); line-height: 1.1; text-align: center; white-space: nowrap; pointer-events: none; transform-origin: 50% 0; animation: twshrink .5s 5s ease-in-out forwards; }
+#twistNow.low { top: auto; bottom: 110px; transform-origin: 50% 100%; }
 @keyframes twshrink { to { scale: .6; } } /* hiện thật to lúc đầu trận, sau đó thu lại để không che sân */
 #twistNow small { display: block; font-size: clamp(15px, 1.6vw, 20px); font-weight: 700; white-space: normal; }
 .jobs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; width: 100%; }

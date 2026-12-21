@@ -373,6 +373,7 @@ def make_map(rng):
 
 
 # Vật phẩm phá nhau: tên, công dụng, có cần chọn mục tiêu không
+SHIELD_LIFE = 3  # khiên nằm trong túi chừng này vòng mà không đỡ đòn nào thì mục mất
 ITEMS = {
     "rocket": ("Tên lửa", "Một người mất $400 và văng lùi 5 ô", True),
     "punch": ("Găng đấm", "Đấm một người rơi xuống tầng dưới, ở tầng 1 thì vào tù", True),
@@ -381,7 +382,7 @@ ITEMS = {
     "hammer": ("Búa tạ", "Đập một căn nhà ở ô đắt nhất của một người, chưa có nhà thì mất đất", True),
     "mine": ("Mìn", "Đặt ngay ô đang đứng, chỉ bạn thấy. Ai dừng ở đó trả bạn $400", False),
     "boost": ("Xúc xắc đôi", "Lượt này đi gấp đôi số ô", False),
-    "shield": ("Khiên", "Tự đỡ một đòn vật phẩm, không cần bấm", False),
+    "shield": ("Khiên", f"Tự đỡ một đòn vật phẩm, không cần bấm. Để {SHIELD_LIFE} vòng không ai đụng thì mục", False),
 }
 BAG, START_ITEMS, SHIELD_ODDS = 5, 2, 0.35  # số ô đồ; số món lúc đầu ván; khiên ra ít hơn các món khác chừng này lần
 
@@ -677,6 +678,7 @@ class Game:
             self.icon, self.msg = "shield", f"{name} định đánh hội đồng {q['name']}: mất trắng {ITEMS[key][0]}!"
         elif blocked:
             q["items"].remove("shield")
+            q["worn"] = 0
             self.icon, self.msg = "shield", f"{q['name']} giơ khiên đỡ {ITEMS[key][0]} của {name}!"
         elif key == "rocket":
             q.update(pos=self.behind(q["pos"], 5), fly=True)
@@ -1596,6 +1598,12 @@ class Game:
             extra += f" · cả bàn nộp ${taxed} thuế nhà đất"
         if spent:
             extra += f" · tiêu xài sinh hoạt ${spent}"
+        for p in self.players:
+            p["worn"] = p.get("worn", 0) + 1 if "shield" in p["items"] else 0
+            if p["worn"] >= SHIELD_LIFE:
+                p["items"].remove("shield")
+                p["worn"] = 0
+                extra += f" · khiên của {p['name']} mục mất"
         news = extra + self.levy()
         for p in self.players:
             if p["out"] and p["back"] and self.round >= p["back"] and (self.endless or self.round <= self.rounds) and not self.duel:

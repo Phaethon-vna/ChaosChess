@@ -115,7 +115,7 @@ Túi chứa tối đa 5 món, mỗi lượt dùng một món trước khi đổ.
 | Búa tạ | Đập một căn nhà ở ô đắt nhất của một người |
 | Mìn | Đặt ở ô đang đứng; ai dừng ở đó trả bạn $400 |
 | Xúc xắc đôi | Lượt này đi gấp đôi số ô |
-| Khiên | Tự đỡ một đòn, không cần bấm |
+| Khiên | Tự đỡ một đòn, không cần bấm. Để 3 vòng không ai đụng thì khiên mục mất |
 
 Ai vừa bị đánh thì được miễn đòn tới hết lượt của mình. Cố đánh người đang được miễn đòn thì mất trắng món đồ.
 

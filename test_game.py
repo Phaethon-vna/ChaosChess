@@ -280,7 +280,9 @@ def test_every_event_has_its_sound():
     need = {f"tw_{k}" for k in (*game.TWISTS, *game.ISLES)} | {f"box_{k}" for k in minigames.BOXES} | set(EVENTS) | {"ladder", "slide", "chance", "life", "job", "gift", "tax", "arena", "salary", "award"}
     assert not (used | need) - sounds
     tunes = re.findall(r'tune: "(.*?)"', (server.HERE / "sound.js").read_text("utf8"))
-    assert len(tunes) == 10 and all(len(t.replace(" ", "")) == 64 and not set(t) - set("xyz1234567abcdefg. ") for t in tunes)
+    assert len(tunes) == 14 and all(len(t.replace(" ", "")) == 64 and not set(t) - set("xyz1234567abcdefg. ") for t in tunes)
+    songs, lists = re.findall(r"^  (\w+): \{ bpm", (server.HERE / "sound.js").read_text("utf8"), re.M), re.search(r"PLAYLIST = (\{.*?\});", (server.HERE / "sound.js").read_text("utf8"), re.S)[1]
+    assert set(re.findall(r'"(\w+)"', lists)) <= set(songs) and all(set(b) <= set("13568.") for b in re.findall(r'bass: "(.*?)"', (server.HERE / "sound.js").read_text("utf8")))
 
 
 def test_map_changes_every_game():
@@ -2040,6 +2042,29 @@ def test_ties_share_place():
     for b, s in zip(m.bodies, (5, 9, 5, 1)):
         b.score = s
     assert m.places() == [1, 0, 1, 3]
+
+def test_lives_never_go_negative():
+    for id in ("goals", "toilet", "lava", "lights"):
+        m = next(c for c in MINIGAMES if c.id == id)(2, random.Random(1))
+        a = m.bodies[0]
+        a.score, a.shield = 1, True
+        assert m.lose_life(a) and a.alive and a.score == 1  # khiên đỡ: còn đúng 1 mạng
+        assert not m.lose_life(a) and a.score == 1  # vừa được khiên cứu thì miễn đòn
+        a.safe = 0
+        assert m.lose_life(a) and not a.alive and a.score == 0
+        assert not m.lose_life(a) and a.score == 0
+
+
+def test_shield_wears_out():
+    g = started()
+    a, b = g.players[:2]
+    a["items"], b["items"] = ["shield", "ice"], ["ice"]
+    for r in range(game.SHIELD_LIFE - 1):
+        g.payday()
+        assert "shield" in a["items"]
+    g.payday()
+    assert "shield" not in a["items"] and "ice" in a["items"] and a["worn"] == 0
+
 
 
 if __name__ == "__main__":

@@ -317,6 +317,16 @@ class Mini:
             return
         b.alive, b.died = False, self.t
 
+    def lose_life(self, b):
+        """Trừ một mạng (b.score); hết mạng thì loại, khiên đỡ được thì giữ lại đúng 1 mạng. Trả về True nếu bị trừ."""
+        if not b.alive or b.safe:
+            return False
+        b.score -= 1
+        if b.score <= 0:
+            self.kill(b)
+            b.score = 1 if b.alive else 0
+        return True
+
     def step(self, dt, inputs):
         self.t += dt
         if self.t < 0:
@@ -984,10 +994,7 @@ class Goals(Mini):
                     side = (math.copysign(1, k[i]), 0) if i == 0 else (0, math.copysign(1, k[i]))
                     keeper = self.SIDES.index(side)
                     if abs(k[1 - i]) < self.MOUTH and keeper < len(self.bodies) and self.bodies[keeper].alive:
-                        b = self.bodies[keeper]
-                        b.score -= 1
-                        if not b.score:
-                            self.kill(b)
+                        self.lose_life(self.bodies[keeper])
                         k[:] = self.serve()
                         break
                     k[i], k[i + 2] = math.copysign(10.5, k[i]), -k[i + 2]
@@ -1428,12 +1435,8 @@ class Toilet(Mini):
             if self.left <= 0 or all(s[2] >= 0 for s in self.seats):
                 seated = {s[2] for s in self.seats}
                 for i, b in self.here:
-                    if b.alive and i not in seated:
-                        b.score -= 1
+                    if i not in seated and self.lose_life(b):
                         self.fling(b, self.rng.uniform(-1, 1), self.rng.uniform(-1, 1), 3)
-                        if b.score <= 0:
-                            b.score = 0
-                            self.kill(b)
                 self.state, self.left = "flush", 1.5
         elif self.state == "flush" and self.left <= 0:
             self.state, self.left, self.seats = "walk", self.rng.uniform(0.8, 2.4), []
@@ -1463,11 +1466,9 @@ class Lava(Mini):
             self.left = {"safe": self.rng.uniform(1.4, 3.2), "warn": 2.0, "lava": 1.8}[self.state] / (1 if self.state == "lava" else self.heat ** 0.5)
         for i, b in self.here:
             self.calm[i] = max(0, self.calm[i] - dt)
-            if self.state == "lava" and b.alive and b.y < 0.7 and not self.calm[i]:
-                b.score, self.calm[i] = b.score - 1, 2.4
-                if b.score <= 0:
-                    self.kill(b)
-                else:
+            if self.state == "lava" and b.alive and b.y < 0.7 and not self.calm[i] and self.lose_life(b):
+                self.calm[i] = 2.4
+                if b.alive:
                     b.vy, b.ground, b.stun = 9.0, False, 0.5  # phỏng chân nhảy dựng lên
 
     def extra(self):
@@ -1680,10 +1681,8 @@ class Lights(Mini):
             self.calm[i] = max(0.0, self.calm[i] - dt)
             lit = b.alive and not self.calm[i] and any(math.hypot(b.x - x, b.z - z) < r for x, z, r, *_ in self.beams)
             self.seen[i] = self.seen[i] + dt if lit else max(0.0, self.seen[i] - dt * 2)
-            if self.seen[i] >= self.CATCH and self.t > 0:
-                b.score, self.seen[i], self.calm[i], b.stun = b.score - 1, 0.0, 2.2, 0.6
-                if b.score <= 0:
-                    self.kill(b)
+            if self.seen[i] >= self.CATCH and self.t > 0 and self.lose_life(b):
+                self.seen[i], self.calm[i], b.stun = 0.0, 2.2, 0.6
 
     def places(self):
         key = [(b.died, b.score) for b in self.bodies]  # sống lâu hơn xếp trên; cùng sống tới cuối thì ai còn nhiều mạng hơn xếp trên

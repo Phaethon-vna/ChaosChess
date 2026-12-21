@@ -228,6 +228,10 @@ const VOICES = { // nhạc cụ: (tần số, độ dài, độ to, lúc phát, 
   steel(f, d, v, at, bus) { tone(f, d + 0.25, { type: "sine", v, at, bus, attack: 0.006 }); tone(f * 2.01, d + 0.1, { type: "sine", v: v * 0.45, at, bus }); tone(f * 3, 0.12, { type: "sine", v: v * 0.25, at, bus }); },
   bell(f, d, v, at, bus) { tone(f, 1.6, { type: "sine", v, at, bus, attack: 0.004 }); tone(f * 3.01, 0.6, { type: "sine", v: v * 0.2, at, bus }); },
   lead(f, d, v, at, bus) { tone(f, d * 0.95 + 0.05, { type: "square", v: v * 0.4, at, bus, attack: 0.012 }); tone(f * 1.004, d * 0.95 + 0.05, { v: v * 0.5, at, bus, attack: 0.012 }); },
+  guitar(f, d, v, at, bus) { for (const [m, k] of [[1, 0.35], [1.006, 0.25]]) tone(f * m, d * 0.9 + 0.05, { type: "sawtooth", v: v * k, at, bus, attack: 0.005 }); tone(f * 2, d * 0.6, { type: "square", v: v * 0.1, at, bus }); },
+  power(f, d, v, at, bus) { tone(f / 2, d * 0.8, { type: "sawtooth", v: v * 0.6, at, bus, attack: 0.003 }); tone(f * 0.75, d * 0.8, { type: "sawtooth", v: v * 0.4, at, bus, attack: 0.003 }); }, // hợp âm quãng năm kiểu rock
+  sax(f, d, v, at, bus) { tone(f, d + 0.06, { type: "sawtooth", v: v * 0.22, at, bus, attack: 0.04 }); tone(f, d + 0.08, { type: "sine", v: v * 0.7, at, bus, attack: 0.03 }); },
+  keys(f, d, v, at, bus) { tone(f, 0.6, { type: "sine", v, at, bus, attack: 0.004 }); tone(f * 2, 0.25, { type: "sine", v: v * 0.25, at, bus }); },
   flute(f, d, v, at, bus) { tone(f, d + 0.12, { type: "sine", v, at, bus, attack: 0.05 }); tone(f * 2, d + 0.05, { type: "sine", v: v * 0.12, at, bus, attack: 0.05 }); },
 };
 const DRUMS = {
@@ -263,7 +267,18 @@ export const SONGS = {
     tune: "3.3.3... 3.3.3... 3.5.1.2. 3....... 4.4.4.44 4.3.3.33 5.5.4.2. 1......." }, // "Jingle Bells", bài xưa đã hết bản quyền
   over: { bpm: 124, key: 60, scale: MAJOR, swing: 0, chords: "14516451", voice: "lead", comp: "pluck", bass: "1.1.5.8.", arp: "0.121.2.", drums: ["k..kk.k.", "..s...s.", "h.h.h.h."],
     tune: "1.1.1.35 4.6.a... 7.5.7.b. a...5... 6.6.3.6. 4.6.a.b. c.b.7.5. a......." },
+  rock1: { bpm: 140, key: 64, scale: MINOR, swing: 0, chords: "16471645", voice: "guitar", comp: "power", bass: "11111158", arp: "0.0.0.0.", drums: ["k..kk...", "..s...s.", "hhhhhhhh"],
+    tune: "1.3.4.5. 5.3.1... 6.5.3.1. 4.3.2... 1.3.4.5. a.7.5.3. 4.5.6.7. 5...7..." },
+  rock2: { bpm: 132, key: 57, scale: MAJOR, swing: 0, chords: "15641564", voice: "guitar", comp: "power", bass: "1.1.1.15", arp: "0..0.0..", drums: ["k.k.k..k", "..s...s.", "h.h.h.h."], up: 12,
+    tune: "3.3.2.1. 2.2.7.5. 1.1.7.6. 4.6.a... 3.5.a.b. a.7.5.3. 6.5.4.6. 5......." },
+  jazz1: { bpm: 96, key: 65, scale: MAJOR, swing: 0.33, chords: "26152615", voice: "sax", comp: "keys", ext: [0, 2, 4, 6], bass: "1.3.5.3.", arp: ".1..2.3.", drums: ["r.rrr.rr", "..h...h.", "k......."],
+    tune: "6.5.4.2. 7.6.5.4. 3...5.3. 1...6... 2.4.6.a. 7.5.4.2. 3.5.7.b. a......." },
+  jazz2: { bpm: 88, key: 63, scale: MAJOR, swing: 0.3, chords: "14362515", voice: "sax", comp: "keys", ext: [0, 2, 4, 6], bass: "1.5.3.5.", arp: "..1..23.", drums: ["j...j...", "r.rrr.rr"],
+    tune: "3...5.6. 6...4... 7.5.3... 3.1.6... 2.4.6.4. 5.7.b... a.3.5.3. 5.4.2.z." }, // ext: hợp âm bảy kiểu jazz
 };
+/** Mỗi khung cảnh một danh sách bài, phát luân phiên: vào lại khung cảnh hoặc hết một lượt bài thì sang bài kế. */
+export const PLAYLIST = { lobby: ["lobby", "jazz2"], noel: ["noel", "jazz2"], jungle: ["jungle", "rock1", "jazz1"], sea: ["sea", "jazz2", "rock2"], snow: ["snow", "jazz1", "rock1"],
+  grass: ["grass", "rock2"], dusk: ["dusk", "rock1"], ice: ["ice", "rock2"] };
 for (const s of Object.values(SONGS)) for (const k of ["tune", "arp"]) s[k] = s[k].replaceAll(" ", "");
 const DEGREE = "xyz1234567abcdefg"; // vị trí 3 là bậc 1
 const pitch = (song, degree) => song.key + song.scale[((degree % 7) + 7) % 7] + 12 * Math.floor(degree / 7); // degree đếm từ 0
@@ -275,9 +290,9 @@ export function schedule(state, until) {
     const beat = state.beat % 64, bar = beat >> 3, k = beat % 8, round = Math.floor(state.beat / 64) % 3;
     const at = Math.max(0, state.next - now + (k % 2) * song.swing * step), root = +song.chords[bar] - 1;
     const b = song.bass[k];
-    if (b !== ".") tone(hz(pitch(song, root + (b === "5" ? 4 : 0)) - (song.key > 62 ? 24 : 12) + (b === "8" ? 12 : 0)), step * 1.7, { v: 0.34, at, bus });
+    if (b !== ".") tone(hz(pitch(song, root + { 1: 0, 3: 2, 5: 4, 6: 5, 8: 7 }[b]) - (song.key > 62 ? 24 : 12)), step * 1.7, { v: 0.34, at, bus }); // 3 6: nốt đi bass kiểu jazz
     const a = song.arp[k];
-    if (a !== ".") VOICES[song.comp](hz(pitch(song, root + [0, 2, 4, 7][a])), step, round === 2 ? 0.14 : 0.085, at, bus); // lượt thứ ba phần đệm lên làm chính cho đỡ lặp
+    if (a !== ".") VOICES[song.comp](hz(pitch(song, root + (song.ext ?? [0, 2, 4, 7])[a])), step, round === 2 ? 0.14 : 0.085, at, bus); // lượt thứ ba phần đệm lên làm chính cho đỡ lặp
     const n = song.tune[beat];
     if (n !== "." && round < 2) {
       let len = 1;
@@ -290,6 +305,7 @@ export function schedule(state, until) {
   }
 }
 let playing = null, wanted = null, calm = 0;
+const turn = {}; // khung cảnh -> bài đang tới lượt trong PLAYLIST
 /** Chọn bài cho khung cảnh hiện tại; đổi bài thì bài cũ tắt dần. quiet: vặn nhỏ khi tạm dừng. */
 export function setMusic(name, { speed = 1, quiet = false, place = -1 } = {}) {
   wanted = { name, speed, quiet, place };
@@ -298,12 +314,14 @@ function tick() {
   const { ctx, settings } = audio;
   if (ctx.state !== "running" || document.hidden || !wanted) return;
   const t = ctx.currentTime;
-  if (playing?.name !== wanted.name) {
+  const list = PLAYLIST[wanted.name] ?? [wanted.name];
+  if (playing?.scene !== wanted.name || (list.length > 1 && playing.beat >= 192)) { // 192 nốt: đủ ba lượt bài
+    const name = list[(turn[wanted.name] = turn[wanted.name] === undefined ? 0 : (turn[wanted.name] + 1) % list.length)];
     if (playing) { const old = playing.bus; old.gain.setTargetAtTime(0, t, 0.12); setTimeout(() => old.disconnect(), 1500); }
     const bus = ctx.createGain();
     bus.connect(audio.music);
-    audio.track = wanted.name;
-    playing = { name: wanted.name, song: SONGS[wanted.name], beat: 0, next: t + 0.15, bus, speed: 1 };
+    audio.track = name;
+    playing = { scene: wanted.name, name, song: SONGS[name], beat: 0, next: t + 0.15, bus, speed: 1 };
   }
   playing.speed = wanted.speed;
   playing.bus.gain.setTargetAtTime(wanted.quiet ? 0.3 : 1, t, 0.15);

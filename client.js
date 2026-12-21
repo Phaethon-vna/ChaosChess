@@ -3315,6 +3315,7 @@ function frame() {
   if (($("#twistNow").dataset.mut || false) !== (odd || false)) { // biến tấu hiện to suốt trận
     $("#twistNow").dataset.mut = odd || "";
     $("#twistNow").hidden = !odd;
+    $("#twistNow").classList.toggle("low", S.mini.id === "redlight"); // cây đèn ở mép trên màn hình: dời bảng xuống dưới
     $("#twistNow").replaceChildren(...(odd ? [odd, el("small", { textContent: S.mini.mut[2] })] : []));
   }
   if (S?.phase === "mini" && snap) {
