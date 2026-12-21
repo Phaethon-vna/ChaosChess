@@ -763,6 +763,7 @@ function tileFace(t, owner, rent, price = t.price, trend = 0) {
     const base = new THREE.Color(tileColor(t)), soft = (k) => "#" + base.clone().lerp(new THREE.Color("#ffffff"), k).getHexString();
     c.beginPath(); c.roundRect(6, 6, 244, 244, 52); c.clip();
     c.fillStyle = soft(0.6); c.fillRect(0, 0, 256, 256);
+    if (t.type === "go") for (let k = 0; k < 16; k++) for (const [x, y] of [[k * 16, 0], [k * 16, 240], [0, k * 16], [240, k * 16]]) { c.fillStyle = (k + (x + y) / 16) % 2 ? "#2f2a3a" : "#ffffff"; c.fillRect(x, y, 16, 16); } // viền caro như vạch xuất phát
     c.textAlign = "center"; c.textBaseline = "middle";
     const text = (s, y, size, color) => { c.font = `800 ${size}px 'Baloo 2', sans-serif`; c.fillStyle = color; c.fillText(s, 128, y, 230); };
     if (t.type === "land") {
@@ -890,9 +891,40 @@ function buildBoard() {
     map.add(houses);
     const toy = prop(artOf(t), 0.9, x, y + 0.12, z - 0.65, map);
     toy.rotation.x = -0.3; // ngả ra sau cho camera trên cao thấy mặt trước
-    toy.visible = t.to == null; // ô cáp treo, cầu trượt đã có đồ thật
+    toy.visible = t.to == null && t.type !== "go"; // ô cáp treo, cầu trượt đã có đồ thật; ô đầu tầng có cổng lớn
+    if (t.type === "go") buildGate(t, x, y, z);
     return { houses, top, toy, face: "" };
   });
+}
+/** Cổng lớn ở ô đầu mỗi tầng: hai trụ caro, băng rôn tên ô, cờ trên đỉnh, vòng sáng dưới chân. Nhìn từ xa vẫn biết đâu là chỗ xuất phát. */
+const gates = [];
+function buildGate(t, x, y, z) {
+  const g = new THREE.Group(), W = 1.15, H = 2.7;
+  g.position.set(x, y + 0.1, z - 0.35);
+  map.add(g);
+  const checker = canvasTexture(64, 256, (c) => { for (let k = 0; k < 16; k++) for (let j = 0; j < 4; j++) { c.fillStyle = (k + j) % 2 ? "#2f2a3a" : "#ffffff"; c.fillRect(j * 16, k * 16, 16, 16); } });
+  for (const s of [-1, 1]) mesh(box(0.26, H, 0.26), mat("#ffffff", { map: checker }), s * W, H / 2, 0, g);
+  const sign = canvasTexture(512, 128, (c) => {
+    c.fillStyle = "#e8432a"; c.beginPath(); c.roundRect(4, 4, 504, 120, 28); c.fill();
+    c.strokeStyle = "#ffffff"; c.lineWidth = 8; c.stroke();
+    c.font = "800 74px 'Baloo 2', sans-serif"; c.fillStyle = "#ffffff"; c.textAlign = "center"; c.textBaseline = "middle";
+    c.fillText(t.name.toUpperCase(), 256, 70, 470);
+  });
+  const banner = mesh(box(2 * W + 0.7, 0.8, 0.16), [mat("#c9341e"), mat("#c9341e"), mat("#c9341e"), mat("#c9341e"), mat("#ffffff", { map: sign }), mat("#c9341e")], 0, H - 0.05, 0, g);
+  banner.rotation.x = -0.25; // ngả về phía máy quay cho dễ đọc
+  placeKit("flag", [[-W, H + 0.2, 0, 1.3], [W, H + 0.2, 0, 1.3]], g);
+  const ring = mesh(new THREE.TorusGeometry(1.3, 0.09, 8, 40), mat("#ffd94a", { emissive: "#ffb300", emissiveIntensity: 0.9 }), 0, 0.06, 0.35, g);
+  ring.rotation.x = Math.PI / 2;
+  ring.castShadow = false;
+  gates.push({ g, ring, sign });
+  g.addEventListener("removed", () => { sign.dispose(); checker.dispose(); gates.splice(gates.findIndex((k) => k.g === g), 1); });
+}
+function moveGates(now) {
+  for (const { ring } of gates) {
+    const s = 1 + Math.sin(now * 3) * 0.08;
+    ring.scale.set(s, s, 1);
+    ring.material.emissiveIntensity = 0.6 + Math.sin(now * 3) * 0.4;
+  }
 }
 const staleFaces = new Set(); // sang vòng là giá cả bàn đổi cùng lúc, nên mỗi khung hình chỉ vẽ lại vài ô cho khỏi khựng
 function redrawTiles(n) {
@@ -3153,6 +3185,7 @@ function frame() {
     if (isle) { const t = now - isle.at; t < SHOW ? isle.update(t, dt) : endIsle(); }
     moveToys(now, dt);
     redrawTiles(4);
+    moveGates(now);
     moveGiant(now);
     for (const m of forkMarks.children) if (m.userData.y) m.position.y = m.userData.y + Math.abs(Math.sin(now * 5)) * 0.4;
   }
