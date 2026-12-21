@@ -330,10 +330,10 @@ export function propGeometry(key) {
 }
 export const PROP_KEYS = [...Object.keys(CITY), "go", "chance", "tax", "jail", "arena", "gojail", "ladder", "slide", "life", "job", "station", "gift", "hole", "bag", "thief", "swap", "freeze", "meteor", "back", "landswap", "rich", "revolution", "salary", "award", "crown", "rocket", "punch", "magnet", "ice", "hammer", "mine", "boost", "shield"];
 
-/* ---- cảnh vật: bộ Platformer Kit của Kenney (kenney.nl, CC0) trong thư mục kit/ ---- */
+/* ---- cảnh vật: bộ Platformer Kit và cờ caro của Racing Kit (race-flag) của Kenney (kenney.nl, CC0) trong thư mục kit/ ---- */
 const KIT = ["block-grass-overhang-large", "block-grass-overhang-large-tall", "block-snow-overhang-large-tall", "tree", "tree-pine", "tree-pine-small", "tree-snow", "tree-pine-snow", "tree-pine-snow-small",
   "flowers", "flowers-tall", "mushrooms", "rocks", "chest", "star",
-  "block-grass-large", "block-snow-large", "platform", "crate", "brick", "hedge", "fence-straight", "spring", "bomb", "coin-gold", "jewel", "pipe", "flag", "crate-item", "grass", "plant"];
+  "block-grass-large", "block-snow-large", "platform", "crate", "brick", "hedge", "fence-straight", "spring", "bomb", "coin-gold", "jewel", "pipe", "flag", "crate-item", "grass", "plant", "race-flag"];
 const kit = {};
 let purple; // bảng màu thứ hai của bộ: cỏ và lá xanh thành tím
 export async function loadKit() {

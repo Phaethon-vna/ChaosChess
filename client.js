@@ -912,7 +912,8 @@ function buildGate(t, x, y, z) {
   });
   const banner = mesh(box(2 * W + 0.7, 0.8, 0.16), [mat("#c9341e"), mat("#c9341e"), mat("#c9341e"), mat("#c9341e"), mat("#ffffff", { map: sign }), mat("#c9341e")], 0, H - 0.05, 0, g);
   banner.rotation.x = -0.25; // ngả về phía máy quay cho dễ đọc
-  placeKit("flag", [[-W, H + 0.2, 0, 1.3], [W, H + 0.2, 0, 1.3]], g);
+  const flag = 1.3 / kitSize("race-flag").y; // cờ caro đua xe của Racing Kit
+  placeKit("race-flag", [[-W, H + 0.2, 0, flag, 0.3], [W, H + 0.2, 0, flag, -0.3]], g);
   const ring = mesh(new THREE.TorusGeometry(1.3, 0.09, 8, 40), mat("#ffd94a", { emissive: "#ffb300", emissiveIntensity: 0.9 }), 0, 0.06, 0.35, g);
   ring.rotation.x = Math.PI / 2;
   ring.castShadow = false;
