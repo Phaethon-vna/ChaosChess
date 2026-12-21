@@ -281,9 +281,11 @@ def test_every_event_has_its_sound():
     need = {f"tw_{k}" for k in (*game.TWISTS, *game.ISLES)} | {f"box_{k}" for k in minigames.BOXES} | set(EVENTS) | {"ladder", "slide", "chance", "life", "job", "gift", "tax", "arena", "salary", "award"}
     assert not (used | need) - sounds
     tunes = re.findall(r'tune: "(.*?)"', (server.HERE / "sound.js").read_text("utf8"))
-    assert len(tunes) == 14 and all(len(t.replace(" ", "")) == 64 and not set(t) - set("xyz1234567abcdefg. ") for t in tunes)
+    assert len(tunes) == 7 and all(len(t.replace(" ", "")) == 64 and not set(t) - set("xyz1234567abcdefg. ") for t in tunes)
     songs, lists = re.findall(r"^  (\w+): \{ bpm", (server.HERE / "sound.js").read_text("utf8"), re.M), re.search(r"PLAYLIST = (\{.*?\});", (server.HERE / "sound.js").read_text("utf8"), re.S)[1]
-    assert set(re.findall(r'"(\w+)"', lists)) <= set(songs) and all(set(b) <= set("13568.") for b in re.findall(r'bass: "(.*?)"', (server.HERE / "sound.js").read_text("utf8")))
+    files = dict(re.findall(r'(\w+): "(music/[\w.-]+)"', (server.HERE / "sound.js").read_text("utf8")))
+    assert len(files) == 8 and all(f"/{f}" in server.FILES for f in files.values())  # bài thu sẵn có thật và server gửi được
+    assert set(re.findall(r'"(\w+)"', lists)) <= set(songs) | set(files) and all(set(b) <= set("13568.") for b in re.findall(r'bass: "(.*?)"', (server.HERE / "sound.js").read_text("utf8")))
 
 
 def test_map_changes_every_game():

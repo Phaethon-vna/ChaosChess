@@ -239,9 +239,6 @@ const VOICES = { // nhạc cụ: (tần số, độ dài, độ to, lúc phát, 
   lead(f, d, v, at, bus) { tone(f, d * 0.95 + 0.05, { type: "square", v: v * 0.4, at, bus, attack: 0.012 }); tone(f * 1.004, d * 0.95 + 0.05, { v: v * 0.5, at, bus, attack: 0.012 }); },
   guitar(f, d, v, at, bus) { for (const [m, k] of [[1, 0.35], [1.006, 0.25]]) tone(f * m, d * 0.9 + 0.05, { type: "sawtooth", v: v * k, at, bus, attack: 0.005 }); tone(f * 2, d * 0.6, { type: "square", v: v * 0.1, at, bus }); },
   power(f, d, v, at, bus) { tone(f / 2, d * 0.8, { type: "sawtooth", v: v * 0.6, at, bus, attack: 0.003 }); tone(f * 0.75, d * 0.8, { type: "sawtooth", v: v * 0.4, at, bus, attack: 0.003 }); }, // hợp âm quãng năm kiểu rock
-  sax(f, d, v, at, bus) { tone(f, d + 0.06, { type: "sawtooth", v: v * 0.22, at, bus, attack: 0.04 }); tone(f, d + 0.08, { type: "sine", v: v * 0.7, at, bus, attack: 0.03 }); },
-  keys(f, d, v, at, bus) { tone(f, 0.6, { type: "sine", v, at, bus, attack: 0.004 }); tone(f * 2, 0.25, { type: "sine", v: v * 0.25, at, bus }); },
-  flute(f, d, v, at, bus) { tone(f, d + 0.12, { type: "sine", v, at, bus, attack: 0.05 }); tone(f * 2, d + 0.05, { type: "sine", v: v * 0.12, at, bus, attack: 0.05 }); },
 };
 const DRUMS = {
   k: (at, bus) => tone(140, 0.2, { to: 42, type: "sine", v: 0.55, at, bus }),
@@ -256,14 +253,6 @@ const DRUMS = {
 /* Mỗi ô nhịp 8 nốt móc đơn, mỗi bài 8 ô nhịp. tune: 1-7 là bậc trong âm giai, a-g là quãng tám trên, x y z là bậc 5 6 7 phía dưới, chấm là ngân.
    chords: bậc gốc của từng ô nhịp. bass: 1 gốc, 5 quãng năm, 8 quãng tám. arp: nốt thứ mấy của hợp âm. drums: các lớp gõ chồng lên nhau. */
 export const SONGS = {
-  lobby: { bpm: 108, key: 60, scale: MAJOR, swing: 0.14, chords: "16451625", voice: "flute", comp: "pluck", bass: "1..5.1.5", arp: "..1.2.31", drums: ["k...k...", "..s...s.", "rrrrrrrr"],
-    tune: "3.5.a.5. 6.5.3.1. 4.6.a.6. 5.7.5.2. 3.5.a.c. b.a.6.3. 4.4.6.4. 5...7..." },
-  jungle: { bpm: 102, key: 65, scale: MAJOR, swing: 0.1, chords: "11416451", voice: "marimba", comp: "marimba", bass: "1..1..5.", arp: "0.2.1.2.", drums: ["b.Bb.bB.", "r.r.r.r.", "k......."],
-    tune: "1.35.3.5 6.5.3... 4.6a.6.a 5.3.1... 6.a6.3.6 4.6.a.b. 7.5.2.5. 1.3.1..." },
-  sea: { bpm: 112, key: 67, scale: MAJOR, swing: 0, chords: "14511451", voice: "steel", comp: "pluck", bass: "1..5..8.", arp: ".1.2.1.3", drums: ["k..k..k.", "..r.r.rr", "....c..."],
-    tune: "3..5..a. a..6..4. 7..5..2. 3..2.1.. 5..a..c. b..a..6. 5..7..b. a......." },
-  snow: { bpm: 80, key: 63, scale: MAJOR, swing: 0, chords: "15641345", voice: "bell", comp: "bell", bass: "1.......", arp: "0.1.2.3.", drums: ["j...j.j."], up: 12,
-    tune: "5...3... 2...5... 6...3.1. 4....... 5...a... 7...5... 6.a.6.4. 5......." },
   prep: { bpm: 122, key: 57, scale: MINOR, swing: 0.08, chords: "11411151", voice: "pluck", comp: "pluck", bass: "1...5...", arp: "..1...2.", drums: ["h.h.h.hh", "k......."], up: 12,
     tune: "1.3.5.3. 1....... 4.6.4.1. 3....... 1.3.5.a. 5...3... 5.4.2.z. 1......." },
   grass: { bpm: 150, key: 57, scale: MAJOR, swing: 0, chords: "11456455", voice: "lead", comp: "pluck", bass: "11.11.58", arp: "0121 2321", drums: ["k..kk...", "..s...s.", "hhhhhhhh"], up: 12,
@@ -272,21 +261,18 @@ export const SONGS = {
     tune: "1.13.1.5 3.1.z.1. 6.a.6.3. 7.5.2.5. 1.35.a.5 4.6.a.6. 5.7.5.2. 5...7..." },
   ice: { bpm: 148, key: 59, scale: MINOR, swing: 0, chords: "16371645", voice: "steel", comp: "bell", bass: "1.8.1.8.", arp: "0.2.3.2.", drums: ["k.k.k.k.", "..s...ss", "jhjhjhjh"], up: 12,
     tune: "a.5.3.5. a.6.3.6. 7.5.3.5. b.7.4.2. 5.a.5.3. 6.a.6.1. 4.6.a.6. 5.7.b..." },
-  noel: { bpm: 116, key: 60, scale: MAJOR, swing: 0.1, chords: "11114155", voice: "bell", comp: "pluck", bass: "1..5.1.5", arp: "..1.2.31", drums: ["k...k...", "..s...s.", "j.j.j.j."],
-    tune: "3.3.3... 3.3.3... 3.5.1.2. 3....... 4.4.4.44 4.3.3.33 5.5.4.2. 1......." }, // "Jingle Bells", bài xưa đã hết bản quyền
   over: { bpm: 124, key: 60, scale: MAJOR, swing: 0, chords: "14516451", voice: "lead", comp: "pluck", bass: "1.1.5.8.", arp: "0.121.2.", drums: ["k..kk.k.", "..s...s.", "h.h.h.h."],
     tune: "1.1.1.35 4.6.a... 7.5.7.b. a...5... 6.6.3.6. 4.6.a.b. c.b.7.5. a......." },
   rock1: { bpm: 140, key: 64, scale: MINOR, swing: 0, chords: "16471645", voice: "guitar", comp: "power", bass: "11111158", arp: "0.0.0.0.", drums: ["k..kk...", "..s...s.", "hhhhhhhh"],
     tune: "1.3.4.5. 5.3.1... 6.5.3.1. 4.3.2... 1.3.4.5. a.7.5.3. 4.5.6.7. 5...7..." },
   rock2: { bpm: 132, key: 57, scale: MAJOR, swing: 0, chords: "15641564", voice: "guitar", comp: "power", bass: "1.1.1.15", arp: "0..0.0..", drums: ["k.k.k..k", "..s...s.", "h.h.h.h."], up: 12,
     tune: "3.3.2.1. 2.2.7.5. 1.1.7.6. 4.6.a... 3.5.a.b. a.7.5.3. 6.5.4.6. 5......." },
-  jazz1: { bpm: 96, key: 65, scale: MAJOR, swing: 0.33, chords: "26152615", voice: "sax", comp: "keys", ext: [0, 2, 4, 6], bass: "1.3.5.3.", arp: ".1..2.3.", drums: ["r.rrr.rr", "..h...h.", "k......."],
-    tune: "6.5.4.2. 7.6.5.4. 3...5.3. 1...6... 2.4.6.a. 7.5.4.2. 3.5.7.b. a......." },
-  jazz2: { bpm: 88, key: 63, scale: MAJOR, swing: 0.3, chords: "14362515", voice: "sax", comp: "keys", ext: [0, 2, 4, 6], bass: "1.5.3.5.", arp: "..1..23.", drums: ["j...j...", "r.rrr.rr"],
-    tune: "3...5.6. 6...4... 7.5.3... 3.1.6... 2.4.6.4. 5.7.b... a.3.5.3. 5.4.2.z." }, // ext: hợp âm bảy kiểu jazz
 };
+/** Bài thu sẵn trong thư mục music, đều CC0 từ OpenGameArt (nguồn ghi ở music/NGUON.txt). */
+export const TRACKS = { august: "music/another-august.mp3", vaporware: "music/vaporware.mp3", lifewave: "music/lifewave.mp3", snowfall: "music/snowfall.ogg",
+  jrpg: "music/jrpg-piano.mp3", jrpg2: "music/jrpg2-piano.mp3", island: "music/feel-good-island.ogg", lofi: "music/chill-lofi.mp3" };
 /** Mỗi khung cảnh một danh sách bài, phát luân phiên: vào lại khung cảnh hoặc hết một lượt bài thì sang bài kế. */
-export const PLAYLIST = { lobby: ["lobby", "jazz2"], noel: ["noel", "jazz2"], jungle: ["jungle", "rock1", "jazz1"], sea: ["sea", "jazz2", "rock2"], snow: ["snow", "jazz1", "rock1"],
+export const PLAYLIST = { lobby: ["jrpg", "lofi"], noel: ["snowfall", "jrpg", "lofi"], jungle: ["august", "jrpg2"], sea: ["island", "vaporware"], snow: ["snowfall", "lifewave"],
   grass: ["grass", "rock2"], dusk: ["dusk", "rock1"], ice: ["ice", "rock2"] };
 for (const s of Object.values(SONGS)) for (const k of ["tune", "arp"]) s[k] = s[k].replaceAll(" ", "");
 const DEGREE = "xyz1234567abcdefg"; // vị trí 3 là bậc 1
@@ -301,7 +287,7 @@ export function schedule(state, until) {
     const b = song.bass[k];
     if (b !== ".") tone(hz(pitch(song, root + { 1: 0, 3: 2, 5: 4, 6: 5, 8: 7 }[b]) - (song.key > 62 ? 24 : 12)), step * 1.7, { v: 0.34, at, bus }); // 3 6: nốt đi bass kiểu jazz
     const a = song.arp[k];
-    if (a !== ".") VOICES[song.comp](hz(pitch(song, root + (song.ext ?? [0, 2, 4, 7])[a])), step, round === 2 ? 0.14 : 0.085, at, bus); // lượt thứ ba phần đệm lên làm chính cho đỡ lặp
+    if (a !== ".") VOICES[song.comp](hz(pitch(song, root + [0, 2, 4, 7][a])), step, round === 2 ? 0.14 : 0.085, at, bus); // lượt thứ ba phần đệm lên làm chính cho đỡ lặp
     const n = song.tune[beat];
     if (n !== "." && round < 2) {
       let len = 1;
@@ -314,7 +300,15 @@ export function schedule(state, until) {
   }
 }
 let playing = null, wanted = null, calm = 0;
-const turn = {}; // khung cảnh -> bài đang tới lượt trong PLAYLIST
+const turn = {}, players = {}; // khung cảnh -> bài đang tới lượt trong PLAYLIST; bài thu sẵn -> thẻ audio của nó (tạo một lần, tải một lần)
+const FILE_LEVEL = 0.55; // bài thu sẵn to hơn nhạc tổng hợp nên vặn nhỏ lại cho đều
+/** Thẻ audio của một bài thu sẵn, nối vào kênh nhạc để nút âm lượng vẫn ăn. */
+function media(name) {
+  if (players[name]) return players[name];
+  const el = new Audio(TRACKS[name]);
+  el.loop = true; // bài ngắn thì lặp cho đủ thời lượng tối thiểu
+  return (players[name] = { el, src: audio.ctx.createMediaElementSource(el) });
+}
 /** Chọn bài cho khung cảnh hiện tại; đổi bài thì bài cũ tắt dần. quiet: vặn nhỏ khi tạm dừng. */
 export function setMusic(name, { speed = 1, quiet = false, place = -1 } = {}) {
   wanted = { name, speed, quiet, place };
@@ -324,18 +318,33 @@ function tick() {
   if (ctx.state !== "running" || document.hidden || !wanted) return;
   const t = ctx.currentTime;
   const list = PLAYLIST[wanted.name] ?? [wanted.name];
-  if (playing?.scene !== wanted.name || (list.length > 1 && playing.beat >= 192)) { // 192 nốt: đủ ba lượt bài
+  const over = playing && (playing.file ? t - playing.start >= Math.max(playing.file.el.duration || 0, 90) : playing.beat >= 192); // bài tổng hợp: 192 nốt là đủ ba lượt; bài thu sẵn: hết bài và ít nhất 90 giây
+  if (playing?.scene !== wanted.name || (list.length > 1 && over)) {
     const name = list[(turn[wanted.name] = turn[wanted.name] === undefined ? 0 : (turn[wanted.name] + 1) % list.length)];
-    if (playing) { const old = playing.bus; old.gain.setTargetAtTime(0, t, 0.12); setTimeout(() => old.disconnect(), 1500); }
+    if (playing) {
+      const { bus: old, file } = playing;
+      old.gain.setTargetAtTime(0, t, file ? 0.4 : 0.12);
+      setTimeout(() => { old.disconnect(); if (file && playing?.file !== file) file.el.pause(); }, 1500);
+    }
     const bus = ctx.createGain();
     bus.connect(audio.music);
     audio.track = name;
-    playing = { scene: wanted.name, name, song: SONGS[name], beat: 0, next: t + 0.15, bus, speed: 1 };
+    playing = { scene: wanted.name, name, song: SONGS[name], beat: 0, next: t + 0.15, bus, speed: 1, start: t };
+    if (TRACKS[name]) {
+      const file = (playing.file = media(name));
+      file.src.disconnect();
+      file.src.connect(bus);
+      file.el.currentTime = 0;
+      file.el.play().catch(() => {});
+    }
   }
   playing.speed = wanted.speed;
-  playing.bus.gain.setTargetAtTime(wanted.quiet ? 0.3 : 1, t, 0.15);
-  if (playing.next < t) playing.next = t + 0.05; // vừa từ tab khác quay lại
-  if (!settings.mute && settings.music) schedule(playing, t + 0.2);
+  playing.bus.gain.setTargetAtTime((wanted.quiet ? 0.3 : 1) * (playing.file ? FILE_LEVEL : 1), t, 0.15);
+  if (playing.file) playing.file.el.playbackRate = wanted.speed;
+  else {
+    if (playing.next < t) playing.next = t + 0.05; // vừa từ tab khác quay lại
+    if (!settings.mute && settings.music) schedule(playing, t + 0.2);
+  }
   if (t > calm && !settings.mute && settings.ambient && wanted.place >= 0) calm = t + ambience(wanted.place);
 }
 /** Tiếng môi trường của từng đảo; trả về số giây tới lần kế tiếp. */

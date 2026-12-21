@@ -1,0 +1,11 @@
+Nhạc thu sẵn trong thư mục này đều lấy từ OpenGameArt.org, giấy phép CC0 (dùng tự do, không bắt buộc ghi tên).
+Vẫn ghi lại tác giả để cảm ơn:
+
+another-august.mp3    "Another August" - cynicmusic (The Cynic Project)  https://opengameart.org/content/another-august
+vaporware.mp3         "Vaporware" - cynicmusic (The Cynic Project)        https://opengameart.org/content/calm-piano-1-vaporware
+lifewave.mp3          "Lifewave 2k" - cynicmusic (The Cynic Project)      https://opengameart.org/content/calm-ambient-3-lifewave-2k
+snowfall.ogg          "Snowfall (Looped ver.)" - Kistol                   https://opengameart.org/content/snowfall
+jrpg-piano.mp3        "JRPG Piano" - Joth                                 https://opengameart.org/content/jrpg-piano
+jrpg2-piano.mp3       "JRPG2 Piano" - Joth                                https://opengameart.org/content/jrpg2-piano
+feel-good-island.ogg  "Feel Good Island" - HaelDB (CC0 / OGA-BY 3.0)      https://opengameart.org/content/feel-good-island
+chill-lofi.mp3        "Chill lofi inspired" - omfgdude                    https://opengameart.org/content/chill-lofi-inspired
