@@ -1542,6 +1542,34 @@ def test_spending():
         game.SPENDING = 0
 
 
+def test_early_win():
+    """Thắng sớm: độc quyền hai bộ màu hoặc giàu áp đảo, chỉ từ vòng 3; có cảnh báo trước khi đạt."""
+    g = started(3)
+    groups = {}
+    for i, t in enumerate(g.tiles):
+        if t["type"] == "land":
+            groups.setdefault(t["group"], []).append(i)
+    first, extra, second = list(groups.values())[:3]  # đủ hai bộ, bộ thứ ba còn thiếu một ô
+    for i in first + extra + second[:2]:
+        g.owner[i] = 1
+    g.round = 3
+    assert g.victor() is None and g.threats() == [[1, f"thiếu {g.tiles[second[2]]['name']} là độc quyền"]]
+    g.end_turn()
+    assert g.public()["threats"] == g.threats() and not g.champ
+    g.owner[second[2]] = 1
+    g.round = 2
+    assert g.victor() is None  # còn sớm
+    g.round = 3
+    assert g.victor()[0] == 1 and "Độc quyền" in g.victor()[1]
+    g.end_turn()
+    assert g.phase == "show" and g.icon == "champ" and g.champ[0] == 1 and g.public()["art"] == "crown"
+    g.then()
+    assert g.phase == "over" and "thắng sớm" in g.msg and g.public()["champ"][0] == 1
+    g = started(3)
+    g.round, g.players[0]["money"] = 9, 999999  # giàu đến mấy cũng không tự thắng: chênh lệch tiền đã có phá sản lo
+    assert g.victor() is None and g.threats() == []
+
+
 def test_litter():
     g = started(2)
     a = g.cur

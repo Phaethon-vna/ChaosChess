@@ -142,6 +142,10 @@ input[type=text], select { width: 100%; border: 2px solid var(--line); border-ra
 #econ .row { display: flex; align-items: baseline; gap: 6px; } #econ .row span { color: #7d6756; } #econ .row b { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #econ .row b.fit { flex: none; } #econ .row b.fit + span { margin-left: auto; }
 @media (max-width: 1180px) { body:has(#card:not([hidden]), #visit:not([hidden])) #econ { display: none; } } /* màn vừa thì thẻ sự kiện nằm đè chỗ này */
+#econ .threat { padding: 2px 8px; border-radius: 9px; border-left: 5px solid var(--c); background: #ffe1dc; color: #a3261d; font-weight: 700; font-size: 12px; }
+#econ.alarm { border-color: #ff7b6b; animation: alarm 1s ease-in-out infinite alternate; }
+@keyframes alarm { to { box-shadow: 0 6px 0 #5b463626, 0 0 0 5px #ff7b6b66; } }
+#action .champ { margin-top: -4px; padding: 3px 12px; border-radius: 12px; background: #ffd34d; font-weight: 800; }
 #econ .law { padding: 1px 7px; border-radius: 9px; background: #7f66bd; color: #fff; font-weight: 700; font-size: 12px; }
 #econ .share { display: flex; height: 7px; border-radius: 4px; overflow: hidden; background: var(--line); }
 #log ol { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 5px; }
@@ -419,7 +423,7 @@ td:last-child { text-align: right; }
 <div id="menu" class="panel"><span id="round"></span><span id="gold"></span><span id="twist" hidden></span><button id="viewBtn" data-key="view" type="button" aria-label="Đổi góc nhìn: gần, cả đảo, cả bàn" hidden>⤢</button><button id="logBtn" data-key="log" type="button" aria-label="Nhật ký" hidden>≡</button><button id="pauseBtn" data-key="pause" type="button" aria-label="Tạm dừng" hidden>‖</button><button id="helpBtn" data-key="help" type="button" aria-label="Luật chơi">?</button><button id="setupBtn" data-key="setup" type="button" aria-label="Cài đặt">⚙&#xFE0E;</button></div>
 <div id="help" class="panel" role="dialog" aria-label="Luật chơi" hidden>
   <h2>Chơi thế nào?</h2>
-  <p><b>Thắng</b> Giàu nhất khi hết vòng, hoặc là người duy nhất chưa phá sản.</p>
+  <p><b>Thắng</b> Giàu nhất khi hết vòng, hoặc là người duy nhất chưa phá sản. Từ vòng 3 còn một cách thắng sớm: <b>độc quyền</b>, tức đủ 3 bộ màu cùng lúc. Ai chỉ còn thiếu một ô thì bảng kinh tế báo đỏ, mua lại đất của họ để phá thế.</p>
   <p><b>Lượt đi</b> Đổ xúc xắc, dừng ở đất trống thì mua. Ai giẫm vào đất bạn phải trả tiền thuê, và tiền thuê tăng sau mỗi vòng. Nghèo hơn chủ đất thì được giảm, nhiều nhất một nửa.</p>
   <p><b>Tạm ẩn thẻ</b> Phím C hoặc nút Tạm ẩn cất thẻ đi để nhìn bàn, bấm lần nữa để hiện lại.</p>
   <p><b>Góc nhìn</b> Máy quay tự theo người tới lượt. Kéo chuột để xem chỗ khác, lăn để phóng, phím V đổi giữa gần, cả đảo và cả bàn.</p>

@@ -150,6 +150,7 @@ const SFX = {
   tw_drunk: () => { tone(440, 0.5, { to: 360, type: "triangle", v: 0.16 }); tone(360, 0.5, { to: 470, type: "triangle", v: 0.16, at: 0.5 }); tone(470, 0.6, { to: 250, type: "triangle", v: 0.16, at: 1 }); },
   tw_kaiju: () => { for (let i = 0; i < 4; i++) thud(i * 0.42, 0.75); tone(330, 0.28, { to: 190, type: "sawtooth", v: 0.13, at: 0.75 }); tone(330, 0.35, { to: 170, type: "sawtooth", v: 0.13, at: 1.15 }); },
   tw_ufo: () => { for (let i = 0; i < 6; i++) tone(i % 2 ? 1250 : 820, 0.22, { to: i % 2 ? 820 : 1250, type: "sine", v: 0.12, at: i * 0.2 }); },
+  champ: () => { SFX.award(); cheer(2, 0.18); notes([784, 988, 1175, 1568], 0.12, { type: "square", v: 0.09, at: 0.6 }); },
   tw_karma: () => { SFX.salary(); notes([523, 494, 440, 392], 0.14, { type: "triangle", v: 0.2, at: 0.5 }); },
   // mini game
   chop: () => { hiss(0.05, { from: 1500, v: 0.45, kind: "bandpass" }); tone(260, 0.09, { type: "square", to: 120, v: 0.16 }); },
