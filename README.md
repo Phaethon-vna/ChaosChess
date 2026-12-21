@@ -9,7 +9,7 @@ Bàn cờ tỷ phú 3D cho 2–4 người, hết mỗi vòng cả nhóm vào m�
 
 ### Chủ phòng
 1. Cài [Python](https://www.python.org/downloads/) 3.11 trở lên, nhớ tick **Add python.exe to PATH** ở màn hình đầu.
-2. [Tải game (ZIP)](https://github.com/Phaethon-vna/ChaosChess/archive/refs/heads/demo-1.6.zip), bấm chuột phải chọn **Extract All** để giải nén. Chạy ngay trong file ZIP sẽ không được.
+2. [Tải game (ZIP)](https://github.com/Phaethon-vna/ChaosChess/archive/refs/heads/demo-1.7.zip), bấm chuột phải chọn **Extract All** để giải nén. Chạy ngay trong file ZIP sẽ không được.
 3. Mở thư mục vừa giải nén, bấm đúp `start.bat`. Trình duyệt tự mở; nếu báo chưa kết nối được thì đợi vài giây rồi tải lại trang.
 4. Windows hỏi tường lửa thì tick **Private networks** rồi bấm **Allow access**.
 5. Vào phòng, gửi cho bạn bè địa chỉ ở dòng **Mời bạn bè**. Đừng đóng cửa sổ đen trong lúc chơi, đóng là cả phòng mất kết nối.
