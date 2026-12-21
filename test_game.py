@@ -1827,6 +1827,21 @@ def test_endless():
     assert g.public()["players"][1]["goals"] is None
 
 
+def test_shuffle():
+    g = started(3)
+    lands = [i for i, t in enumerate(g.tiles) if t["type"] == "land"]
+    g.owner[lands[0]], g.level[lands[0]], g.market[lands[0]] = 2, 2, 1.7
+    name, before = g.tiles[lands[0]]["name"], [(t["type"], t["x"], t["z"], t["next"]) for t in g.tiles]
+    g.players[1]["pos"] = 7
+    g.stir("shuffle")
+    j = next(i for i, t in enumerate(g.tiles) if t.get("name") == name)
+    assert (g.owner[j], g.level[j], g.market[j]) == (2, 2, 1.7)  # đất đi cùng chủ, nhà và giá
+    assert sorted(b[0] for b in before) == sorted(t["type"] for t in g.tiles) and g.players[1]["pos"] == 7
+    assert all((t["x"], t["z"], t["next"]) == b[1:] for t, b in zip(g.tiles, before))  # đường đi giữ nguyên
+    assert all(t["type"] == b[0] for t, b in zip(g.tiles, before) if b[0] in ("go", "jail", "gojail", "ladder", "slide", "station", "arena"))
+    assert all(t["tier"] == g.tiles[i]["tier"] for i, t in enumerate(g.tiles))
+
+
 def test_twists():
     def stirred(key):
         g = started(3)

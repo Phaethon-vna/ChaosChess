@@ -103,6 +103,7 @@ const SFX = {
   fiesta: () => { cheer(1, 0.14); notes([523, 659, 784, 1047], 0.09, { type: "square", v: 0.08 }); },
   tw_taxman: () => { SFX.tax(); notes([392, 370, 349, 330], 0.15, { type: "triangle", v: 0.18, at: 0.3 }); },
   tw_robbers: () => { tone(120, 1.2, { to: 340, type: "sawtooth", v: 0.08, attack: 0.2 }); for (let i = 0; i < 8; i++) tone(1300 + (i % 3) * 150, 0.05, { type: "square", v: 0.05, at: 0.8 + i * 0.07 }); },
+  tw_shuffle: () => { for (let i = 0; i < 12; i++) tone(200 + ((i * 7) % 12) * 90, 0.09, { type: "square", v: 0.06, at: i * 0.07 }); thud(0.9, 0.6); }, // tiếng xáo bài rồi đập bàn
   tw_zoo: () => { for (let i = 0; i < 6; i++) thud(i * 0.2, 0.4); tone(300, 0.5, { to: 900, type: "sawtooth", v: 0.08, at: 0.3 }); },
   tw_itemrain: () => { for (let i = 0; i < 10; i++) tone(900 + (i * 5 % 7) * 110, 0.07, { type: "sine", v: 0.12, at: i * 0.1 }); },
   tw_flash: () => { notes([659, 784, 988, 1319], 0.08, { type: "square", v: 0.08 }); cheer(0.8, 0.1); },

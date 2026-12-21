@@ -18,7 +18,7 @@ Chủ phòng chọn **Vô hạn** thay cho số vòng. Ván không có vòng cu�
 2. **Là người cuối cùng chưa phá sản.**
 3. **Cuộc đời viên mãn:** cùng lúc có đủ 5 mốc **Kết hôn**, **Có con**, **Từng mở quán** (quán ế đóng cửa vẫn tính), **Có nhà** (một ô đất có ít nhất một căn nhà) và **Dư dả** (tiền mặt từ $5000).
 
-Ở chế độ này, dừng ở ô Cuộc đời thường ra đúng mốc bạn còn thiếu. Bảng người chơi hiện 5 biểu tượng mốc và số mốc đã đạt. Ai còn thiếu đúng một mốc thì bảng kinh tế cũng nháy đỏ. Nhịp hỗn loạn, giá thuê và tiền Cuộc đời tăng dần tới vòng 30 rồi giữ nguyên. Thử bằng máy, một ván thường kết thúc ở khoảng vòng 30 tới 47.
+Ở chế độ này, dừng ở ô Cuộc đời thường ra đúng mốc bạn còn thiếu. Bảng người chơi hiện 5 biểu tượng mốc và số mốc đã đạt. Ai còn thiếu đúng một mốc thì bảng kinh tế cũng nháy đỏ. Nhịp hỗn loạn, giá thuê và tiền Cuộc đời tăng dần tới vòng 30 rồi giữ nguyên. Thử bằng máy, một ván thường kết thúc ở khoảng vòng 24 tới 40.
 
 Khi ai đó chỉ còn thiếu một ô là độc quyền, bảng kinh tế ở góc trên bên phải sẽ nháy đỏ, ví dụ "Hai thiếu Vienna là độc quyền!". Muốn chặn thì dừng ở đất của người đó và chọn **mua lại**.
 
@@ -79,7 +79,7 @@ Sau đó có một **chuyện bất ngờ cho cả vòng**, như bão, động �
 **Ván càng về sau càng loạn:**
 - **Êm đềm** (khoảng 30% số vòng đầu): chỉ có chuyện nhẹ như mưa tiền, quà Noel, xổ số. Ít tiền và vỏ chuối rơi, giá đất ít biến động.
 - **Nóng dần** (giữa ván): thêm chuyện mức vừa như đi lùi, sốt đất, UFO, thanh tra thuế.
-- **Hỗn loạn** (khoảng 30% số vòng cuối): phần lớn là chuyện mạnh như bão cuốn, động đất, sổ đỏ bay, truy nã. Tiền và vỏ chuối rơi nhiều, giá đất lên xuống mạnh, số vòng chuyển đỏ.
+- **Hỗn loạn** (khoảng 30% số vòng cuối): phần lớn là chuyện mạnh như bão cuốn, động đất, sổ đỏ bay, truy nã, hay **Bàn cờ đảo lộn**: cả bản đồ bị xáo tung, đất mang theo chủ và nhà sang chỗ mới. Tiền và vỏ chuối rơi nhiều, giá đất lên xuống mạnh, số vòng chuyển đỏ.
 
 ## Nghề
 

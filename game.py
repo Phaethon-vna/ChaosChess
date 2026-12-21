@@ -13,7 +13,7 @@ SHOW = 1.5  # thẻ và thông báo hiện lâu hơn chừng này lần so với
 RESCUE = 1000  # vỡ nợ trước 1/3 cuối ván thì được cứu trợ để chơi tiếp, khoản này tính là nợ
 REST = 2  # phá sản thì nghỉ chừng này vòng rồi được quay lại, mỗi người một lần cả ván
 HORIZON = 30  # chế độ Vô hạn: nhịp ván, giá thuê và tiền Cuộc đời tăng dần tới vòng này rồi giữ nguyên; ván chỉ hết khi có người thắng
-LIFE_PUSH = 0.8  # chế độ Vô hạn: khả năng ô Cuộc đời đưa ra đúng mốc còn thiếu
+LIFE_PUSH = 0.5  # chế độ Vô hạn: khả năng ô Cuộc đời đưa ra đúng mốc còn thiếu
 SAVINGS = 5000  # mốc "Dư dả" của Cuộc đời viên mãn: tiền mặt
 LIFE_GOALS = ["Kết hôn", "Có con", "Từng mở quán", "Có nhà", f"Dư dả ${SAVINGS}"]  # đủ cả năm cùng lúc là thắng ở chế độ Vô hạn
 FINALE = 6  # 1/3 cuối ván vỡ nợ là phá sản luôn, nhưng không dài quá chừng này vòng để ván dài không ai phải ngồi chờ lâu
@@ -151,6 +151,7 @@ TWISTS = {
     "itemrain": ("gift", "Mưa vật phẩm", "Ai cũng nhặt được hai món đồ", False),
     "flash": ("hut", "Giảm giá sốc", "Cả vòng này đất trống bán nửa giá", True),
     "tailwind": ("boost", "Gió thuận", "Cả vòng này mỗi lần đổ đi thêm 3 ô", True),
+    "shuffle": ("landswap", "Bàn cờ đảo lộn", "Cả bản đồ bị xáo tung: đất, ô sự kiện, Cuộc đời đổi chỗ hết. Ai đứng đâu vẫn đứng đó, chủ đất vẫn giữ đất của mình", False),
     "lotto": ("chance", "Xổ số khu phố", "Mỗi người góp $100, một người ôm hết kèm $500 của ban tổ chức", False),
 }
 GOSSIP = [
@@ -171,7 +172,7 @@ OPENING = ["noel", "stock", "bags", "jobswap", "gossip", "lotto", "coins", "peel
 ISLE_CHANCE = 0.35  # đầu vòng, khả năng sự kiện của một đảo thế chỗ tình huống cả bàn
 # Nhịp ván: đầu ván êm đềm, giữa ván nóng dần, cuối ván hỗn loạn. Tình huống chia ba mức nhẹ, vừa, mạnh
 MILD = {"noel", "bags", "gossip", "lotto", "coins", "peels", "karma", "tailwind", "flash", "itemrain", "rumor", "party", "builders"}
-WILD = {"storm", "quake", "deeds", "gather", "kaiju", "robbers", "chase", "crash"}
+WILD = {"shuffle", "storm", "quake", "deeds", "gather", "kaiju", "robbers", "chase", "crash"}
 HEAT = [  # (tên, tới đâu của ván thì sang mức sau, mức tình huống được rút, cọc tiền và vỏ chuối mỗi vòng, độ biến động giá, khả năng sự kiện đảo)
     ("Êm đềm", 0.3, ("mild",), 1, 0.5, ISLE_CHANCE),
     ("Nóng dần", 0.7, ("mild", "mid"), 2, 1.0, ISLE_CHANCE),
@@ -308,9 +309,9 @@ def make_map(rng):
     station = {"type": "station", "name": "Ga chung"}
     groups = [range(sum(CITIES[:k]), sum(CITIES[:k + 1])) for k in range(3)]  # đất tầng cao đắt hơn
     extras = [
-        [chance] * 2 + [job, tax] + [gift] * 2 + [life] * 5 + ev("hole", "thief", "casino", "tunnel", "police", "wallet", "fiesta"),  # Cuộc đời nhiều hơn để chuyện đời có mặt trong ván
-        [chance] * 2 + [job, gift, arena] + [life] * 2 + ev("landswap", "thief", "rich", "casino", "tunnel", "police", "wallet", "fiesta", "back", "swap"),
-        [chance, job, gift, arena] + [life] * 3 + ev("casino", "tunnel", "police", "wallet", "fiesta", "hole", "thief", "revolution", "meteor", "swap", "freeze", "back"),
+        [chance] * 2 + [job, tax, gift] + [life] * 7 + ev("hole", "thief", "casino", "tunnel", "police", "fiesta"),  # Cuộc đời nhiều hơn để chuyện đời có mặt trong ván
+        [chance] * 2 + [job, gift, arena] + [life] * 5 + ev("landswap", "thief", "rich", "casino", "tunnel", "back", "fiesta"),
+        [chance, job, gift, arena] + [life] * 5 + ev("casino", "tunnel", "freeze", "wallet", "fiesta", "hole", "thief", "revolution", "meteor", "swap"),
     ]
     corners = {0: {"type": "go", "name": "Xuất phát"}, JAIL: {"type": "jail", "name": "Nhà tù"}, ARENA: arena,
                GOJAIL: {"type": "gojail", "name": "Vào tù"}, RINGS[1][0]: {"type": "go", "name": "Trạm giữa"},
@@ -346,7 +347,7 @@ def make_map(rng):
             for k in old:
                 del tile[k]
             tile.update(new)
-    lures = [gift, gift, chance, life] + ev("thief", "hole", "swap", "meteor", "rich", "freeze", "landswap", "back", "casino", "tunnel", "wallet")
+    lures = [gift, gift, chance, life, life] + ev("thief", "hole", "swap", "meteor", "rich", "freeze", "landswap", "back", "casino", "tunnel", "wallet")
     for i, way, j in branches:  # lối tắt: ngắn hơn, không có đất, toàn ô may rủi
         tiles[i]["next"].append(len(tiles))
         for k, (x, z) in enumerate(way):
@@ -994,6 +995,21 @@ class Game:
         self.owner[j] = -1
         return f"{place}, {who} mất trắng"
 
+    def reshuffle(self):
+        """Xáo nội dung các ô trên từng tầng; đất mang theo chủ, nhà và giá. Ô đầu tầng, nhà tù, đấu trường, cáp treo, cầu trượt, ga đứng yên."""
+        fixed, keep = {"go", "jail", "gojail", "ladder", "slide", "station", "arena"}, ("tier", "x", "z", "next")
+        for off, n in RINGS:
+            spots = [i for i in range(off, off + n) if self.tiles[i]["type"] not in fixed]
+            snap = {i: ({k: v for k, v in self.tiles[i].items() if k not in keep}, self.owner[i], self.level[i], self.market[i], (self.before or {}).get(i)) for i in spots}
+            for i, j in zip(spots, self.rng.sample(spots, len(spots))):  # ô i nhận nội dung của ô j
+                body, self.owner[i], self.level[i], self.market[i], was = snap[j]
+                t = self.tiles[i]
+                for k in [k for k in t if k not in keep]:
+                    del t[k]
+                t.update(body)
+                if self.before is not None:
+                    self.before.pop(i, None) if was is None else self.before.__setitem__(i, was)
+
     def stir(self, key=None):
         """Rút một tình huống cho cả bàn; hết bộ mới lặp lại. key: chỉ định sẵn."""
         allowed = HEAT[self.heat()][2]
@@ -1013,6 +1029,8 @@ class Game:
             for i in self.hunters:
                 self.players[i].update(pos=self.behind(self.players[self.wanted]["pos"], rng.randint(2, 7)), fly=True)
             self.msg = f"{self.players[self.wanted]['name']} bị truy nã! Ai đi ngang qua sẽ cướp được ${BOUNTY}"
+        elif key == "shuffle":
+            self.reshuffle()
         elif key == "storm":
             for p, pos in zip(ps, rng.sample([i for i in range(len(self.tiles)) if i != self.treasure], len(ps))):
                 p.update(pos=pos, fly=True)
