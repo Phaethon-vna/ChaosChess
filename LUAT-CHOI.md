@@ -1,0 +1,138 @@
+# Luật chơi Cờ Tỷ Phú Đại Chiến
+
+Bản ngắn gọn để đọc trước khi chơi. Trong game, bấm nút **?** để xem lại.
+
+## Cách thắng
+
+Có 3 cách thắng:
+
+1. **Giàu nhất khi hết vòng.** Tài sản gồm tiền mặt, giá trị đất và nhà, gia đình (vợ chồng, con), trừ đi nợ. Chủ phòng chọn ván dài 10, 20, 30 hoặc 40 vòng.
+2. **Độc quyền: có đủ 2 bộ màu cùng lúc.** Mỗi bộ màu gồm 3 thành phố cùng màu. Ai đạt được là thắng ngay, kể cả khi chưa giàu nhất. Luật này tính từ vòng 3.
+3. **Là người cuối cùng chưa phá sản.**
+
+Khi ai đó chỉ còn thiếu một ô là độc quyền, bảng kinh tế ở góc trên bên phải sẽ nháy đỏ, ví dụ "Hai thiếu Vienna là độc quyền!". Muốn chặn thì dừng ở đất của người đó và chọn **mua lại**.
+
+Cuối ván có 3 danh hiệu bí mật, như "Bao cát" hay "Khách quen nhà tù". Danh hiệu chỉ để vui, không có tiền, nên không làm đổi thứ hạng.
+
+## Mỗi lượt đi
+
+1. Dùng một món đồ nếu muốn (phím 1–5), rồi đổ xúc xắc (Enter).
+2. Đi đủ số ô. Gặp ngã rẽ thì chọn đường: lối tắt ngắn hơn nhưng toàn ô may rủi.
+3. Xử lý ô vừa dừng:
+   - **Đất trống:** mua hoặc bỏ qua.
+   - **Đất của mình:** nâng cấp nhà, tối đa 3 căn.
+   - **Đất người khác:** trả tiền thuê, hoặc **mua lại** cả đất lẫn nhà. Giá mua lại gấp đôi giá trị đất và luôn đắt hơn tiền thuê. Tiền đưa cho chủ cũ.
+   - **Cuộc đời, Cơ hội, Hộp quà, Chọn nghề, ô sự kiện:** làm theo thẻ hiện ra.
+4. Đổ được đôi thì đi thêm một lượt. Đổ đôi 3 lần liền thì vào tù.
+
+**Trên đường đi:**
+- Đi ngang đất người khác thì đóng **thuế nhập cảnh** bằng 10% tiền thuê.
+- Đi ngang ô đầu tầng được $200, $250 hoặc $300 tùy tầng.
+- Đi ngang cọc tiền thì nhặt được $150.
+- Dừng trúng vỏ chuối thì trượt thêm 2–6 ô.
+- Đi ngang hoặc đứng gần người khác thì dễ **chạm mặt** và có chuyện xảy ra giữa hai người.
+
+## Đất và tiền thuê
+
+- Bàn có 3 đảo nối nhau bằng cáp treo ($100) và cầu trượt ($50). Đất ở đảo càng cao càng đắt.
+- **Giá đất lên xuống sau mỗi vòng** như cổ phiếu, từ 40% tới 250% giá gốc. Trên ô có mũi tên ▲ là vừa tăng, ▼ là vừa giảm. Tiền thuê và giá mua đều theo giá hiện tại.
+- Có đủ một bộ màu thì tiền thuê bộ đó tăng gấp đôi. Mỗi căn nhà cũng làm tiền thuê tăng mạnh.
+- Tiền thuê tăng dần theo ván, tới vòng cuối gấp 3 lần đầu ván.
+- Người nghèo hơn chủ đất được giảm tiền thuê, giảm nhiều nhất một nửa.
+
+## Cuối mỗi vòng
+
+Cả bàn chơi một mini game. Kết quả mini game quyết định thứ tự đi của vòng sau:
+
+| Hạng | Thưởng |
+|---|---|
+| 1 | $300, một món đồ, và đi trước. Nếu đã đi trong vòng này thì được đi thêm một lượt. |
+| 2 | $200 |
+| 3 | $100 |
+| 4 | Không có tiền, bị khóa túi đồ tới mini game sau |
+
+**Tiền vào:**
+- Lương theo nghề.
+- Mỗi ô đất tự sinh 25% giá đất, mỗi căn nhà thêm 25% nữa.
+- Nếu có gia đình hoặc mở quán thì có thêm tiền.
+
+**Tiền ra:**
+- Thuế nhà đất bằng 5% giá trị đất và nhà đang có.
+- Tiêu xài sinh hoạt bằng 15% số tiền mặt vượt $2000.
+
+**Kéo giàu nghèo lại gần nhau:**
+- **Quỹ chung:** người giàu vượt xa mức trung bình góp tiền, chia cho những người còn lại.
+- **Quà của kẻ khờ:** người nghèo nhất nhận một món đồ và 10% tiền mặt của người giàu nhất.
+
+Sau đó có một **chuyện bất ngờ cho cả vòng**, như bão, động đất, sốt đất, vịt khổng lồ hay UFO. Bảng kinh tế ở góc màn hình cho biết giá đất đang lên hay xuống, và ai đang giữ bao nhiêu phần tài sản.
+
+## Nghề
+
+Đầu ván mỗi người chọn 1 trong 4 nghề được chia, không ai trùng ai. Có 19 nghề. Lương càng thấp thì tài riêng càng mạnh, ví dụ:
+- Luật sư trả tiền thuê ít hơn 25%.
+- Phi công đi cáp treo được thưởng tiền.
+- Công an không mất lượt khi ngồi tù.
+- Ăn bám mỗi vòng xin mỗi người $100.
+
+Ô **Chọn nghề** bắt bạn đổi sang nghề khác giữa ván.
+
+## Cuộc đời
+
+Ô Cuộc đời có hai loại thẻ:
+- **Thẻ lựa chọn:** cưới, sinh con, đi học, đầu tư, mở quán cà phê, mua đất qua người quen, đánh bài, kiện tụng...
+- **Chuyện tự đến:** thừa kế, nhập viện, thăng chức...
+
+Tiền trong các thẻ này lớn dần theo ván. Một số lựa chọn có tác dụng kéo dài:
+- Cưới thì vợ hoặc chồng đi làm, mỗi vòng mang tiền về.
+- Có con thì con thỉnh thoảng nhặt đồ chơi về cho bạn.
+- Mở quán thì quán lời mỗi vòng, nhưng có thể ế phải đóng cửa.
+
+## Túi đồ
+
+Túi chứa tối đa 5 món, mỗi lượt dùng một món trước khi đổ. Có đồ bằng cách dừng ở ô Hộp quà, về nhất mini game, hoặc là người nghèo nhất cuối vòng.
+
+| Món | Tác dụng |
+|---|---|
+| Tên lửa | Một người mất $400 và bị đẩy lùi 5 ô |
+| Găng đấm | Đấm một người rơi xuống tầng dưới; nếu họ ở tầng 1 thì vào tù |
+| Nam châm | Hút tiền mặt của một người, người càng giàu mất càng nhiều |
+| Bom băng | Một người mất lượt kế tiếp |
+| Búa tạ | Đập một căn nhà ở ô đắt nhất của một người |
+| Mìn | Đặt ở ô đang đứng; ai dừng ở đó trả bạn $400 |
+| Xúc xắc đôi | Lượt này đi gấp đôi số ô |
+| Khiên | Tự đỡ một đòn, không cần bấm |
+
+Ai vừa bị đánh thì được miễn đòn tới hết lượt của mình. Cố đánh người đang được miễn đòn thì mất trắng món đồ.
+
+## Nợ và phá sản
+
+- **Không đủ tiền trả:** game tự bán đất rẻ nhất của bạn với nửa giá. Vẫn thiếu thì bạn được **cứu trợ $1000**, khoản này tính là nợ.
+- **Trả nợ:** bấm nút Trả nợ lúc tới lượt, trả từng $100 cũng được. Cứ 4 vòng chưa trả hết thì nợ tăng thêm $200. Mang nợ quá 1/3 ván thì thua.
+- **1/3 cuối ván** (tối đa 6 vòng cuối): vỡ nợ là phá sản luôn, không còn cứu trợ.
+- **Hồi sinh:** người phá sản nghỉ 2 vòng rồi quay lại với $1000 tiền nợ. Mỗi người chỉ được hồi sinh một lần. Trong lúc nghỉ thì chỉ xem mini game chứ không chơi.
+- **Còn đúng 2 người:** không cứu trợ, không hồi sinh. Ai vỡ nợ trước là thua.
+
+## Mẹo để thắng
+
+Theo thống kê từ hàng trăm ván chơi thử:
+- **Đất là thứ quyết định nhất.** Người về nhất cuối ván có gần gấp đôi số ô của người về bét. Phần lớn chênh lệch đến từ tiền thuê, thuế nhập cảnh và tiền đất tự sinh.
+- **Mua đất sớm.** Lợi thế về đất hình thành từ giữa ván rồi nở dần ra.
+- **Gom màu để nhắm độc quyền.** Dùng lá "người quen bán đất" ở ô Cuộc đời, hoặc mua lại đất người khác, để lấp chỗ còn thiếu trong bộ màu.
+- **Mắt luôn để ý bảng kinh tế.** Ai sắp độc quyền thì cả bàn nên dồn đi phá.
+- **Lương, mini game và tiền qua ô đầu không phân hạng nhiều**, vì ai cũng nhận xấp xỉ nhau. Nhưng người giỏi mini game có thể hơn vài nghìn cả ván.
+
+## Phím tắt
+
+| Phím | Tác dụng |
+|---|---|
+| Enter | Nút chính, qua thẻ nhanh |
+| 1–5 | Dùng đồ |
+| C | Tạm ẩn thẻ để nhìn bàn |
+| V | Đổi góc nhìn: gần, cả đảo, cả bàn |
+| L | Nhật ký |
+| T | Chat nhanh |
+| P | Tạm dừng (chủ phòng) |
+| H | Luật chơi |
+| WASD, Space, Shift | Chạy, nhảy và lao trong mini game |
+
+Phím đổi được trong Cài đặt (⚙).
