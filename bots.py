@@ -277,6 +277,21 @@ def spicy(m, i, b):
     return 0, 0, m.hot[i] < 0.86 - 0.09 * i and m.rng.random() < 0.4, False
 
 
+def tug(m, i, b):
+    return 0, 0, m.rng.random() < 0.38 + 0.05 * i, False
+
+
+def lights(m, i, b):
+    near_beam = min(m.beams, key=lambda k: math.hypot(k[0] - b.x, k[1] - b.z))
+    dx, dz = b.x - near_beam[0], b.z - near_beam[1]
+    d = math.hypot(dx, dz) or 1
+    if d > near_beam[2] + 2.5:
+        return wander(m, i, b)
+    x, z = b.x + dx / d * 4, b.z + dz / d * 4
+    lim = m.half - 1
+    return go(m, b, max(-lim, min(lim, x)), max(-lim, min(lim, z)), dash=d < near_beam[2])
+
+
 def play(m, i, clumsy=False):
     """Bước đi của người thứ i. clumsy: phản xạ kém, để màn mẫu cho thấy cả lúc thua."""
     b = m.bodies[i]

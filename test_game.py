@@ -811,7 +811,7 @@ def test_bots_play_every_minigame():
     """Máy diễn mẫu phải chơi cho ra trò: có điểm, hoặc trụ lâu hơn người đứng im."""
     import bots
     for cls in MINIGAMES:
-        scored, lived, idle = 0, 0, 0
+        scored, lived, idle, kept = 0, 0, 0, 0
         for seed in range(6):
             for smart in (True, False):
                 m = cls(4, random.Random(seed))
@@ -825,7 +825,11 @@ def test_bots_play_every_minigame():
                     scored += sum(b.score for b in m.bodies)
                 else:
                     idle += total
-        duel = cls.id in ("sumo", "bomb", "toilet")  # đối kháng: không ai chơi thì chẳng ai bị loại, nên không so được
+        duel = cls.id in ("sumo", "bomb", "toilet", "tug")  # đối kháng: không ai chơi thì chẳng ai bị loại; kéo co thì bên này được bên kia mất, cộng lại luôn bằng 0
+
+        if cls.id == "lights":  # chưa ai hết 3 mạng trong 14 giây: so số mạng còn lại
+            assert scored > kept, (scored, kept)
+            continue
         assert duel or (lived > idle if cls.elimination else scored > 0), (cls.id, lived, idle, scored)
 
 
@@ -1607,6 +1611,73 @@ def test_early_win():
     g = started(3)
     g.round, g.players[0]["money"] = 9, 999999  # giàu đến mấy cũng không tự thắng: chênh lệch tiền đã có phá sản lo
     assert g.victor() is None and g.threats() == []
+
+
+def test_tug_and_lights():
+    """Kéo co: ai bấm nhiều thì nút về phía người đó, qua vạch là thắng ngay. Đèn pha: đứng trong vùng sáng lâu là mất mạng."""
+    m = MINIGAMES[[c.id for c in MINIGAMES].index("tug")](4, random.Random(1))
+    m.t = 0.0
+    while not m.done:
+        m.step(1 / 30, [(0, 0, k == 2) for k in range(4)])  # chỉ người thứ 3 bấm
+    assert m.places()[2] == 0 and m.bodies[2].score >= 42 and m.t >= m.dur
+    m = MINIGAMES[[c.id for c in MINIGAMES].index("lights")](2, random.Random(1))
+    m.t = 1.0
+    a, b = m.bodies
+    for _ in range(90):
+        a.x, a.z = m.beams[0][:2]  # người đầu đứng lì dưới đèn, đèn chỉ trôi chút ít mỗi khung hình
+        b.x, b.z = m.beams[0][0] + 12, m.beams[0][1] + 12
+        m.step(1 / 30, [(0, 0, False)] * 2)
+    assert a.score < 3 and b.score == 3 and m.places() == [1, 0]
+
+
+def test_new_tiles_and_twists():
+    """5 ô sự kiện mới và 6 tình huống mới: chạy được, không ai âm tiền, tiền đi đúng chỗ."""
+    for key in ("casino", "tunnel", "police", "wallet", "fiesta"):
+        for seed in range(6):
+            g = started(3)
+            g.rng = random.Random(seed)
+            a, b, c = g.players
+            for p, cash in zip(g.players, (1000, 3000, 5000)):
+                p["money"] = cash
+            pot, total = g.pot, sum(p["money"] for p in g.players)
+            g.event(key)
+            g.then()
+            assert all(p["money"] >= 0 for p in g.players) and g.msg, key
+            if key == "casino":
+                assert a["money"] in (800, 1200)
+            if key == "police":
+                assert a["money"] == 900 and g.pot == pot + 100
+            if key == "wallet":
+                assert a["money"] in (3000, 5000) and sum(p["money"] for p in g.players) == total
+            if key == "tunnel":
+                assert a["fly"] and a["pos"] != 0
+            if key == "fiesta":
+                assert sum(p["money"] for p in g.players) == total and a["money"] > 1000
+    for key in ("taxman", "robbers", "zoo", "itemrain", "flash", "tailwind"):
+        g = started(3)
+        for k, p in enumerate(g.players):
+            p.update(money=1000 * (k + 1), pos=20 + k, items=[])
+        pot = g.pot
+        g.stir(key)
+        ps = g.players
+        assert g.icon == "twist" and all(p["money"] >= 0 for p in ps) and "{" not in g.msg, key
+        if key == "taxman":
+            assert ps[2]["money"] == 2400 and g.pot == pot + 600
+        if key == "robbers":
+            assert [p["money"] for p in ps] == [900, 1800, 2700] and list(g.litter.values()).count("cash") >= 3
+        if key == "zoo":
+            assert all(p["fly"] and p["pos"] < 20 + k for k, p in enumerate(ps))
+        if key == "itemrain":
+            assert all(len(p["items"]) == 2 for p in ps)
+        if key == "flash":
+            i = next(i for i, t in enumerate(g.tiles) if t["type"] == "land")
+            g.cur["pos"], g.cur["money"] = i, 9999
+            g.land()
+            assert g.offer["cost"] == g.price(i) // 2
+        if key == "tailwind":
+            g.cur["pos"], g.phase = 0, "roll"
+            g.roll()
+            assert len(g.path["tiles"]) == sum(g.dice) + 3
 
 
 def test_litter():

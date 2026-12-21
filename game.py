@@ -29,7 +29,7 @@ WIN_SETS, WIN_FROM = 2, 3  # thắng sớm: đủ chừng này bộ màu cùng l
 AID = 0.1  # Quà của kẻ khờ: cuối vòng người giàu nhất đưa người nghèo nhất chừng này tiền mặt
 THIEF, MAGNET, STEAL = 400, 500, 0.2  # ô Trộm và Nam châm lấy ít nhất chừng này, hoặc STEAL số tiền mặt của nạn nhân nếu nhiều hơn
 REWARDS = [300, 200, 100, 0]
-RINGS = [(0, 40), (40, 40), (80, 40)]  # (ô đầu, số ô) của từng tầng, từ dưới lên
+RINGS = [(0, 48), (48, 48), (96, 48)]  # (ô đầu, số ô) của từng tầng, từ dưới lên
 GO_PAY = [200, 250, 300]  # tiền qua ô đầu mỗi tầng, càng lên cao càng nhiều
 FORKS = [3, 3, 3]  # số ngã rẽ nhiều nhất ở mỗi tầng
 JAIL, ARENA, GOJAIL = 10, 20, 30  # ba ô cố định của tầng 1
@@ -106,6 +106,7 @@ FATES = {
 EVENTS = {
     "hole": "Hố đen", "thief": "Trộm", "swap": "Tráo chỗ", "freeze": "Đóng băng", "meteor": "Thiên thạch",
     "back": "Đi lùi", "landswap": "Tráo đất", "rich": "Thuế nhà giàu", "revolution": "Cách mạng",
+    "casino": "Sòng bài", "tunnel": "Đường hầm", "police": "Cảnh sát", "wallet": "Đổi ví", "fiesta": "Tiệc nhà",
 }
 
 # Tình huống đầu mỗi vòng, tác động cả bàn: khóa -> (hình, tên, lời giải thích, có kéo dài cả vòng không)
@@ -140,6 +141,12 @@ TWISTS = {
     "drunk": ("bottle", "Xúc xắc say xỉn", "Cả vòng này mỗi lần đổ có 50% đi giật lùi", True),
     "kaiju": ("duck", "Vịt khổng lồ dạo phố", "Con vịt to bằng tòa nhà vừa đi vừa dẫm", False),
     "ufo": ("ufo", "UFO bắt cóc", "Một người bị hút lên đĩa bay rồi trả về chỗ khác", False),
+    "taxman": ("tax", "Thanh tra thuế", "Người nhiều tiền mặt nhất bị truy thu 20%, tiền vào rương kho báu", False),
+    "robbers": ("thief", "Băng cướp xe máy", "Mỗi người bị giật 10% tiền mặt, cướp chạy rơi tiền khắp bàn", False),
+    "zoo": ("back", "Sở thú sổng chuồng", "Thú chạy rầm rầm, cả bàn bị đẩy lùi 3 tới 8 ô", False),
+    "itemrain": ("gift", "Mưa vật phẩm", "Ai cũng nhặt được hai món đồ", False),
+    "flash": ("hut", "Giảm giá sốc", "Cả vòng này đất trống bán nửa giá", True),
+    "tailwind": ("boost", "Gió thuận", "Cả vòng này mỗi lần đổ đi thêm 3 ô", True),
     "lotto": ("chance", "Xổ số khu phố", "Mỗi người góp $100, một người ôm hết kèm $500 của ban tổ chức", False),
 }
 GOSSIP = [
@@ -288,9 +295,9 @@ def make_map(rng):
     station = {"type": "station", "name": "Ga chung"}
     groups = [range(sum(CITIES[:k]), sum(CITIES[:k + 1])) for k in range(3)]  # đất tầng cao đắt hơn
     extras = [
-        [chance, job, gift, tax] + [life] * 4 + ev("hole", "thief"),  # Cuộc đời nhiều hơn để chuyện đời có mặt trong ván
-        [chance, job, gift, arena] + [life] * 2 + ev("landswap", "thief", "rich"),
-        [job, gift, arena] + [life] * 3 + ev("revolution", "meteor", "swap", "freeze", "back"),
+        [chance] * 2 + [job, tax] + [gift] * 2 + [life] * 5 + ev("hole", "thief", "casino", "tunnel", "police", "wallet", "fiesta"),  # Cuộc đời nhiều hơn để chuyện đời có mặt trong ván
+        [chance] * 2 + [job, gift, arena] + [life] * 2 + ev("landswap", "thief", "rich", "casino", "tunnel", "police", "wallet", "fiesta", "back", "swap"),
+        [chance, job, gift, arena] + [life] * 3 + ev("casino", "tunnel", "police", "wallet", "fiesta", "hole", "thief", "revolution", "meteor", "swap", "freeze", "back"),
     ]
     corners = {0: {"type": "go", "name": "Xuất phát"}, JAIL: {"type": "jail", "name": "Nhà tù"}, ARENA: arena,
                GOJAIL: {"type": "gojail", "name": "Vào tù"}, RINGS[1][0]: {"type": "go", "name": "Trạm giữa"},
@@ -326,7 +333,7 @@ def make_map(rng):
             for k in old:
                 del tile[k]
             tile.update(new)
-    lures = [gift, gift, chance, life] + ev("thief", "hole", "swap", "meteor", "rich", "freeze", "landswap", "back")
+    lures = [gift, gift, chance, life] + ev("thief", "hole", "swap", "meteor", "rich", "freeze", "landswap", "back", "casino", "tunnel", "wallet")
     for i, way, j in branches:  # lối tắt: ngắn hơn, không có đất, toàn ô may rủi
         tiles[i]["next"].append(len(tiles))
         for k, (x, z) in enumerate(way):
@@ -695,7 +702,7 @@ class Game:
             self.go_jail()
             self.wait("show", 3, self.next_turn)
         else:
-            steps = sum(self.dice)
+            steps = sum(self.dice) + 3 * (self.twist == "tailwind")
             times = 1 + p["boost"] + (self.twist == "speed")
             if times > 1:
                 p["boost"], steps = False, steps * times
@@ -860,7 +867,7 @@ class Game:
             o = self.owner[i]
             if o == self.turn or o < 0:
                 up = o == self.turn
-                cost = self.price(i) // (4 if p["job"] == "Thợ xây" else 2) if up else self.price(i) * (3 if p["job"] == "Môi giới nhà đất" else 4) // 4
+                cost = self.price(i) // (4 if p["job"] == "Thợ xây" else 2) if up else self.price(i) * (3 if p["job"] == "Môi giới nhà đất" else 4) // (8 if self.twist == "flash" else 4)
                 if p["money"] >= cost and not (up and self.level[i] >= MAX_LEVEL):
                     verb = "Nâng cấp" if up else "Mua"
                     same = sum(self.owner[j] == self.turn for j, u in enumerate(self.tiles) if u.get("group") == t["group"])
@@ -1016,6 +1023,25 @@ class Game:
         elif key == "mines":
             free = [i for i in range(len(self.tiles)) if i not in self.mines and i not in {p["pos"] for p in ps}]
             self.mines.update(dict.fromkeys(rng.sample(free, 10), -1))
+        elif key == "taxman":
+            rich = max(ps, key=lambda q: q["money"])
+            take = rich["money"] // 5
+            rich["money"] -= take
+            self.pot += take
+            self.msg = f"Thanh tra ghé nhà {rich['name']}, truy thu ${take}. Rương kho báu giờ có ${self.pot}"
+        elif key == "robbers":
+            took = 0
+            for q in ps:
+                part = q["money"] // 10
+                q["money"] -= part
+                took += part
+            self.drop("cash", min(16, max(1, took // LOOSE)))
+            self.msg = f"Băng cướp giật tổng cộng ${took}, chạy rơi {min(16, max(1, took // LOOSE))} cọc tiền khắp bàn. Ai nhanh chân thì nhặt!"
+        elif key == "zoo":
+            for q in ps:
+                q.update(pos=self.behind(q["pos"], rng.randint(3, 8)), fly=True)
+        elif key == "itemrain":
+            self.msg = " · ".join(f"{self.players[i]['name']} {self.give(i)}, {self.give(i)}" for i in alive)
         elif key == "bubble":
             tier = rng.randrange(3)
             for i in lands:
@@ -1211,6 +1237,33 @@ class Game:
             for k in alive:
                 self.players[k]["money"] = share
             self.msg = f"Cách mạng! Tiền mặt chia đều, mỗi người ${share}"
+        elif key == "casino":
+            bet = p["money"] // 5
+            won = rng.random() < 0.5
+            p["money"] += bet if won else -bet
+            self.msg = f"{name} đặt ${bet} ở sòng bài và {'thắng đậm, ẵm gấp đôi!' if won else 'thua sạch, về tay trắng phần đó'}"
+        elif key == "tunnel":
+            n, to = rng.randint(8, 15), i
+            for _ in range(n):
+                to = self.tiles[to]["next"][0]
+            self.msg = f"{name} chui đường hầm, ló ra ở {self.tiles[to]['name']}, cách đó {n} ô"
+            after = lambda: self.fly(to)
+        elif key == "police":
+            if p["job"] == "Công an":
+                self.msg = f"{name} gặp đồng nghiệp, chào nhau rồi đi"
+            else:
+                fine = p["money"] // 10
+                p["money"] -= fine
+                self.pot += fine
+                self.msg = f"{name} bị cảnh sát phạt ${fine} vì đi xe không đội mũ, tiền vào rương kho báu"
+        elif key == "wallet":
+            q = self.players[rng.choice(rivals)]
+            p["money"], q["money"] = q["money"], p["money"]
+            self.msg = f"{name} cầm nhầm ví của {q['name']}: giờ có ${p['money']}, còn {q['name']} có ${q['money']}"
+        elif key == "fiesta":
+            got = self.collect(self.scaled(60))
+            p["money"] += got
+            self.msg = f"{name} mở tiệc tân gia, cả bàn mừng tổng cộng ${got}"
         self.wait("show", 3, after)
 
     def life(self):

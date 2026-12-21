@@ -1612,7 +1612,88 @@ class Spicy(Mini):
         return [round(h, 2) for h in self.hot]
 
 
+class Tug(Mini):
+    id, name, act, mutable, fixed = "tug", "Kéo co bốn phía", "Kéo", False, True
+    lucky = False
+    desc = "Bốn sợi dây buộc chung một nút. Bấm Space thật nhanh để kéo nút về phía mình. Ai kéo được nút tới vạch trước mặt là thắng ngay!"
+    goal = "Kéo nút gần mình nhất"
+    dur, elimination, SEAT, LINE, PULL = 30, False, 7.5, 4.2, 0.42
+
+    def setup(self):
+        n = len(self.bodies)
+        self.dirs = [(math.sin(2 * math.pi * k / n + math.pi / 4), math.cos(2 * math.pi * k / n + math.pi / 4)) for k in range(n)]
+        for b, (dx, dz) in zip(self.bodies, self.dirs):
+            b.x, b.z, b.fx, b.fz = dx * self.SEAT, dz * self.SEAT, -dx, -dz
+        self.knot, self.vel = [0.0, 0.0], [0.0, 0.0]
+
+    def move(self, b, dt, ix, iz, act, dash=False):
+        super().move(b, dt, 0, 0, act)
+
+    def update(self, dt):
+        for i, b in self.here:
+            if b.act and not b.cool and not b.stun:
+                b.act, b.cool = 0.0, 0.06
+                pull = self.PULL * self.rng.uniform(0.7, 1.3)  # dây chùng dây căng, mỗi cú kéo mạnh yếu khác nhau
+                self.vel[0] += self.dirs[i][0] * pull
+                self.vel[1] += self.dirs[i][1] * pull
+        drag = math.exp(-3.2 * dt)
+        for k in (0, 1):
+            self.vel[k] *= drag
+            self.knot[k] += self.vel[k] * dt
+        for i, b in self.here:
+            b.score = round(10 * (self.knot[0] * self.dirs[i][0] + self.knot[1] * self.dirs[i][1]))
+            if b.score >= 10 * self.LINE and self.t > 0:
+                self.t = self.dur  # nút qua vạch: thắng ngay
+        if math.hypot(*self.knot) > 2 * self.LINE:
+            self.knot = [k * 0.98 for k in self.knot]
+
+    def extra(self):
+        return [round(self.knot[0], 2), round(self.knot[1], 2)]
+
+
+class Lights(Mini):
+    id, name = "lights", "Đèn pha nhà tù"
+    desc = "Trời tối, đèn pha rọi khắp sân. Đứng trong vùng sáng quá lâu là bị bắt, mất một mạng. Hết 3 mạng là bị loại!"
+    dur, dash, CATCH = 50, True, 0.55
+
+    def setup(self):
+        self.beams = []  # [x, z, bán kính, pha chuyển động, tốc độ]
+        self.calm = [0.0] * len(self.bodies)
+        self.seen = [0.0] * len(self.bodies)
+        for b in self.bodies:
+            b.score = 3
+        for _ in range(2):
+            self.add_beam()
+
+    def add_beam(self):
+        rng = self.rng
+        self.beams.append([0.0, 0.0, rng.uniform(2.2, 3.0), rng.uniform(0, 6.28), rng.uniform(0.35, 0.6), rng.uniform(0.5, 0.9)])
+
+    def update(self, dt):
+        h = self.half - 1.5
+        if self.t > 0 and len(self.beams) < 2 + int(self.t / 12):  # càng về sau càng nhiều đèn
+            self.add_beam()
+        for k in self.beams:
+            k[3] += dt * k[4] * self.heat ** 0.5
+            k[0], k[1] = math.sin(k[3] * 1.3 + k[5] * 4) * h, math.sin(k[3] * k[5] * 2.1) * h
+        for i, b in self.here:
+            self.calm[i] = max(0.0, self.calm[i] - dt)
+            lit = b.alive and not self.calm[i] and any(math.hypot(b.x - x, b.z - z) < r for x, z, r, *_ in self.beams)
+            self.seen[i] = self.seen[i] + dt if lit else max(0.0, self.seen[i] - dt * 2)
+            if self.seen[i] >= self.CATCH and self.t > 0:
+                b.score, self.seen[i], self.calm[i], b.stun = b.score - 1, 0.0, 2.2, 0.6
+                if b.score <= 0:
+                    self.kill(b)
+
+    def places(self):
+        key = [(b.died, b.score) for b in self.bodies]  # sống lâu hơn xếp trên; cùng sống tới cuối thì ai còn nhiều mạng hơn xếp trên
+        return [sum(o > k for o in key) for k in key]
+
+    def extra(self):
+        return [[round(x, 2), round(z, 2), round(r, 2)] for x, z, r, *_ in self.beams] + [[round(s / self.CATCH, 2) for s in self.seen]]
+
+
 MINIGAMES = [Crumble, Sumo, Coins, Sweeper, HotBomb, Paint, Meteors, Hill, Crown, Bulls, Storm, Pinball, RedLight,
              Snowball, Colors, Walls, Goals, Balloon, Moles, Chicks, Simon,
              Chop, Shells, Dizzy, Snowroll, Gifts, Toilet,
-             Lava, Draw, Glass, Spicy]
+             Lava, Draw, Glass, Spicy, Tug, Lights]
