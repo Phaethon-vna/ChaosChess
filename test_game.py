@@ -1842,6 +1842,30 @@ def test_shuffle():
     assert all(t["tier"] == g.tiles[i]["tier"] for i, t in enumerate(g.tiles))
 
 
+def test_new_twists():
+    for key in ("karaoke", "tiktok", "lixi", "elevator", "bill", "ghost", "slowmo"):
+        g = started(3)
+        land = next(i for i, t in enumerate(g.tiles) if t["type"] == "land")
+        g.owner[land], g.level[land] = 0, 2
+        pot, total, tiers = g.pot, sum(p["money"] for p in g.players), [g.tiles[p["pos"]]["tier"] for p in g.players]
+        g.stir(key)
+        money = sum(p["money"] for p in g.players)
+        assert g.msg and all(p["money"] >= 0 for p in g.players), key
+        if key == "bill":
+            assert g.pot == pot + 120 and money == total - 120
+        if key == "ghost":
+            assert g.level[land] == 1 and money == total + 200
+        if key == "elevator":
+            assert all(g.tiles[p["pos"]]["type"] == "go" and g.tiles[p["pos"]]["tier"] != t for p, t in zip(g.players, tiers))
+        if key == "tiktok":
+            assert money == total + 200
+    g = started(2)
+    g.stir("slowmo")
+    p = g.cur
+    g.roll()
+    assert g.doubles == 3 or p["pos"] == (sum(g.dice) + 1) // 2 or g.tiles[p["pos"]]["type"] in ("jail", "slide", "ladder")
+
+
 def test_twists():
     def stirred(key):
         g = started(3)

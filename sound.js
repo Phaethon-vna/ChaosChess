@@ -104,6 +104,13 @@ const SFX = {
   tw_taxman: () => { SFX.tax(); notes([392, 370, 349, 330], 0.15, { type: "triangle", v: 0.18, at: 0.3 }); },
   tw_robbers: () => { tone(120, 1.2, { to: 340, type: "sawtooth", v: 0.08, attack: 0.2 }); for (let i = 0; i < 8; i++) tone(1300 + (i % 3) * 150, 0.05, { type: "square", v: 0.05, at: 0.8 + i * 0.07 }); },
   tw_shuffle: () => { for (let i = 0; i < 12; i++) tone(200 + ((i * 7) % 12) * 90, 0.09, { type: "square", v: 0.06, at: i * 0.07 }); thud(0.9, 0.6); }, // tiếng xáo bài rồi đập bàn
+  tw_karaoke: () => { notes([523, 587, 659, 523, 784, 740], 0.16, { type: "triangle", v: 0.14 }); tone(300, 0.5, { to: 180, type: "sawtooth", v: 0.06, at: 1 }); }, // hát rồi lạc tông
+  tw_tiktok: () => { notes([784, 988, 784, 988, 1175], 0.07, { type: "square", v: 0.07 }); cheer(0.9, 0.5); },
+  tw_lixi: () => { for (let i = 0; i < 8; i++) tone(1100 + (i % 4) * 160, 0.06, { type: "sine", v: 0.12, at: i * 0.08 }); },
+  tw_slowmo: () => tone(400, 1.4, { to: 90, type: "triangle", v: 0.18 }),
+  tw_elevator: () => { notes([523, 659, 784], 0.12, { type: "sine", v: 0.15 }); tone(700, 0.9, { to: 120, type: "sawtooth", v: 0.06, at: 0.4 }); thud(1.3, 0.5); }, // ting rồi rơi
+  tw_bill: () => { SFX.tax(); for (let i = 0; i < 6; i++) tone(1500, 0.03, { type: "square", v: 0.05, at: 0.3 + i * 0.07 }); },
+  tw_ghost: () => { tone(220, 1.6, { to: 330, type: "sine", v: 0.12, attack: 0.4 }); tone(233, 1.6, { to: 311, type: "sine", v: 0.1, attack: 0.4 }); thud(1.4, 0.6); }, // u u rồi sập
   tw_zoo: () => { for (let i = 0; i < 6; i++) thud(i * 0.2, 0.4); tone(300, 0.5, { to: 900, type: "sawtooth", v: 0.08, at: 0.3 }); },
   tw_itemrain: () => { for (let i = 0; i < 10; i++) tone(900 + (i * 5 % 7) * 110, 0.07, { type: "sine", v: 0.12, at: i * 0.1 }); },
   tw_flash: () => { notes([659, 784, 988, 1319], 0.08, { type: "square", v: 0.08 }); cheer(0.8, 0.1); },
