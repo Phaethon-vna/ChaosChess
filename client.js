@@ -2683,6 +2683,8 @@ const jobList = (jobs, disabled = false) => el("div", { className: "jobs" }, ...
 }));
 
 /** Thẻ bài lật ra khi ai đó dừng ở một ô hoặc gặp sự kiện; mua đất và chuyện Cuộc đời cũng bấm ngay trên thẻ. Trả về true nếu đang hiện. */
+/** Nhịp ván do máy chủ tính: đầu ván êm đềm, giữa ván nóng dần, cuối ván hỗn loạn. */
+const HEAT_NAMES = ["Êm đềm", "Nóng dần", "Hỗn loạn!"];
 const CARD_TITLE = { champ: "Thắng sớm!", jail: "Ngồi tù", freeze: "Đóng băng", gojail: "Vào tù", salary: "Lĩnh lương", award: "Giải bí mật", meet: "Chạm mặt" };
 /** Bảng kinh tế ở góc màn hình: chỉ số giá đất qua các vòng, nơi lên xuống mạnh nhất, luật đang có hiệu lực, ai đang giữ bao nhiêu phần tài sản. */
 let econOpen = localStorage.econ ? localStorage.econ === "1" : innerWidth > 800, econKey = "";
@@ -2744,7 +2746,7 @@ function renderCard() {
   if (S.icon === "twist") {
     const [key, icon, title, text, , tier] = S.twist;
     c.style.setProperty("--c", "#ffb84d");
-    c.replaceChildren(el("div", { className: "who all" }, ISLE_NAMES[tier] ?? "Cả bàn"), cardArt(icon, "chaos"), el("h2", { textContent: title }), el("p", { className: "hint", textContent: text }), el("b", { textContent: S.msg === text ? "" : S.msg }), hide);
+    c.replaceChildren(el("div", { className: `who all heat${S.heat}` }, ISLE_NAMES[tier] ?? "Cả bàn", el("b", { textContent: ` · ${HEAT_NAMES[S.heat]}` })), cardArt(icon, "chaos"), el("h2", { textContent: title }), el("p", { className: "hint", textContent: text }), el("b", { textContent: S.msg === text ? "" : S.msg }), hide);
     if (cardKey !== `twist${S.round}`) { peek = false; c.classList.remove("flip"); void c.offsetWidth; c.classList.add("flip"); cardKey = `twist${S.round}`; }
     c.hidden = peek;
     return true;
@@ -2809,6 +2811,8 @@ function renderHud() {
   const me = S.players[S.you], [gold, pot] = S.treasure, on = playing && me;
   const far = !on ? "" : tiles[gold].tier !== tiles[me.pos].tier ? ` ở tầng ${tiles[gold].tier + 1}` : ` cách ${dist(me.pos, gold)} ô`;
   $("#round").textContent = !playing ? "" : S.drill ? "Đang tập" : S.round === S.rounds ? "Vòng cuối!" : `Vòng ${S.round}/${S.rounds}`;
+  $("#round").title = playing ? `Nhịp ván: ${HEAT_NAMES[S.heat]}` : "";
+  $("#round").className = playing ? `heat${S.heat}` : "";
   const lasting = playing && !S.mini && S.phase !== "over" && S.twist?.[4];
   $("#twist").hidden = !lasting;
   $("#twist").replaceChildren(...(lasting ? [pic(S.twist[1]), ` ${S.twist[2]}`] : []));

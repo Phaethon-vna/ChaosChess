@@ -165,6 +165,15 @@ ISLES = {
 }
 OPENING = ["noel", "stock", "bags", "jobswap", "gossip", "lotto", "coins", "peels"]  # tình huống vòng 1: chỉ loại nhẹ, chưa ai có đất và cả bàn còn đứng chung một chỗ
 ISLE_CHANCE = 0.35  # đầu vòng, khả năng sự kiện của một đảo thế chỗ tình huống cả bàn
+# Nhịp ván: đầu ván êm đềm, giữa ván nóng dần, cuối ván hỗn loạn. Tình huống chia ba mức nhẹ, vừa, mạnh
+MILD = {"noel", "bags", "gossip", "lotto", "coins", "peels", "karma", "tailwind", "flash", "itemrain", "rumor", "party", "builders"}
+WILD = {"storm", "quake", "deeds", "gather", "kaiju", "robbers", "chase", "crash"}
+HEAT = [  # (tên, tới đâu của ván thì sang mức sau, mức tình huống được rút, cọc tiền và vỏ chuối mỗi vòng, độ biến động giá, khả năng sự kiện đảo)
+    ("Êm đềm", 0.3, ("mild",), 1, 0.5, ISLE_CHANCE),
+    ("Nóng dần", 0.7, ("mild", "mid"), 2, 1.0, ISLE_CHANCE),
+    ("Hỗn loạn", 2, ("mid", "wild"), 4, 1.6, 0.15),
+]
+strength = lambda key: "mild" if key in MILD else "wild" if key in WILD else "mid"
 BOUNTY = 700
 
 PLACES = [
@@ -536,12 +545,13 @@ class Game:
     def surprise(self):
         """Đầu mỗi vòng có một chuyện bất ngờ, xong mới tới lượt người đi trước."""
         news = self.msg
-        self.drop("cash", LITTER)
-        self.drop("peel", LITTER)
+        _, _, _, litter, _, isle = HEAT[self.heat()]
+        self.drop("cash", round(LITTER * litter / 2))
+        self.drop("peel", round(LITTER * litter / 2))
         if self.round == 1:
             self.stir(self.rng.choice(OPENING))
         else:
-            self.isle_event() if self.rng.random() < ISLE_CHANCE else self.stir()
+            self.isle_event() if self.rng.random() < isle else self.stir()
 
         def go():
             self.msg, self.icon = news, ""
@@ -980,11 +990,13 @@ class Game:
 
     def stir(self, key=None):
         """Rút một tình huống cho cả bàn; hết bộ mới lặp lại. key: chỉ định sẵn."""
-        if not self.deck:
+        allowed = HEAT[self.heat()][2]
+        if not key and not any(strength(k) in allowed for k in self.deck):
             self.deck = self.rng.sample(list(TWISTS), len(TWISTS))
+        key = key or next(k for k in reversed(self.deck) if strength(k) in allowed)  # rút lá trên cùng hợp nhịp ván
         if key in self.deck:
-            self.deck.append(self.deck.pop(self.deck.index(key)))  # đưa lên trên cùng
-        self.twist, rng = self.deck.pop(), self.rng
+            self.deck.remove(key)
+        self.twist, rng = key, self.rng
         key, alive = self.twist, [i for i, p in enumerate(self.players) if not p["out"]]
         ps = [self.players[i] for i in alive]
         self.icon, self.msg, self.spot = "twist", TWISTS[key][2], -1
@@ -1327,6 +1339,11 @@ class Game:
                 self.pay(self.turn, -money)
         self.wait("show", 3, self.end_turn)
 
+    def heat(self):
+        """Nhịp ván lúc này: 0 êm đềm, 1 nóng dần, 2 hỗn loạn."""
+        done = (self.round - 1) / max(1, self.rounds - 1)
+        return next(k for k, h in enumerate(HEAT) if done < h[1])
+
     def life_k(self):
         """Hệ số của chuyện Cuộc đời: đầu ván 1,5, cuối ván 4, để vẫn đáng kể khi tiền cả bàn đã nhiều lên."""
         return 1.5 + 2.5 * (self.round - 1) / max(1, self.rounds - 1)
@@ -1639,7 +1656,7 @@ class Game:
         self.history = (self.history + [self.index()])[-40:]
         for i in lands:
             lucky = rng.random()
-            self.shock(i, self.market[i] ** -0.08 * math.exp(rng.gauss(0, VOLATILITY)) * (1.5 if lucky < 0.06 else 0.65 if lucky > 0.94 else 1))
+            self.shock(i, self.market[i] ** -0.08 * math.exp(rng.gauss(0, VOLATILITY * HEAT[self.heat()][4])) * (1.5 if lucky < 0.06 else 0.65 if lucky > 0.94 else 1))
 
     def index(self):
         """Chỉ số giá đất: giá trung bình cả bàn so với giá gốc, tính theo phần trăm."""
@@ -1856,7 +1873,7 @@ class Game:
             "phase": self.phase, "turn": self.turn, "round": min(self.round, self.rounds), "rounds": self.rounds,
             "drill": self.drill, "paused": self.paused, "left": max(0, self.deadline - self.now) if self.deadline is not None else None, "total": self.total,
             "tiles": self.tiles, "dice": self.dice, "msg": self.msg, "icon": self.icon, "art": self.art, "meet": self.meet, "at": self.at, "path": self.path, "owner": self.owner, "level": self.level,
-            "treasure": [self.treasure, self.pot], "used": self.used, "twist": self.twist and [self.twist, *(TWISTS.get(self.twist) or ISLES[self.twist])], "locked": self.locked, "fx": self.fx, "offer": self.offer, "result": self.result,
+            "treasure": [self.treasure, self.pot], "used": self.used, "heat": self.heat(), "twist": self.twist and [self.twist, *(TWISTS.get(self.twist) or ISLES[self.twist])], "locked": self.locked, "fx": self.fx, "offer": self.offer, "result": self.result,
             "rent": [self.rent(i) if o >= 0 else 0 for i, o in enumerate(self.owner)], "litter": list(self.litter.items()), "spot": self.spot, "index": self.history + [self.index()], "champ": self.champ, "threats": self.alerts if self.phase not in ("lobby", "over") else [],
             "price": [self.price(i) if t["type"] == "land" else 0 for i, t in enumerate(self.tiles)], "trend": [self.trend(i) for i in range(len(self.tiles))],
             "mini": self.mini and {"id": self.mini.id, "name": self.mini.name, "desc": self.mini.desc, "act": self.mini.act, "dash": self.mini.dash, "fixed": self.mini.fixed,

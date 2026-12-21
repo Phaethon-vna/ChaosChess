@@ -1800,11 +1800,20 @@ def test_land_earns():
     assert g.players[1]["money"] == before + int(g.tiles[land]["price"] * game.INCOME * 3) and g.players[0]["money"] == START_MONEY
 
 
+def test_heat():
+    g = started(3)
+    g.rounds = 20
+    for r, want in ((1, 0), (6, 0), (7, 1), (14, 1), (15, 2), (20, 2)):
+        g.round = r
+        assert g.heat() == want
+        g.stir()
+        assert game.strength(g.twist) in game.HEAT[want][2]  # đầu ván chỉ tình huống nhẹ, cuối ván toàn loại vừa và mạnh
+
+
 def test_twists():
     def stirred(key):
         g = started(3)
-        g.deck = [key]
-        g.stir()
+        g.stir(key)
         return g, g.cur
 
     g, p = stirred("speed")
@@ -1827,8 +1836,8 @@ def test_twists():
             g.decide(False)
         assert p["money"] == START_MONEY - due and due <= g.rent(land)
     g = started(3)
-    g.players[1]["money"], g.players[1]["pos"], g.deck = 9000, 20, ["chase"]
-    g.stir()
+    g.players[1]["money"], g.players[1]["pos"] = 9000, 20
+    g.stir("chase")
     assert g.wanted == 1 and all(13 <= g.players[i]["pos"] <= 18 for i in (0, 2))
     g.walk(8)
     g.walk(1)
@@ -1839,27 +1848,23 @@ def test_twists():
     g.land()
     assert p["money"] == START_MONEY - 400 and len(g.mines) == 9 and sum(q["money"] for q in g.players) == 3 * START_MONEY - 400
     g = started(3)
-    g.owner[land], g.level[land], g.deck = 0, 1, ["quake"]
-    g.stir()
+    g.owner[land], g.level[land] = 0, 1
+    g.stir("quake")
     assert (g.owner[land], g.level[land]) == (0, 0)
-    g.deck = ["quake"]
-    g.stir()
+    g.stir("quake")
     assert g.owner[land] == -1
     for q, bag in zip(g.players, (["ice"], [], ["mine"])):
         q["items"] = bag
-    g.deck = ["bags"]
-    g.stir()
+    g.stir("bags")
     assert [q["items"] for q in g.players] == [["mine"], ["ice"], []]
-    g.deck = ["noel"]
-    g.stir()
+    g.stir("noel")
     assert [len(q["items"]) for q in g.players] == [2, 2, 1]
-    g.players[1]["money"], g.deck = 9000, ["karma"]
-    g.stir()
+    g.players[1]["money"] = 9000
+    g.stir("karma")
     assert g.players[1]["money"] == 8700 and g.players[0]["money"] == g.players[2]["money"]
     for q in g.players:
         q["money"] = START_MONEY
-    g.deck = ["stock"]
-    g.stir()
+    g.stir("stock")
     assert all(abs(q["money"] / START_MONEY - 1) >= 0.19 for q in g.players)
     g.twist, g.queue = "boom", []
     g.next_turn()  # hết vòng thì tình huống cũ hết hiệu lực, sau mini game mới rút cái mới
