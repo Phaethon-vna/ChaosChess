@@ -25,7 +25,7 @@ TOLL = 0.1  # thuế nhập cảnh: đi ngang đất người khác thì đóng 
 VOLATILITY = 0.16  # giá đất mỗi vòng lên xuống cỡ này, như cổ phiếu; 0 là giá đứng yên
 MARKET = 0.4, 2.5  # giá thấp nhất và cao nhất so với giá gốc
 LITTER, LOOSE = 2, 150  # mỗi vòng rơi thêm chừng này cọc tiền và vỏ chuối ra bàn; tiền mỗi cọc
-WIN_SETS, WIN_FROM = 3, 3  # thắng sớm: đủ chừng này bộ màu cùng lúc, chỉ tính từ vòng này. Chênh lệch tiền thì đã có phá sản lo
+WIN_SETS, WIN_FROM = 2, 3  # thắng sớm: đủ chừng này bộ màu cùng lúc, chỉ tính từ vòng này. Chênh lệch tiền thì đã có phá sản lo
 AID = 0.1  # Quà của kẻ khờ: cuối vòng người giàu nhất đưa người nghèo nhất chừng này tiền mặt
 THIEF, MAGNET, STEAL = 400, 500, 0.2  # ô Trộm và Nam châm lấy ít nhất chừng này, hoặc STEAL số tiền mặt của nạn nhân nếu nhiều hơn
 REWARDS = [300, 200, 100, 0]
@@ -62,19 +62,21 @@ JOBS = {
 PICKS = 4  # đầu ván mỗi người được chia chừng này nghề để chọn, không ai trùng ai
 JOBLESS = "Thất nghiệp"
 KID_COST, KID_BONUS, WEDDING_BONUS = 40, 400, 500
-# lựa chọn ở ô Cuộc đời: giá, câu hỏi, giải thích, chữ trên nút
+SPOUSE, SHOP, SHOP_RISK, KID_GIFT = 100, 120, 0.15, 0.2  # vợ/chồng đi làm mỗi vòng; quán lời mỗi vòng, khả năng ế phải đóng cửa; khả năng mỗi đứa con mang đồ về
+# lựa chọn ở ô Cuộc đời: giá gốc, câu hỏi, giải thích, chữ trên nút. Tiền trong ngoặc nhọn lớn dần theo ván (life_k)
 CHOICES = {
-    "marry": (200, "Làm đám cưới?", f"Mỗi người mừng $100, cộng ${WEDDING_BONUS} tài sản", "Cưới"),
-    "child": (0, "Sinh con?", f"Tốn ${KID_COST} mỗi vòng, cộng ${KID_BONUS} tài sản", "Sinh con"),
+    "marry": (200, "Làm đám cưới?", "Mỗi người mừng ${gift}. Vợ/chồng đi làm, mỗi vòng mang về ${spouse} và càng về sau càng nhiều", "Cưới"),
+    "child": (0, "Sinh con?", f"Tốn ${KID_COST} mỗi vòng, cộng ${KID_BONUS} tài sản. Thỉnh thoảng con nhặt được đồ chơi mang về cho bạn", "Sinh con"),
     "study": (300, "Đi học thêm?", "70% đỗ: lương +$200 mỗi vòng", "Đi học"),
-    "invest": (400, "Bạn thân rủ đầu tư?", "45% nhận $1000, 55% mất trắng", "Đầu tư"),
+    "invest": (400, "Bạn thân rủ đầu tư?", "45% nhận ${win}, 55% mất trắng", "Đầu tư"),
     "hop": (0, "Nhảy việc?", "Đổi sang một nghề ngẫu nhiên", "Nhảy việc"),
-    "poker": (150, "Rủ cả bàn đánh bài?", "Mỗi người góp $150, một người ăn hết", "Chia bài"),
-    "lottery": (50, "Mua vé số?", "10% trúng $1000", "Mua vé"),
-    "sue": (100, "Kiện người nhiều tiền nhất?", "50% đòi được $400", "Kiện"),
+    "poker": (150, "Rủ cả bàn đánh bài?", "Mỗi người góp ${cost}, một người ăn hết", "Chia bài"),
+    "lottery": (50, "Mua vé số?", "10% trúng ${win}", "Mua vé"),
+    "sue": (100, "Kiện người nhiều tiền nhất?", "50% đòi được ${win}", "Kiện"),
     "insure": (150, "Mua bảo hiểm?", "Nhận một tấm Khiên vào túi đồ", "Mua"),
+    "shop": (500, "Mở quán cà phê?", "Mỗi vòng quán lời ${shop}, nhưng mỗi vòng có 15% ế phải đóng cửa", "Mở quán"),
+    "house": (0, "Người quen bán đất?", "Mua ngay {land} giá ${cost}, không cần dừng ở đó", "Mua đất"),
 }
-# chuyện tự đến ở ô Cuộc đời: tiền được hoặc mất, lời kể
 FATES = {
     "inherit": (400, "được ông chú để lại thừa kế $400"),
     "viral": (250, "quay video lên xu hướng, kiếm $250"),
@@ -286,9 +288,9 @@ def make_map(rng):
     station = {"type": "station", "name": "Ga chung"}
     groups = [range(sum(CITIES[:k]), sum(CITIES[:k + 1])) for k in range(3)]  # đất tầng cao đắt hơn
     extras = [
-        [chance] * 2 + [job] + [life] * 2 + [gift] * 2 + [tax] + ev("hole", "thief"),
-        [chance, job, life] + [gift] * 2 + [arena] + ev("landswap", "thief", "rich"),
-        [chance, job, gift, arena] + [life] * 2 + ev("revolution", "meteor", "swap", "freeze", "back"),
+        [chance, job, gift, tax] + [life] * 4 + ev("hole", "thief"),  # Cuộc đời nhiều hơn để chuyện đời có mặt trong ván
+        [chance, job, gift, arena] + [life] * 2 + ev("landswap", "thief", "rich"),
+        [job, gift, arena] + [life] * 3 + ev("revolution", "meteor", "swap", "freeze", "back"),
     ]
     corners = {0: {"type": "go", "name": "Xuất phát"}, JAIL: {"type": "jail", "name": "Nhà tù"}, ARENA: arena,
                GOJAIL: {"type": "gojail", "name": "Vào tù"}, RINGS[1][0]: {"type": "go", "name": "Trạm giữa"},
@@ -496,7 +498,7 @@ class Game:
             pick = deal[k * PICKS:][:PICKS]
             self.employ(p, pick[0])
             p.update(pick=pick, money=START_MONEY, pos=0, skip="", fly=False, out=False, ready=False,
-                     married=False, kids=0, debt=0, since=0, due=0, revived=False, back=0, immune=False,  # immune: vừa dính vật phẩm, chưa bị nhắm tiếp được; since: vòng bắt đầu mang nợ; due: vòng cuối cùng chưa bị phạt; revived: đã dùng lần hồi sinh chưa
+                     married=False, kids=0, shop=0, debt=0, since=0, due=0, revived=False, back=0, immune=False,  # immune: vừa dính vật phẩm, chưa bị nhắm tiếp được; since: vòng bắt đầu mang nợ; due: vòng cuối cùng chưa bị phạt; revived: đã dùng lần hồi sinh chưa
                      items=[self.draw_item() for _ in range(START_ITEMS)], boost=False,
                      stats=dict.fromkeys(AWARDS, 0), titles=[], wins=0)  # tên giải bí mật đã nhận; số mini game về nhất
 
@@ -1214,7 +1216,9 @@ class Game:
     def life(self):
         p, rng = self.cur, self.rng
         name, money = p["name"], p["money"]
-        keys = [k for k, c in CHOICES.items() if c[0] <= money]
+        empty = [i for i, t in enumerate(self.tiles) if t["type"] == "land" and self.owner[i] < 0]
+        land = rng.choice(empty) if empty else None
+        keys = [k for k in CHOICES if (k != "house" or land is not None) and self.choice_cost(k, land) <= money]
         if p["married"]:
             keys = [k for k in keys if k != "marry"] + ["child", "divorce"]  # có gia đình thì chuyện nhà nhiều hơn
         else:
@@ -1224,11 +1228,14 @@ class Game:
         keys += ["promote", "fired", "bonus"] if p["job"] != JOBLESS else ["hop"]
         keys += [k for k in FATES if p["kids"] or k not in ("scholar", "vase")] + ["birthday", "reunion"]
         lands = [i for i, o in enumerate(self.owner) if o == self.turn and self.level[i] < MAX_LEVEL]
-        key = rng.choice(keys + ["repair"] * bool(lands))
+        big = [k for k in keys if k in ("marry", "shop", "house", "invest", "study", "child")]
+        key = rng.choice(keys + big * 3 + ["repair"] * bool(lands))  # lựa chọn lớn ra thường hơn chuyện vặt
         rivals = [i for i, q in enumerate(self.players) if i != self.turn and not q["out"]]
         if key in CHOICES:
-            cost, title, text, yes = CHOICES[key]
-            self.offer = {"life": key, "cost": cost, "title": title, "text": text, "yes": yes + (f" ${cost}" if cost else "")}
+            _, title, text, yes = CHOICES[key]
+            cost, k = self.choice_cost(key, land), self.scaled
+            text = text.format(gift=k(100), spouse=k(SPOUSE), win=k({"invest": 1000, "lottery": 1000, "sue": 400}.get(key, 0)), cost=cost, shop=k(SHOP), land=self.tiles[land]["name"] if land is not None else "")
+            self.offer = {"life": key, "cost": cost, "title": title, "text": text, "yes": yes + (f" ${cost}" if cost else ""), "land": land}
             return self.wait("buy", 20 if p["on"] else 1, lambda: self.decide(False))
         if key == "promote":
             p["salary"] += 150
@@ -1244,26 +1251,40 @@ class Game:
             p["money"] += 2 * p["salary"]
             self.msg = f"{name} là nhân viên của năm, thưởng ${2 * p['salary']}"
         elif key == "birthday":
-            got = self.collect(80)
+            got = self.collect(self.scaled(80))
             p["money"] += got
             self.msg = f"Sinh nhật {name}! Cả bàn mừng ${got}"
         elif key == "reunion":
-            self.msg = f"{name} đi họp lớp, lỡ khao cả bàn mỗi người $60"
+            treat = self.scaled(60)
+            self.msg = f"{name} đi họp lớp, lỡ khao cả bàn mỗi người ${treat}"
             for i in rivals:
                 if not p["out"]:
-                    self.pay(self.turn, 60, i)
+                    self.pay(self.turn, treat, i)
         elif key == "repair":
             i = rng.choice(lands)
             self.level[i] += 1
             self.msg = f"{name} được tặng một căn nhà ở {self.tiles[i]['name']}"
         else:
-            money, text = FATES[key]
-            self.msg = f"{name} {text}"
+            base, text = FATES[key]
+            money = self.scaled(abs(base)) * (1 if base > 0 else -1)  # chuyện đời cũng lớn dần theo ván, như tiền thuê
+            self.msg = f"{name} {text.replace(f'${abs(base)}', f'${abs(money)}')}"
             if money > 0:
                 p["money"] += money
             else:
                 self.pay(self.turn, -money)
         self.wait("show", 3, self.end_turn)
+
+    def life_k(self):
+        """Hệ số của chuyện Cuộc đời: đầu ván 1,5, cuối ván 4, để vẫn đáng kể khi tiền cả bàn đã nhiều lên."""
+        return 1.5 + 2.5 * (self.round - 1) / max(1, self.rounds - 1)
+
+    def scaled(self, n):
+        return int(round(n * self.life_k(), -1))
+
+    def choice_cost(self, key, land=None):
+        if key == "house":
+            return 10 ** 9 if land is None else self.price(land) * 6 // 5  # đắt hơn giá thật một chút: trả cho việc không cần dừng đúng ô
+        return self.scaled(CHOICES[key][0])
 
     def collect(self, each):
         """Mỗi người khác góp tối đa từng này tiền mặt; trả về tổng góp được."""
@@ -1299,12 +1320,12 @@ class Game:
     def employ(p, job):
         p.update(job=job, salary=JOBS[job][0])
 
-    def choose(self, key, cost):
+    def choose(self, key, cost, land=None):
         """Người chơi đồng ý một lựa chọn Cuộc đời."""
-        p, name = self.cur, self.cur["name"]
+        p, name, k = self.cur, self.cur["name"], self.scaled
         p["money"] -= cost
         if key == "marry":
-            got = self.collect(100)
+            got = self.collect(k(100))
             p.update(money=p["money"] + got, married=True)
             self.msg = f"{name} lên xe hoa, tiền mừng ${got}!"
         elif key == "child":
@@ -1314,11 +1335,11 @@ class Game:
         elif key == "study":
             ok = self.rng.random() < 0.7
             p["salary"] += 200 * ok
-            self.msg = f"{name} tốt nghiệp, lương lên ${p['salary']} mỗi vòng" if ok else f"{name} trượt tốt nghiệp, mất $300"
+            self.msg = f"{name} tốt nghiệp, lương lên ${p['salary']} mỗi vòng" if ok else f"{name} trượt tốt nghiệp, mất ${cost}"
         elif key == "invest":
             ok = self.rng.random() < 0.45
-            p["money"] += 1000 * ok
-            self.msg = f"{name} đầu tư trúng lớn, nhận $1000!" if ok else f"{name} bị bạn thân lừa, mất trắng $400"
+            p["money"] += k(1000) * ok
+            self.msg = f"{name} đầu tư trúng lớn, nhận ${k(1000)}!" if ok else f"{name} bị bạn thân lừa, mất trắng ${cost}"
         elif key == "poker":
             pot = cost + self.collect(cost)
             won = self.rng.choice([q for q in self.players if not q["out"]])
@@ -1326,17 +1347,23 @@ class Game:
             self.msg = f"{won['name']} ăn trọn ván bài ${pot}!"
         elif key == "lottery":
             ok = self.rng.random() < 0.1
-            p["money"] += 1000 * ok
-            self.msg = f"{name} trúng số $1000!" if ok else f"{name} trật vé số, còn thiếu đúng một con"
+            p["money"] += k(1000) * ok
+            self.msg = f"{name} trúng số ${k(1000)}!" if ok else f"{name} trật vé số, còn thiếu đúng một con"
         elif key == "sue":
             rich = max((q for q in self.players if q is not p and not q["out"]), key=lambda q: q["money"])
-            got = min(400, rich["money"]) if self.rng.random() < 0.5 else 0
+            got = min(k(400), rich["money"]) if self.rng.random() < 0.5 else 0
             rich["money"] -= got
             p["money"] += got
-            self.msg = f"{name} thắng kiện {rich['name']}, đòi được ${got}" if got else f"{name} thua kiện {rich['name']}, mất $100 án phí"
+            self.msg = f"{name} thắng kiện {rich['name']}, đòi được ${got}" if got else f"{name} thua kiện {rich['name']}, mất ${cost} án phí"
         elif key == "insure":
             p["items"].append("shield")
             self.msg = f"{name} mua bảo hiểm, nhận Khiên"
+        elif key == "shop":
+            p["shop"] = k(SHOP)
+            self.msg = f"{name} khai trương quán cà phê, mỗi vòng lời ${p['shop']}"
+        elif key == "house":
+            self.owner[land] = self.turn
+            self.msg = f"{name} mua được {self.tiles[land]['name']} qua người quen"
         else:
             self.hire(p)
             self.msg = f"{name} nhảy việc, giờ là {p['job']} lương ${p['salary']}"
@@ -1350,6 +1377,17 @@ class Game:
             if p["job"] == JOBLESS and self.rng.random() < 0.5:
                 self.hire(p)
             p["money"] += max(0, p["salary"] - KID_COST * p["kids"])
+            if p["married"]:
+                p["money"] += self.scaled(SPOUSE)
+            if p.get("shop"):
+                if self.rng.random() < SHOP_RISK:
+                    p["shop"] = 0
+                    extra += f" · quán của {p['name']} ế quá, đóng cửa"
+                else:
+                    p["money"] += p["shop"]
+            for _ in range(p["kids"]):
+                if self.rng.random() < KID_GIFT and len(p["items"]) < BAG:
+                    extra += f" · con {p['name']} nhặt được đồ chơi: {self.give(k)}"
             job, got = p["job"], 0
             if job == "Giáo viên":
                 p["salary"] += 15
@@ -1418,7 +1456,7 @@ class Game:
         if "life" in o:
             self.msg = f"{self.cur['name']} nghĩ lại rồi thôi"
             if yes:
-                self.choose(o["life"], o["cost"])
+                self.choose(o["life"], o["cost"], o.get("land"))
             return self.wait("show", 3, self.end_turn)
         t, p = self.tiles[o["tile"]], self.cur
         if "rent" in o and not yes:
@@ -1760,7 +1798,7 @@ class Game:
         self.surprise()
 
     def public(self):
-        keys = ("name", "char", "skin", "hat", "gear", "color", "av", "money", "pos", "skip", "fly", "out", "on", "ready", "job", "salary", "married", "kids", "debt", "due", "revived", "back", "immune", "items", "boost", "titles", "wins")
+        keys = ("name", "char", "skin", "hat", "gear", "color", "av", "money", "pos", "skip", "fly", "out", "on", "ready", "job", "salary", "married", "kids", "shop", "debt", "due", "revived", "back", "immune", "items", "boost", "titles", "wins")
         return {
             "phase": self.phase, "turn": self.turn, "round": min(self.round, self.rounds), "rounds": self.rounds,
             "drill": self.drill, "paused": self.paused, "left": max(0, self.deadline - self.now) if self.deadline is not None else None, "total": self.total,

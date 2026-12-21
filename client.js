@@ -2331,7 +2331,7 @@ function watch(i) {
   const stat = (key, text, title) => el("span", { title, ariaLabel: `${title}: ${text}` }, pic(key), text), sum = wealth(i), sets = landsOf(i);
   box.style.setProperty("--c", COLORS[i]);
   box.replaceChildren(
-    el("div", { className: "stats" }, stat("salary", cash(p.money), "Tiền mặt"), stat("hut", cash(sum[1]), "Giá trị đất"), stat("job", `${cash(p.salary)}/vòng`, p.job), p.married ? pic("heart") : "", p.kids ? stat("bottle", `×${p.kids}`, "Con") : "", p.debt ? stat("tax", cash(-p.debt), "Nợ cứu trợ") : ""),
+    el("div", { className: "stats" }, stat("salary", cash(p.money), "Tiền mặt"), stat("hut", cash(sum[1]), "Giá trị đất"), stat("job", `${cash(p.salary)}/vòng`, p.job), p.married ? pic("heart") : "", p.shop ? stat("chef", `+${cash(p.shop)}/vòng`, "Quán cà phê") : "", p.kids ? stat("bottle", `×${p.kids}`, "Con") : "", p.debt ? stat("tax", cash(-p.debt), "Nợ cứu trợ") : ""),
     el("p", { className: "hint" }, el("b", { textContent: p.job }), p.perk ? `: ${p.perk}` : ""),
     stackBar(sum, 1),
     sets.length ? el("div", { className: "sets" }, ...sets.map((set) => {

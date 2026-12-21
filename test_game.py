@@ -68,7 +68,7 @@ def test_rent_and_bankrupt():
     for n in "AB":
         g.add_player(n)
     g.start(10)
-    a, b, c = (i for i, t in enumerate(g.tiles) if t.get("group") == 0)  # giá 60, 70, 80
+    a, b, c = sorted((i for i, t in enumerate(g.tiles) if t.get("group") == 0), key=lambda i: g.tiles[i]["price"])  # giá 60, 70, 80
     g.owner[a] = g.owner[b] = 0
     assert g.rent(a) == 270
     g.owner[c] = 0
@@ -420,19 +420,21 @@ def test_life():
     a, b, c = g.players
     g.offer = {"life": "marry", "cost": 200}
     g.decide(True)
-    assert a["married"] and a["money"] == START_MONEY and b["money"] == START_MONEY - 100
+    assert a["married"] and a["money"] == START_MONEY - 200 + 2 * g.scaled(100) and b["money"] == START_MONEY - g.scaled(100)
     g.choose("child", 0)
-    assert a["kids"] in (1, 2) and g.worth(0) == START_MONEY + 500 + 400 * a["kids"]
-    a.update(job="Shipper", salary=100, kids=1)
+    assert a["kids"] in (1, 2) and g.worth(0) == a["money"] + 500 + 400 * a["kids"]
+    a.update(job="Shipper", salary=100, kids=1, money=START_MONEY)
     g.levy = lambda: ""  # chín đứa con làm a giàu hẳn lên; quỹ chung có bài riêng
+    g.give = lambda i: ""  # đồ con mang về có bài riêng
+    spouse = g.scaled(game.SPOUSE)
     g.payday()
-    assert a["money"] == START_MONEY + 60
+    assert a["money"] == START_MONEY + 60 + spouse  # vợ/chồng đi làm cũng mang tiền về
     a["kids"] = 9
     g.payday()
-    assert a["money"] == START_MONEY + 60  # tiền nuôi con không làm âm lương
+    assert a["money"] == START_MONEY + 60 + 2 * spouse  # tiền nuôi con không làm âm lương
     g.offer = {"life": "invest", "cost": 400}
     g.decide(False)
-    assert a["money"] == START_MONEY + 60 and g.offer is None
+    assert a["money"] == START_MONEY + 60 + 2 * spouse and g.offer is None
     a.update(job=JOBLESS, salary=0)
     g.choose("hop", 0)
     assert a["job"] in JOBS
@@ -463,7 +465,7 @@ def test_every_life_event():
                 a["job"] = JOBLESS if key == "hop" else "Shipper"
                 g.life()
                 if key in CHOICES and (not g.offer or g.offer.get("life") != key):
-                    assert CHOICES[key][0] > money
+                    assert key == "house" or g.choice_cost(key) > money  # đất của người quen bốc ngẫu nhiên nên giá cũng ngẫu nhiên
                     continue
                 if g.offer:
                     g.decide(True)
@@ -473,6 +475,43 @@ def test_every_life_event():
                     assert sum(p["money"] for p in g.players) == 3 * money, key
                 assert g.level[land] == (key == "repair")
     assert len(seen) == len(CHOICES) + len(FATES) + 7
+
+
+def test_life_matters():
+    """Chuyện Cuộc đời lớn dần theo ván và có hệ quả kéo dài: quán, vợ/chồng, con, đất mua qua người quen."""
+    g = started()
+    a = g.cur
+    assert g.scaled(100) == 150
+    g.round = g.rounds
+    assert g.scaled(100) == 400 and g.choice_cost("invest") == 1600
+    key, real = "inherit", g.rng.choice
+    g.rng.choice = lambda seq: key if key in seq else real(seq)
+    g.life()
+    assert a["money"] == START_MONEY + 1600 and "$1600" in g.msg  # thừa kế $400 thành $1600 ở vòng cuối
+    g = started()
+    a, b = g.players[:2]
+    g.levy, g.give = (lambda: ""), (lambda i: "")
+    g.choose("shop", 500)
+    assert a["shop"] == g.scaled(game.SHOP) and a["money"] == START_MONEY - 500
+    opened = 0
+    for _ in range(200):
+        a.update(shop=game.SHOP, money=0, salary=0)
+        g.payday()
+        opened += a["shop"] > 0
+        assert a["money"] == (game.SHOP if a["shop"] else 0)
+    assert 140 < opened < 195  # khoảng 15% số vòng ế phải đóng cửa
+    land = next(i for i, t in enumerate(g.tiles) if t["type"] == "land")
+    cost = g.choice_cost("house", land)
+    assert cost == g.price(land) * 6 // 5
+    g.choose("house", cost, land)
+    assert g.owner[land] == 0
+    g = started()
+    a = g.cur
+    a.update(kids=3, items=[], salary=0)
+    g.levy = lambda: ""
+    for _ in range(30):
+        g.payday()
+    assert len(a["items"]) == BAG  # con nhặt đồ chơi về tới khi đầy túi
 
 
 def test_job_tile():
@@ -1549,8 +1588,8 @@ def test_early_win():
     for i, t in enumerate(g.tiles):
         if t["type"] == "land":
             groups.setdefault(t["group"], []).append(i)
-    first, extra, second = list(groups.values())[:3]  # đủ hai bộ, bộ thứ ba còn thiếu một ô
-    for i in first + extra + second[:2]:
+    *done, second = list(groups.values())[:game.WIN_SETS]  # đủ các bộ trước, bộ cuối còn thiếu một ô
+    for i in sum(done, []) + second[:2]:
         g.owner[i] = 1
     g.round = 3
     assert g.victor() is None and g.threats() == [[1, f"thiếu {g.tiles[second[2]]['name']} là độc quyền"]]
