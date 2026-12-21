@@ -1087,7 +1087,10 @@ const tileTag = (i) => (tiles[i].type !== "land" ? "" : S.owner[i] < 0 ? `$${S.p
 function showTip(i, x, y) {
   const tip = $("#tip");
   tip.hidden = false;
-  tip.replaceChildren(el("b", { textContent: tiles[i].name }), tileText(i));
+  const t = tiles[i], set = t.type === "land" ? tiles.flatMap((u, k) => (u.type === "land" && u.group === t.group ? [k] : [])) : [];
+  const box = set.length ? el("div", { className: "set" }, ...setRows(set, -2)) : "";
+  if (box) box.style.setProperty("--g", GROUPS[t.group]);
+  tip.replaceChildren(el("b", { textContent: t.name }), tileText(i), box); // cả bộ màu của ô này và chủ từng ô
   tip.style.transform = `translate(${Math.min(x + 16, innerWidth - 240)}px, ${Math.max(8, y - 62)}px)`;
 }
 
@@ -2522,7 +2525,10 @@ function watch(i) {
   box.hidden = !p || !board.visible;
   if (box.hidden) return;
   $("#tip").hidden = true;
-  for (const k of landsOf(i).flat()) if (S.owner[k] === i) mesh(new THREE.TorusGeometry(1.35, 0.14, 8, 32), mat(COLORS[i], { emissive: COLORS[i], emissiveIntensity: 0.7 }), spots[k][0], spots[k][1] + 0.22, spots[k][2], landMarks).rotation.x = Math.PI / 2;
+  for (const k of landsOf(i).flat()) { // ô đã có: vòng màu người đó; ô còn thiếu trong bộ: vòng trắng mảnh hơn
+    const mine = S.owner[k] === i, c = mine ? COLORS[i] : "#ffffff";
+    mesh(new THREE.TorusGeometry(mine ? 1.35 : 1.2, mine ? 0.14 : 0.08, 8, 32), mat(c, { emissive: c, emissiveIntensity: 0.7 }), spots[k][0], spots[k][1] + 0.22, spots[k][2], landMarks).rotation.x = Math.PI / 2;
+  }
   const stat = (key, text, title) => el("span", { title, ariaLabel: `${title}: ${text}` }, pic(key), text), sum = wealth(i), sets = landsOf(i);
   box.style.setProperty("--c", COLORS[i]);
   box.replaceChildren(
@@ -2531,13 +2537,22 @@ function watch(i) {
     stackBar(sum, 1),
     sets.length ? el("div", { className: "sets" }, ...sets.map((set) => {
       const own = set.filter((k) => S.owner[k] === i), d = el("div", { className: `set${own.length === set.length ? " full" : ""}` },
-        el("div", {}, ...set.map((k) => el("i", { className: S.owner[k] === i ? "own" : "", textContent: S.owner[k] === i && S.level[k] ? S.level[k] : "" }))), cash(Math.max(...own.map((k) => S.rent[k])))); // số trong ô: số nhà; số dưới: tiền thuê cao nhất của bộ
+        el("div", { className: "head" }, el("b", { textContent: `${own.length}/${set.length}` }), ISLE_NAMES[tiles[set[0]].tier], el("span", { textContent: `thuê tới ${cash(Math.max(...own.map((k) => S.rent[k])))}` })),
+        ...setRows(set, i));
       d.style.setProperty("--g", GROUPS[tiles[set[0]].group]);
       return d;
-    })) : "");
+    })) : el("p", { className: "hint", textContent: "Chưa có ô đất nào" }));
   const r = $("#players").children[i].getBoundingClientRect(), slim = innerWidth <= 800, [w, h] = [box.offsetWidth, box.offsetHeight];
   const x = slim ? r.left : r.right + 14, y = slim ? r.bottom + 8 : r.top;
   box.style.transform = `translate(${Math.max(8, Math.min(x, innerWidth - w - 8))}px, ${Math.max(8, Math.min(y, innerHeight - h - 8))}px)`;
+}
+/** Từng ô của một bộ màu: ô vuông (số trong ô là số nhà), tên thành phố, ai đang giữ. me: người đang xem, ô của họ không ghi tên chủ. */
+function setRows(set, me) {
+  return set.map((k) => {
+    const o = S.owner[k];
+    return el("div", { className: "row" }, el("i", { className: o === me ? "own" : "", textContent: o === me && S.level[k] ? S.level[k] : "" }), tiles[k].name,
+      o === me ? "" : o >= 0 ? el("small", {}, dot(o), S.players[o].name) : el("small", { textContent: `trống · $${S.price[k]}` }));
+  });
 }
 /** Các bộ màu mà người này có ít nhất một ô; mỗi bộ là đủ ba ô của nó. */
 function landsOf(i) {
