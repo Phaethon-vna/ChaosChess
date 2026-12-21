@@ -66,6 +66,11 @@ Cả bàn chơi một mini game. Kết quả mini game quyết định thứ t�
 
 Sau đó có một **chuyện bất ngờ cho cả vòng**, như bão, động đất, sốt đất, vịt khổng lồ hay UFO. Bảng kinh tế ở góc màn hình cho biết giá đất đang lên hay xuống, và ai đang giữ bao nhiêu phần tài sản.
 
+**Ván càng về sau càng loạn:**
+- **Êm đềm** (khoảng 30% số vòng đầu): chỉ có chuyện nhẹ như mưa tiền, quà Noel, xổ số. Ít tiền và vỏ chuối rơi, giá đất ít biến động.
+- **Nóng dần** (giữa ván): thêm chuyện mức vừa như đi lùi, sốt đất, UFO, thanh tra thuế.
+- **Hỗn loạn** (khoảng 30% số vòng cuối): phần lớn là chuyện mạnh như bão cuốn, động đất, sổ đỏ bay, truy nã. Tiền và vỏ chuối rơi nhiều, giá đất lên xuống mạnh, số vòng chuyển đỏ.
+
 ## Nghề
 
 Đầu ván mỗi người chọn 1 trong 4 nghề được chia, không ai trùng ai. Có 19 nghề. Lương càng thấp thì tài riêng càng mạnh, ví dụ:
