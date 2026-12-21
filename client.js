@@ -1070,7 +1070,7 @@ function markFork() {
 
 /** Các ô có thể dừng trong lượt này, kể cả khi rẽ lối tắt; máy quay lùi vừa đủ để thấy hết. */
 function reachable() {
-  const p = S.players[S.turn], far = 12 * (1 + (p.boost ? 1 : 0) + (S.twist?.[0] === "speed" ? 1 : 0)) + (S.twist?.[0] === "tailwind" ? 3 : 0), slow = S.twist?.[0] === "slowmo", back = S.twist?.[0] === "reverse"; // giống roll() và walk() của máy chủ
+  const p = S.players[S.turn], far = 12 * (1 + (p.boost ? 1 : 0) + (S.twist?.[0] === "speed" ? 1 : 0)) + (S.twist?.[0] === "tailwind" ? 3 : 0) + (S.twist?.[0] === "dice3" ? 6 : 0), slow = S.twist?.[0] === "slowmo", back = S.twist?.[0] === "reverse"; // giống roll() và walk() của máy chủ
   const seen = new Set([p.pos]);
   let edge = [p.pos];
   for (let k = 0; k < (slow ? Math.ceil(far / 2) : far); k++) {

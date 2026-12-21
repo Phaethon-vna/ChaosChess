@@ -1868,6 +1868,41 @@ def test_new_twists():
     g.roll()
     assert g.doubles == 3 or p["pos"] == (sum(g.dice) + 1) // 2 or g.tiles[p["pos"]]["type"] in ("jail", "slide", "ladder")
 
+def test_wild_twists():
+    """9 tình huống mới: chạy được, không ai âm tiền, tiền đi đúng chỗ."""
+    for key in ("commune", "soulswap", "giveaway", "raid", "wedding", "football", "dice3", "mirror", "blackout"):
+        g = started(3)
+        g.players[0]["money"], g.players[2]["money"] = 3000, 100
+        total, pot, empty = sum(p["money"] for p in g.players), g.pot, g.owner.count(-1)
+        g.stir(key)
+        money = sum(p["money"] for p in g.players)
+        assert g.msg and all(p["money"] >= 0 for p in g.players), key
+        if key == "commune":
+            assert len({p["money"] for p in g.players}) == 1 and money > total - 3
+        if key == "soulswap":
+            assert sorted(p["money"] for p in g.players) == sorted([3000, 100, START_MONEY]) and g.players[2]["money"] == 3000
+        if key == "giveaway":
+            assert g.owner.count(-1) == empty - 3 and all(g.owner.count(i) == 1 for i in range(3))
+        if key == "raid":
+            assert g.players[0]["pos"] == JAIL and g.players[0]["skip"] == "jail"
+        if key in ("wedding", "football"):
+            assert money + g.pot - pot >= total
+    g = started(2)
+    land = next(i for i, t in enumerate(g.tiles) if t["type"] == "land")
+    g.owner[land], g.cur["pos"] = 1, land
+    g.stir("mirror")
+    a, b = g.players[g.turn]["money"], g.players[1 - g.turn]["money"]
+    g.owner[land] = 1 - g.turn
+    g.pay_rent(land)
+    assert g.players[g.turn]["money"] > a and g.players[1 - g.turn]["money"] < b  # chủ đất trả ngược
+    g = started(2)
+    g.stir("blackout")
+    g.cur["pos"] = land
+    g.owner[land] = -1
+    g.land()
+    assert g.phase != "buy" and "mất điện" in g.msg
+
+
 
 def test_twists():
     def stirred(key):

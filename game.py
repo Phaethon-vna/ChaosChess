@@ -113,6 +113,22 @@ FATES = {
     "goldfish": (-80, "cá vàng nhảy khỏi bể, gọi cấp cứu thú y hết $80"),
     "auntie": (230, "đi ăn cỗ, được bà dì giới thiệu việc làm thêm $230"),
     "queue": (150, "xếp hàng hai tiếng không biết bán gì, hóa ra phát tiền, được $150"),
+    "football": (-130, "cá độ đội nhà thắng, đội nhà thua 0-7, mất $130"),
+    "marathon": (190, "chạy marathon lạc đường mà vẫn về nhất vì đi tắt, thưởng $190"),
+    "update": (-160, "bấm \"cập nhật\" lúc nộp bài, máy chạy 3 tiếng, đền deadline $160"),
+    "ai": (240, "nhờ AI viết đơn xin tăng lương, sếp đọc xong khóc và duyệt $240"),
+    "exam": (160, "đi thi đoán bừa cả bài, trúng hết, được thưởng $160"),
+    "teacher": (-100, "bị cô giáo gọi phụ huynh, phải mời cả nhà đi ăn chuộc lỗi $100"),
+    "dentist": (-200, "nhổ một cái răng khôn, nha sĩ nhổ luôn $200"),
+    "jam": (-120, "kẹt xe ba tiếng, gọi đồ ăn giao tới tận xe hết $120"),
+    "cook": (180, "nấu ăn cháy khét, quay video \"món mới\" lại được nhãn hàng trả $180"),
+    "fashion": (-170, "mua áo hàng hiệu, về nhà thấy chữ in sai chính tả, mất $170"),
+    "travel": (-210, "đặt khách sạn \"view biển\", tới nơi thấy biển quảng cáo, mất $210"),
+    "office": (200, "lỡ bấm \"trả lời tất cả\", cả công ty khen ý tưởng hay, thưởng $200"),
+    "science": (150, "trồng cây bằng nhạc bolero, cây lớn nhanh, bán được $150"),
+    "pet": (-140, "chó cưng ăn mất dép, cái dép giá $140"),
+    "rain": (110, "trời mưa bán áo mưa trước cổng trường, lời $110"),
+    "stock": (-230, "nghe hội nhóm bảo cổ phiếu \"chắc chắn lên\", nó chắc chắn xuống, mất $230"),
 }
 
 EVENTS = {
@@ -168,6 +184,15 @@ TWISTS = {
     "bill": ("tax", "Hóa đơn điện tăng vọt", "Mỗi căn nhà tốn $60 tiền điện, tiền vào rương kho báu", False),
     "ghost": ("halo", "Ma ám khu nhà giàu", "Ma về căn nhà đắt nhất của người giàu nhất. Nhà sập một tầng, cả bàn kéo tới xem ma được $100", False),
     "lotto": ("chance", "Xổ số khu phố", "Mỗi người góp $100, một người ôm hết kèm $500 của ban tổ chức", False),
+    "dice3": ("chance", "Xúc xắc ba hột", "Cả vòng này ai đổ cũng có thêm một hột thứ ba", True),
+    "mirror": ("swap", "Gương thần đảo ngược", "Cả vòng này dừng ở đất người khác thì chủ đất phải trả tiền thuê cho mình", True),
+    "blackout": ("freeze", "Mất điện toàn thành", "Cả vòng này không ai mua đất hay xây nhà được", True),
+    "commune": ("salary", "Chia đều cả làng", "Tiền mặt cả bàn gom lại rồi chia đều mỗi người một phần", False),
+    "soulswap": ("halo", "Hoán đổi linh hồn", "Người giàu nhất và người nghèo nhất tỉnh dậy trong thân xác nhau: đổi tiền mặt và chỗ đứng", False),
+    "giveaway": ("hut", "Bốc thăm tặng đất", "Mỗi người được tặng một ô đất trống ngẫu nhiên", False),
+    "raid": ("gojail", "Càn quét bất ngờ", "Người giàu nhất bị mời về đồn uống trà, vào tù luôn", False),
+    "wedding": ("heart", "Đám cưới cả làng", "Một người cưới, cả bàn mỗi người mừng $80", False),
+    "football": ("crown", "Giải bóng đá phường", "Cả bàn chia hai đội đá một trận: đội thắng mỗi người $150, đội thua góp $60 vào rương", False),
 }
 GOSSIP = [
     "ba năm chưa giặt rèm", "nói \"tới nơi rồi\" khi còn đang nằm trên giường", "lấy dép đẹp nhất lúc tan tiệc", "hát karaoke chỉ giữ mic chứ không hát",
@@ -175,6 +200,9 @@ GOSSIP = [
     "đi tập thể dục chỉ để chụp hình", "có ba cái áo mưa, cái nào cũng của người khác",
     "đặt báo thức 7 cái, tắt cả 7", "xem phim kinh dị phải bật đèn và mở cửa", "giả vờ nghe máy để khỏi chào người quen",
     "đi chợ mua hành về quên mua thịt", "bấm thang máy liên tục cho nó nhanh", "đọc hết bình luận rồi mới đọc bài",
+    "xem bóng đá thì chửi trọng tài, đá bóng thì đứng ngoài", "mua máy chạy bộ để phơi đồ", "học tiếng Anh 5 năm vẫn dừng ở bài My family",
+    "đặt mật khẩu là 123456 rồi quên", "đi du lịch chỉ để ngủ khách sạn", "nấu mì gói mà vẫn khét",
+    "đội mũ bảo hiểm nhưng quên cài quai", "nói \"em ăn gì cũng được\" rồi chê hết", "nhắn \"đang tới\" khi chưa tắm", "trồng xương rồng mà cây vẫn chết",
 ]
 # Sự kiện riêng của từng đảo, chỉ ảnh hưởng người đang đứng trên đảo: như trên, thêm tầng của đảo
 ISLES = {
@@ -188,8 +216,8 @@ ISLES = {
 OPENING = ["noel", "stock", "bags", "jobswap", "gossip", "lotto", "coins", "peels"]  # tình huống vòng 1: chỉ loại nhẹ, chưa ai có đất và cả bàn còn đứng chung một chỗ
 ISLE_CHANCE = 0.35  # đầu vòng, khả năng sự kiện của một đảo thế chỗ tình huống cả bàn
 # Nhịp ván: đầu ván êm đềm, giữa ván nóng dần, cuối ván hỗn loạn. Tình huống chia ba mức nhẹ, vừa, mạnh
-MILD = {"karaoke", "tiktok", "lixi", "noel", "bags", "gossip", "lotto", "coins", "peels", "karma", "tailwind", "flash", "itemrain", "rumor", "party", "builders"}
-WILD = {"ghost", "shuffle", "storm", "quake", "deeds", "gather", "kaiju", "robbers", "chase", "crash"}
+MILD = {"wedding", "football", "karaoke", "tiktok", "lixi", "noel", "bags", "gossip", "lotto", "coins", "peels", "karma", "tailwind", "flash", "itemrain", "rumor", "party", "builders"}
+WILD = {"mirror", "commune", "soulswap", "ghost", "shuffle", "storm", "quake", "deeds", "gather", "kaiju", "robbers", "chase", "crash"}
 HEAT = [  # (tên, tới đâu của ván thì sang mức sau, mức tình huống được rút, cọc tiền và vỏ chuối mỗi vòng, độ biến động giá, khả năng sự kiện đảo)
     ("Êm đềm", 0.3, ("mild",), 1, 0.5, ISLE_CHANCE),
     ("Nóng dần", 0.7, ("mild", "mid"), 2, 1.0, ISLE_CHANCE),
@@ -444,6 +472,16 @@ CARDS = [
     ("Bạn hắt hơi trúng lúc đấu giá. Mất $210 cho cái bình không nắp", "money", -210, "bottle"),
     ("Bạn mở tiệc, quên mời ai là bị giận. Trả mỗi người $50 tiền dỗ", "each", -50, "party"),
     ("Cả nhóm thua cược vì bạn ăn được hết tô bún khổng lồ. Mỗi người trả $60", "each", 60, "chef"),
+    ("Sút phạt đền trúng cột dọc, bóng bay vào xe ông bầu. Đền $140", "money", -140, "crown"),
+    ("Đăng ảnh ăn sáng lúc 11 giờ trưa, được nhãn hàng ngũ cốc trả $120", "money", 120, "pixel"),
+    ("Máy tính hỏng, thợ chỉ rút điện cắm lại. Mất $100 tiền công", "money", -100, "hammer"),
+    ("Thi vấn đáp, trả lời \"câu này em biết nhưng em không nói\". Thầy cho qua, khao cả nhóm $30", "each", -30, "chef"),
+    ("Vào phòng gym ngồi máy massage cả buổi. Ngủ quên, mất lượt sau", "freeze", 0, "freeze"),
+    ("Taxi đi vòng ba vòng hồ. Mất $90", "money", -90, "sailboat"),
+    ("Nấu món \"bí truyền\" cho cả nhóm ăn thử, mỗi người trả $40 vì quá ngon", "each", 40, "chef"),
+    ("Dự báo thời tiết nói nắng, trời mưa đá. Mua ô giá cắt cổ $70", "money", -70, "freeze"),
+    ("Livestream bán hàng, khách duy nhất là mẹ. Mẹ mua hết $150", "money", 150, "heart"),
+    ("Đi phỏng vấn mặc nhầm đồ ngủ, công ty khen sáng tạo, thưởng $170", "money", 170, "shades"),
     ("Bạn giữ bí mật của cả bàn. Mỗi người trả $45 để bạn im", "each", 45, "headset"),
     ("Đi vệ sinh giữa phim, quay lại ngồi nhầm rạp. Mất lượt sau", "freeze", 0, "toilet"),
     ("Thầy bói nói hôm nay hợp màu đỏ…", "gamble", 250, "crystal"),
@@ -739,6 +777,10 @@ class Game:
             self.wait("show", 3, self.next_turn)
         else:
             steps = sum(self.dice) + 3 * (self.twist == "tailwind")
+            if self.twist == "dice3":
+                third = self.rng.randint(1, 6)
+                steps += third
+                self.msg += f" + hột thứ ba {third}"
             if self.twist == "slowmo":
                 steps = (steps + 1) // 2
             times = 1 + p["boost"] + (self.twist == "speed")
@@ -903,7 +945,9 @@ class Game:
             self.msg = f"{name} choáng váng dừng ở {t['name']}"
         elif kind == "land":
             o = self.owner[i]
-            if o == self.turn or o < 0:
+            if (o == self.turn or o < 0) and self.twist == "blackout":
+                self.msg = f"{name} tới {t['name']} nhưng mất điện, không ai làm giấy tờ, đành đi về"
+            elif o == self.turn or o < 0:
                 up = o == self.turn
                 cost = self.price(i) // (4 if p["job"] == "Thợ xây" else 2) if up else self.price(i) * (3 if p["job"] == "Môi giới nhà đất" else 4) // (8 if self.twist == "flash" else 4)
                 if p["money"] >= cost and not (up and self.level[i] >= MAX_LEVEL):
@@ -918,7 +962,7 @@ class Game:
                 cost = int(max(BUYOUT[0] * self.value(i), BUYOUT[1] * rent) * (0.75 if p["job"] == "Môi giới nhà đất" else 1))
                 if p["money"] >= cost:
                     owner = self.players[o]["name"]
-                    self.offer = {"tile": i, "cost": cost, "up": False, "rent": rent, "title": f"{t['name']} của {owner}", "yes": f"Mua lại ${cost}", "no": f"Trả thuê ${rent}" if rent else "Ở miễn phí",
+                    self.offer = {"tile": i, "cost": cost, "up": False, "rent": rent, "title": f"{t['name']} của {owner}", "yes": f"Mua lại ${cost}", "no": f"Được nhận ${rent}" if self.twist == "mirror" else f"Trả thuê ${rent}" if rent else "Ở miễn phí",
                                   "text": f"Đất của {owner}. Trả thuê rồi đi tiếp, hay mua đứt{' cả nhà' if self.level[i] else ''}?"}
                     return self.wait("buy", 24 if p["on"] else 4, lambda: self.decide(False))  # gồm cả lúc diễn cảnh ghé nhà
                 self.pay_rent(i)
@@ -957,6 +1001,9 @@ class Game:
         name, place = p["name"], self.tiles[i]["name"]
         off = f" (giảm {100 - round(100 * rent / full)}% {'nhờ giỏi luật' if p['job'] == 'Luật sư' else 'vì nghèo hơn'})" if rent < full else ""
         self.msg = f"{name} trả ${rent} tiền thuê {place} cho {self.players[o]['name']}{off}" if rent else f"Đình công! {name} ở {place} miễn phí"
+        if self.twist == "mirror":  # gương thần: chủ đất trả ngược cho người dừng chân
+            self.msg = f"Gương thần! {self.players[o]['name']} phải trả {name} ${rent} vì dám có đất ở {place}"
+            return self.pay(o, rent, self.turn)
         p["stats"]["rent"] += rent
         self.pay(self.turn, rent, o)
 
@@ -1228,6 +1275,51 @@ class Game:
                         self.players[i]["money"] += 100
             else:
                 self.msg = f"Ma đi tìm nhà của {self.players[rich]['name']} mà không thấy, đành ngồi uống trà rồi về"
+        elif key == "commune":
+            total = sum(p["money"] for p in ps)
+            for p in ps:
+                p["money"] = total // len(ps)
+            self.msg = f"Cả làng gom được ${total}, chia đều mỗi người ${total // len(ps)}. Người giàu khóc, người nghèo cười"
+        elif key == "soulswap":
+            rich, poor = self.players[max(alive, key=self.worth)], self.players[min(alive, key=self.worth)]
+            if rich is poor:
+                self.msg = "Linh hồn bay vòng vòng rồi về chỗ cũ"
+            else:
+                rich["money"], poor["money"] = poor["money"], rich["money"]
+                (a, b) = rich["pos"], poor["pos"]
+                rich.update(pos=b, fly=True)
+                poor.update(pos=a, fly=True)
+                self.msg = f"{rich['name']} và {poor['name']} tỉnh dậy trong thân xác nhau! Đổi tiền mặt và chỗ đứng, đất vẫn giữ nguyên"
+        elif key == "giveaway":
+            empty, got = [j for j in lands if self.owner[j] < 0], []
+            for i in rng.sample(alive, len(alive)):
+                if empty:
+                    j = empty.pop(rng.randrange(len(empty)))
+                    self.owner[j], self.level[j] = i, 0
+                    got.append(f"{self.players[i]['name']} được {self.tiles[j]['name']}")
+            self.msg = " · ".join(got) or "Hết đất trống để tặng, ban tổ chức xin lỗi và về"
+        elif key == "raid":
+            p = self.players[max(alive, key=self.worth)]
+            p.update(pos=JAIL, skip="jail", fly=True)
+            p["stats"]["jail"] += 1
+            self.msg = f"{p['name']} giàu quá đáng ngờ, bị mời về đồn uống trà!"
+        elif key == "wedding":
+            w = rng.choice(alive)
+            for i in alive:
+                if i != w:
+                    self.pay(i, 80, w)
+            self.msg = f"{self.players[w]['name']} cưới {rng.choice(['bạn thân từ mẫu giáo', 'người quen trên mạng', 'crush mười năm', 'người bán trà sữa đầu ngõ'])}! Cả bàn mừng mỗi người $80"
+        elif key == "football":
+            order = rng.sample(alive, len(alive))
+            won, lost = order[: len(order) // 2], order[len(order) // 2:]
+            for i in won:
+                self.players[i]["money"] += 150
+            for i in lost:
+                paid = min(60, self.players[i]["money"])
+                self.players[i]["money"] -= paid
+                self.pot += paid
+            names = lambda team: ", ".join(self.players[i]["name"] for i in team)
+            self.msg = f"Đội {names(won)} thắng {rng.randint(1, 5)}-0 nhờ {rng.choice(['thủ môn đối thủ mải xem điện thoại', 'bóng nảy trúng đầu ăn may', 'trọng tài là bà ngoại', 'đối thủ đá phản lưới ba quả'])}. Đội {names(lost)} góp tiền nước"
         elif key == "lotto":
             pot = 500
             for p in ps:
@@ -1386,7 +1478,7 @@ class Game:
         keys += [k for k in FATES if p["kids"] or k not in ("scholar", "vase")] + ["birthday", "reunion"]
         lands = [i for i, o in enumerate(self.owner) if o == self.turn and self.level[i] < MAX_LEVEL]
         big = [k for k in keys if k in ("marry", "shop", "house", "invest", "study", "child")]
-        key = rng.choice(keys + big * 3 + ["repair"] * bool(lands))
+        key = rng.choice(keys + big * 4 + ["repair"] * bool(lands))  # nhiều chuyện vặt nên lựa chọn lớn nhân 4 để vẫn chiếm chừng 1/3
         if self.endless and rng.random() < LIFE_PUSH:  # chế độ Vô hạn: thường ra đúng mốc Cuộc đời còn thiếu
             got = self.goals(self.turn)
             key = next((k for k, need in (("marry", not got[0]), ("child", not got[1]), ("shop", not got[2]), ("house", not got[3])) if need and k in keys), key)  # lựa chọn lớn ra thường hơn chuyện vặt

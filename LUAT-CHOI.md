@@ -77,9 +77,9 @@ Cả bàn chơi một mini game. Kết quả mini game quyết định thứ t�
 Sau đó có một **chuyện bất ngờ cho cả vòng**, như bão, động đất, sốt đất, vịt khổng lồ hay UFO. Bảng kinh tế ở góc màn hình cho biết giá đất đang lên hay xuống, và ai đang giữ bao nhiêu phần tài sản.
 
 **Ván càng về sau càng loạn:**
-- **Êm đềm** (khoảng 30% số vòng đầu): chỉ có chuyện nhẹ như mưa tiền, quà Noel, xổ số. Ít tiền và vỏ chuối rơi, giá đất ít biến động.
-- **Nóng dần** (giữa ván): thêm chuyện mức vừa như đi lùi, sốt đất, UFO, thanh tra thuế.
-- **Hỗn loạn** (khoảng 30% số vòng cuối): phần lớn là chuyện mạnh như bão cuốn, động đất, sổ đỏ bay, truy nã, hay **Bàn cờ đảo lộn**: cả bản đồ bị xáo tung, đất mang theo chủ và nhà sang chỗ mới. Tiền và vỏ chuối rơi nhiều, giá đất lên xuống mạnh, số vòng chuyển đỏ.
+- **Êm đềm** (khoảng 30% số vòng đầu): chỉ có chuyện nhẹ như mưa tiền, quà Noel, xổ số, đám cưới cả làng, giải bóng đá phường. Ít tiền và vỏ chuối rơi, giá đất ít biến động.
+- **Nóng dần** (giữa ván): thêm chuyện mức vừa như đi lùi, sốt đất, UFO, thanh tra thuế, **xúc xắc ba hột** (cả vòng đổ thêm một hột), **mất điện** (cả vòng không ai mua đất hay xây nhà), bốc thăm tặng đất, càn quét bắt người giàu nhất vào tù.
+- **Hỗn loạn** (khoảng 30% số vòng cuối): phần lớn là chuyện mạnh như bão cuốn, động đất, sổ đỏ bay, truy nã, hay **Bàn cờ đảo lộn**: cả bản đồ bị xáo tung, đất mang theo chủ và nhà sang chỗ mới. Còn có **Gương thần** (cả vòng chủ đất trả tiền thuê cho người dừng chân), **Chia đều cả làng** (gom tiền mặt cả bàn chia đều) và **Hoán đổi linh hồn** (người giàu nhất và nghèo nhất đổi tiền mặt và chỗ đứng). Tiền và vỏ chuối rơi nhiều, giá đất lên xuống mạnh, số vòng chuyển đỏ.
 
 ## Nghề
 
