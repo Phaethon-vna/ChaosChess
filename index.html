@@ -204,6 +204,9 @@ body[data-phase=over] #players { display: none; }
 #card { position: fixed; left: 68%; top: 50%; width: 290px; margin: -210px 0 0 -145px; padding: 14px 18px 18px; display: grid; gap: 8px; justify-items: center; text-align: center; border-radius: 34px; border: 7px solid #fff; background: linear-gradient(var(--c) 0 150px, var(--paper) 150px); box-shadow: 0 10px 0 #5b463626, 0 18px 40px #5b463640; }
 #card .who { display: flex; align-items: center; gap: 6px; font-weight: 800; background: #ffffffc0; border-radius: 20px; padding: 2px 14px 2px 3px; }
 #card .who.heat0 b { color: #2f9a5a; } #card .who.heat1 b { color: #e07a1f; } #card .who.heat2 b { color: #d12f45; }
+.pl .goals { display: flex; align-items: center; gap: 2px; font-size: 12px; font-weight: 800; } /* chế độ Vô hạn: mốc Cuộc đời viên mãn */
+.pl .goals .pic { width: 20px; height: 20px; opacity: .4; filter: grayscale(1); }
+.pl .goals .pic.on { opacity: 1; filter: none; }
 #round.heat2 { color: #d12f45; } /* cuối ván: số vòng chuyển đỏ */
 #card .who .face { width: 30px; height: 30px; border-width: 2px; }
 #card .art { display: grid; place-items: center; width: 150px; height: 150px; margin: -6px 0; border-radius: 50%; background: radial-gradient(#fff, #ffffff90 60%, #ffffff00 72%); }

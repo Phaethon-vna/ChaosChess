@@ -35,7 +35,7 @@ function chooseMusic(now) {
     return setMusic(["grass", "dusk", "ice"][theme.land], { quiet, speed: snap.dur - snap.time < 10 ? 1.15 : 1 }); // mười giây cuối nhanh hẳn lên
   }
   const place = tiles[(S.players[S.you] ?? S.players[S.turn])?.pos]?.tier ?? 0; // mỗi đảo một bài, theo chỗ mình đang đứng
-  setMusic(["jungle", "sea", "snow"][place], { quiet, place, speed: S.round >= S.rounds ? 1.12 : 1 });
+  setMusic(["jungle", "sea", "snow"][place], { quiet, place, speed: S.round >= S.rounds && !S.endless ? 1.12 : 1 });
 }
 let lastTick = -1;
 /** Năm giây cuối của lượt mình hoặc của mini game thì kêu tích tắc. */
@@ -2684,6 +2684,8 @@ const jobList = (jobs, disabled = false) => el("div", { className: "jobs" }, ...
 
 /** Thẻ bài lật ra khi ai đó dừng ở một ô hoặc gặp sự kiện; mua đất và chuyện Cuộc đời cũng bấm ngay trên thẻ. Trả về true nếu đang hiện. */
 /** Nhịp ván do máy chủ tính: đầu ván êm đềm, giữa ván nóng dần, cuối ván hỗn loạn. */
+/** Chế độ Vô hạn: năm mốc Cuộc đời viên mãn, cùng thứ tự với máy chủ. */
+const LIFE_GOALS = [["heart", "Kết hôn"], ["pacifier", "Có con"], ["chef", "Từng mở quán"], ["hut", "Có nhà"], ["salary", "Dư dả $5000"]];
 const HEAT_NAMES = ["Êm đềm", "Nóng dần", "Hỗn loạn!"];
 const CARD_TITLE = { champ: "Thắng sớm!", jail: "Ngồi tù", freeze: "Đóng băng", gojail: "Vào tù", salary: "Lĩnh lương", award: "Giải bí mật", meet: "Chạm mặt" };
 /** Bảng kinh tế ở góc màn hình: chỉ số giá đất qua các vòng, nơi lên xuống mạnh nhất, luật đang có hiệu lực, ai đang giữ bao nhiêu phần tài sản. */
@@ -2756,7 +2758,7 @@ function renderCard() {
   const kids = [
     el("div", { className: "who" }, faceOf(S.turn), S.players[S.turn].name, ...(meeting ? [" ×", faceOf(S.meet), S.players[S.meet].name] : [])),
     cardArt(S.art || (t && !item ? artOf(t) : S.icon), meeting ? "chaos" : slip ? "bad" : item ? "item" : S.icon === "champ" ? "win" : land ? GROUPS[t.group] : undefined),
-    el("h2", { textContent: (meeting ? CARD_TITLE.meet : slip ? "Vỏ chuối!" : null) ?? item?.[0] ?? t?.name ?? CARD_TITLE[S.icon] ?? "" }),
+    el("h2", { textContent: (meeting ? CARD_TITLE.meet : slip ? "Vỏ chuối!" : S.icon === "champ" && S.endless ? "Chiến thắng!" : null) ?? item?.[0] ?? t?.name ?? CARD_TITLE[S.icon] ?? "" }),
   ];
   if (buy) {
     if (o.life) kids.push(el("b", { textContent: o.title }));
@@ -2799,6 +2801,7 @@ function renderHud() {
       s.style.setProperty("--g", GROUPS[tiles[set[0]].group]);
       return s;
     })));
+    if (!mini && p.goals) info.append(el("div", { className: "goals", title: "Cuộc đời viên mãn" }, ...LIFE_GOALS.map(([icon, what], k) => Object.assign(pic(icon), { className: `pic${p.goals[k] ? " on" : ""}`, title: `${what}${p.goals[k] ? " ✓" : ""}`, alt: what })), el("span", { textContent: `${p.goals.filter(Boolean).length}/5` })));
     if (!mini) info.append(el("div", { className: "row hint" },
       el("span", { textContent: status || `Tổng ${cash(p.worth)}` }),
       el("span", {}, ...p.items.map(pic))));
@@ -2810,7 +2813,7 @@ function renderHud() {
   }));
   const me = S.players[S.you], [gold, pot] = S.treasure, on = playing && me;
   const far = !on ? "" : tiles[gold].tier !== tiles[me.pos].tier ? ` ở tầng ${tiles[gold].tier + 1}` : ` cách ${dist(me.pos, gold)} ô`;
-  $("#round").textContent = !playing ? "" : S.drill ? "Đang tập" : S.round === S.rounds ? "Vòng cuối!" : `Vòng ${S.round}/${S.rounds}`;
+  $("#round").textContent = !playing ? "" : S.drill ? "Đang tập" : S.endless ? `Vòng ${S.round} · Vô hạn` : S.round === S.rounds ? "Vòng cuối!" : `Vòng ${S.round}/${S.rounds}`;
   $("#round").title = playing ? `Nhịp ván: ${HEAT_NAMES[S.heat]}` : "";
   $("#round").className = playing ? `heat${S.heat}` : "";
   const lasting = playing && !S.mini && S.phase !== "over" && S.twist?.[4];
@@ -2844,7 +2847,7 @@ function renderHud() {
       const go = btn("Bắt đầu", () => ({ t: "start", rounds }), true);
       go.disabled = S.players.length < 2;
       kids.push(el("div", { className: "setup" },
-        el("div", { className: "rounds", role: "group", ariaLabel: "Số vòng" }, ...[10, 20, 30, 40].map((n) => el("button", { type: "button", textContent: `${n} vòng`, ariaPressed: n === rounds, onclick: () => { rounds = n; renderHud(); } }))), go));
+        el("div", { className: "rounds", role: "group", ariaLabel: "Số vòng" }, ...[10, 20, 30, 40, 0].map((n) => el("button", { type: "button", textContent: n ? `${n} vòng` : "Vô hạn", title: n ? "" : "Không giới hạn vòng: thắng bằng độc quyền, phá sản cả bàn hoặc Cuộc đời viên mãn", ariaPressed: n === rounds, onclick: () => { rounds = n; renderHud(); } }))), go));
       kids.push(btns(edit, el("button", { type: "button", textContent: drilling ? "Đóng danh sách" : "Tập mini game", ariaExpanded: drilling, onclick: () => { drilling = !drilling; renderHud(); } })));
       if (drilling) kids.push(el("div", { className: "drills" }, ...MINIS.map(([id, title]) => { const b = btn(title, { t: "practice", id }); b.style.setProperty("--c", THEMES[id].floor[0]); return b; })));
       if (go.disabled) kids.push(el("p", { className: "hint", textContent: "Cần ít nhất 2 người để bắt đầu" }));

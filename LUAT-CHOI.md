@@ -10,6 +10,16 @@ Có 3 cách thắng:
 2. **Độc quyền: có đủ 2 bộ màu cùng lúc.** Mỗi bộ màu gồm 3 thành phố cùng màu. Ai đạt được là thắng ngay, kể cả khi chưa giàu nhất. Luật này tính từ vòng 3.
 3. **Là người cuối cùng chưa phá sản.**
 
+### Chế độ Vô hạn
+
+Chủ phòng chọn **Vô hạn** thay cho số vòng. Ván không có vòng cuối, không tính ai giàu nhất. Chỉ thắng bằng một trong 3 cách:
+
+1. **Độc quyền** như trên.
+2. **Là người cuối cùng chưa phá sản.**
+3. **Cuộc đời viên mãn:** cùng lúc có đủ 5 mốc **Kết hôn**, **Có con**, **Từng mở quán** (quán ế đóng cửa vẫn tính), **Có nhà** (một ô đất có ít nhất một căn nhà) và **Dư dả** (tiền mặt từ $5000).
+
+Ở chế độ này, dừng ở ô Cuộc đời thường ra đúng mốc bạn còn thiếu. Bảng người chơi hiện 5 biểu tượng mốc và số mốc đã đạt. Ai còn thiếu đúng một mốc thì bảng kinh tế cũng nháy đỏ. Nhịp hỗn loạn, giá thuê và tiền Cuộc đời tăng dần tới vòng 30 rồi giữ nguyên. Thử bằng máy, một ván thường kết thúc ở khoảng vòng 30 tới 47.
+
 Khi ai đó chỉ còn thiếu một ô là độc quyền, bảng kinh tế ở góc trên bên phải sẽ nháy đỏ, ví dụ "Hai thiếu Vienna là độc quyền!". Muốn chặn thì dừng ở đất của người đó và chọn **mua lại**.
 
 Cuối ván có 3 danh hiệu bí mật, như "Bao cát" hay "Khách quen nhà tù". Danh hiệu chỉ để vui, không có tiền, nên không làm đổi thứ hạng.

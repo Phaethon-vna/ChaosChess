@@ -1810,6 +1810,23 @@ def test_heat():
         assert game.strength(g.twist) in game.HEAT[want][2]  # đầu ván chỉ tình huống nhẹ, cuối ván toàn loại vừa và mạnh
 
 
+def test_endless():
+    g = started(3)
+    g.start(0)
+    assert g.endless and g.rounds == game.HORIZON
+    g.round = 80
+    assert g.done() == 1 and g.heat() == 2  # quá mốc thì giữ ở mức cao nhất, không lỗi
+    g.round = 5
+    p, land = g.players[1], next(i for i, t in enumerate(g.tiles) if t["type"] == "land")
+    p.update(married=True, kids=1, opened=True, money=game.SAVINGS)
+    assert g.victor() is None and g.threats() == [[1, "thiếu có nhà là viên mãn"]]
+    g.owner[land], g.level[land] = 1, 1
+    assert g.victor()[0] == 1
+    g.endless = False
+    assert g.victor() is None  # chế độ thường không thắng bằng Cuộc đời
+    assert g.public()["players"][1]["goals"] is None
+
+
 def test_twists():
     def stirred(key):
         g = started(3)

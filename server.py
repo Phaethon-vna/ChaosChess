@@ -170,7 +170,7 @@ def handle(conn, m):
         broadcast(avatar_msg())
         game.dirty = True
     elif t == "start" and host and game.phase == "lobby" and len(game.players) >= 2:
-        game.start(m["rounds"] if m.get("rounds") in (10, 20, 30, 40) else 20)
+        game.start(m["rounds"] if m.get("rounds") in (0, 10, 20, 30, 40) else 20)  # 0 là chế độ Vô hạn
     elif t == "practice" and host and game.phase == "lobby":
         cls = next((c for c in MINIGAMES if c.id == m.get("id")), None)
         if cls:
