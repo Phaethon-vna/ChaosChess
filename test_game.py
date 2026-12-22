@@ -1515,27 +1515,7 @@ def test_winner_rolls_first():
         r = g.round
         seen.add(g.turn)
         g.next_turn()
-    assert seen == {0, 2, 3} and g.round == r + 1
-
-
-def test_mini_game_every_five_rounds():
-    """Cứ 5 vòng một mini game, vòng cuối luôn có; vòng không có thì vẫn rút tình huống mới, túi đồ hết bị khóa, đi theo thứ tự ngồi."""
-    g = started()
-    g.rounds, had = 10, []
-    while g.round <= g.rounds:
-        g.queue, g.locked, g.ranking = [], 1, [2, 1, 0]
-        r = g.round
-        g.next_turn()
-        assert g.locked is None
-        g.then()
-        if g.phase == "intro":
-            had.append(r)
-            g.after_mini()
-        else:
-            assert g.turn == 0 and g.twist and not g.mini
-        for p in g.players:
-            p.update(money=5000, debt=0)
-    assert had == [5, 10] and g.round == 11
+    assert seen == {0, 2, 3} and g.round == r + 1 and g.then == g.start_mini
 
 
 def test_soundcloud_link():

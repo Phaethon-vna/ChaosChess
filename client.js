@@ -27,7 +27,7 @@ const today = new Date(), NOEL = today.getMonth() === 11 || (today.getMonth() ==
 /** Bài nhạc hợp với khung cảnh đang thấy. */
 function chooseMusic(now) {
   const phase = entered ? S?.phase : "lobby", quiet = !!S?.paused;
-  runCloud(!!tune && entered && !own.board.length && !["intro", "mini"].includes(phase), quiet);
+  runCloud(!!tune && entered && !own.board.length, quiet);
   if (!phase || phase === "lobby") return setMusic(NOEL ? "noel" : "lobby", { theme: true });
   if (phase === "over") return setMusic("over", { theme: true });
   if (phase === "intro") return setMusic("prep", { quiet });
@@ -39,7 +39,7 @@ function chooseMusic(now) {
   const last = S.round >= S.rounds && !S.endless;
   setMusic(["jungle", "sea", "snow"][place], { quiet, place, theme: last, speed: last ? 1.12 : 1 });
 }
-/** Playlist SoundCloud của phòng: thanh phát chính thức của SoundCloud, mỗi máy tự phát. Mini game thì tạm dừng cho nhạc mini game; không phát được thì nhạc của game chạy như thường. */
+/** Playlist SoundCloud của phòng: thanh phát chính thức của SoundCloud, mỗi máy tự phát, chạy suốt cả ván; không phát được thì nhạc của game chạy như thường. */
 let tune = "", tuneNote = "", cloud = null;
 function setTune(url) {
   if (url === tune) return;
@@ -3184,7 +3184,7 @@ function drawSettings() {
   const link = el("input", { type: "text", value: tune, placeholder: "https://soundcloud.com/…", ariaLabel: "Link SoundCloud", onkeydown: (e) => e.key === "Enter" && play() });
   $("#setup .body").replaceChildren(
     el("h3", { textContent: "Âm thanh" }), slider("master", "Âm lượng chung"), slider("music", "Nhạc nền"), slider("sfx", "Hiệu ứng"), slider("ambient", "Tiếng môi trường"), toggle("Tắt tiếng", settings.mute, settings.mute ? "Đang tắt" : "Đang bật", toggleMute),
-    el("h3", { textContent: "Nhạc SoundCloud của phòng" }), el("p", { className: "hint", textContent: tuneNote || (tune ? "Cả phòng đang nghe playlist này lúc đi trên bàn cờ." : "Dán link playlist hoặc bài hát trên soundcloud.com, cả phòng cùng nghe.") + (host ? "" : " Vào phòng rồi, chủ phòng mới đổi được.") }),
+    el("h3", { textContent: "Nhạc SoundCloud của phòng" }), el("p", { className: "hint", textContent: tuneNote || (tune ? "Cả phòng đang nghe playlist này." : "Dán link playlist hoặc bài hát trên soundcloud.com, cả phòng cùng nghe.") + (host ? "" : " Vào phòng rồi, chủ phòng mới đổi được.") }),
     host ? row("Link", link, el("button", { type: "button", textContent: "Phát", onclick: play }), ...(tune ? [el("button", { type: "button", textContent: "Bỏ", ariaLabel: "Bỏ nhạc SoundCloud", onclick: () => send({ t: "tune", url: "" }) })] : [])) : "",
     el("h3", { textContent: "Nhạc của tôi" }), el("p", { className: "hint", textContent: musicNote || "Chọn file nhạc có sẵn trên máy bạn. Chỉ máy này nghe, không gửi cho ai. Không chọn thì nghe nhạc chung của phòng." }),
     ...[["board", "Bàn cờ"], ["mini", "Mini game"]].map(([kind, label]) => {
