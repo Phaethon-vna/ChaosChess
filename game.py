@@ -249,13 +249,15 @@ ISLES = {
 }
 OPENING = ["butler", "stock", "bags", "jobswap", "gossip", "lotto", "coins", "peels", "wager"]  # tình huống vòng 1: chỉ loại nhẹ, chưa ai có đất và cả bàn còn đứng chung một chỗ
 ISLE_CHANCE = 0.35  # đầu vòng, khả năng sự kiện của một đảo thế chỗ tình huống cả bàn
-TWICE = 0, 0.3, 0.6  # khả năng một vòng có hai tình huống liền nhau, theo nhịp ván
+TWICE = 0, 0.15, 0.35  # khả năng một vòng có hai tình huống liền nhau, theo nhịp ván
 # Nhịp ván: đầu ván êm đềm, giữa ván nóng dần, cuối ván hỗn loạn. Tình huống chia ba mức nhẹ, vừa, mạnh
-MILD = {"aura", "sixseven", "npc", "scam", "gacha", "fomo", "grass", "copy", "donate", "cat", "wedding", "football", "karaoke", "tiktok", "lixi", "butler", "tea", "wager", "bigben", "race", "bags", "gossip", "lotto", "coins", "peels", "karma", "tailwind", "flash", "itemrain", "rumor", "party", "builders"}
+MILD = {"aura", "sixseven", "npc", "scam", "gacha", "fomo", "copy", "donate", "cat", "wedding", "football", "karaoke", "tiktok", "lixi", "butler", "tea", "wager", "bags", "gossip", "lotto", "coins", "peels", "karma", "tailwind", "flash", "itemrain", "rumor", "party", "builders"}
 WILD = {"glitch", "uturn", "plot", "headless", "curse", "masquerade", "coup", "poltergeist", "mirror", "commune", "soulswap", "ghost", "shuffle", "storm", "quake", "deeds", "gather", "kaiju", "robbers", "chase", "crash"}
+TOSS = {"storm", "chairs", "sneeze", "elevator", "gather", "zoo", "ghosttrain", "bigben", "race", "grass", "chase", "masquerade", "wave"}  # ném cả bàn sang chỗ khác
+TOSS_GAP = 3  # đầu ván không có, sau đó cách nhau ít nhất chừng này vòng để ai cũng còn biết mình đang ở đâu
 HEAT = [  # (tên, tới đâu của ván thì sang mức sau, mức tình huống được rút, cọc tiền và vỏ chuối mỗi vòng, độ biến động giá, khả năng sự kiện đảo)
-    ("Êm đềm", 0.25, ("mild",), 1, 0.5, ISLE_CHANCE),
-    ("Nóng dần", 0.6, ("mild", "mid"), 2, 1.0, ISLE_CHANCE),
+    ("Êm đềm", 0.3, ("mild",), 1, 0.5, ISLE_CHANCE),
+    ("Nóng dần", 0.7, ("mild", "mid"), 2, 1.0, ISLE_CHANCE),
     ("Hỗn loạn", 2, ("mid", "wild"), 4, 1.6, 0.15),
 ]
 strength = lambda key: "mild" if key in MILD else "wild" if key in WILD else "mid"
@@ -605,6 +607,7 @@ class Game:
         self.demo, self.drill = None, False  # trận mẫu máy tự diễn lúc giới thiệu; đang tập mini game, không phải ván thật
         self.at, self.path = -1, None  # ô vừa dừng (để hiện thẻ); đoạn đường vừa đi (để client diễn lại)
         self.tribute = None  # thuế người giàu vòng này: [người nộp, người nhận, số tiền]
+        self.tossed = 0  # vòng gần nhất cả bàn bị ném đi
         self.awards, self.again = None, False  # again: đang là tình huống thứ hai trong cùng một vòng
         self.treasure, self.pot = self.rng.randrange(1, len(self.tiles)), POT
         self.locked = None  # người về bét: khóa túi đồ tới mini game sau
@@ -812,7 +815,12 @@ class Game:
 
     # ---- vật phẩm ----
     def draw_item(self):
-        return self.rng.choices(list(ITEMS), [SHIELD_ODDS if k == "shield" else 1 for k in ITEMS])[0]
+        calm = not self.heat()  # đầu ván chưa có món đánh văng người khác đi chỗ khác
+        return self.rng.choices(list(ITEMS), [0 if calm and k in ("rocket", "punch") else SHIELD_ODDS if k == "shield" else 1 for k in ITEMS])[0]
+
+    def steady(self, key):
+        """Tình huống này có ném cả bàn đi khi chưa tới lúc không."""
+        return key not in TOSS or self.heat() > 0 and self.round - self.tossed >= TOSS_GAP
 
     def give(self, pid):
         """Thêm một món ngẫu nhiên; túi đầy thì đổi thành tiền. Trả về mô tả."""
@@ -1038,6 +1046,8 @@ class Game:
         """Chuyện giữa người đang đi và người vừa chạm mặt, xong rồi mới tới ô đích."""
         a, b, rng = self.cur, self.players[self.meet], self.rng
         text, kind, n, self.art = rng.choice(MEETS)
+        if kind == "place" and not self.heat():
+            text, kind, n, self.art = MEETS[0]
         won, lost = rng.sample([a, b], 2)
         if kind in ("gift", "swap") and not (b["items"] and (kind == "gift" and len(a["items"]) < BAG or kind == "swap" and a["items"])):
             text, kind, n, self.art = MEETS[0]  # không có đồ để đưa thì oẳn tù tì
@@ -1238,13 +1248,14 @@ class Game:
 
     def stir(self, key=None, instant=False):
         """Rút một tình huống cho cả bàn; hết bộ mới lặp lại. key: chỉ định sẵn. instant: chỉ rút loại xảy ra ngay, không kéo dài cả vòng."""
-        fits = lambda k: strength(k) in HEAT[self.heat()][2] and not (instant and TWISTS[k][3])
+        fits = lambda k: strength(k) in HEAT[self.heat()][2] and self.steady(k) and not (instant and TWISTS[k][3])
         if not key and not any(map(fits, self.deck)):
             self.deck = self.rng.sample(list(TWISTS), len(TWISTS))
         key = key or next(k for k in reversed(self.deck) if fits(k))  # rút lá trên cùng hợp nhịp ván
         if key in self.deck:
             self.deck.remove(key)
         self.twist, rng = key, self.rng
+        self.tossed = self.round if key in TOSS else self.tossed
         key, alive = self.twist, [i for i, p in enumerate(self.players) if not p["out"]]
         ps = [self.players[i] for i in alive]
         self.icon, self.msg, self.spot = "twist", TWISTS[key][2], -1
@@ -1691,7 +1702,8 @@ class Game:
         here = {tier_of(p) for p in self.players if not p["out"]}
         if not key:
             tier = rng.choice(sorted(here))  # đảo nào có người cũng như nhau, nên đảo tuyết ít người vẫn hay có chuyện
-            key = rng.choice([k for k, v in ISLES.items() if v[4] == tier])
+            key = rng.choice([k for k, v in ISLES.items() if v[4] == tier and self.steady(k)])
+        self.tossed = self.round if key in TOSS else self.tossed
         tier = ISLES[key][4]
         ps = [(i, p) for i, p in enumerate(self.players) if not p["out"] and tier_of(p) == tier]
         self.twist, self.icon, self.spot, news = key, "twist", -1, []

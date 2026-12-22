@@ -84,6 +84,7 @@ const renderer = new THREE.WebGLRenderer({ canvas: $("#view"), antialias: true }
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false; // bóng đổ vẽ lại theo nhịp trong frame()
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(DUSKY);
 const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 400);
@@ -122,7 +123,7 @@ function pad(w, h, r, puff = 0.1) {
   const k = w / 2 - puff, s = new THREE.Shape();
   s.moveTo(r - k, -k);
   for (const [x, y, a] of [[k - r, r - k, -1], [k - r, k - r, 0], [r - k, k - r, 1], [r - k, r - k, 2]]) s.absarc(x, y, r, (a * Math.PI) / 2, ((a + 1) * Math.PI) / 2);
-  return new THREE.ExtrudeGeometry(s, { depth: h - 2 * puff, bevelSize: puff, bevelThickness: puff, bevelSegments: 3, curveSegments: 5 }).rotateX(-Math.PI / 2).translate(0, puff - h, 0);
+  return new THREE.ExtrudeGeometry(s, { depth: h - 2 * puff, bevelSize: puff, bevelThickness: puff, bevelSegments: 2, curveSegments: 3 }).rotateX(-Math.PI / 2).translate(0, puff - h, 0);
 }
 /** Nhiều vật cùng hình vẽ một lần; put(o, món) đặt vị trí và trả về màu riêng nếu có. */
 const _o = new THREE.Object3D(), _c = new THREE.Color();
@@ -452,7 +453,7 @@ const SEA_SIZE = { palmtree: 2.1, parasol: 1.5, coral: 1.1, starfish: 0.6, shell
 /** Trồng một loại cảnh vật ở nhiều chỗ: món của bộ Platformer Kit hoặc đồ tự dựng. */
 function plant(kind, spots, parent) {
   if (kind[0] !== "@") return placeKit(kind, spots, parent);
-  return [batch(propGeometry(kind.slice(1)), propMat(), spots, (o, [x, y, z, , turn]) => { o.position.set(x, y, z); o.rotation.y = turn; o.scale.setScalar(SEA_SIZE[kind.slice(1)] * (0.85 + rand(x, z, 11) * 0.3)); }, parent)];
+  return [batch(propGeometry(kind.slice(1), true), propMat(), spots, (o, [x, y, z, , turn]) => { o.position.set(x, y, z); o.rotation.y = turn; o.scale.setScalar(SEA_SIZE[kind.slice(1)] * (0.85 + rand(x, z, 11) * 0.3)); }, parent)];
 }
 function decor(points, tier, parent, low = () => false) { // low: chỗ chỉ được mọc cây thấp
   const spots = {};
@@ -782,7 +783,7 @@ function buildSkyline() {
     const r = 1.6 + rand(x, z, 3) * 2, y = -11 - rand(x, z, 4) * 5;
     return [[0, 0, 0, 1], [1.1, -0.15, 0.2, 0.75], [-1.1, -0.2, -0.1, 0.7], [0.2, -0.2, 0.8, 0.65]].map(([a, b, c, k]) => [x + a * r, y + b * r, z + c * r, r * k]);
   });
-  const clouds = batch(new THREE.SphereGeometry(1, 12, 8), mat("#b9c1de", { emissive: "#8f9ac4", emissiveIntensity: 0.35 }), puffs, (o, [x, y, z, r]) => { o.position.set(x, y, z); o.scale.set(r * 1.25, r * 0.6, r); }, weather);
+  const clouds = batch(new THREE.SphereGeometry(1, 9, 6), mat("#b9c1de", { emissive: "#8f9ac4", emissiveIntensity: 0.35 }), puffs, (o, [x, y, z, r]) => { o.position.set(x, y, z); o.scale.set(r * 1.25, r * 0.6, r); }, weather);
   clouds.castShadow = clouds.receiveShadow = clouds.frustumCulled = false;
   const blocks = {}, balloons = [];
   for (const [x, z] of scatter(15, 7)) {
@@ -799,7 +800,7 @@ function buildSkyline() {
     placeKit(name, blocks[t].map(([x, y, z, s]) => [x, y - 2 * s, z, s]), map).forEach((m) => t === 1 && m.material.color.set("#ffe3a8"));
     decor(blocks[t].flatMap(([x, y, z, s]) => (s > 1.2 ? [[x - s * 0.4, y, z - s * 0.4, 1.35], [x + s * 0.45, y, z + s * 0.3]] : [[x, y, z]])), t, map);
   }
-  skyline = { clouds, balloons: balloons.map(([x, y, z], i) => { const spook = i % 3; const b = mesh(propGeometry(spook ? "ghost" : "hotair"), propMat(), x, y, z, map); b.scale.setScalar(spook ? 3.2 : 4.2); b.userData = { x, y, i }; return b; }) };
+  skyline = { clouds, balloons: balloons.map(([x, y, z], i) => { const spook = i % 3; const b = mesh(propGeometry(spook ? "ghost" : "hotair", true), propMat(), x, y, z, map); b.scale.setScalar(spook ? 3.2 : 4.2); b.userData = { x, y, i }; return b; }) };
   // dơi: mỗi con hai cánh, bay vòng theo đàn ba con; card đồ họa tự tính
   const wing = [], bird = [];
   const flocks = scatter(34, 20).filter(([x, z]) => nearest(x, z)[0] > 6);
@@ -847,7 +848,7 @@ function buildJungle(solid, y, size, name, tier) {
   for (const kind in spots) plant(kind, spots[kind], map);
   if (!vines.length) return;
   batch(new THREE.CapsuleGeometry(0.05, 1, 3, 6).translate(0, -0.5, 0), "#2f8f5b", vines, (o, [x, vy, z, len]) => { o.position.set(x, vy, z); o.scale.y = len; }, map);
-  batch(new THREE.SphereGeometry(0.17, 8, 6), "#6fd08c", vines.flatMap((v) => Array.from({ length: Math.ceil(v[3] * 2.2) }, (_, n) => [...v, n])), (o, [x, vy, z, , n]) => { o.position.set(x + (n % 2 ? 0.11 : -0.11), vy - 0.2 - n * 0.45, z + 0.05); o.scale.set(1.1, 0.55, 0.5); o.rotation.z = n % 2 ? -0.6 : 0.6; }, map);
+  batch(new THREE.SphereGeometry(0.17, 5, 3), "#6fd08c", vines.flatMap((v) => Array.from({ length: Math.ceil(v[3] * 2.2) }, (_, n) => [...v, n])), (o, [x, vy, z, , n]) => { o.position.set(x + (n % 2 ? 0.11 : -0.11), vy - 0.2 - n * 0.45, z + 0.05); o.scale.set(1.1, 0.55, 0.5); o.rotation.z = n % 2 ? -0.6 : 0.6; }, map);
 }
 
 /** Đảo nổi dưới từng đường đi: mỗi ô một khối đất của bộ cảnh vật, góc khuất được lấp. Trả về chỗ trống để trồng cây. */
@@ -1021,7 +1022,8 @@ function buildBoard() {
     const houses = new THREE.Group();
     houses.position.set(x, y + 0.1, z - 0.85);
     map.add(houses);
-    const toy = prop(artOf(t), 0.9, x, y + 0.12, z - 0.65, map);
+    const toy = mesh(propGeometry(artOf(t), true), propMat(), x, y + 0.12, z - 0.65, map);
+    toy.scale.setScalar(0.9);
     toy.rotation.x = -0.3; // ngả ra sau cho camera trên cao thấy mặt trước
     toy.visible = t.to == null && t.type !== "go"; // ô cáp treo, cầu trượt đã có đồ thật; ô đầu tầng có cổng lớn
     if (t.type === "go") buildGate(t, x, y, z);
@@ -1344,7 +1346,7 @@ function buildScene(g, half, base) {
       if (theme.land !== 2) (items.sailboat ??= []).push([at[0], base + 0.05, at[2], 1.8]);
     } else (items[n % 2 ? ["London", "phonebox", "lamp", "deadtree"][((n >> 1) + shift) % 4] : big[(n + shift) % big.length]] ??= []).push(at);
   });
-  for (const key in items) batch(propGeometry(key), propMat(), items[key], (o, [x, y, z, s]) => { o.position.set(x, y, z); o.rotation.y = Math.atan2(-x, 12 - z); o.scale.setScalar(s); }, g);
+  for (const key in items) batch(propGeometry(key, true), propMat(), items[key], (o, [x, y, z, s]) => { o.position.set(x, y, z); o.rotation.y = Math.atan2(-x, 12 - z); o.scale.setScalar(s); }, g);
   if (theme.deep) placeKit((theme.land === 2 ? "block-snow" : "block-grass") + "-overhang-large-tall", Object.values(items).flat().map(([x, y, z, s]) => [x, y - s * 1.24 + 0.05, z, s * 0.62]), g, theme.land === 1); // sân lơ lửng: mỗi công trình trên một hòn đảo
   else {
     const spots = {};
@@ -3361,13 +3363,24 @@ $("#players").addEventListener("pointerleave", () => watch(-1));
 /* ---- bảng cài đặt ---- */
 const KEY_LABELS = { up: "Lên", down: "Xuống", left: "Trái", right: "Phải", act: "Nhảy / hành động", dash: "Lao", view: "Đổi góc nhìn", log: "Nhật ký", pause: "Tạm dừng", help: "Luật chơi", mute: "Tắt tiếng", full: "Toàn màn hình", setup: "Cài đặt", chat: "Chat nhanh", peek: "Ẩn / hiện thẻ" };
 let waiting = null; // hành động đang chờ bấm phím mới
+let strain = 0, slow = 0; // máy đang đuối tới mức nào (0 tới 3), và đã chậm mấy nhịp đo liền
+/** Chế độ nhẹ cho máy yếu: bỏ bóng đổ, vẽ đúng độ phân giải màn hình và bớt hạt bay. Máy đuối thì tự hạ dần dù đang để Đẹp. */
+function applyLook() {
+  sun.castShadow = !settings.light && strain < 2;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, strain > 2 ? 0.75 : settings.light || strain ? 1 : 2));
+}
+/** Đo mỗi nửa giây: dưới 40 hình/giây suốt 2 giây thì hạ một nấc, tới khi tải lại trang. */
+function easeOff(fps) {
+  slow = fps < Math.min(40, settings.fps ? settings.fps * 0.8 : 40) ? slow + 1 : 0;
+  if (slow < 4 || strain > 2) return;
+  slow = 0; strain++;
+  applyLook();
+}
 /** Áp dụng và lưu cài đặt hiện tại. */
 function changed() {
   saveSettings();
   applyVolume();
-  // chế độ nhẹ cho máy yếu: bỏ bóng đổ, vẽ đúng độ phân giải màn hình và bớt hạt bay
-  sun.castShadow = !settings.light;
-  renderer.setPixelRatio(settings.light ? Math.min(1, devicePixelRatio) : Math.min(devicePixelRatio, 2));
+  applyLook();
   $("#fps").hidden = !settings.meter;
   bindKeys();
   if (!$("#setup").hidden) drawSettings();
@@ -3558,7 +3571,7 @@ function frame() {
   }
   const dt = Math.min(0.1, now - prevT);
   frames++;
-  if (now - meterAt >= 0.5) { if (settings.meter) $("#fps").textContent = `${Math.round(frames / (now - meterAt))} hình/giây`; frames = 0; meterAt = now; }
+  if (now - meterAt >= 0.5) { easeOff(frames / (now - meterAt)); if (settings.meter) $("#fps").textContent = `${Math.round(frames / (now - meterAt))} hình/giây`; frames = 0; meterAt = now; }
   prevT = now;
   const ended = entered && S?.phase === "over", lobby = !S || S.phase === "lobby" || !entered || ended, inMini = !!arena && entered;
   board.visible = !inMini && !lobby;
@@ -3760,6 +3773,7 @@ function frame() {
   sun.position.copy(sun.target.position).add(board.visible || stage.visible ? SUN : LOW_SUN);
   const reach = board.visible ? 30 : 23, cam = sun.shadow.camera;
   if (cam.right !== reach) { Object.assign(cam, { left: -reach, right: reach, top: reach, bottom: -reach }); cam.updateProjectionMatrix(); }
+  renderer.shadowMap.needsUpdate = !board.visible || frames % 2 === 0; // bàn cờ nhiều đồ: hai khung hình vẽ bóng một lần
   renderer.render(scene, camera);
 }
 // chờ font để chữ trên ô đất đúng kiểu, tối đa 3 giây

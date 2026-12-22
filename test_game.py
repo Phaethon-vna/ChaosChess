@@ -268,6 +268,7 @@ def test_new_four():
 
 def test_shields_are_rare():
     g = Game(random.Random(4))
+    g.heat = lambda: 1  # đầu ván thiếu hai món đánh văng người
     got = [g.draw_item() for _ in range(4000)]
     assert set(got) == set(ITEMS) and 0.03 < got.count("shield") / 4000 < 0.07 and got.count("ice") / 4000 > 0.1
 
@@ -1837,6 +1838,7 @@ def test_meeting_on_the_road():
                 p.update(money=cash, items=["ice"] if kind in ("gift", "swap") else [])
             a["pos"], b["pos"], c["pos"], b["items"] = 1, 4, 30, b["items"] and ["rocket"]
             b.update(job="Shipper", salary=7)
+            g.heat = lambda: 1  # đầu ván không có chuyện đổi chỗ
             g.rng = random.Random(k)
             real, pick = g.rng.choice, game.MEETS[k]
             g.rng.choice = lambda seq: pick if seq is game.MEETS else real(seq)
@@ -2236,11 +2238,34 @@ def test_land_earns():
 def test_heat():
     g = started(3)
     g.rounds = 20
-    for r, want in ((1, 0), (5, 0), (6, 1), (12, 1), (13, 2), (20, 2)):
+    for r, want in ((1, 0), (6, 0), (7, 1), (14, 1), (15, 2), (20, 2)):
         g.round = r
         assert g.heat() == want
         g.stir()
         assert game.strength(g.twist) in game.HEAT[want][2]  # đầu ván chỉ tình huống nhẹ, cuối ván toàn loại vừa và mạnh
+
+
+def test_calm_start():
+    """Đầu ván không ai bị ném đi; về sau hai lần ném cả bàn cách nhau ít nhất TOSS_GAP vòng."""
+    assert game.TOSS <= {*game.TWISTS, *game.ISLES}
+    g = Game(random.Random(5))  # bàn thật, còn đủ ngã rẽ
+    for i in range(3):
+        g.add_player(f"P{i}")
+    g.start(20)
+    for seed in range(60):
+        g.rng, g.round = random.Random(seed), 1 + seed % 6
+        g.stir()
+        assert g.twist not in game.TOSS and g.draw_item() not in ("rocket", "punch")
+        g.isle_event()
+        assert g.twist not in game.TOSS
+    last, tosses, g.deck = 0, 0, []
+    for g.round in range(7, 400):
+        for draw in (g.stir, g.isle_event, lambda: g.stir(instant=True)):
+            draw()
+            if g.twist in game.TOSS:
+                assert g.round - last >= game.TOSS_GAP
+                last, tosses = g.round, tosses + 1
+    assert tosses > 20
 
 
 def test_new_chaos():
@@ -2276,7 +2301,7 @@ def test_new_chaos():
     first = g.twist
     g.tick(99)
     assert g.phase == "roll" and g.twist == first
-    g.rng.random = lambda: 0.4  # quá mức của đảo, dưới mức của tình huống thứ hai
+    g.rng.random = lambda: 0.3  # quá mức của đảo, dưới mức của tình huống thứ hai
     g.surprise()
     first = g.twist
     g.tick(999)

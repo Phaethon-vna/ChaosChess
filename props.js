@@ -5,6 +5,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 const INK = "#4a3a31", CREAM = "#fff6e6", WHITE = "#ffffff", GOLD = "#ffc83d", RED = "#f0605a", BLUE = "#5a9df0", WOOD = "#b27c50", GREEN = "#6fc47c", PURPLE = "#8f6fe0", STEEL = "#a9b4c4", GLASS = "#bfe6f7";
 const PI = Math.PI;
 let g; // nhóm đang dựng
+let rough = false; // đang dựng bản ít mặt cho đồ trang trí rải hàng trăm chỗ, nhìn từ xa không khác
 
 const put = (geo, color, [x = 0, y = 0, z = 0] = [], [rx = 0, ry = 0, rz = 0] = [], [sx = 1, sy = sx, sz = sx] = []) => {
   const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color }));
@@ -15,17 +16,17 @@ const put = (geo, color, [x = 0, y = 0, z = 0] = [], [rx = 0, ry = 0, rz = 0] = 
   return m;
 };
 /** Khối đùn từ hình phẳng, bo mép, tâm ở gốc. */
-const slab = (shape, depth, puff) => new THREE.ExtrudeGeometry(shape, { depth: depth - 2 * puff, bevelSize: puff, bevelThickness: puff, bevelOffset: -puff, bevelSegments: 2, curveSegments: 5 }).translate(0, 0, puff - depth / 2);
+const slab = (shape, depth, puff) => new THREE.ExtrudeGeometry(shape, { depth: depth - 2 * puff, bevelSize: puff, bevelThickness: puff, bevelOffset: -puff, bevelSegments: rough ? 1 : 2, curveSegments: rough ? 1 : 5 }).translate(0, 0, puff - depth / 2);
 const R = (w, h, d, color, at, rot) => { // hộp bo góc
   const r = Math.min(w, h, d) * 0.3, s = new THREE.Shape(), [a, b] = [w / 2, h / 2], q = Math.min(a, b) * 0.35;
   s.moveTo(-a + q, -b); s.lineTo(a - q, -b); s.quadraticCurveTo(a, -b, a, -b + q); s.lineTo(a, b - q); s.quadraticCurveTo(a, b, a - q, b);
   s.lineTo(-a + q, b); s.quadraticCurveTo(-a, b, -a, b - q); s.lineTo(-a, -b + q); s.quadraticCurveTo(-a, -b, -a + q, -b);
   return put(slab(s, d, Math.min(r, 0.06)), color, at, rot);
 };
-const S = (r, color, at, scale, rot) => put(new THREE.SphereGeometry(r, 14, 10), color, at, rot, scale);
-const C = (top, bottom, h, color, at, rot, n = 18) => put(new THREE.CylinderGeometry(top, bottom, h, n), color, at, rot);
-const T = (r, t, color, at, rot, arc = 2 * PI) => put(new THREE.TorusGeometry(r, t, 7, 20, arc), color, at, rot);
-const P = (r, len, color, at, rot) => put(new THREE.CapsuleGeometry(r, len, 4, 10), color, at, rot);
+const S = (r, color, at, scale, rot) => put(new THREE.SphereGeometry(r, ...(rough ? [8, 5] : [14, 10])), color, at, rot, scale);
+const C = (top, bottom, h, color, at, rot, n = 18) => put(new THREE.CylinderGeometry(top, bottom, h, rough ? Math.min(n, 8) : n), color, at, rot);
+const T = (r, t, color, at, rot, arc = 2 * PI) => put(new THREE.TorusGeometry(r, t, ...(rough ? [5, 12] : [7, 20]), arc), color, at, rot);
+const P = (r, len, color, at, rot) => put(new THREE.CapsuleGeometry(r, len, ...(rough ? [1, 5] : [4, 10])), color, at, rot);
 const star = (r, color, at, rot, depth = 0.1) => {
   const s = new THREE.Shape();
   for (let k = 0; k < 10; k++) { const a = (k * PI) / 5 + PI / 2, q = k % 2 ? r * 0.5 : r; s[k ? "lineTo" : "moveTo"](Math.cos(a) * q, Math.sin(a) * q); }
@@ -326,18 +327,20 @@ function bake(root) {
 }
 
 const cache = new Map();
-/** Khối hình của một món (khóa của ô, vật phẩm hoặc tên thành phố), đáy ở y = 0, vừa trong khung rộng 1.15 cao 1.2. */
-export function propGeometry(key) {
-  if (cache.has(key)) return cache.get(key);
+/** Khối hình của một món (khóa của ô, vật phẩm hoặc tên thành phố), đáy ở y = 0, vừa trong khung rộng 1.15 cao 1.2. low: bản ít mặt. */
+export function propGeometry(key, low = false) {
+  const id = low ? `${key}~` : key;
+  if (cache.has(id)) return cache.get(id);
   const [name, ...args] = CITY[key] ?? [key], root = new THREE.Group();
   g = new THREE.Group();
   root.add(g);
-  THINGS[name](...args);
+  rough = low;
+  try { THINGS[name](...args); } finally { rough = false; }
   const out = bake(root);
   out.computeBoundingBox();
   const { min, max } = out.boundingBox, k = Math.min(1.15 / Math.max(max.x - min.x, max.z - min.z), 1.2 / (max.y - min.y));
   out.translate(-(min.x + max.x) / 2, -min.y, -(min.z + max.z) / 2).scale(k, k, k);
-  cache.set(key, out);
+  cache.set(id, out);
   return out;
 }
 export const PROP_KEYS = [...Object.keys(CITY), "go", "chance", "tax", "jail", "arena", "gojail", "ladder", "slide", "life", "job", "station", "gift", "hole", "bag", "thief", "swap", "freeze", "meteor", "back", "landswap", "rich", "revolution", "salary", "award", "crown", "rocket", "punch", "magnet", "ice", "hammer", "mine", "boost", "shield"];
