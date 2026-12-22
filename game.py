@@ -274,6 +274,20 @@ PLACES = [
 ]
 
 
+NEAR = [(a, b, 2 if abs(a) + abs(b) == 1 else 5) for a in range(-2, 3) for b in range(-2, 3) if (a, b) > (0, 0)]  # nửa số ô quanh một ô (nửa kia là cặp ngược lại) và khoảng cách tối thiểu dọc đường; sát cạnh thì phải là ô kế tiếp
+
+
+def roomy(path, at):
+    """Đường thoáng: quanh mỗi ô (bán kính 2) chỉ có chính đoạn đường nối liền với nó. at: ô lưới -> thứ tự trên đường."""
+    n = len(path)
+    for k, (x, y) in enumerate(path):
+        for a, b, least in NEAR:
+            j = at.get((x + a, y + b))
+            if j is not None and least <= abs(j - k) <= n - least:
+                return False
+    return True
+
+
 def make_loop(n, rng):
     """Đường khép kín n ô trên lưới, uốn lượn, các nhánh cách nhau ít nhất hai ô: kéo dần từng đoạn thẳng của một hình vuông ra ngoài hoặc vào trong."""
     best = None
@@ -291,10 +305,7 @@ def make_loop(n, rng):
             dx, dy = rng.choice([(0, 1), (0, -1)] if ay == by else [(1, 0), (-1, 0)])
             new = [run[0]] + [(x + dx, y + dy) for x, y in run] + path[size - 1:]
             at = {c: k for k, c in enumerate(new)}
-            # thoáng: quanh mỗi ô (bán kính 2) chỉ có chính đoạn đường nối liền với nó
-            if len(at) == len(new) and all(
-                    min((at.get((x + a, y + b), k) - k) % len(new), (k - at.get((x + a, y + b), k)) % len(new)) < (2 if abs(a) + abs(b) == 1 else 5)  # sát cạnh thì phải là ô kế tiếp
-                    for k, (x, y) in enumerate(new) for a in range(-2, 3) for b in range(-2, 3)):
+            if len(at) == len(new) and roomy(new, at):
                 path = new
         if len(path) == n:
             area = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(path, path[1:] + path[:1]))
