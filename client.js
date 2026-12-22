@@ -27,15 +27,16 @@ const today = new Date(), NOEL = today.getMonth() === 11 || (today.getMonth() ==
 /** Bài nhạc hợp với khung cảnh đang thấy. */
 function chooseMusic(now) {
   const phase = entered ? S?.phase : "lobby", quiet = !!S?.paused;
-  if (!phase || phase === "lobby") return setMusic(NOEL ? "noel" : "lobby");
-  if (phase === "over") return setMusic("over");
+  if (!phase || phase === "lobby") return setMusic(NOEL ? "noel" : "lobby", { theme: true });
+  if (phase === "over") return setMusic("over", { theme: true });
   if (phase === "intro") return setMusic("prep", { quiet });
   if (phase === "mini") {
     if (!snap || snap.keys || snap.time < 0) return setMusic("prep", { quiet: true });
     return setMusic(["grass", "dusk", "ice"][theme.land], { quiet, speed: snap.dur - snap.time < 10 ? 1.15 : 1 }); // mười giây cuối nhanh hẳn lên
   }
   const place = tiles[(S.players[S.you] ?? S.players[S.turn])?.pos]?.tier ?? 0; // mỗi đảo một bài, theo chỗ mình đang đứng
-  setMusic(["jungle", "sea", "snow"][place], { quiet, place, speed: S.round >= S.rounds && !S.endless ? 1.12 : 1 });
+  const last = S.round >= S.rounds && !S.endless;
+  setMusic(["jungle", "sea", "snow"][place], { quiet, place, theme: last, speed: last ? 1.12 : 1 });
 }
 /** Mình có đang phải ra giá không: chủ đất cộng thêm phần trăm hoặc trả lời người hỏi mua, hoặc người còn đấu giá được. */
 const dealing = (s) => (["price", "ask"].includes(s.phase) ? s.offer.host === s.you : s.phase === "bid" && s.offer.can.includes(s.you));

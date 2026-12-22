@@ -302,7 +302,7 @@ export function schedule(state, until) {
 let playing = null, wanted = null, calm = 0;
 /** Nhạc người chơi tự chọn từ máy mình, chỉ phát trên máy này, không gửi đi đâu: {name, url}. board: bàn cờ và phòng chờ; mini: mini game. Có bài thì thay hẳn nhạc của game. */
 export const own = { board: [], mini: [] };
-const shared = { board: [], mini: [] }; // nhạc chủ phòng thả vào thư mục nhac của máy chủ, cả phòng cùng nghe; ai có nhạc tự chọn thì nghe nhạc của mình
+const shared = { board: [], mini: [], theme: [] }; // theme: phòng chờ, vòng cuối và màn kết thúc. Nhạc chủ phòng thả vào thư mục nhac của máy chủ, cả phòng cùng nghe; ai có nhạc tự chọn thì nghe nhạc của mình
 export function setShared(songs) {
   for (const kind in shared) shared[kind] = (songs?.[kind] ?? []).map((url) => ({ url }));
 }
@@ -333,15 +333,16 @@ function media(url) {
   return (players[url] = { el, src: audio.ctx.createMediaElementSource(el), meter: audio.ctx.createAnalyser(), sum: 0, count: 0 });
 }
 /** Chọn bài cho khung cảnh hiện tại; đổi bài thì bài cũ tắt dần. quiet: vặn nhỏ khi tạm dừng. */
-export function setMusic(name, { speed = 1, quiet = false, place = -1 } = {}) {
-  wanted = { name, speed, quiet, place };
+export function setMusic(name, { speed = 1, quiet = false, place = -1, theme = false } = {}) {
+  wanted = { name, speed, quiet, place, theme };
 }
 function tick() {
   const { ctx, settings } = audio;
   if (ctx.state !== "running" || document.hidden || !wanted) return;
   const t = ctx.currentTime;
-  const kind = ["prep", "grass", "dusk", "ice"].includes(wanted.name) ? "mini" : "board", mine = (own[kind].length ? own : shared)[kind].map((f) => f.url);
-  const scene = mine.length ? kind : wanted.name, list = mine.length ? mine : PLAYLIST[scene] ?? [scene]; // nhạc thêm vào phát liền mạch qua các khung cảnh cùng loại
+  const kind = ["prep", "grass", "dusk", "ice"].includes(wanted.name) ? "mini" : "board", theme = wanted.theme && !own.board.length && shared.theme.length;
+  const mine = (theme ? shared.theme : (own[kind].length ? own : shared)[kind]).map((f) => f.url);
+  const scene = theme ? "theme" : mine.length ? kind : wanted.name, list = mine.length ? mine : PLAYLIST[scene] ?? [scene]; // nhạc thêm vào phát liền mạch qua các khung cảnh cùng loại
   const over = playing && (playing.file ? t - playing.start >= Math.max(playing.file.el.duration || 0, 90) : playing.beat >= 192); // bài tổng hợp: 192 nốt là đủ ba lượt; bài thu sẵn: hết bài và ít nhất 90 giây
   if (playing?.scene !== scene || (list.length > 1 && over)) {
     const name = list[(turn[scene] = turn[scene] === undefined ? 0 : (turn[scene] + 1) % list.length)], url = mine.length ? name : TRACKS[name];

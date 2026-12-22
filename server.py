@@ -22,7 +22,7 @@ FILES = {"/": ("index.html", "text/html"), "/client.js": ("client.js", "text/jav
          "/chars.js": ("chars.js", "text/javascript"), "/sound.js": ("sound.js", "text/javascript"), "/stickers.js": ("stickers.js", "text/javascript"),
          **{"/" + p.relative_to(HERE).as_posix(): (p.relative_to(HERE), MIME[p.suffix])
             for d in ("pets", "kit", "music") for p in (HERE / d).rglob("*.*") if p.suffix in MIME}}
-NHAC = {"board": HERE / "nhac" / "ban-co", "mini": HERE / "nhac" / "mini-game"}  # nhạc chủ phòng tự thả vào cho cả phòng nghe; git bỏ qua thư mục này
+NHAC = {"board": HERE / "nhac" / "ban-co", "mini": HERE / "nhac" / "mini-game", "theme": HERE / "nhac" / "chu-de"}  # nhạc chủ phòng tự thả vào cho cả phòng nghe; git bỏ qua thư mục này
 PORT = int(os.environ.get("PORT", 8000))
 MAX_MSG, MAX_PLAYERS, CHARS = 64_000, 4, len(list((HERE / "pets").glob("*.glb")))
 COLORS, SKINS, HATS, GEARS = 6, 4, 18, 11  # số màu đội trong client.js; số kiểu lông, mũ, đồ đeo trong chars.js
@@ -239,7 +239,7 @@ async def client(reader, writer):
                 if isinstance(m, dict):
                     handle(conn, m)
         else:
-            name, mime = FILES.get(path) or (songs("board") | songs("mini")).get(unquote(path)) or (None, "text/plain")
+            name, mime = FILES.get(path) or next((s[unquote(path)] for s in map(songs, NHAC) if unquote(path) in s), None) or (None, "text/plain")
             body = (HERE / name).read_bytes() if name else b"404"
             writer.write(f"HTTP/1.1 {'200 OK' if name else '404 Not Found'}\r\nContent-Type: {mime}; charset=utf-8\r\n"
                          f"Content-Length: {len(body)}\r\nCache-Control: no-cache\r\nConnection: close\r\n\r\n".encode() + body)

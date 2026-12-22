@@ -313,7 +313,7 @@ def test_shared_music_folder():
     with tempfile.TemporaryDirectory() as d:
         try:
             server.HERE = Path(d)
-            server.NHAC = {"board": server.HERE / "nhac" / "ban-co", "mini": server.HERE / "nhac" / "mini-game"}
+            server.NHAC = {"board": server.HERE / "nhac" / "ban-co", "mini": server.HERE / "nhac" / "mini-game", "theme": server.HERE / "nhac" / "chu-de"}
             assert server.songs("board") == {}  # chưa có thư mục cũng không lỗi
             server.NHAC["board"].mkdir(parents=True)
             for name in ("Tiệc 100% vui.MP3", "ghi chú.txt"):
