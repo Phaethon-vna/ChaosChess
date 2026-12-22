@@ -116,6 +116,7 @@ class Mini:
     act = "Nhảy"  # Space: "Nhảy", "Lao", hoặc việc riêng của game (tự đọc self.inputs)
     mutable = True  # có bốc biến tấu không
     fixed = False  # đứng tại chỗ, phím hướng không dùng để chạy
+    taps = False  # máy khách gửi từng lần nhấn phím hướng (hàm tap), để bấm nhanh không bị sót
     dur, speed, grip, bounce = 45, 7.0, 10.0, 4.0
     half = 11.0  # nửa cạnh sân vuông có tường; None = không tường
     elimination = True
@@ -169,6 +170,7 @@ class Mini:
     def setup(self): ...
     def update(self, dt): ...
     def touch(self, a, b): ...
+    def tap(self, i, key): ...
     def extra(self): return None
     def floor(self, x, z): return True
 
@@ -1355,9 +1357,9 @@ class Snowroll(Mini):
 
 
 class Gifts(Mini):
-    id, name, act = "gifts", "Trộm quà Noel", "Lao"
-    desc = "Mang quà về góc cùng màu, mỗi lần một hộp. Góc nhà người khác cũng trộm được! Lao trúng kẻ đang ôm quà là quà rơi ra."
-    goal = "Nhà nhiều quà nhất"
+    id, name, act = "gifts", "Trộm báu vật lâu đài", "Lao"
+    desc = "Khuân báu vật lâu đài ma về góc cùng màu, mỗi lần một hộp. Góc nhà người khác cũng trộm được! Lao trúng kẻ đang ôm đồ là đồ rơi ra."
+    goal = "Nhà nhiều báu vật nhất"
     dur, elimination, prize, HOME, R = 50, False, 2, 9.0, 2.0
     relief = ("hill",)
 
@@ -1714,7 +1716,396 @@ class Lights(Mini):
         return [[round(x, 2), round(z, 2), round(r, 2)] for x, z, r, *_ in self.beams] + [[round(s / self.CATCH, 2) for s in self.seen]]
 
 
+class Keys(Mini):
+    """Khung chung của các trò bấm phím: đứng một hàng, mỗi lần nhấn phím hướng là một lần tap."""
+    act, mutable, fixed, taps, lucky = "", False, True, True, False
+    elimination, half = False, 9.5
+    DIRS = "udlr"
+
+    def setup(self):
+        n = len(self.bodies)
+        for i, b in enumerate(self.bodies):
+            b.x, b.z, b.fx, b.fz = (i - (n - 1) / 2) * 3.8, 1.5, 0, 1
+        self.streak, self.said = [0] * n, [[0, 0] for _ in range(n)]  # chuỗi đúng liên tiếp; [số lần chấm, điểm chấm cuối] để máy khách biết có cú mới
+        self.begin()
+
+    def move(self, b, dt, ix, iz, act, dash=False):
+        super().move(b, dt, 0, 0, act)
+
+    def judge(self, i, grade, gain=0):
+        """grade: 3 tuyệt đỉnh, 2 đẹp, 1 tạm, 0 trượt."""
+        b = self.bodies[i]
+        self.said[i] = [self.said[i][0] + 1, grade]
+        self.streak[i] = self.streak[i] + 1 if grade > 1 else 0
+        b.score = max(0, b.score + gain)
+        if grade:
+            b.vy = 3.0 + grade
+        else:
+            b.stun = 0.4
+
+    def tap(self, i, key):
+        if self.t >= 0 and not self.done and self.bodies[i].alive and key in self.DIRS:
+            self.bodies[i].fx, self.bodies[i].fz = {"u": (0, -1), "d": (0, 1), "l": (-1, 0), "r": (1, 0)}[key]  # quay người theo phím cho ra dáng nhảy
+            self.press(i, key)
+
+
+class Dance(Keys):
+    id, name, act = "dance", "Vũ điệu phím", "Chốt nhịp"
+    desc = "Bấm đúng dãy mũi tên, rồi bấm Space đúng lúc bóng lăn vào vạch vàng. Mũi tên đỏ thì bấm NGƯỢC lại. Bấm sai một phím là làm lại từ đầu dãy!"
+    dur, GOAL = 48, 0.84  # vạch vàng nằm ở phần này của thanh nhịp
+    BACK = {"u": "d", "d": "u", "l": "r", "r": "l"}
+
+    def begin(self):
+        self.bar, self.spot, self.over = 0, [0] * len(self.bodies), [False] * len(self.bodies)
+        self.deal()
+
+    def deal(self):
+        n = min(9, 4 + self.bar // 2 + round(self.level))
+        red = 0 if self.bar < 2 else 0.15 + 0.15 * self.level
+        self.seq = "".join(c.upper() if self.rng.random() < red else c for c in self.rng.choices(self.DIRS, k=n))  # chữ hoa: mũi tên đỏ
+        self.span = max(2.9, 4.4 - self.bar * 0.1 - 0.3 * self.level) + 0.12 * max(0, n - 6)
+        self.at, self.bar = 0.0, self.bar + 1
+        self.spot, self.over = [0] * len(self.bodies), [False] * len(self.bodies)
+
+    def want(self, i):
+        c = self.seq[self.spot[i]]
+        return self.BACK[c.lower()] if c.isupper() else c
+
+    def press(self, i, key):
+        if not self.over[i] and self.spot[i] < len(self.seq):
+            self.spot[i] = self.spot[i] + 1 if key == self.want(i) else 0
+
+    def update(self, dt):
+        self.at += dt
+        for i, b in self.here:
+            if b.act and not self.over[i]:
+                off, n = abs(self.at - self.GOAL * self.span), len(self.seq)
+                grade = 0 if self.spot[i] < n else 3 if off < 0.09 else 2 if off < 0.2 else 1 if off < 0.36 else 0
+                self.over[i] = True
+                self.judge(i, grade, (0, n // 2, n, 2 * n)[grade] + min(5, self.streak[i]) * (grade > 1))
+            b.act = 0.0
+        if self.at >= self.span:
+            for i, _ in self.here:
+                if not self.over[i]:
+                    self.judge(i, 0)
+            self.deal()
+
+    def extra(self):
+        return [self.seq, round(self.at / self.span, 3), self.GOAL, self.spot, self.over, self.said, self.streak, round(self.span, 2)]
+
+
+class Beat(Keys):
+    id, name = "beat", "Mưa phím"
+    desc = "Phím trôi theo nhịp từ phải sang trái. Phím nào chạm vòng tròn thì bấm đúng phím đó. Đúng liên tiếp thì điểm nhân lên. Gặp đầu lâu thì ĐỪNG bấm gì!"
+    dur, WINDOW = 42, 0.24
+
+    def begin(self):
+        self.notes, self.next = [], 1.2  # phím: [id, hướng, còn bao nhiêu giây tới vòng, những ai đã xử lý]
+        self.lead = 2.3 - 0.4 * self.level
+
+    def press(self, i, key):
+        near = [k for k in self.notes if abs(k[2]) < self.WINDOW and i not in k[3]]
+        bad = next((k for k in near if k[1] == "x" and abs(k[2]) < 0.16), None)
+        note = min((k for k in near if k[1] == key), key=lambda k: abs(k[2]), default=None)
+        if note:
+            off = abs(note[2])
+            note[3].add(i)
+            grade = 3 if off < 0.08 else 2 if off < 0.16 else 1
+            self.judge(i, grade, grade + min(4, self.streak[i] // 5))
+        elif bad:
+            bad[3].add(i)
+            self.judge(i, 0, -4)
+        else:
+            self.judge(i, 0, -1)  # bấm bừa thì mất điểm, để không ai đập loạn cả bốn phím
+
+    def update(self, dt):
+        self.next -= dt
+        if self.next <= 0 and self.t < self.dur - self.lead - 0.4:
+            self.uid += 1
+            gap = max(0.27, 0.62 / self.heat ** 0.9)
+            self.notes.append([self.uid, "x" if self.t > 8 and self.rng.random() < 0.12 else self.rng.choice(self.DIRS), self.lead + self.next, set()])
+            self.next += gap * self.rng.choice((1, 1, 1, 0.5, 2) if self.t > 15 else (1, 1, 1, 2))
+        for k in self.notes:
+            k[2] -= dt
+            if k[2] <= -self.WINDOW:
+                for i, _ in self.here:
+                    if i not in k[3] and k[1] != "x":
+                        self.judge(i, 0)
+                        self.bodies[i].stun = 0.0
+        self.notes = [k for k in self.notes if k[2] > -self.WINDOW]
+
+    def extra(self):
+        return [[[k[0], k[1], round(k[2], 3), sorted(k[3])] for k in self.notes], self.lead, self.said, self.streak]
+
+
+class Echo(Keys):
+    id, name = "echo", "Nhại điệu nhảy"
+    desc = "Nhìn kỹ dãy mũi tên hiện ra từng cái một, rồi bấm lại đúng thứ tự theo trí nhớ. Sai một phím là nghỉ lượt đó. Dãy càng lúc càng dài!"
+    dur = 60
+
+    def begin(self):
+        self.round = 0
+        self.deal()
+
+    def deal(self):
+        n = len(self.bodies)
+        self.seq = "".join(self.rng.choices(self.DIRS, k=min(10, 3 + self.round + round(self.level))))
+        self.pace = max(0.42, 0.8 - 0.05 * self.round - 0.1 * self.level)  # mỗi mũi tên hiện bao lâu
+        self.state, self.left, self.round = "show", 0.7 + self.pace * len(self.seq), self.round + 1
+        self.spot, self.marks = [0] * n, [0] * n  # marks: 1 bấm xong, -1 đã sai
+
+    def press(self, i, key):
+        if self.state != "play" or self.marks[i]:
+            return
+        if key != self.seq[self.spot[i]]:
+            self.marks[i] = -1
+            return self.judge(i, 0)
+        self.spot[i] += 1
+        self.bodies[i].score += 1
+        if self.spot[i] == len(self.seq):
+            first = 1 not in self.marks
+            self.marks[i] = 1
+            self.judge(i, 3 if first else 2, 4 if first else 2)
+
+    def update(self, dt):
+        self.left -= dt
+        if self.state == "play" and all(self.marks[i] for i, _ in self.here):
+            self.left = min(self.left, 0.0)
+        if self.left > 0:
+            return
+        if self.state == "show":
+            self.state, self.left = "play", 2.2 + 0.6 * len(self.seq)
+        elif self.state == "play":
+            self.state, self.left = "open", 1.6
+        else:
+            self.deal()
+
+    def extra(self):
+        k, on = -1, ""
+        if self.state == "show":
+            past = self.pace * len(self.seq) - self.left
+            k = int(past / self.pace) if past >= 0 else -1
+            on = self.seq[k] if 0 <= k < len(self.seq) and past % self.pace < self.pace * 0.78 else ""
+        # lúc phải nhớ thì không gửi đáp án cho máy khách
+        return [self.state, len(self.seq), k, on, self.spot, self.marks, self.seq if self.state == "open" else "", round(max(0, self.left), 2), self.said, self.streak]
+
+
+class Recall(Colors):
+    id, name = "recall", "Sàn trí nhớ"
+    desc = "Nhớ kỹ màu của từng ô. Sàn tắt đèn rồi mới gọi màu: chạy về ô từng có màu đó theo trí nhớ. Hết giờ, ô sai màu rơi hết!"
+    N, SIZE = 4, 5.2
+
+    def deal(self):
+        super().deal()
+        self.rise = [False] * self.N ** 2
+        self.look = max(1.7, 3.6 - 0.2 * self.round - 0.5 * self.level)  # còn được nhìn màu bao lâu
+        self.left = max(2.1, 3.9 - 0.2 * self.round)
+
+    def update(self, dt):
+        if self.look > 0:
+            self.look -= dt
+        else:
+            super().update(dt)
+
+    def extra(self):
+        cells, target, drop, left, rise = super().extra()
+        if self.look > 0:
+            return [cells, -1, 0, round(self.look, 1), rise]
+        return [cells if self.drop else "4" * len(cells), target, drop, left, rise]
+
+
+class Pairs(Mini):
+    id, name, act, dash = "pairs", "Lật thẻ tìm cặp", "Lật", True
+    desc = "Đứng lên thẻ rồi bấm Space để lật. Lật trúng hai hình giống nhau được 3 điểm, sai thì thẻ úp lại. Nhớ cả thẻ người khác vừa lật! Trúng thẻ ma là bị hù mất 1 điểm."
+    dur, elimination, half, prize = 55, False, 10.5, 2
+    COLS, ROWS, GAP, KINDS = 6, 4, 3.1, 11
+
+    def setup(self):
+        for i, b in enumerate(self.bodies):
+            b.x, b.z, b.fx, b.fz = (i - (len(self.bodies) - 1) / 2) * 4, 8.4, 0, -1
+        self.deal()
+
+    def deal(self):
+        self.cards = [k for k in range(self.KINDS) for _ in (0, 1)] + [self.KINDS] * 2  # số cuối là thẻ ma
+        self.rng.shuffle(self.cards)
+        self.open, self.gone = {}, set()  # thẻ đang ngửa: [ai lật, còn bao lâu thì úp, None là chờ thẻ thứ hai]
+
+    def spot(self, k):
+        return (k % self.COLS - (self.COLS - 1) / 2) * self.GAP, (k // self.COLS - (self.ROWS - 1) / 2) * self.GAP
+
+    def under(self, b):
+        c, r = round(b.x / self.GAP + (self.COLS - 1) / 2), round(b.z / self.GAP + (self.ROWS - 1) / 2)
+        return r * self.COLS + c if 0 <= c < self.COLS and 0 <= r < self.ROWS else None
+
+    def update(self, dt):
+        for k, card in list(self.open.items()):
+            if card[1] is not None:
+                card[1] -= dt
+                if card[1] <= 0:
+                    del self.open[k]
+        for i, b in self.here:
+            k = self.under(b)
+            if not b.act or b.stun or b.cool > 0.9 or k is None or k in self.open or k in self.gone:
+                continue
+            b.act = 0.0
+            if any(c[0] == i and c[1] is not None for c in self.open.values()):
+                continue  # hai thẻ vừa lật sai còn chưa úp lại
+            mine = next((j for j, c in self.open.items() if c[0] == i), None)
+            self.open[k] = [i, None]
+            if self.cards[k] == self.KINDS:
+                self.open[k][1], b.score = 1.0, max(0, b.score - 1)
+                self.fling(b, self.rng.uniform(-1, 1), 1, 9)
+                if mine is not None:
+                    self.open[mine][1] = 1.0
+            elif mine is None:
+                continue
+            elif self.cards[mine] == self.cards[k]:
+                b.score, b.vy = b.score + 3, 6.0
+                del self.open[k], self.open[mine]
+                self.gone |= {k, mine}
+                if len(self.gone) == 2 * self.KINDS:
+                    self.deal()
+            else:
+                self.open[k][1] = self.open[mine][1] = 0.9
+
+    def extra(self):
+        # thẻ úp là -1, thẻ đã ăn là -2; không gửi hình của thẻ còn úp
+        return [[-2 if k in self.gone else self.cards[k] if k in self.open else -1 for k in range(len(self.cards))], [self.open[k][0] if k in self.open else -1 for k in range(len(self.cards))]]
+
+
+class Ghosts(Mini):
+    id, name, act = "ghosts", "Đếm ma", "Lao"
+    desc = "Đếm xem có bao nhiêu CON MA bay ngang, đừng đếm nhầm dơi. Ma bay hết thì chạy vào ô có con số đúng: được 3 điểm, sai thì bị ma hất văng!"
+    dur, elimination, half, prize = 58, False, 10.0, 2
+    SPOTS, R = (-7.2, -2.4, 2.4, 7.2), 2.1
+
+    def setup(self):
+        for i, b in enumerate(self.bodies):
+            b.x, b.z, b.fx, b.fz = (i - (len(self.bodies) - 1) / 2) * 3, 6.5, 0, -1
+        self.round = 0
+        self.deal()
+
+    def deal(self):
+        self.round += 1
+        self.count = self.rng.randint(2 + self.round, 5 + 2 * self.round)
+        fake = self.rng.randint(1, 2 + self.round)
+        span = 3.0 + 0.3 * self.round
+        kinds = [1] * self.count + [0] * fake
+        self.rng.shuffle(kinds)
+        pace = 6.5 + 0.9 * self.round + 2 * self.level
+        self.queue = sorted([self.rng.uniform(0.3, span), k] for k in kinds)  # [bao giờ bay ra, 1 là ma, 0 là dơi]
+        self.pace, self.flock, self.clock = pace, [], 0.0
+        low = max(1, self.count - self.rng.randint(0, 3))
+        self.options, self.state, self.left = [low + k for k in range(4)], "fly", 0.0
+        self.rng.shuffle(self.options)
+
+    def update(self, dt):
+        self.clock += dt
+        if self.state == "fly":
+            while self.queue and self.queue[0][0] <= self.clock:
+                _, kind = self.queue.pop(0)
+                self.uid += 1
+                side = self.rng.choice((-1, 1))
+                self.flock.append([self.uid, -15.0 * side, self.rng.uniform(0.5, 2.6), self.rng.uniform(-3, 2.5), kind, side * self.pace * self.rng.uniform(0.8, 1.3)])
+            for g in self.flock:
+                g[1] += g[5] * dt
+            self.flock = [g for g in self.flock if abs(g[1]) < 15.5]
+            if not self.queue and not self.flock:
+                self.state, self.left = "pick", max(2.4, 4.0 - 0.2 * self.round)
+            return
+        self.left -= dt
+        if self.left > 0:
+            return
+        if self.state == "pick":
+            self.state, self.left = "open", 1.8
+            for _, b in self.here:
+                k = next((k for k, x in enumerate(self.SPOTS) if math.hypot(b.x - x, b.z - 3.5) < self.R), None)
+                if k is not None and self.options[k] == self.count:
+                    b.score += 3
+                elif k is not None:
+                    self.fling(b, b.x - self.SPOTS[k] + self.rng.uniform(-0.3, 0.3), 1, 13)
+        else:
+            self.deal()
+
+    def extra(self):
+        shown = self.state != "fly"
+        return [self.state, [[g[0], round(g[1], 2), round(g[2], 2), round(g[3], 2), g[4], int(g[5] > 0)] for g in self.flock], self.options if shown else [], self.count if self.state == "open" else -1, round(max(0, self.left), 1)]
+
+
+class Cook(Mini):
+    id, name, act, dash = "cook", "Bếp ma náo loạn", "Lấy đồ / bưng nồi", True
+    desc = "Tới thùng bấm Space lấy đúng nguyên liệu món của mình, mang về vạc cùng màu. Đủ đồ thì canh kim vào vạch xanh rồi bấm Space bưng ra. Để lâu là nổ vạc! Bưng trộm vạc nhà khác cũng được, lao trúng ai đang cầm đồ là rơi đồ."
+    dur, elimination, prize, HOME, R = 60, False, 2, 8.6, 2.1
+    KINDS, RAW, DONE, BURN = 6, 2.0, 3.4, 4.6  # số loại nguyên liệu; giây trên bếp: còn sống tới RAW, vừa chín tới DONE, hơi cháy tới BURN rồi nổ
+
+    def setup(self):
+        n = len(self.bodies)
+        self.homes, self.crates = _sym(self.HOME, self.HOME)[:n], [(3.6 * math.cos(k * math.tau / self.KINDS), 3.6 * math.sin(k * math.tau / self.KINDS)) for k in range(self.KINDS)]
+        self.need, self.hands, self.fire, self.said, self.made = [[] for _ in range(n)], [-1] * n, [-1.0] * n, [[0, 0] for _ in range(n)], [0] * n
+        for i, (b, (x, z)) in enumerate(zip(self.bodies, self.homes)):
+            b.x, b.z, b.fx, b.fz = x * 0.85, z * 0.85, -x, -z
+            self.order(i)
+
+    def order(self, i):
+        self.need[i], self.fire[i] = self.rng.sample(range(self.KINDS), min(4, 2 + (self.made[i] + 1) // 2 + (self.level > 0.6))), -1.0
+        self.made[i] += 1
+
+    def fling(self, b, dx, dz, power):
+        super().fling(b, dx, dz, power)
+        self.hands[self.bodies.index(b)] = -1
+
+    def touch(self, a, b):
+        for hitter, prey in ((a, b), (b, a)):
+            if hitter.cool > 0.8 and not prey.stun and self.hands[self.bodies.index(prey)] >= 0:  # cool còn cao nghĩa là vừa lao
+                self.fling(prey, prey.x - hitter.x, prey.z - hitter.z, 9)
+
+    def say(self, i, grade):
+        """grade: 0 nổ vạc, 1 còn sống, 2 hơi cháy, 3 vừa chín, 4 bỏ nhầm đồ, 5 bưng trộm."""
+        self.said[i] = [self.said[i][0] + 1, grade]
+
+    def update(self, dt):
+        for i, _ in self.here:
+            if self.fire[i] >= 0:
+                self.fire[i] += dt * self.heat ** 0.5
+                if self.fire[i] >= self.BURN:
+                    self.order(i)
+                    self.say(i, 0)
+                    for _, b in self.here:
+                        dx, dz = b.x - self.homes[i][0], b.z - self.homes[i][1]
+                        if math.hypot(dx, dz) < 3:
+                            self.fling(b, dx, dz, 11)
+        for i, b in self.here:
+            if b.stun:
+                continue
+            home = next((j for j, h in enumerate(self.homes) if math.hypot(b.x - h[0], b.z - h[1]) < self.R and self.bodies[j].alive), None)
+            if home == i and self.hands[i] >= 0 and self.fire[i] < 0:
+                kind, self.hands[i] = self.hands[i], -1
+                if kind in self.need[i]:
+                    self.need[i].remove(kind)
+                    if not self.need[i]:
+                        self.fire[i] = 0.0
+                else:
+                    self.say(i, 4)
+                    self.fling(b, -b.x, -b.z, 7)
+                b.act = 0.0
+            elif b.act and home is not None and self.fire[home] >= 0 and (home == i or self.fire[home] >= self.RAW):  # vạc nhà khác phải chín mới trộm được
+                at, b.act = self.fire[home], 0.0
+                grade = 1 if at < self.RAW else 3 if at < self.DONE else 2
+                b.score += (0, 1, 2, 4)[grade]
+                b.vy = 5.0
+                self.order(home)
+                self.say(i, grade if home == i else 5)
+            elif b.act:
+                kind = next((k for k, (x, z) in enumerate(self.crates) if math.hypot(b.x - x, b.z - z) < 1.7), None)
+                if kind is not None:
+                    self.hands[i], b.act = kind, 0.0
+
+    def extra(self):
+        return [self.need, self.hands, [round(f, 2) for f in self.fire], self.said]
+
+
 MINIGAMES = [Crumble, Sumo, Coins, Sweeper, HotBomb, Paint, Meteors, Hill, Crown, Bulls, Storm, Pinball, RedLight,
              Snowball, Colors, Walls, Goals, Balloon, Moles, Chicks, Simon,
              Chop, Shells, Dizzy, Snowroll, Gifts, Toilet,
-             Lava, Draw, Glass, Spicy, Tug, Lights]
+             Lava, Draw, Glass, Spicy, Tug, Lights,
+             Dance, Beat, Echo, Recall, Pairs, Ghosts, Cook]

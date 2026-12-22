@@ -188,12 +188,14 @@ def handle(conn, m):
         return broadcast({"t": "tune", "url": url, "bad": False})
     if game.paused and t != "in":
         return
-    if t in ("in", "act", "dash") and p.get("out"):
+    if t in ("in", "act", "dash", "tap") and p.get("out"):
         return  # người đã phá sản chỉ xem mini game
     if t == "in":
         p["input"][:2] = num(m.get("x")), num(m.get("z"))
     elif t in ("act", "dash"):
         p["input"][2 if t == "act" else 3] = True
+    elif t == "tap" and game.phase == "mini" and isinstance(m.get("k"), str) and len(m["k"]) == 1:
+        game.mini.tap(game.players.index(p), m["k"])
     elif t == "look" and game.phase == "lobby":  # đổi nhân vật khi đang chờ
         p.update(looks(m, p), name=clean_name(m, game.players.index(p) + 1))
         broadcast(avatar_msg())

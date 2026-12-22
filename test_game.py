@@ -8,7 +8,7 @@ import game
 from game import CITIES, LINKS, ARENA, AWARD_COUNT, BAG, CARDS, CHOICES, EVENTS, FATES, GOJAIL, ITEMS, JAIL, JOBLESS, JOBS, RINGS, START_MONEY, Game, make_loop
 from minigames import BUSH, MINIGAMES, Mini, MUTATORS, PAD, TERRAINS
 
-game.AID = 0  # trợ cấp người nghèo nhất có bài riêng
+game.AID = game.RICH_TAX = 0  # vặt lông đại gia và thuế người giàu có bài riêng
 game.PROPERTY_TAX = 0, 0, 0
 game.VOLATILITY = game.LITTER = game.SPENDING = 0  # giá đất, đồ rơi, thuế nhà đất và chi tiêu cũng vậy
 game.MEET = 0  # chạm mặt là ngẫu nhiên, có bài kiểm tra riêng; các bài khác tắt đi cho dễ tính
@@ -747,6 +747,27 @@ def test_poor_plucks_rich():
         game.AID = 0
 
 
+def test_rich_tax():
+    """Đầu mỗi vòng, người giàu nhất nộp 5% tiền mặt cho người nghèo nhất; ai cũng bằng nhau thì thôi."""
+    old, game.RICH_TAX = game.RICH_TAX, 0.05
+    try:
+        g = started(4)
+        for p, money in zip(g.players, (4000, 9000, 500, 100)):
+            p.update(money=money)
+        g.players[3]["out"] = True
+        assert g.tax_rich() == [1, 2, 450] and [p["money"] for p in g.players] == [4000, 8550, 950, 100]
+        for p in g.players:
+            p["money"] = 1000
+        assert g.tax_rich() is None
+        g.players[0]["money"], g.round, g.msg = 3000, 3, ""
+        g.surprise()
+        assert g.tribute[0] == 0 and g.tribute[2] == 150
+        g.tick(999), g.tick(9999)
+        assert "Thuế người giàu" in g.msg or g.phase != "roll"
+    finally:
+        game.RICH_TAX = old
+
+
 def test_event_every_round():
     for seed in range(6):
         g = Game(random.Random(seed))
@@ -1311,6 +1332,88 @@ def test_new_minigames():
     m.cmd, m.left, m.marks = "stop", 0.01, [0] * 4
     m.step(1 / 30, [(-1, 0, False), idle, (1, 0, False), idle])
     assert [b.score for b in m.bodies] == [1, 3, 1, 1]
+
+
+def test_key_and_memory_minigames():
+    idle, dt = (0, 0, False), 1 / 30
+    m = plain("dance")
+    m.seq = "uR"  # chữ hoa: mũi tên đỏ, bấm ngược lại
+    m.tap(0, "u"), m.tap(0, "l"), m.tap(1, "u"), m.tap(1, "r"), m.tap(2, "?")
+    assert m.spot == [2, 0, 0, 0]  # sai một phím thì làm lại từ đầu dãy
+    m.at = m.GOAL * m.span - dt
+    m.step(dt, [(0, 0, True)] * 2 + [idle] * 2)
+    assert m.bodies[0].score == 4 and m.bodies[1].score == 0 and m.over == [True, True, False, False]
+
+    m = plain("beat")
+    m.next, m.notes = 99, [[1, "u", 0.05, set()], [2, "x", 0.1, set()]]
+    m.tap(0, "u"), m.tap(1, "d"), m.tap(0, "u")
+    assert m.said[0] == [2, 0] and m.notes[0][3] == {0} and 0 in m.notes[1][3] and 1 in m.notes[1][3]
+    for _ in range(12):
+        m.step(dt, [idle] * 4)
+    assert m.said[2] == [1, 0] and not m.notes  # bỏ lỡ phím thì trượt, bỏ qua đầu lâu thì không sao
+
+    m = plain("echo")
+    m.tap(0, m.seq[0])
+    assert m.spot[0] == 0  # đang cho xem thì chưa nhận phím
+    while m.state != "play":
+        assert m.extra()[6] == ""
+        m.step(dt, [idle] * 4)
+    assert m.extra()[3] == m.extra()[6] == ""  # lúc phải nhớ thì không để lộ đáp án
+    for k in m.seq:
+        m.tap(0, k)
+    m.tap(1, next(k for k in "udlr" if k != m.seq[0]))
+    assert m.marks == [1, -1, 0, 0] and m.bodies[0].score == len(m.seq) + 4 and m.bodies[1].score == 0
+
+    m = plain("recall")
+    while m.look > 0:
+        assert m.extra()[1] == -1
+        m.step(dt, [idle] * 4)
+    assert set(m.extra()[0]) == {"4"} and m.extra()[1] == m.target
+
+    m = plain("pairs")
+    a, one = m.bodies[0], m.cards.index(0)
+    two, other = m.cards.index(0, one + 1), m.cards.index(1)
+    for k, score in ((one, 0), (two, 3)):
+        a.x, a.z = m.spot(k)
+        assert m.extra()[0][k] == -1
+        m.step(dt, [(0, 0, True)] + [idle] * 3)
+        m.step(dt, [idle] * 4)
+        assert a.score == score
+    assert m.gone == {one, two} and m.extra()[0][other] == -1
+
+    m = plain("ghosts")
+    while m.state != "pick":
+        assert m.extra()[2:4] == [[], -1]
+        m.step(dt, [idle] * 4)
+    for b, k in zip(m.bodies, (m.options.index(m.count), m.options.index(m.count) - 1)):
+        b.x, b.z = m.SPOTS[k], 3.5
+    m.left = 0
+    m.step(dt, [idle] * 4)
+    assert m.bodies[0].score == 3 and m.bodies[1].score == 0 and m.bodies[1].stun
+
+
+def test_cooking():
+    idle, dt = (0, 0, False), 1 / 30
+    m = plain("cook")
+    m.crates, (a, b) = [(k * 3.0 - 7, 0.0) for k in range(6)], m.bodies[:2]
+    m.need[0] = [2]
+    a.x, a.z = m.crates[2]
+    m.step(dt, [(0, 0, True)] + [idle] * 3)
+    assert m.hands[0] == 2
+    a.x, a.z = m.homes[0]
+    m.step(dt, [idle] * 4)
+    assert m.hands[0] == -1 and m.fire[0] == 0
+    b.x, b.z = m.homes[0]
+    a.x = a.z = 0.0
+    m.step(dt, [idle, (0, 0, True), idle, idle])
+    assert b.score == 0  # vạc nhà khác chưa chín thì không trộm được
+    m.fire[0] = m.RAW + 0.1
+    b.act = 0.0
+    m.step(dt, [idle, (0, 0, True), idle, idle])
+    assert b.score == 4 and m.said[1][1] == 5 and m.fire[0] == -1 and m.need[0]
+    m.fire[0] = m.BURN
+    m.step(dt, [idle] * 4)
+    assert m.said[0][1] == 0 and b.stun and b.score == 4  # để quá lửa thì nổ, ai đứng gần đều văng
 
 
 def test_silly_minigames():
@@ -2008,12 +2111,12 @@ def test_map_chaos():
 
 
 def test_full_games_with_market():
-    game.VOLATILITY, game.LITTER, game.MEET, game.AID = 0.16, 2, 0.75, 0.1
+    game.VOLATILITY, game.LITTER, game.MEET, game.AID, game.RICH_TAX = 0.16, 2, 0.75, 0.1, 0.05
     try:
         for s in range(20):
             play(s, 2 + s % 3, START_MONEY)
     finally:
-        game.VOLATILITY = game.LITTER = game.MEET = game.AID = 0
+        game.VOLATILITY = game.LITTER = game.MEET = game.AID = game.RICH_TAX = 0
 
 
 def test_chaos_twists():
@@ -2078,11 +2181,53 @@ def test_land_earns():
 def test_heat():
     g = started(3)
     g.rounds = 20
-    for r, want in ((1, 0), (6, 0), (7, 1), (14, 1), (15, 2), (20, 2)):
+    for r, want in ((1, 0), (5, 0), (6, 1), (12, 1), (13, 2), (20, 2)):
         g.round = r
         assert g.heat() == want
         g.stir()
         assert game.strength(g.twist) in game.HEAT[want][2]  # đầu ván chỉ tình huống nhẹ, cuối ván toàn loại vừa và mạnh
+
+
+def test_new_chaos():
+    g = Game(random.Random(5))  # bàn thật, còn đủ ngã rẽ
+    for i in range(4):
+        g.add_player(f"P{i}")
+    g.start(10)
+    g.open()
+    cash = lambda: sum(p["money"] for p in g.players)
+    for seed in range(12):
+        g.rng = random.Random(seed)
+        for key in game.TWISTS:
+            g.stir(key)
+            lands = [i for i, t in enumerate(g.tiles) if t["type"] == "land"]  # có tình huống xáo cả bàn
+            assert all(p["money"] >= 0 and len(p["items"]) <= game.BAG and 0 <= p["pos"] < len(g.tiles) for p in g.players), key
+            assert all(g.level[i] == 0 or g.owner[i] >= 0 for i in lands) and max(g.level) <= game.MAX_LEVEL, key
+            for i in lands[:12]:
+                g.owner[i], g.level[i] = i % 4, i % 3
+    for key in ("tea", "masquerade", "donate", "plot"):  # chỉ chuyển tay, không sinh thêm tiền
+        was = cash()
+        g.stir(key)
+        assert cash() == was, key
+    g.deck = []
+    g.round = g.rounds
+    for _ in range(80):
+        g.stir(instant=True)
+        assert not game.TWISTS[g.twist][3]
+    g = started(4)
+    g.treasure, g.twist = 1, None
+    g.rng.random = lambda: 0.99  # không có tình huống thứ hai
+    g.round = g.rounds
+    g.surprise()
+    first = g.twist
+    g.tick(99)
+    assert g.phase == "roll" and g.twist == first
+    g.rng.random = lambda: 0.4  # quá mức của đảo, dưới mức của tình huống thứ hai
+    g.surprise()
+    first = g.twist
+    g.tick(999)
+    assert g.phase == "show" and g.again
+    g.tick(9999)
+    assert g.phase == "roll" and g.twist == first and not g.again
 
 
 def test_endless():
@@ -2223,7 +2368,7 @@ def test_twists():
         q["items"] = bag
     g.stir("bags")
     assert [q["items"] for q in g.players] == [["mine"], ["ice"], []]
-    g.stir("noel")
+    g.stir("butler")
     assert [len(q["items"]) for q in g.players] == [2, 2, 1]
     g.players[1]["money"] = 9000
     g.stir("karma")

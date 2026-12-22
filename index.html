@@ -12,6 +12,7 @@
 [hidden] { display: none !important; }
 body { margin: 0; height: 100vh; overflow: hidden; background: #a5dff0; color: var(--ink); font: 500 16px/1.35 "Baloo 2", system-ui, sans-serif; }
 canvas#view { position: fixed; inset: 0; }
+#pad:not([hidden]) { position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%); width: min(760px, 94vw, 128vh); pointer-events: none; }
 h1, h2, p { margin: 0; }
 h1 { font-size: 34px; line-height: 1.05; font-weight: 800; }
 h2 { font-size: 26px; line-height: 1.1; font-weight: 800; }
@@ -75,8 +76,8 @@ input[type=text], select { width: 100%; border: 2px solid var(--line); border-ra
 .pl .hint { font-size: 13px; }
 .owe { font-size: 12px; font-weight: 800; color: #b3261e; white-space: nowrap; letter-spacing: -.2px; }
 #action td .face { vertical-align: middle; }
-#action .bet { background: #ffe0dc; border-radius: 12px; padding: 4px 12px; justify-self: center; text-align: center; }
-#action .bet > * { display: block; }
+:is(#action, #card) .bet { background: #ffe0dc; border-radius: 12px; padding: 4px 12px; justify-self: center; text-align: center; }
+:is(#action, #card) .bet > * { display: block; }
 .owe.late { background: #b3261e; color: #fff; border-radius: 8px; padding: 0 7px; justify-self: start; }
 .pl .hint .pic { width: 23px; height: 23px; margin: -4px 0 -4px 1px; }
 
@@ -420,6 +421,7 @@ td:last-child { text-align: right; }
 </head>
 <body>
 <canvas id="view"></canvas>
+<canvas id="pad" width="1520" height="380" hidden></canvas>
 
 <form id="join" hidden>
   <div id="roster" class="panel">
@@ -465,6 +467,7 @@ td:last-child { text-align: right; }
   <p><b>Chạm mặt</b> Đi ngang hoặc dừng gần người khác là dễ có chuyện: cá cược, đền tiền, đổi đồ, hoặc chỉ ôm nhau.</p>
   <p><b>Đất sinh tiền</b> Mỗi vòng mỗi ô đất tự mang về 1/4 giá đất, mỗi căn nhà thêm 1/4 nữa.</p>
   <p><b>Quỹ chung</b> Cuối vòng, ai giàu vượt xa mức trung bình thì góp một phần tiền mặt, chia đều cho những người còn lại.</p>
+  <p><b>Thuế người giàu</b> Đầu mỗi vòng, người giàu nhất tự động nộp 5% tiền mặt cho người nghèo nhất.</p>
   <p><b>Vặt lông đại gia</b> Cuối vòng, người nghèo nhất nhận một món đồ. Mini game ngay sau đó, họ xếp hạng cao hơn người giàu nhất thì ẵm 10% tiền mặt của người đó; bằng hoặc thấp hơn thì vặt hụt. Bàn đủ 4 người thì người giàu thứ ba cũng được vặt người giàu thứ hai, mức 5%.</p>
   <p><b>Bán tháo</b> Không đủ tiền trả mà còn đất thì phải bán tháo trước. Cả bàn đấu giá trọn gói, giá khởi điểm 150% giá trị đất, tiền về người bán. Không ai mua thì ngân hàng lấy từng ô với 30% giá trị, tới khi đủ trả.</p>
   <p><b>Vỡ nợ</b> Bán tháo rồi vẫn thiếu thì được cứu trợ $1000, trả lại bằng nút Trả nợ. Trả từng ít cũng được. Cứ 4 vòng chưa trả hết thì nợ tăng thêm $200, quá 1/3 ván thì phải bán tháo đất để trả, vẫn thiếu thì phá sản.</p>

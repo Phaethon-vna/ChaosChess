@@ -292,6 +292,75 @@ def lights(m, i, b):
     return go(m, b, max(-lim, min(lim, x)), max(-lim, min(lim, z)), dash=d < near_beam[2])
 
 
+STEER = {"u": (0, -1), "d": (0, 1), "l": (-1, 0), "r": (1, 0)}
+
+
+def press(m, i, key, act=False):
+    """Máy nhấn một phím hướng: gọi thẳng vào game và trả về hướng để màn mẫu sáng đúng phím."""
+    m.tap(i, key)
+    return *STEER[key], act, False
+
+
+def dance(m, i, b):
+    if m.over[i]:
+        return IDLE
+    if m.spot[i] < len(m.seq):
+        right = m.want(i)
+        return press(m, i, right if m.rng.random() > 0.02 * i else m.BACK[right]) if m.rng.random() < 0.2 else IDLE
+    return 0, 0, abs(m.at - m.GOAL * m.span) < 0.05 + 0.06 * i and m.rng.random() < 0.6, False
+
+
+def beat(m, i, b):
+    note = next((k for k in m.notes if i not in k[3] and k[1] != "x" and abs(k[2]) < 0.04 + 0.04 * i), None)
+    return press(m, i, note[1]) if note and m.rng.random() < 0.6 - 0.1 * i else IDLE
+
+
+def echo(m, i, b):
+    if m.state != "play" or m.marks[i] or m.rng.random() > 0.12:
+        return IDLE
+    return press(m, i, m.seq[m.spot[i]] if m.rng.random() > 0.03 * (i + 1) else m.rng.choice(m.DIRS))
+
+
+def recall(m, i, b):
+    if m.look > 0 or m.drop:
+        return IDLE
+    slot = lambda k: ((k % m.N - (m.N - 1) / 2) * m.SIZE, (k // m.N - (m.N - 1) / 2) * m.SIZE)
+    cells = [slot(k) for k, c in enumerate(m.cells) if c == (m.target if (m.round + i) % 7 else (m.target + 1) % 4)]  # lâu lâu nhớ nhầm màu
+    spot = near(b, cells)
+    return go(m, b, *spot, stop=0.6) if spot else IDLE
+
+
+def pairs(m, i, b):
+    mine = next((k for k, c in m.open.items() if c[0] == i and c[1] is None), None)
+    free = [k for k in range(len(m.cards)) if k not in m.gone and k not in m.open and m.cards[k] != m.KINDS]
+    if mine is not None and (m.uid + mine + i) % 3:
+        free = [k for k in free if m.cards[k] == m.cards[mine]] or free  # phần lớn là nhớ đúng thẻ còn lại
+    if not free:
+        return IDLE
+    k = min(free, key=lambda k: math.hypot(m.spot(k)[0] - b.x, m.spot(k)[1] - b.z) + (k * 7 + i * 5) % 11)
+    x, z = m.spot(k)
+    return go(m, b, x, z, act=math.hypot(x - b.x, z - b.z) < 0.6 and m.rng.random() < 0.3)
+
+
+def ghosts(m, i, b):
+    if m.state != "pick":
+        return go(m, b, (i - 1.5) * 3, 7) if m.state == "fly" else IDLE
+    k = m.options.index(m.count)
+    if (m.round + i) % 4 == 0:  # thỉnh thoảng đếm nhầm
+        k = (k + 1) % 4
+    return go(m, b, m.SPOTS[k] + (i - 1.5) * 0.6, 3.5)
+
+
+def cook(m, i, b):
+    if m.fire[i] >= 0:
+        x, z = m.homes[i]
+        return go(m, b, x * 0.9, z * 0.9, act=m.fire[i] > m.RAW + 0.3 + 0.25 * i and m.rng.random() < 0.3, stop=0.8)
+    if m.hands[i] >= 0:
+        return go(m, b, *m.homes[i])
+    x, z = m.crates[m.need[i][0]]
+    return go(m, b, x, z, act=math.hypot(x - b.x, z - b.z) < 1.5 and m.rng.random() < 0.2)
+
+
 def play(m, i, clumsy=False):
     """Bước đi của người thứ i. clumsy: phản xạ kém, để màn mẫu cho thấy cả lúc thua."""
     b = m.bodies[i]

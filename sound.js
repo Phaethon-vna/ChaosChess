@@ -142,7 +142,35 @@ const SFX = {
   tw_reverse: () => { tone(900, 0.5, { to: 130, type: "sawtooth", v: 0.1 }); tone(130, 0.5, { to: 900, type: "triangle", v: 0.16, at: 0.5 }); },
   tw_boom: () => { SFX.salary(); notes([523, 659, 784, 1047], 0.09, { type: "square", v: 0.08, at: 0.5 }); },
   tw_strike: () => { SFX.revolution(); cheer(1.2, 0.14); },
-  tw_noel: () => { for (let i = 0; i < 10; i++) hiss(0.06, { from: 7000, v: 0.14, kind: "highpass", at: i * 0.13 }); notes([659, 659, 659, 784, 523, 587, 659], 0.14, { type: "sine", v: 0.2, at: 0.1 }); },
+  tw_aura: () => { notes([392, 523, 659, 784, 1047], 0.16, { type: "sawtooth", v: 0.06 }); tone(98, 1.4, { type: "sine", v: 0.2, attack: 0.3 }); },
+  tw_sixseven: () => { for (const at of [0, 0.5]) { tone(660, 0.18, { type: "square", v: 0.09, at }); tone(784, 0.22, { type: "square", v: 0.09, at: at + 0.2 }); } cheer(1, 0.18); },
+  tw_npc: () => { for (let i = 0; i < 6; i++) tone(440, 0.09, { type: "square", v: 0.07, at: i * 0.2 }); },
+  tw_sigma: () => { tone(82, 1.6, { type: "sawtooth", v: 0.1, attack: 0.1 }); for (let i = 0; i < 4; i++) thud(i * 0.4, 0.6); },
+  tw_scam: () => { notes([1047, 1319, 1568, 2093], 0.07, { type: "square", v: 0.08 }); notes([330, 262, 196], 0.2, { type: "triangle", v: 0.18, at: 0.8 }); },
+  tw_cat: () => { tone(700, 0.45, { to: 1000, type: "triangle", v: 0.16 }); clang(700, 0.7); clang(520, 0.95); thud(1.1, 0.5); }, // meo rồi loảng xoảng
+  tw_gacha: () => { for (let i = 0; i < 14; i++) tone(500 + i * 60, 0.05, { type: "square", v: 0.06, at: i * 0.06 }); notes([1047, 1319, 1568], 0.12, { at: 0.95 }); },
+  tw_fomo: () => { for (let i = 0; i < 9; i++) tone(880, 0.06, { type: "square", v: 0.07, at: 1.2 * (1 - 0.8 ** i) }); SFX.coin(); },
+  tw_grass: () => { hiss(1.2, { from: 3000, to: 5000, v: 0.2, kind: "bandpass", attack: 0.3 }); notes([1568, 1760, 1568, 2093], 0.12, { type: "sine", v: 0.12, at: 0.3 }); },
+  tw_glitch: () => { for (let i = 0; i < 10; i++) tone(120 + ((i * 733) % 1700), 0.06, { type: "square", v: 0.08, at: i * 0.08 }); tone(60, 0.6, { type: "sawtooth", v: 0.14, at: 0.85 }); },
+  tw_copy: () => { for (const at of [0, 0.35]) { hiss(0.28, { from: 900, to: 2600, v: 0.3, kind: "bandpass", at }); tone(1200, 0.06, { type: "square", v: 0.07, at: at + 0.28 }); } },
+  tw_donate: () => { SFX.coin(); notes([784, 988, 1175, 1568], 0.1, { type: "sine", v: 0.18, at: 0.15 }); cheer(0.9, 0.12); },
+  tw_uturn: () => { tone(300, 0.35, { to: 1200, type: "square", v: 0.08 }); tone(1200, 0.35, { to: 300, type: "square", v: 0.08, at: 0.38 }); thud(0.8, 0.5); },
+  tw_plot: () => { for (const [f, at] of [[196, 0], [185, 0.35], [147, 0.7]]) { tone(f, 0.5, { type: "sawtooth", v: 0.1, at }); tone(f * 1.5, 0.5, { type: "sawtooth", v: 0.07, at }); } thud(0.72, 0.7); }, // ta ta tà
+  tw_butler: () => { for (const at of [0, 0.22, 0.44]) thud(at, 0.5); tone(330, 1, { to: 262, type: "sine", v: 0.12, at: 0.7, attack: 0.2 }); notes([784, 988], 0.12, { type: "sine", v: 0.16, at: 1.3 }); }, // gõ cửa ba tiếng
+  tw_fog: () => { hiss(2.4, { from: 200, to: 500, v: 0.3, kind: "bandpass", attack: 0.9 }); tone(98, 1.6, { type: "sawtooth", v: 0.08, attack: 0.3, at: 0.3 }); }, // còi tàu trong sương
+  tw_wager: () => { SFX.dice(); notes([330, 311, 330, 392], 0.14, { type: "triangle", v: 0.16, at: 0.6 }); },
+  tw_jack: () => { for (let i = 0; i < 6; i++) hiss(0.05, { from: 1200, v: 0.25, kind: "bandpass", at: i * 0.17 }); notes([330, 262, 208], 0.13, { type: "triangle", v: 0.18, at: 1.05 }); }, // rón rén
+  tw_tea: () => { for (const at of [0, 0.18, 0.4]) tone(2300, 0.25, { type: "sine", v: 0.12, at }); hiss(0.8, { from: 900, to: 2200, v: 0.18, kind: "bandpass", at: 0.6 }); }, // leng keng thìa rồi rót trà
+  tw_seance: () => { for (const [f, at] of [[196, 0], [233, 0.35], [277, 0.7], [330, 1.05]]) tone(f, 1.6, { to: f * 1.06, type: "sine", v: 0.1, at, attack: 0.4 }); },
+  tw_bigben: () => { for (const [f, at] of [[330, 0], [262, 0.4], [294, 0.8], [196, 1.2]]) { tone(f, 1.6, { type: "sine", v: 0.16, at }); tone(f * 2.76, 0.8, { type: "sine", v: 0.05, at }); } },
+  tw_headless: () => { for (let i = 0; i < 9; i++) thud(i * 0.15 + (i % 3 === 2 ? 0.05 : 0), 0.4); clang(520, 1.5); },
+  tw_curse: () => { notes([294, 311, 370, 311, 294, 220], 0.16, { type: "triangle", v: 0.18 }); hiss(1.6, { from: 300, to: 90, v: 0.35, attack: 0.4, at: 0.5 }); },
+  tw_masquerade: () => { notes([523, 659, 784, 494, 622, 740, 523], 0.17, { type: "triangle", v: 0.16 }); SFX.swap(); },
+  tw_ghosttrain: () => { for (const f of [330, 392, 466]) tone(f, 1.1, { to: f * 0.92, type: "square", v: 0.05, attack: 0.08 }); for (let i = 0; i < 8; i++) hiss(0.09, { from: 700, v: 0.3, kind: "bandpass", at: 1 + i * 0.13 }); },
+  tw_lightning: () => { for (const at of [0, 0.45, 0.8]) { hiss(0.09, { from: 6000, to: 900, v: 0.5, kind: "highpass", at }); hiss(0.9, { from: 220, to: 50, v: 0.6, at: at + 0.05 }); } },
+  tw_poltergeist: () => { for (let i = 0; i < 7; i++) { thud(i * 0.19, 0.3); tone(180 + (i % 2) * 40, 0.12, { type: "sawtooth", v: 0.05, at: i * 0.19 + 0.08 }); } tone(700, 0.5, { to: 1300, type: "sine", v: 0.12, at: 1.4 }); },
+  tw_race: () => { for (const at of [0, 0.4, 0.8]) tone(523, 0.18, { type: "square", v: 0.08, at }); tone(1047, 0.7, { type: "square", v: 0.09, at: 1.2 }); cheer(1.3, 0.16); },
+  tw_coup: () => { for (let i = 0; i < 8; i++) hiss(0.06, { from: 1800, v: 0.25, kind: "bandpass", at: i * 0.1 }); notes([392, 392, 523, 659], 0.15, { type: "sawtooth", v: 0.08, at: 0.85 }); },
   tw_monkeys: () => { for (let i = 0; i < 7; i++) tone(620 + (i % 3) * 190, 0.09, { to: 1050 + (i % 2) * 200, type: "square", v: 0.07, at: i * 0.13 }); hiss(0.2, { from: 900, to: 3000, v: 0.2, kind: "bandpass", at: 0.95 }); },
   tw_fruit: () => { for (let i = 0; i < 6; i++) tone(260 + i * 30, 0.1, { to: 130, type: "sine", v: 0.25, at: i * 0.12 }); notes([523, 659, 784, 1047], 0.08, { at: 0.75 }); },
   tw_wave: () => { hiss(2.6, { from: 200, to: 1800, v: 0.5, kind: "lowpass", attack: 1.3 }); hiss(1, { from: 4000, to: 500, v: 0.25, kind: "bandpass", at: 1.5 }); tone(60, 2, { to: 110, type: "sawtooth", v: 0.07, attack: 1 }); },
@@ -272,7 +300,7 @@ export const SONGS = {
 export const TRACKS = { august: "music/another-august.mp3", vaporware: "music/vaporware.mp3", lifewave: "music/lifewave.mp3", snowfall: "music/snowfall.ogg",
   jrpg: "music/jrpg-piano.mp3", jrpg2: "music/jrpg2-piano.mp3", island: "music/feel-good-island.ogg", lofi: "music/chill-lofi.mp3" };
 /** Mỗi khung cảnh một danh sách bài, phát luân phiên: vào lại khung cảnh hoặc hết một lượt bài thì sang bài kế. */
-export const PLAYLIST = { lobby: ["jrpg", "lofi"], noel: ["snowfall", "jrpg", "lofi"], jungle: ["august", "jrpg2"], sea: ["island", "vaporware"], snow: ["snowfall", "lifewave"],
+export const PLAYLIST = { lobby: ["dusk", "jrpg", "lofi"], jungle: ["august", "jrpg2"], sea: ["island", "vaporware"], snow: ["snowfall", "lifewave"],
   grass: ["grass", "rock2"], dusk: ["dusk", "rock1"], ice: ["ice", "rock2"] };
 for (const s of Object.values(SONGS)) for (const k of ["tune", "arp"]) s[k] = s[k].replaceAll(" ", "");
 const DEGREE = "xyz1234567abcdefg"; // vị trí 3 là bậc 1
