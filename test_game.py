@@ -1,4 +1,5 @@
 """Chạy: python test_game.py"""
+import json
 import math
 import random
 
@@ -83,11 +84,14 @@ def test_rent_and_bankrupt():
     g.round = 3
     assert g.rent(a) == round(540 * (1 + game.PEAK * 2 / 9))  # vòng 3/10: tăng 2/9 chặng đường tới mức cuối ván
     g.players[0]["money"] = 10
-    g.pay(0, 30, 1)  # bán ô rẻ nhất được 30
-    assert g.players[0]["money"] == 10 and g.owner[a] == -1 and g.owner[b] == 0
+    g.pay(0, 30, 1)  # thiếu 20: bán tháo ô rẻ nhất cho ngân hàng được 18, rồi tới ô kế được 21
+    g.players[1]["on"] = False  # không ai đấu giá
+    g.end_turn()
+    assert g.players[0]["money"] == 19 and g.owner[a] == g.owner[b] == -1 and g.owner[c] == 0
     g.round = 8  # 1/3 cuối của ván 10 vòng
     g.pay(0, 999, 1)
-    assert g.players[0]["out"] and g.players[1]["money"] == START_MONEY + 30 + 10 + 35 + 40
+    g.end_turn()
+    assert g.players[0]["out"] and g.players[1]["money"] == START_MONEY + 30 + 19 + 24
 
 
 def test_no_early_elimination():
@@ -143,6 +147,11 @@ def test_debt_too_long_loses():
             assert not a["out"], (rounds, g.round)
         g.round = limit + 2
         g.payday()
+        assert not a["out"] and g.sales  # còn đất thì được bán tháo để trả nợ đã
+        a["debt"] = g.sales[0][1] = 99999
+        g.next_turn()
+        while g.phase == "bid":
+            g.then()
         assert a["out"] and a["money"] == a["debt"] == 0 and g.owner[land] == -1 and "PHÁ SẢN" in g.msg
     g = started(2)  # còn hai người: vỡ nợ là thua ngay, ván kết thúc
     g.round = 2
@@ -1687,32 +1696,118 @@ def test_spending():
         game.SPENDING = 0
 
 
-def test_early_win():
-    """Thắng sớm: độc quyền hai bộ màu hoặc giàu áp đảo, chỉ từ vòng 3; có cảnh báo trước khi đạt."""
+def test_no_monopoly_win():
+    """Gom bao nhiêu bộ màu hay giàu tới đâu cũng không tự thắng; chế độ Vô hạn cũng vậy."""
     g = started(3)
-    groups = {}
-    for i, t in enumerate(g.tiles):
-        if t["type"] == "land":
-            groups.setdefault(t["group"], []).append(i)
-    *done, second = list(groups.values())[:game.WIN_SETS]  # đủ các bộ trước, bộ cuối còn thiếu một ô
-    for i in sum(done, []) + second[:2]:
-        g.owner[i] = 1
-    g.round = 3
-    assert g.victor() is None and g.threats() == [[1, f"thiếu {g.tiles[second[2]]['name']} là độc quyền"]]
-    g.end_turn()
-    assert g.public()["threats"] == g.threats() and not g.champ
-    g.owner[second[2]] = 1
-    g.round = 2
-    assert g.victor() is None  # còn sớm
-    g.round = 3
-    assert g.victor()[0] == 1 and "Độc quyền" in g.victor()[1]
-    g.end_turn()
-    assert g.phase == "show" and g.icon == "champ" and g.champ[0] == 1 and g.public()["art"] == "crown"
+    g.owner = [1 if t["type"] == "land" else -1 for t in g.tiles]
+    g.round, g.players[0]["money"] = 9, 999999
+    for g.endless in (False, True):
+        assert g.victor() is None and g.threats() == []
+
+
+def near_set():
+    """Người 0 có 2/3 ô của một bộ, người 1 giữ ô còn lại."""
+    g = started()
+    group = next(t["group"] for t in g.tiles if t["type"] == "land")
+    x, y, z = (i for i, t in enumerate(g.tiles) if t.get("group") == group)
+    g.owner[x] = g.owner[y] = 0
+    g.owner[z] = 1
+    for p in g.players:
+        p.update(money=50_000, job="Shipper")
+    g.turn, g.phase = 0, "roll"
+    return g, z, game.LAST * g.value(z)
+
+
+def test_ask_last_piece():
+    assert Game(random.Random(1)).public()["wish"] == []  # phòng chờ trống không được lỗi
+    g, z, floor = near_set()
+    a, b, _ = g.players
+    assert g.public()["wish"] == [[z, floor]]
+    for tile, amount in ((z, floor - 1), (z, 50_001), (z, True), (z, "9"), (z + 1, floor), (True, floor), ([], floor), (None, floor)):
+        g.ask_last(tile, amount)
+    assert g.phase == "roll"
+    g.used = True
+    g.ask_last(z, floor + 5)
+    assert g.phase == "ask"
+    g.reply(0, True)  # không phải chủ đất
+    g.reply(1, True)
+    assert g.owner[z] == 0 and (a["money"], b["money"]) == (50_000 - floor - 5, 50_000 + floor + 5)
     g.then()
-    assert g.phase == "over" and "thắng sớm" in g.msg and g.public()["champ"][0] == 1
-    g = started(3)
-    g.round, g.players[0]["money"] = 9, 999999  # giàu đến mấy cũng không tự thắng: chênh lệch tiền đã có phá sản lo
-    assert g.victor() is None and g.threats() == []
+    assert g.phase == "roll" and g.used and g.turn == 0  # vẫn được đổ, nhưng không được dùng thêm món đồ
+    g.owner[z] = 1
+    assert g.wishes() == []  # mỗi người mua được một lần
+    # từ chối hoặc hết giờ: không ai mất gì, chờ 5 vòng
+    g, z, floor = near_set()
+    g.ask_last(z, floor)
+    g.then()
+    assert g.owner[z] == 1 and all(p["money"] == 50_000 for p in g.players)
+    g.then()
+    for g.round, n in ((g.round, 0), (g.round + 4, 0), (g.round + 5, 1)):
+        assert len(g.wishes()) == n
+    g.players[0]["money"] = floor - 1
+    assert g.wishes() == []
+
+
+def broke(owe, lands=2, to=2, **kw):
+    """Người 0 chỉ có đất, phải trả owe cho người to."""
+    g = started(**kw)
+    mine = [i for i, t in enumerate(g.tiles) if t["type"] == "land"][:lands]
+    for i in mine:
+        g.owner[i], g.level[i] = 0, 1
+    for p in g.players:
+        p.update(money=50_000)
+    g.players[0]["money"] = 0
+    g.turn, g.round = 0, 2
+    g.pay(0, owe, to)
+    assert g.sales == [[0, owe, to]] and not g.players[0]["out"]
+    return g, sorted(mine, key=g.value)
+
+
+def test_fire_sale():
+    # có người mua: chỉ bán vừa đủ ô, đất giữ nguyên nhà, tiền thừa về người bán
+    g, (cheap, dear) = broke(10)
+    a, b, c = g.players
+    g.end_turn()
+    ask = int(1.5 * g.value(cheap))
+    assert g.phase == "bid" and g.offer["fire"] == [cheap] and g.offer["ask"] == ask and g.offer["can"] == [1, 2]
+    g.bid(0, ask)
+    g.bid(1, ask - 1)
+    assert g.offer["top"] is None
+    g.bid(1, ask)
+    g.fold(2)
+    assert (g.owner[cheap], g.level[cheap], g.owner[dear]) == (1, 1, 0) and g.phase == "show" and not g.sales
+    assert (a["money"], b["money"], c["money"], a["debt"]) == (ask - 10, 50_000 - ask, 50_010, 0)
+    json.dumps(g.public())
+    g.then()
+    assert g.turn != 0 or g.phase != "show"
+    # không ai mua: ngân hàng lấy 30%, thiếu thì vỡ nợ và được cứu trợ, chủ nợ nhận được bấy nhiêu
+    g, mine = broke(5000)
+    bank = sum(int(0.3 * g.value(i)) for i in mine)
+    g.end_turn()
+    g.then()
+    a, b, c = g.players
+    assert all(g.owner[i] == -1 for i in mine) and c["money"] == 50_000 + bank and (a["money"], a["debt"]) == (1000, 1000)
+    # cuối ván: bán đủ thì thoát, không đủ thì phá sản
+    for owe, out in ((10, False), (99_999, True)):
+        g, mine = broke(owe)
+        g.round = g.rounds
+        g.end_turn()
+        g.then()
+        assert g.players[0]["out"] == out
+    # nợ hai chỗ gộp một lần bán; trong lúc chờ mà có tiền thì khỏi bán
+    g, mine = broke(10)
+    g.pay(0, 10)
+    g.players[0]["money"] = 25
+    g.next_turn()
+    assert g.phase == "show" and g.players[0]["money"] == 5 and all(g.owner[i] == 0 for i in mine) and not g.sales
+    # phá sản đầu vòng, còn một người: ván phải kết thúc chứ không tới lượt người đã bị loại
+    g, mine = broke(99_999, to=1, n=2)
+    g.begin_roll()
+    for _ in range(20):
+        if g.phase == "over":
+            break
+        g.then()
+    assert g.phase == "over" and g.players[0]["out"]
 
 
 def test_tug_and_lights():

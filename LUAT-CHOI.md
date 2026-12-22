@@ -4,23 +4,19 @@ Bản ngắn gọn để đọc trước khi chơi. Trong game, bấm nút **?**
 
 ## Cách thắng
 
-Có 3 cách thắng:
+Có 2 cách thắng:
 
 1. **Giàu nhất khi hết vòng.** Tài sản gồm tiền mặt, giá trị đất và nhà, gia đình (vợ chồng, con), trừ đi nợ. Chủ phòng chọn ván dài 10, 20, 30 hoặc 40 vòng.
-2. **Độc quyền: có đủ 2 bộ màu cùng lúc.** Mỗi bộ màu gồm 3 thành phố cùng màu. Ai đạt được là thắng ngay, kể cả khi chưa giàu nhất. Luật này tính từ vòng 3.
-3. **Là người cuối cùng chưa phá sản.**
+2. **Là người cuối cùng chưa phá sản.**
 
 ### Chế độ Vô hạn
 
-Chủ phòng chọn **Vô hạn** thay cho số vòng. Ván không có vòng cuối, không tính ai giàu nhất. Chỉ thắng bằng một trong 3 cách:
+Chủ phòng chọn **Vô hạn** thay cho số vòng. Ván không có vòng cuối, không tính ai giàu nhất. Chỉ thắng bằng một trong 2 cách:
 
-1. **Độc quyền** như trên.
-2. **Là người cuối cùng chưa phá sản.**
-3. **Cuộc đời viên mãn:** cùng lúc có đủ 5 mốc **Kết hôn**, **Có con**, **Từng mở quán** (quán ế đóng cửa vẫn tính), **Có nhà** (một ô đất có ít nhất một căn nhà) và **Dư dả** (tiền mặt từ $5000).
+1. **Là người cuối cùng chưa phá sản.**
+2. **Cuộc đời viên mãn:** cùng lúc có đủ 5 mốc **Kết hôn**, **Có con**, **Từng mở quán** (quán ế đóng cửa vẫn tính), **Có nhà** (một ô đất có ít nhất một căn nhà) và **Dư dả** (tiền mặt từ $5000).
 
-Ở chế độ này, dừng ở ô Cuộc đời thường ra đúng mốc bạn còn thiếu. Bảng người chơi hiện 5 biểu tượng mốc và số mốc đã đạt. Ai còn thiếu đúng một mốc thì bảng kinh tế cũng nháy đỏ. Nhịp hỗn loạn, giá thuê và tiền Cuộc đời tăng dần tới vòng 30 rồi giữ nguyên. Thử bằng máy, một ván thường kết thúc ở khoảng vòng 24 tới 40.
-
-Khi ai đó chỉ còn thiếu một ô là độc quyền, bảng kinh tế ở góc trên bên phải sẽ nháy đỏ, ví dụ "Hai thiếu Vienna là độc quyền!". Muốn chặn thì dừng ở đất của người đó và chọn **đòi mua**.
+Ở chế độ này, dừng ở ô Cuộc đời thường ra đúng mốc bạn còn thiếu. Bảng người chơi hiện 5 biểu tượng mốc và số mốc đã đạt. Ai còn thiếu đúng một mốc thì bảng kinh tế ở góc trên bên phải nháy đỏ. Nhịp hỗn loạn, giá thuê và tiền Cuộc đời tăng dần tới vòng 30 rồi giữ nguyên. Thử bằng máy, một ván thường kết thúc ở khoảng vòng 24 tới 40.
 
 Cuối ván có 3 danh hiệu bí mật, như "Bao cát" hay "Khách quen nhà tù". Danh hiệu chỉ để vui, không có tiền, nên không làm đổi thứ hạng.
 
@@ -42,6 +38,8 @@ Cuối ván có 3 danh hiệu bí mật, như "Bao cát" hay "Khách quen nhà t
 4. Ai trả cao nhất thì lấy đất, tiền về hết cho chủ cũ.
 5. Không ai mua thì chủ giữ đất, nộp 1/4 phần đã cộng thêm vào rương kho báu, và ô đó được yên 2 vòng.
 6. Người đòi mua mà không mua được thì vẫn trả tiền thuê.
+
+**Hỏi mua mảnh cuối:** đang có 2 trong 3 ô của một bộ màu mà ô còn lại có chủ thì tới lượt mình được hỏi mua ô đó, không cần dừng ở đấy. Giá ít nhất gấp 8 lần giá trị đất. Chủ đất bán hoặc giữ, giữ thì không mất gì. Bị từ chối thì chờ 5 vòng mới được hỏi tiếp. Mỗi người chỉ mua được một lần trong ván.
 
 **Trên đường đi:**
 - Đi ngang đất người khác thì đóng **thuế nhập cảnh** bằng 10% tiền thuê.
@@ -129,8 +127,9 @@ Ai vừa bị đánh thì được miễn đòn tới hết lượt của mình.
 
 ## Nợ và phá sản
 
-- **Không đủ tiền trả:** game tự bán đất rẻ nhất của bạn với nửa giá. Vẫn thiếu thì bạn được **cứu trợ $1000**, khoản này tính là nợ.
-- **Trả nợ:** bấm nút Trả nợ lúc tới lượt, trả từng $100 cũng được. Cứ 4 vòng chưa trả hết thì nợ tăng thêm $200. Mang nợ quá 1/3 ván thì thua.
+- **Bán tháo:** không đủ tiền trả mà còn đất thì phải bán tháo trước. Cả bàn đấu giá trọn gói, giá khởi điểm 150% giá trị đất, tiền về người bán. Không ai mua thì ngân hàng lấy từng ô với 30% giá trị, tới khi đủ trả. Ô rẻ nhất bán trước, chỉ bán vừa đủ.
+- **Vỡ nợ:** bán tháo rồi vẫn thiếu thì bạn được **cứu trợ $1000**, khoản này tính là nợ.
+- **Trả nợ:** bấm nút Trả nợ lúc tới lượt, trả từng $100 cũng được. Cứ 4 vòng chưa trả hết thì nợ tăng thêm $200. Mang nợ quá 1/3 ván thì phải bán tháo đất để trả, vẫn thiếu thì phá sản.
 - **1/3 cuối ván** (tối đa 6 vòng cuối): vỡ nợ là phá sản luôn, không còn cứu trợ.
 - **Hồi sinh:** người phá sản nghỉ 2 vòng rồi quay lại với $1000 tiền nợ. Mỗi người chỉ được hồi sinh một lần. Trong lúc nghỉ thì chỉ xem mini game chứ không chơi.
 - **Còn đúng 2 người:** không cứu trợ, không hồi sinh. Ai vỡ nợ trước là thua.
@@ -140,8 +139,8 @@ Ai vừa bị đánh thì được miễn đòn tới hết lượt của mình.
 Theo thống kê từ hàng trăm ván chơi thử:
 - **Đất là thứ quyết định nhất.** Người về nhất cuối ván có gần gấp đôi số ô của người về bét. Phần lớn chênh lệch đến từ tiền thuê, thuế nhập cảnh và tiền đất tự sinh.
 - **Mua đất sớm.** Lợi thế về đất hình thành từ giữa ván rồi nở dần ra.
-- **Gom màu để nhắm độc quyền.** Dùng lá "người quen bán đất" ở ô Cuộc đời, hoặc đấu giá đất người khác, để lấp chỗ còn thiếu trong bộ màu.
-- **Mắt luôn để ý bảng kinh tế.** Ai sắp độc quyền thì cả bàn nên dồn đi phá.
+- **Gom đủ bộ màu để thu thuê gấp đôi.** Còn thiếu một ô thì hỏi mua thẳng chủ đất. Dùng lá "người quen bán đất" ở ô Cuộc đời, hoặc đấu giá đất người khác, để lấp chỗ còn thiếu trong bộ màu.
+- **Chờ người khác bán tháo.** Giá khởi điểm chỉ gấp rưỡi giá trị đất, rẻ hơn nhiều so với đòi mua.
 - **Lương, mini game và tiền qua ô đầu không phân hạng nhiều**, vì ai cũng nhận xấp xỉ nhau. Nhưng người giỏi mini game có thể hơn vài nghìn cả ván.
 
 ## Phím tắt

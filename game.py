@@ -31,7 +31,9 @@ TOLL = 0.1  # thuế nhập cảnh: đi ngang đất người khác thì đóng 
 VOLATILITY = 0.16  # giá đất mỗi vòng lên xuống cỡ này, như cổ phiếu; 0 là giá đứng yên
 MARKET = 0.4, 2.5  # giá thấp nhất và cao nhất so với giá gốc
 LITTER, LOOSE = 2, 150  # mỗi vòng rơi thêm chừng này cọc tiền và vỏ chuối ra bàn; tiền mỗi cọc
-WIN_SETS, WIN_FROM = 2, 3  # thắng sớm: đủ chừng này bộ màu cùng lúc, chỉ tính từ vòng này. Chênh lệch tiền thì đã có phá sản lo
+WIN_FROM = 3  # Cuộc đời viên mãn chỉ tính từ vòng này
+LAST, LAST_WAIT = 8, 5  # trả giá mảnh cuối của một bộ màu: ít nhất chừng này lần giá trị đất; bị từ chối thì chờ chừng này vòng mới được hỏi tiếp
+FIRE, SCRAP = 1.5, 0.3  # bán tháo khi vỡ nợ: giá khởi điểm đấu giá, và giá ngân hàng mua nếu không ai trả, so với giá trị đất
 AID = 0.1  # Quà của kẻ khờ: cuối vòng người giàu nhất đưa người nghèo nhất chừng này tiền mặt
 THIEF, MAGNET, STEAL = 400, 500, 0.2  # ô Trộm và Nam châm lấy ít nhất chừng này, hoặc STEAL số tiền mặt của nạn nhân nếu nhiều hơn
 REWARDS = [300, 200, 100, 0]
@@ -558,7 +560,8 @@ class Game:
         self.mines, self.fx, self.used = {}, None, False  # mìn: ô -> người đặt
         self.market, self.before = [1.0] * len(self.tiles), None  # giá đất so với giá gốc; bảng giá vòng trước
         self.history = []  # chỉ số giá đất lúc khép mỗi vòng, cho bảng kinh tế
-        self.champ, self.alerts = None, []  # [người, lý do] khi có người thắng sớm; ai sắp thắng sớm, tính lại sau mỗi lượt
+        self.champ, self.alerts = None, []  # [người, lý do] khi có người thắng ở chế độ Vô hạn; ai sắp thắng, tính lại sau mỗi lượt
+        self.sales, self.after = [], None  # khoản trả chưa đủ, chờ bán tháo đất: [người thiếu, số thiếu, chủ nợ]; việc làm tiếp khi bán xong
         self.litter, self.spot, self.tipsy = {}, -1, False  # đồ rơi trên bàn: ô -> "cash" hoặc "peel"; ô đang có chuyện lớn; lượt này say đi lùi
         self.twist, self.deck, self.fresh, self.hunters = None, [], False, set()  # tình huống vòng này; bộ bài tình huống; vừa sang vòng mới; ai còn được săn tiền thưởng
         self.meet = None  # người vừa chạm mặt trên đường đi, sẽ có chuyện trước khi dừng ở ô đích
@@ -579,11 +582,11 @@ class Game:
             self.employ(p, pick[0])
             p.update(pick=pick, money=START_MONEY, pos=0, skip="", fly=False, out=False, ready=False,
                      married=False, kids=0, shop=0, opened=False, debt=0, since=0, due=0, revived=False, back=0, immune=False,  # immune: vừa dính vật phẩm, chưa bị nhắm tiếp được; since: vòng bắt đầu mang nợ; due: vòng cuối cùng chưa bị phạt; revived: đã dùng lần hồi sinh chưa
-                     items=[self.draw_item() for _ in range(START_ITEMS)], boost=False,
+                     items=[self.draw_item() for _ in range(START_ITEMS)], boost=False, bought=False, calls=0,  # đã mua được mảnh cuối chưa; từ vòng nào được trả giá tiếp
                      stats=dict.fromkeys(AWARDS, 0), titles=[], wins=0)  # tên giải bí mật đã nhận; số mini game về nhất
 
     def start(self, rounds):
-        """rounds = 0 là chế độ Vô hạn: không hết vòng, chỉ thắng bằng độc quyền, phá sản cả bàn hoặc Cuộc đời viên mãn."""
+        """rounds = 0 là chế độ Vô hạn: không hết vòng, chỉ thắng bằng phá sản cả bàn hoặc Cuộc đời viên mãn."""
         self.seat()
         self.endless = not rounds
         self.rounds = rounds or HORIZON
@@ -665,6 +668,8 @@ class Game:
         return self.players[self.turn]
 
     def begin_roll(self):
+        if self.sales:
+            return self.sell_off(lambda: self.next_turn() if self.cur["out"] or self.alone else self.begin_roll())
         p, self.at = self.cur, -1
         if (p["job"], p["skip"]) in (("Công an", "jail"), ("Bán kem", "freeze")):
             self.msg = f"{p['name']} là {p['job']} nên {'được thả ngay' if p['skip'] == 'jail' else 'quen lạnh rồi, không đóng băng nổi'}"
@@ -676,6 +681,45 @@ class Game:
         else:
             self.used = False
             self.wait("roll", 25 if p["on"] else 1.5, self.roll)
+
+    # ---- trả giá mảnh cuối của một bộ màu ----
+    def wishes(self):
+        """Những ô người đang tới lượt được trả giá: mảnh cuối của bộ mình đang gom, đang có chủ. [[ô, giá thấp nhất]]."""
+        if self.phase != "roll" or self.cur["bought"] or self.round < self.cur["calls"]:  # phòng chờ có thể chưa có ai
+            return []
+        p = self.cur
+        last = [i for js in self.sets(self.turn)[1].values() for i in js if self.owner[i] >= 0]
+        return [[i, LAST * self.value(i)] for i in last if p["money"] >= LAST * self.value(i)]
+
+    def ask_last(self, tile, amount):
+        floor = next((cost for i, cost in self.wishes() if type(tile) is int and i == tile), None)
+        if floor is None or type(amount) is not int or not floor <= amount <= self.cur["money"]:
+            return
+        host = self.owner[tile]
+        boss = self.players[host]
+        self.offer, self.at, self.icon, self.art = {"tile": tile, "host": host, "price": amount}, tile, "", ""
+        self.msg = f"{self.cur['name']} trả ${amount} cho {self.tiles[tile]['name']}. {boss['name']} có bán không?"
+        self.wait("ask", 15 if boss["on"] else 1, lambda: self.reply(host, False))
+
+    def reply(self, k, yes):
+        """Chủ đất bán hay giữ; giữ thì không mất gì. Xong thì người hỏi đổ xúc xắc như thường."""
+        if self.phase != "ask" or k != self.offer["host"]:
+            return
+        o, self.offer = self.offer, None
+        p, boss, name = self.cur, self.players[k], self.tiles[o["tile"]]["name"]
+        if yes:
+            p["money"] -= o["price"]
+            boss["money"] += o["price"]
+            self.owner[o["tile"]], p["bought"] = self.turn, True
+            self.msg = f"{boss['name']} bán {name} cho {p['name']} với giá ${o['price']}, đủ bộ màu!"
+        else:
+            p["calls"] = self.round + LAST_WAIT
+            self.msg = f"{boss['name']} không bán {name}. {p['name']} chờ {LAST_WAIT} vòng nữa mới được hỏi tiếp"
+
+        def back():
+            self.at = -1
+            self.wait("roll", 25 if p["on"] else 1.5, self.roll)
+        self.wait("show", 3, back)
 
     # ---- vật phẩm ----
     def draw_item(self):
@@ -1717,7 +1761,10 @@ class Game:
         for i, p in enumerate(self.players):
             if not p["debt"] or sum(not q["out"] for q in self.players) < 2:
                 continue
-            if self.round > self.lose_at(p):
+            if self.round > self.lose_at(p) and i in self.owner:  # còn đất thì được bán tháo để trả nợ đã
+                self.sales.append([i, p["debt"], "debt"])
+                news += f" · {p['name']} nợ quá lâu, phải bán tháo đất!"
+            elif self.round > self.lose_at(p):
                 self.bust(i)
                 news += f" · {p['name']} nợ quá lâu, PHÁ SẢN!"
             elif self.round > p["due"]:
@@ -1799,6 +1846,8 @@ class Game:
 
     def hammer(self):
         o, self.offer = self.offer, None
+        if "fire" in o:
+            return self.scrap(o)
         i, host, name = o["tile"], o["host"], self.tiles[o["tile"]]["name"]
         k, price = o["top"] or (None, 0)
         if k is not None:
@@ -1818,6 +1867,79 @@ class Game:
             self.msg = f"{self.players[k]['name']} mua đứt {name} của {self.players[host]['name']} với giá ${price}{rent}"
         self.wait("show", 4, self.end_turn)
 
+    # ---- bán tháo khi vỡ nợ ----
+    def sell_off(self, then):
+        """Người thiếu tiền bán tháo đất trước khi bị tính vỡ nợ: cả bàn đấu giá trọn gói, xong hết thì làm tiếp then."""
+        self.after, k = then, self.sales[0][0]
+        p, need = self.players[k], sum(miss for i, miss, _ in self.sales if i == k)
+        lot, got = [], p["money"]
+        for i in self.lands(k):
+            if got < need:
+                lot.append(i)
+                got += int(FIRE * self.value(i))
+        if p["out"] or not lot:
+            return self.settle(k, "")
+        ask = sum(int(FIRE * self.value(i)) for i in lot)
+        self.offer = {"fire": lot, "tile": lot[0], "host": k, "debt": need, "bank": sum(int(SCRAP * self.value(i)) for i in lot), "ask": ask, "need": ask, "top": None, "bids": [], "fold": []}
+        self.at, self.icon, self.art = -1, "sale", "hut"
+        self.msg = f"{p['name']} thiếu ${need - p['money']}, bán tháo {len(lot)} ô đất từ ${ask}. Ai mua?"
+        self.wait("bid", 15, self.hammer)
+        self.call()
+
+    def lands(self, k):
+        """Đất của người k, rẻ nhất trước."""
+        return sorted((i for i, o in enumerate(self.owner) if o == k), key=self.value)
+
+    def scrap(self, o):
+        """Gõ búa gói đất bán tháo: có người trả thì sang tên, không thì ngân hàng mua rẻ từng ô tới khi đủ nợ."""
+        k, p = o["host"], self.players[o["host"]]
+        if o["top"]:
+            who, price = o["top"]
+            self.players[who]["money"] -= price
+            p["money"] += price
+            for i in o["fire"]:
+                self.owner[i] = who
+            return self.settle(k, f"{self.players[who]['name']} mua {len(o['fire'])} ô của {p['name']} với giá ${price}")
+        sold = 0
+        for i in self.lands(k):
+            if p["money"] >= o["debt"]:
+                break
+            p["money"] += int(SCRAP * self.value(i))
+            self.owner[i], self.level[i] = -1, 0
+            sold += 1
+        self.settle(k, f"Không ai mua, ngân hàng lấy {sold} ô của {p['name']} với {SCRAP:.0%} giá trị")
+
+    def settle(self, k, news):
+        """Trả các khoản còn thiếu bằng tiền vừa có; vẫn thiếu thì vỡ nợ."""
+        p, mine, short, late = self.players[k], [s for s in self.sales if s[0] == k], 0, False
+        self.sales = [s for s in self.sales if s[0] != k]
+        if not p["out"]:
+            for _, miss, to in mine:
+                paid = min(miss, p["money"])
+                p["money"] -= paid
+                short += miss - paid
+                if to == "debt":
+                    p["debt"] -= paid
+                    late = late or paid < miss
+                elif to is not None and not self.players[to]["out"]:
+                    self.players[to]["money"] += paid
+            if short:
+                self.msg = news
+                self.default(k, late)
+                news = self.msg.removeprefix(" · ")
+            else:
+                news = " · ".join(filter(None, [news, f"{p['name']} trả đủ, thoát phá sản!"]))
+        self.at, self.icon, self.art, self.msg = -1, "sale", "hut", news
+
+        def go():
+            self.icon = self.art = self.msg = ""
+            self.sell_off(self.after) if self.sales else self.after()
+        self.wait("show", 4 if news else 0, go)
+
+    @property
+    def alone(self):
+        return sum(not p["out"] for p in self.players) <= 1
+
     def sets(self, k):
         """Các bộ màu người k đang có đủ, và các bộ chỉ còn thiếu đúng một ô: {nhóm: [ô]}."""
         groups = {}
@@ -1829,37 +1951,34 @@ class Game:
         return full, near
 
     def victor(self):
-        """Người thắng sớm, nếu có: [người, lý do]."""
+        """Người thắng ở chế độ Vô hạn nhờ Cuộc đời viên mãn, nếu có: [người, lý do]."""
         alive = [k for k, p in enumerate(self.players) if not p["out"]]
-        if self.round < WIN_FROM or len(alive) < 2:
+        if not self.endless or self.round < WIN_FROM or len(alive) < 2:
             return None
         for k in alive:
-            if len(self.sets(k)[0]) >= WIN_SETS:
-                return [k, f"Độc quyền: đủ {WIN_SETS} bộ màu cùng lúc"]
-            if self.endless and all(self.goals(k)):
+            if all(self.goals(k)):
                 return [k, "Cuộc đời viên mãn: có gia đình, con, quán, nhà và tiền tiết kiệm"]
         return None
 
     def threats(self):
-        """Ai sắp thắng sớm, để cả bàn kịp ra tay phá."""
+        """Ai sắp viên mãn, để cả bàn kịp ra tay phá."""
         out = []
         for k, p in enumerate(self.players):
             if p["out"]:
                 continue
-            full, near = self.sets(k)
-            if near and len(full) >= WIN_SETS - 1:
-                out.append([k, f"thiếu {self.tiles[min(j for js in near.values() for j in js)]['name']} là độc quyền"])
             got = self.goals(k) if self.endless else []
             if sum(got) == len(LIFE_GOALS) - 1:
                 out.append([k, f"thiếu {LIFE_GOALS[got.index(False)].lower()} là viên mãn"])
         return out
 
     def end_turn(self):
+        if self.sales:
+            return self.sell_off(self.end_turn)
         p = self.cur
         won, self.alerts = self.victor(), self.threats()  # tính mỗi lượt chứ không mỗi lần gửi trạng thái cho đỡ nặng
         if won:
             self.champ, self.turn = won, won[0]  # thẻ và máy quay hướng về người thắng
-            self.at, self.icon, self.art, self.msg = -1, "champ", "crown", f"{self.players[won[0]]['name']} {'chiến thắng' if self.endless else 'thắng sớm'}! {won[1]}"
+            self.at, self.icon, self.art, self.msg = -1, "champ", "crown", f"{self.players[won[0]]['name']} chiến thắng! {won[1]}"
             return self.wait("show", 4, self.close)
         if self.doubles and not p["out"] and not p["skip"]:
             self.msg = f"{p['name']} đổ đôi, được đi tiếp!"
@@ -1868,6 +1987,8 @@ class Game:
             self.next_turn()
 
     def next_turn(self, force_mini=False):
+        if self.sales:
+            return self.sell_off(lambda: self.next_turn(force_mini))
         self.doubles, self.at = 0, -1
         alive = [i for i, p in enumerate(self.players) if not p["out"]]
         if len(alive) <= 1:
@@ -1889,6 +2010,8 @@ class Game:
 
     def finish(self):
         """Hết ván: còn từ hai người thì trao giải bí mật rồi mới chốt thứ hạng."""
+        if self.sales:
+            return self.sell_off(self.finish)
         alive = [i for i, p in enumerate(self.players) if not p["out"]]
         if len(alive) > 1 and self.awards is None:
             self.awards = []
@@ -1911,7 +2034,7 @@ class Game:
 
     def close(self):
         self.phase, self.deadline, self.dirty = "over", None, True
-        self.msg = f"{self.players[self.champ[0]]['name']} {'chiến thắng' if self.endless else 'thắng sớm'}! {self.champ[1]}" if self.champ else "Kết thúc ván!"
+        self.msg = f"{self.players[self.champ[0]]['name']} chiến thắng! {self.champ[1]}" if self.champ else "Kết thúc ván!"
 
     # ---- tiền ----
     def price(self, i):
@@ -1968,25 +2091,27 @@ class Game:
         return p.get("money", 0) - p.get("debt", 0) + family + sum(self.value(i) for i, o in enumerate(self.owner) if o == pid)
 
     def pay(self, pid, amount, to=None):
-        """Thiếu tiền thì tự bán đất rẻ nhất (nửa giá); vẫn thiếu thì vỡ nợ: được cứu trợ, còn trong 1/3 cuối ván thì phá sản."""
+        """Thiếu tiền mà còn đất thì phần thiếu ghi lại, hết lượt bán tháo đất để trả (sell_off); không còn đất thì vỡ nợ ngay."""
         p = self.players[pid]
-        lands = sorted((i for i, o in enumerate(self.owner) if o == pid), key=self.value)
-        while p["money"] < amount and lands:
-            i = lands.pop(0)
-            p["money"] += self.value(i) // 2
-            self.owner[i], self.level[i] = -1, 0
-            self.msg += f" · bán {self.tiles[i]['name']}"
         paid = min(amount, p["money"])
         p["money"] -= paid
         if to is not None:
             self.players[to]["money"] += paid
-        if paid < amount:
-            if self.round > self.rounds - min(self.third, FINALE) or self.duel:
-                self.bust(pid)
-                self.msg += f" · {p['name']} PHÁ SẢN!"
-            else:  # còn sớm thì không bắt ai ngồi chờ
-                self.lend(p)
-                self.msg += f" · {p['name']} vỡ nợ, được cứu trợ ${RESCUE}"
+        if paid < amount and pid in self.owner:
+            self.sales.append([pid, amount - paid, to])
+            self.msg += f" · {p['name']} thiếu ${amount - paid}, phải bán tháo đất!"
+        elif paid < amount:
+            self.default(pid)
+
+    def default(self, pid, late=False):
+        """Vỡ nợ: được cứu trợ; nợ quá lâu, trong 1/3 cuối ván hoặc chỉ còn hai người thì phá sản."""
+        p = self.players[pid]
+        if late or self.round > self.rounds - min(self.third, FINALE) or self.duel:
+            self.bust(pid)
+            self.msg += f" · {p['name']} PHÁ SẢN!"
+        else:  # còn sớm thì không bắt ai ngồi chờ
+            self.lend(p)
+            self.msg += f" · {p['name']} vỡ nợ, được cứu trợ ${RESCUE}"
 
     @staticmethod
     def steal(victim, thief, least):
@@ -2147,7 +2272,7 @@ class Game:
             "phase": self.phase, "turn": self.turn, "round": self.round if self.endless else min(self.round, self.rounds), "rounds": self.rounds, "endless": self.endless,
             "drill": self.drill, "paused": self.paused, "left": max(0, self.deadline - self.now) if self.deadline is not None else None, "total": self.total,
             "tiles": self.tiles, "dice": self.dice, "msg": self.msg, "icon": self.icon, "art": self.art, "meet": self.meet, "at": self.at, "path": self.path, "owner": self.owner, "level": self.level,
-            "treasure": [self.treasure, self.pot], "used": self.used, "heat": self.heat(), "twist": self.twist and [self.twist, *(TWISTS.get(self.twist) or ISLES[self.twist])], "locked": self.locked, "fx": self.fx, "offer": self.offer, "result": self.result,
+            "treasure": [self.treasure, self.pot], "used": self.used, "heat": self.heat(), "twist": self.twist and [self.twist, *(TWISTS.get(self.twist) or ISLES[self.twist])], "locked": self.locked, "fx": self.fx, "offer": self.offer, "wish": self.wishes(), "result": self.result,
             "rent": [self.rent(i) if o >= 0 else 0 for i, o in enumerate(self.owner)], "litter": list(self.litter.items()), "spot": self.spot, "index": self.history + [self.index()], "champ": self.champ, "threats": self.alerts if self.phase not in ("lobby", "over") else [],
             "price": [self.price(i) if t["type"] == "land" else 0 for i, t in enumerate(self.tiles)], "trend": [self.trend(i) for i in range(len(self.tiles))],
             "mini": self.mini and {"id": self.mini.id, "name": self.mini.name, "desc": self.mini.desc, "act": self.mini.act, "dash": self.mini.dash, "fixed": self.mini.fixed,

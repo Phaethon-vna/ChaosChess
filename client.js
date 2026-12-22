@@ -37,8 +37,8 @@ function chooseMusic(now) {
   const place = tiles[(S.players[S.you] ?? S.players[S.turn])?.pos]?.tier ?? 0; // mỗi đảo một bài, theo chỗ mình đang đứng
   setMusic(["jungle", "sea", "snow"][place], { quiet, place, speed: S.round >= S.rounds && !S.endless ? 1.12 : 1 });
 }
-/** Mình có đang phải ra giá không: chủ đất cộng thêm phần trăm, hoặc người còn đấu giá được. */
-const dealing = (s) => (s.phase === "price" ? s.offer.host === s.you : s.phase === "bid" && s.offer.can.includes(s.you));
+/** Mình có đang phải ra giá không: chủ đất cộng thêm phần trăm hoặc trả lời người hỏi mua, hoặc người còn đấu giá được. */
+const dealing = (s) => (["price", "ask"].includes(s.phase) ? s.offer.host === s.you : s.phase === "bid" && s.offer.can.includes(s.you));
 let lastTick = -1;
 /** Năm giây cuối của lượt mình hoặc của mini game thì kêu tích tắc. */
 function clockTicks(now) {
@@ -2319,7 +2319,7 @@ function stateSounds(old, s) {
   if (s.phase === "show" && s.icon && (changed || s.icon !== old.icon) && old.phase !== "roll") sfx(s.icon === "twist" ? `tw_${s.twist[0]}` : s.icon === "gojail" ? "jail" : s.icon);
   if (dealing(s) && changed) sfx("turn");
   if (s.offer?.bids?.length > (old.offer?.bids?.length ?? 0)) sfx("coin");
-  if (["buy", "price", "bid"].includes(old.phase) && s.owner.some((o, i) => o !== old.owner[i])) sfx("buy");
+  if (["buy", "price", "bid", "ask"].includes(old.phase) && s.owner.some((o, i) => o !== old.owner[i])) sfx("buy");
   else if (old.phase === "buy" && s.level.some((v, i) => v > old.level[i])) sfx("build");
   else if (me && was && s.phase !== "lobby" && old.phase !== "lobby" && me.money !== was.money) sfx(me.money > was.money ? "coin" : "lose");
   if (changed && s.phase === "result") sfx(s.result.find((r) => r.i === s.you)?.place === 1 ? "win" : "end");
@@ -2428,11 +2428,12 @@ function onState(s) {
   if (s.phase !== "show" || s.icon !== "twist") endIsle();
   else if (s.twist[5] != null && prev && (prev.phase !== "show" || prev.icon !== "twist")) startIsle(s.twist[0], s.twist[5]);
   if (s.phase !== "roll" || s.turn !== s.you || s.used) picked = null;
+  if (s.phase !== "roll" || !s.wish.some(([i]) => i === wishing)) wishing = null;
   stateSounds(prev, s);
   if (prev && entered && s.phase !== "lobby") watchVisit(prev, s);
   if (s.phase === "lobby") diary.length = 0;
   else if (s.msg && s.msg !== prev?.msg) { diary.push([s.turn, s.msg]); if (diary.length > 30) diary.shift(); renderDiary(); }
-  const call = s.you >= 0 && !s.paused && (["roll", "buy", "fork"].includes(s.phase) && s.turn === s.you ? "Đến lượt bạn!" : dealing(s) ? "Đấu giá đất!" : s.phase === "intro" && !s.players[s.you].ready ? "Sắp vào mini game!" : "");
+  const call = s.you >= 0 && !s.paused && (["roll", "buy", "fork"].includes(s.phase) && s.turn === s.you ? "Đến lượt bạn!" : dealing(s) ? "Mua bán đất!" : s.phase === "intro" && !s.players[s.you].ready ? "Sắp vào mini game!" : "");
   document.title = call ? `● ${call}` : TITLE; // đang ở tab khác vẫn biết
   renderHud();
   if (prev && prev.phase !== "lobby" && s.phase !== "lobby") s.players.forEach((p, i) => floatMoney(i, p.money - (prev.players[i]?.money ?? p.money)));
@@ -2486,6 +2487,7 @@ for (const t of ["pointerup", "pointercancel", "blur"]) addEventListener(t, () =
 
 let rounds = 20, drilling = false; // số vòng đang chọn; danh sách mini game để tập có đang mở không
 let picked = null; // ô đồ đang chờ chọn mục tiêu
+let wishing = null; // ô đất đang chọn giá để hỏi mua
 function useSlot(i) {
   const key = S.players[S.you]?.items[i];
   if (!canRoll() || S.used || S.locked === S.you || !key || key === "shield") {
@@ -2706,7 +2708,7 @@ const jobList = (jobs, disabled = false) => el("div", { className: "jobs" }, ...
 /** Chế độ Vô hạn: năm mốc Cuộc đời viên mãn, cùng thứ tự với máy chủ. */
 const LIFE_GOALS = [["heart", "Kết hôn"], ["pacifier", "Có con"], ["chef", "Từng mở quán"], ["hut", "Có nhà"], ["salary", "Dư dả $5000"]];
 const HEAT_NAMES = ["Êm đềm", "Nóng dần", "Hỗn loạn!"];
-const CARD_TITLE = { champ: "Thắng sớm!", jail: "Ngồi tù", freeze: "Đóng băng", gojail: "Vào tù", salary: "Lĩnh lương", award: "Giải bí mật", meet: "Chạm mặt" };
+const CARD_TITLE = { champ: "Chiến thắng!", sale: "Bán tháo!", jail: "Ngồi tù", freeze: "Đóng băng", gojail: "Vào tù", salary: "Lĩnh lương", award: "Giải bí mật", meet: "Chạm mặt" };
 /** Bảng kinh tế ở góc màn hình: chỉ số giá đất qua các vòng, nơi lên xuống mạnh nhất, luật đang có hiệu lực, ai đang giữ bao nhiêu phần tài sản. */
 let econOpen = localStorage.econ ? localStorage.econ === "1" : innerWidth > 800, econKey = "";
 function renderEcon(playing) {
@@ -2720,7 +2722,7 @@ function renderEcon(playing) {
   const mood = move >= 5 ? ["Sốt đất", "hot"] : move <= -5 ? ["Ảm đạm", "cold"] : ["Ổn định", ""];
   const head = el("button", { type: "button", className: "head", ariaExpanded: econOpen, onclick: () => { econOpen = !econOpen; localStorage.econ = econOpen ? "1" : "0"; renderHud(); } },
     el("span", { textContent: "Kinh tế" }), el("b", { textContent: `${now}` }), el("i", { className: move > 0 ? "up" : move < 0 ? "down" : "", textContent: move ? `${move > 0 ? "▲" : "▼"}${Math.abs(move)}` : "–" }), el("small", { textContent: econOpen ? "▾" : "▸" }));
-  box.classList.toggle("alarm", S.threats.length > 0); // có người sắp thắng sớm thì bảng nháy đỏ, kể cả khi thu gọn
+  box.classList.toggle("alarm", S.threats.length > 0); // có người sắp viên mãn thì bảng nháy đỏ, kể cả khi thu gọn
   if (!econOpen) return box.replaceChildren(head);
   const lo = Math.min(...idx, 90), hi = Math.max(...idx, 110), w = 200, h = 44, pts = idx.map((v, k) => `${idx.length > 1 ? (k * w) / (idx.length - 1) : w},${h - ((v - lo) / (hi - lo)) * h}`).join(" ");
   const line = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -2758,6 +2760,8 @@ function renderTicker(playing) {
   box.replaceChildren(el("strong", { textContent: "Sàn nhà đất" }), el("div", {}, el("div", { className: "run" }, ...row(), ...row()))); // lặp hai lần để chạy nối đuôi
 }
 
+/** Giá trị đất và nhà ở ô i, giống value() của máy chủ. */
+const landValue = (i) => S.price[i] + S.level[i] * Math.floor(S.price[i] / 2);
 /** Phần ra giá trên thẻ. Phím số bấm các nút này; Enter thì không, để khỏi lỡ tay mua. */
 function saleBox(o) {
   const name = (i) => S.players[i].name, me = S.players[S.you], mine = dealing(S);
@@ -2767,9 +2771,16 @@ function saleBox(o) {
       ? [el("b", { textContent: `${name(S.turn)} đòi mua đất của bạn!` }), el("p", { textContent: "Cộng thêm vào giá? Không ai mua thì nộp 1/4 phần cộng thêm." }), pick(o.marks.map(([add, sum]) => [`+${add}% $${sum}`, { t: "price", add }]))]
       : [el("b", { textContent: `${name(S.turn)} đòi mua đất!` }), el("p", { textContent: `${name(o.host)} đang ra giá, từ $${o.cost}` })];
   }
+  if (S.phase === "ask") {
+    return mine
+      ? [el("b", { textContent: `${name(S.turn)} trả $${o.price} mua đất của bạn` }), el("p", { textContent: `Đất đáng $${landValue(o.tile)}. Bán thì ${name(S.turn)} đủ bộ màu, thuê gấp đôi. Giữ thì không mất gì.` }), pick([[`Bán $${o.price}`, { t: "reply", yes: true }], ["Giữ đất", { t: "reply", yes: false }]])]
+      : [el("b", { textContent: `${name(S.turn)} trả $${o.price}` }), el("p", { textContent: `Chờ ${name(o.host)} trả lời: bán hay giữ?` })];
+  }
   const step = Math.max(10, Math.floor(o.ask / 10)), sums = [0, 2, 5].map((k) => o.need + k * step).filter((v) => v <= me?.money);
   const why = S.you === o.host ? "Đất của bạn, chờ xem ai trả cao nhất" : o.top?.[0] === S.you ? "Bạn đang trả cao nhất!" : o.fold.includes(S.you) ? "Bạn đã bỏ cuộc" : me && !me.out ? "Không đủ tiền ra giá tiếp" : "";
+  const lot = o.fire && el("p", { textContent: `${o.fire.slice(0, 4).map((i) => tiles[i].name).join(", ")}${o.fire.length > 4 ? ` và ${o.fire.length - 4} ô nữa` : ""}. Tổng giá trị $${o.fire.reduce((s, i) => s + landValue(i), 0)}. Không ai mua thì ngân hàng trả $${o.bank}.` });
   return [
+    ...(lot ? [lot] : []),
     el("b", { className: "top", textContent: o.top ? `$${o.top[1]} · ${name(o.top[0])}` : `Giá từ $${o.ask}` }),
     el("ul", { className: "bids" }, ...o.bids.slice(-4, -1).reverse().map(([i, v]) => el("li", { textContent: `${name(i)}: $${v}` })), ...o.fold.map((i) => el("li", { textContent: `${name(i)}: bỏ` }))),
     ...(mine ? [pick([...sums.map((amount) => [`$${amount}`, { t: "bid", amount }]), ["Bỏ", { t: "fold" }]])] : [el("p", { className: "hint", textContent: why })]),
@@ -2778,7 +2789,7 @@ function saleBox(o) {
 
 let cardKey = "", peek = false; // peek: tạm ẩn thẻ để nhìn bàn, thẻ mới thì lại hiện
 function renderCard() {
-  const c = $("#card"), buy = S.phase === "buy", sale = ["price", "bid"].includes(S.phase), t = tiles[S.at], o = S.offer;
+  const c = $("#card"), buy = S.phase === "buy", sale = ["price", "bid", "ask"].includes(S.phase), fire = sale ? S.offer.fire : S.icon === "sale", t = tiles[S.at], o = S.offer;
   const on = !S.mini && (buy || sale || (S.phase === "show" && (S.icon || t)));
   if (!on) { cardKey = ""; peek = false; c.hidden = true; return false; }
   const hide = el("button", { type: "button", className: "peek", textContent: `Tạm ẩn (${keyName(settings.keys.peek)})`, onclick: togglePeek });
@@ -2793,9 +2804,9 @@ function renderCard() {
   const item = ITEMS[S.icon], meeting = S.icon === "meet" && S.meet != null, slip = S.icon === "peel", land = t?.type === "land" && !item && !meeting && !slip, owner = land ? S.owner[S.at] : -1;
   const info = meeting ? "Đi ngang mặt nhau, và thế là…" : slip ? "Ai vứt ra đây vậy?" : item ? item[1] : land ? (owner < 0 ? `Giá $${S.price[S.at]}${trendText(S.at)}` : `Đất của ${S.players[owner].name}, thuê $${S.rent[S.at]}`) : t ? TILE_INFO[t.key ?? t.type] : "";
   const kids = [
-    el("div", { className: "who" }, faceOf(S.turn), S.players[S.turn].name, ...(meeting ? [" ×", faceOf(S.meet), S.players[S.meet].name] : [])),
+    fire && !sale ? "" : el("div", { className: "who" }, faceOf(fire ? o.host : S.turn), S.players[fire ? o.host : S.turn].name, ...(meeting ? [" ×", faceOf(S.meet), S.players[S.meet].name] : [])),
     cardArt(S.art || (t && !item ? artOf(t) : S.icon), meeting ? "chaos" : slip ? "bad" : item ? "item" : S.icon === "champ" ? "win" : land ? GROUPS[t.group] : undefined),
-    el("h2", { textContent: (meeting ? CARD_TITLE.meet : slip ? "Vỏ chuối!" : S.icon === "champ" && S.endless ? "Chiến thắng!" : null) ?? item?.[0] ?? t?.name ?? CARD_TITLE[S.icon] ?? "" }),
+    el("h2", { textContent: (meeting ? CARD_TITLE.meet : slip ? "Vỏ chuối!" : null) ?? item?.[0] ?? t?.name ?? CARD_TITLE[S.icon] ?? "" }),
   ];
   if (buy) {
     if (o.life) kids.push(el("b", { textContent: o.title }));
@@ -2820,7 +2831,7 @@ function renderCard() {
 }
 
 /** Thứ hạng chung cuộc: số thứ tự người chơi, từ nhất tới chót. */
-const ranking = () => S.players.map((_, i) => i).sort((a, b) => (b === S.champ?.[0]) - (a === S.champ?.[0]) || S.players[a].out - S.players[b].out || S.players[b].worth - S.players[a].worth); // thắng sớm thì đứng nhất dù chưa giàu nhất
+const ranking = () => S.players.map((_, i) => i).sort((a, b) => (b === S.champ?.[0]) - (a === S.champ?.[0]) || S.players[a].out - S.players[b].out || S.players[b].worth - S.players[a].worth); // người viên mãn thì đứng nhất dù chưa giàu nhất
 const REVEAL = 0.8; // giây giữa hai người lần lượt lên bục
 let overAt = -99; // lúc ván kết thúc
 function renderHud() {
@@ -2885,7 +2896,7 @@ function renderHud() {
       const go = btn("Bắt đầu", () => ({ t: "start", rounds }), true);
       go.disabled = S.players.length < 2;
       kids.push(el("div", { className: "setup" },
-        el("div", { className: "rounds", role: "group", ariaLabel: "Số vòng" }, ...[10, 20, 30, 40, 0].map((n) => el("button", { type: "button", textContent: n ? `${n} vòng` : "Vô hạn", title: n ? "" : "Không giới hạn vòng: thắng bằng độc quyền, phá sản cả bàn hoặc Cuộc đời viên mãn", ariaPressed: n === rounds, onclick: () => { rounds = n; renderHud(); } }))), go));
+        el("div", { className: "rounds", role: "group", ariaLabel: "Số vòng" }, ...[10, 20, 30, 40, 0].map((n) => el("button", { type: "button", textContent: n ? `${n} vòng` : "Vô hạn", title: n ? "" : "Không giới hạn vòng: thắng bằng phá sản cả bàn hoặc Cuộc đời viên mãn", ariaPressed: n === rounds, onclick: () => { rounds = n; renderHud(); } }))), go));
       kids.push(btns(edit, el("button", { type: "button", textContent: drilling ? "Đóng danh sách" : "Tập mini game", ariaExpanded: drilling, onclick: () => { drilling = !drilling; renderHud(); } })));
       if (drilling) kids.push(el("div", { className: "drills" }, ...MINIS.map(([id, title]) => { const b = btn(title, { t: "practice", id }); b.style.setProperty("--c", THEMES[id].floor[0]); return b; })));
       if (go.disabled) kids.push(el("p", { className: "hint", textContent: "Cần ít nhất 2 người để bắt đầu" }));
@@ -2920,9 +2931,14 @@ function renderHud() {
         if (p.immune) { b.prepend(pic("shield"), " "); b.title = "Đang được miễn đòn: đánh vào là mất trắng món đồ"; }
         return [b];
       }), el("button", { textContent: "Hủy", onclick: () => { picked = null; renderHud(); } })));
+    } else if (mine && wishing !== null) {
+      const floor = S.wish.find(([i]) => i === wishing)[1], sums = [1, 1.25, 1.5, 2].map((k) => Math.floor(floor * k)).filter((v) => v <= cur.money);
+      kids.push(el("p", {}, "Trả giá ", el("b", { textContent: tiles[wishing].name }), ` của ${name(S.owner[wishing])}, đất đáng $${landValue(wishing)}`));
+      kids.push(btns(...sums.map((amount, k) => { const b = btn(`${k + 1}. $${amount}`, { t: "ask", tile: wishing, amount }); b.classList.add("wish"); return b; }), el("button", { textContent: "Hủy", onclick: () => { wishing = null; renderHud(); } })));
     } else if (mine) {
       const pay = Math.min(cur.debt, Math.floor(cur.money / 100) * 100); // giống repay() của máy chủ
-      kids.push(btns(btn("Đổ xúc xắc ⏎", { t: "roll" }, true), ...(pay > 0 ? [btn(`Trả nợ ${cash(pay)}`, { t: "repay" })] : [])));
+      kids.push(btns(btn("Đổ xúc xắc ⏎", { t: "roll" }, true), ...(pay > 0 ? [btn(`Trả nợ ${cash(pay)}`, { t: "repay" })] : []),
+        ...S.wish.map(([i]) => el("button", { textContent: `Hỏi mua ${tiles[i].name}`, title: "Mảnh cuối của một bộ màu bạn đang gom", onclick: () => { wishing = i; renderHud(); } }))));
     }
     else kids.push(el("p", { textContent: `Lượt của ${cur.name}` }));
     kids.push(bar());
@@ -3159,12 +3175,14 @@ addEventListener("keydown", (e) => {
   const digit = /^(?:Digit|Numpad)([1-5])$/.exec(e.code);
   if (digit && canRoll() && !e.repeat) {
     const k = digit[1] - 1;
+    if (wishing !== null) return tap($("#action").querySelectorAll(".wish")[k]);
     return tap(picked === null ? $("#bag").children[k] : $("#action").querySelectorAll(".target")[k]);
   }
   if (digit && S.phase === "fork" && S.turn === S.you && !e.repeat) return tap($("#action").querySelectorAll(".way")[digit[1] - 1]);
   if (digit && S.phase === "jobs" && !e.repeat) return tap($("#action").querySelectorAll(".jobs button")[digit[1] - 1]);
   if (digit && !peek && S.phase === "buy" && S.turn === S.you && !e.repeat) return tap($("#card").querySelectorAll(".jobs button")[digit[1] - 1]);
   if (digit && !peek && dealing(S) && !e.repeat) return tap($("#card").querySelectorAll(".btns button")[digit[1] - 1]);
+  if (e.code === "Escape" && wishing !== null) { wishing = null; return renderHud(); }
   if (e.code === "Escape" && picked !== null) { picked = null; return renderHud(); }
   if (KEYMAP[code]) { keys.add(code); sendInput(); e.preventDefault(); }
   else if (code === k.act) {

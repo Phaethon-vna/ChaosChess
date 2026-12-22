@@ -189,6 +189,10 @@ def handle(conn, m):
         game.use_item(m.get("slot"), m.get("target"))
     elif t == "buy" and mine and game.phase == "buy":
         game.decide(m.get("yes") is True)
+    elif t == "ask" and mine:
+        game.ask_last(m.get("tile"), m.get("amount"))
+    elif t == "reply":
+        game.reply(game.players.index(p), m.get("yes") is True)
     elif t == "price":
         game.mark(game.players.index(p), m.get("add"))
     elif t == "bid":
