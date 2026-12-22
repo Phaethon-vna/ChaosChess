@@ -1,6 +1,6 @@
 # Cờ Tỷ Phú Đại Chiến
 
-Bàn cờ tỷ phú 3D cho 2–4 người, hết mỗi vòng cả nhóm vào một mini game để giành tiền.
+Bàn cờ tỷ phú 3D cho 2–4 người, cứ 5 vòng cả nhóm vào một mini game để giành tiền.
 
 **Mới chơi? Đọc [Luật chơi và cách thắng](LUAT-CHOI.md)** (5 phút).
 
@@ -65,10 +65,10 @@ Cần internet để tải three.js và font. Điều khiển: WASD/mũi tên đ
 - Vốn $3000, qua ô đầu tầng 1/2/3 được $200/$250/$300. Đủ bộ màu: tiền thuê x2. Tiền thuê tăng dần tới gấp 3 lần ở vòng cuối, ván ngắn hay dài cũng vậy, nên đất mua sớm càng về sau càng đáng sợ. Về lại đất của mình thì nâng cấp được (tối đa 3).
 - Hỏi mua mảnh cuối (`LAST`, `LAST_WAIT`): đang có 2 trong 3 ô của một bộ màu mà ô còn lại có chủ thì tới lượt mình được hỏi mua ô đó, không cần dừng ở đấy. Giá ít nhất gấp 8 lần giá trị đất. Chủ đất bán hoặc giữ, giữ thì không mất gì. Bị từ chối thì chờ 5 vòng mới được hỏi tiếp. Mỗi người chỉ mua được một lần trong ván.
 - Không đủ tiền trả mà còn đất thì phải bán tháo trước. Cả bàn đấu giá trọn gói, giá khởi điểm 150% giá trị đất, tiền về người bán. Không ai mua thì ngân hàng lấy từng ô với 30% giá trị, tới khi đủ trả. (`FIRE`, `SCRAP`). Vẫn thiếu là vỡ nợ: được cứu trợ $1000 để chơi tiếp, khoản này tính là nợ và trừ vào tổng tài sản. Tới lượt mình thì bấm nút trả nợ; trả từng ít cũng được; cứ 4 vòng chưa trả hết thì nợ tăng thêm $200, mang nợ quá 1/3 ván thì phải bán tháo đất để trả, vẫn thiếu thì bị loại. Trong 1/3 cuối ván (nhiều nhất 6 vòng), vỡ nợ là phá sản luôn. Người phá sản chỉ xem mini game chứ không chơi, nghỉ 2 vòng rồi được hồi sinh với $1000 tiền nợ, mỗi người một lần cả ván. Khi chỉ còn hai người thì không cứu trợ, không hồi sinh, ai vỡ nợ trước là thua.
-- Mini game thưởng $300 / $200 / $100 / $0, và thứ tự đi ngay sau đó theo đúng xếp hạng. Người về bét bị khóa túi đồ tới mini game sau (khiên vẫn tự đỡ). Mini game mở giữa vòng: người nhất đi ngay, đã đi rồi thì thêm một lượt. Hết số vòng, ai nhiều tài sản nhất thắng (còn một người chưa phá sản thì thắng luôn).
+- Cứ 5 vòng một mini game (`MINI_EVERY`), vòng cuối luôn có; ô Đấu trường mở thêm. Thưởng $300 / $200 / $100 / $0, và thứ tự đi ngay sau đó theo đúng xếp hạng. Người về bét bị khóa túi đồ tới hết vòng (khiên vẫn tự đỡ). Mini game mở giữa vòng: người nhất đi ngay, đã đi rồi thì thêm một lượt. Hết số vòng, ai nhiều tài sản nhất thắng (còn một người chưa phá sản thì thắng luôn).
 - Kho báu: rương vàng ở ô ngẫu nhiên, đi ngang qua hoặc dừng ở đó là lấy được, mỗi vòng chưa ai lấy lại to thêm.
 - Lễ trao giải: hết số vòng thì trao 3 danh hiệu bí mật cho vui (vào tù nhiều nhất, bị phá nhiều nhất...), không kèm tiền, rồi lên bục theo tài sản, kèm thanh màu cho biết tài sản của mỗi người từ đâu ra.
 
 ## Sửa game
 - `game.py`: bàn cờ, giá đất, thẻ Cơ hội, tiền thưởng. `minigames.py`: các mini game và biến tấu.
-- `sound.js`: tiếng môi trường, hiệu ứng và nhạc mini game tổng hợp bằng WebAudio; nhạc bàn cờ là file CC0 trong `music/`. Người chơi tự chọn nhạc trên máy mình trong Cài đặt: file cất ở trình duyệt, không qua máy chủ. Nhạc chung cho cả phòng: thả file (mp3, ogg, m4a, wav, flac) vào `nhac/ban-co`, `nhac/mini-game` và `nhac/chu-de` (phòng chờ, vòng cuối, màn kết thúc) rồi tải lại trang; thư mục này không lên GitHub, chỉ nên bỏ nhạc bạn có quyền chia sẻ. `stickers.js`: emoji và câu chat nhanh. `client.js`: phần vẽ 3D. `server.py`: mạng. Kiểm tra: `python test_game.py`
+- `sound.js`: tiếng môi trường, hiệu ứng và nhạc mini game tổng hợp bằng WebAudio; nhạc bàn cờ là file CC0 trong `music/`. Người chơi tự chọn nhạc trên máy mình trong Cài đặt: file cất ở trình duyệt, không qua máy chủ. Nhạc chung cho cả phòng: chủ phòng dán link SoundCloud trong Cài đặt (phát bằng thanh của SoundCloud, link cất ở `nhac/soundcloud.txt`), hoặc thả file (mp3, ogg, m4a, wav, flac) vào `nhac/ban-co`, `nhac/mini-game` và `nhac/chu-de` (phòng chờ, vòng cuối, màn kết thúc) rồi tải lại trang; thư mục này không lên GitHub, chỉ nên bỏ nhạc bạn có quyền chia sẻ. `stickers.js`: emoji và câu chat nhanh. `client.js`: phần vẽ 3D. `server.py`: mạng. Kiểm tra: `python test_game.py`

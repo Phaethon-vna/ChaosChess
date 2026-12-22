@@ -1515,7 +1515,66 @@ def test_winner_rolls_first():
         r = g.round
         seen.add(g.turn)
         g.next_turn()
-    assert seen == {0, 2, 3} and g.round == r + 1 and g.then == g.start_mini
+    assert seen == {0, 2, 3} and g.round == r + 1
+
+
+def test_mini_game_every_five_rounds():
+    """Cứ 5 vòng một mini game, vòng cuối luôn có; vòng không có thì vẫn rút tình huống mới, túi đồ hết bị khóa, đi theo thứ tự ngồi."""
+    g = started()
+    g.rounds, had = 10, []
+    while g.round <= g.rounds:
+        g.queue, g.locked, g.ranking = [], 1, [2, 1, 0]
+        r = g.round
+        g.next_turn()
+        assert g.locked is None
+        g.then()
+        if g.phase == "intro":
+            had.append(r)
+            g.after_mini()
+        else:
+            assert g.turn == 0 and g.twist and not g.mini
+        for p in g.players:
+            p.update(money=5000, debt=0)
+    assert had == [5, 10] and g.round == 11
+
+
+def test_soundcloud_link():
+    """Chỉ chủ phòng đổi được playlist, chỉ nhận link SoundCloud, và link được nhớ cho lần sau."""
+    import tempfile
+    from pathlib import Path
+    import server
+    ok = "https://soundcloud.com/forss/sets/soulhack"
+    for text, want in ((ok, ok), (f"  {ok}?si=abc&utm=1 ", ok), ("http://m.soundcloud.com/forss", "https://soundcloud.com/forss"), (ok + "/s-AbC1", ok + "/s-AbC1"),
+                       ("https://evil.com/soundcloud.com/a/b", ""), ("https://soundcloud.com.evil.com/a", ""), ("javascript:alert(1)", ""), ("https://soundcloud.com/", ""), ("", ""), (None, ""), (5, "")):
+        assert server.soundcloud(text) == want, text
+
+    class Conn:
+        def __init__(self):
+            self.player, self.got = None, []
+
+        def send(self, m):
+            if m["t"] == "tune":
+                self.got.append((m["url"], m["bad"]))
+
+    a, b = Conn(), Conn()
+    old = server.game, server.conns, server.TUNE
+    server.game, server.conns = Game(random.Random(1)), {a, b}
+    with tempfile.TemporaryDirectory() as d:
+        try:
+            server.TUNE = Path(d) / "soundcloud.txt"
+            assert server.tune() == ""
+            for c, name in ((a, "A"), (b, "B")):
+                server.handle(c, {"t": "join", "name": name})
+            server.handle(b, {"t": "tune", "url": ok})  # không phải chủ phòng
+            assert not a.got and not b.got
+            server.handle(a, {"t": "tune", "url": ok})
+            assert a.got == b.got == [(ok, False)] and server.tune() == ok
+            server.handle(a, {"t": "tune", "url": "https://youtu.be/x"})  # link sai: giữ link cũ, chỉ báo cho chủ phòng
+            assert a.got[-1] == (ok, True) and len(b.got) == 1 and server.tune() == ok
+            server.handle(a, {"t": "tune", "url": ""})
+            assert b.got[-1] == ("", False) and server.tune() == ""
+        finally:
+            server.game, server.conns, server.TUNE = old
 
 
 def test_last_place_cannot_use_items():

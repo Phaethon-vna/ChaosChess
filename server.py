@@ -23,6 +23,7 @@ FILES = {"/": ("index.html", "text/html"), "/client.js": ("client.js", "text/jav
          **{"/" + p.relative_to(HERE).as_posix(): (p.relative_to(HERE), MIME[p.suffix])
             for d in ("pets", "kit", "music") for p in (HERE / d).rglob("*.*") if p.suffix in MIME}}
 NHAC = {"board": HERE / "nhac" / "ban-co", "mini": HERE / "nhac" / "mini-game", "theme": HERE / "nhac" / "chu-de"}  # nhạc chủ phòng tự thả vào cho cả phòng nghe; git bỏ qua thư mục này
+TUNE = HERE / "nhac" / "soundcloud.txt"  # link SoundCloud chủ phòng dán lần cuối
 PORT = int(os.environ.get("PORT", 8000))
 MAX_MSG, MAX_PLAYERS, CHARS = 64_000, 4, len(list((HERE / "pets").glob("*.glb")))
 COLORS, SKINS, HATS, GEARS = 6, 4, 18, 11  # số màu đội trong client.js; số kiểu lông, mũ, đồ đeo trong chars.js
@@ -78,6 +79,19 @@ def songs(kind):
     """Các bài chủ phòng thả vào thư mục nhac: {đường dẫn trên web: (file, kiểu)}. Đọc lại mỗi lần nên thêm bài khỏi khởi động lại."""
     return {"/" + p.relative_to(HERE).as_posix(): (p.relative_to(HERE), MIME[p.suffix.lower()])
             for p in sorted(NHAC[kind].glob("*.*")) if MIME.get(p.suffix.lower(), "").startswith("audio/")}
+
+
+def soundcloud(text):
+    """Link SoundCloud đã gọt sạch; không phải link SoundCloud thì trả về rỗng."""
+    m = re.match(r"https?://(?:www\.|m\.)?soundcloud\.com((?:/[A-Za-z0-9_-]+){1,4})/?(?:[?#]|$)", text.strip()) if isinstance(text, str) else None
+    return "https://soundcloud.com" + m[1] if m else ""
+
+
+def tune():
+    try:
+        return soundcloud(TUNE.read_text("utf8"))
+    except OSError:
+        return ""
 
 
 def broadcast(obj):
@@ -166,6 +180,12 @@ def handle(conn, m):
             p["said"] = now
             broadcast({"t": "say", "i": game.players.index(p), "k": k})
         return
+    if t == "tune" and host:
+        url = soundcloud(m.get("url"))
+        if m.get("url") and not url:
+            return conn.send({"t": "tune", "url": tune(), "bad": True})
+        TUNE.write_text(url, "utf8")
+        return broadcast({"t": "tune", "url": url, "bad": False})
     if game.paused and t != "in":
         return
     if t in ("in", "act", "dash") and p.get("out"):
@@ -231,7 +251,7 @@ async def client(reader, writer):
                          b"Sec-WebSocket-Accept: " + accept + b"\r\n\r\n")
             conns.add(conn)
             conn.send({"t": "hello", "items": ITEMS, "minis": [[c.id, c.name] for c in MINIGAMES],
-                       "songs": {kind: [quote(path) for path in songs(kind)] for kind in NHAC},
+                       "songs": {kind: [quote(path) for path in songs(kind)] for kind in NHAC}, "tune": tune(),
                        "url": f"http://{lan_ip()}:{PORT}"})
             conn.send(avatar_msg())
             game.dirty = True

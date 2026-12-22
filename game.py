@@ -36,6 +36,7 @@ LAST, LAST_WAIT = 8, 5  # trả giá mảnh cuối của một bộ màu: ít nh
 FIRE, SCRAP = 1.5, 0.3  # bán tháo khi vỡ nợ: giá khởi điểm đấu giá, và giá ngân hàng mua nếu không ai trả, so với giá trị đất
 AID = 0.1  # Quà của kẻ khờ: cuối vòng người giàu nhất đưa người nghèo nhất chừng này tiền mặt
 THIEF, MAGNET, STEAL = 400, 500, 0.2  # ô Trộm và Nam châm lấy ít nhất chừng này, hoặc STEAL số tiền mặt của nạn nhân nếu nhiều hơn
+MINI_EVERY = 5  # mấy vòng mới có một mini game; ô Đấu trường vẫn mở thêm được
 REWARDS = [300, 200, 100, 0]
 RINGS = [(0, 48), (48, 48), (96, 48)]  # (ô đầu, số ô) của từng tầng, từ dưới lên
 GO_PAY = [200, 250, 300]  # tiền qua ô đầu mỗi tầng, càng lên cao càng nhiều
@@ -555,7 +556,7 @@ class Game:
         self.at, self.path = -1, None  # ô vừa dừng (để hiện thẻ); đoạn đường vừa đi (để client diễn lại)
         self.awards = None
         self.treasure, self.pot = self.rng.randrange(1, len(self.tiles)), POT
-        self.locked = None  # người về bét: khóa túi đồ tới mini game sau
+        self.locked = None  # người về bét mini game: khóa túi đồ tới hết vòng
         self.queue, self.ranking = [], []  # những người còn lượt trong vòng; xếp hạng mini game vừa rồi
         self.mines, self.fx, self.used = {}, None, False  # mìn: ô -> người đặt
         self.market, self.before = [1.0] * len(self.tiles), None  # giá đất so với giá gốc; bảng giá vòng trước
@@ -1996,12 +1997,12 @@ class Game:
         self.queue = [i for i in self.queue if i in alive]
         if not self.queue:  # hết vòng
             self.round += 1
-            self.twist, self.hunters, self.fresh = None, set(), True
+            self.twist, self.hunters, self.fresh, self.ranking, self.locked = None, set(), True, [], None
             self.pot += POT_GROW
             self.trade()
             self.payday()
             self.queue = [i for i, p in enumerate(self.players) if not p["out"]]
-            self.wait("show", 3, self.start_mini if len(self.queue) > 1 else self.finish)
+            self.wait("show", 3, self.finish if len(self.queue) < 2 else self.after_mini if (self.round - 1) % MINI_EVERY else self.start_mini)
         elif force_mini:
             self.start_mini()
         else:

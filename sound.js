@@ -1,5 +1,5 @@
 /* Âm thanh: nhạc nền, tiếng môi trường và hiệu ứng, tổng hợp hết bằng WebAudio nên không cần file. */
-export const audio = { last: {}, settings: null };
+export const audio = { last: {}, settings: null, hush: false }; // hush: SoundCloud đang phát nên nhạc của game im
 
 /** Dựng các kênh âm thanh trên một context; context ảo (OfflineAudioContext) cũng dùng được để đo. */
 export function wire(ctx) {
@@ -365,7 +365,7 @@ function tick() {
     }
   }
   playing.speed = mine.length ? 1 : wanted.speed;
-  playing.bus.gain.setTargetAtTime((wanted.quiet ? 0.3 : 1) * (playing.file ? level(playing.file) : 1), t, 0.15);
+  playing.bus.gain.setTargetAtTime((audio.hush ? 0 : wanted.quiet ? 0.3 : 1) * (playing.file ? level(playing.file) : 1), t, 0.15);
   if (playing.file) playing.file.el.playbackRate = playing.speed;
   else {
     if (playing.next < t) playing.next = t + 0.05; // vừa từ tab khác quay lại

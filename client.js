@@ -27,6 +27,7 @@ const today = new Date(), NOEL = today.getMonth() === 11 || (today.getMonth() ==
 /** Bài nhạc hợp với khung cảnh đang thấy. */
 function chooseMusic(now) {
   const phase = entered ? S?.phase : "lobby", quiet = !!S?.paused;
+  runCloud(!!tune && entered && !own.board.length && !["intro", "mini"].includes(phase), quiet);
   if (!phase || phase === "lobby") return setMusic(NOEL ? "noel" : "lobby", { theme: true });
   if (phase === "over") return setMusic("over", { theme: true });
   if (phase === "intro") return setMusic("prep", { quiet });
@@ -38,6 +39,34 @@ function chooseMusic(now) {
   const last = S.round >= S.rounds && !S.endless;
   setMusic(["jungle", "sea", "snow"][place], { quiet, place, theme: last, speed: last ? 1.12 : 1 });
 }
+/** Playlist SoundCloud của phòng: thanh phát chính thức của SoundCloud, mỗi máy tự phát. Mini game thì tạm dừng cho nhạc mini game; không phát được thì nhạc của game chạy như thường. */
+let tune = "", tuneNote = "", cloud = null;
+function setTune(url) {
+  if (url === tune) return;
+  tune = url;
+  cloud?.bar.remove();
+  cloud = null;
+}
+async function openCloud() {
+  const bar = el("iframe", { id: "cloud", allow: "autoplay", tabIndex: -1, title: "SoundCloud", src: `https://w.soundcloud.com/player/?url=${encodeURIComponent(tune)}&auto_play=false` }), me = (cloud = { bar, at: -1e9, fails: 0 });
+  if (!window.SC) await new Promise((done) => document.head.append(el("script", { src: "https://w.soundcloud.com/player/api.js", onload: done }))); // mất mạng thì chờ mãi, nhạc của game vẫn chạy
+  if (cloud !== me) return;
+  document.body.append(bar);
+  const w = SC.Widget(bar), on = SC.Widget.Events;
+  w.bind(on.READY, () => (me.w = w));
+  w.bind(on.PLAY_PROGRESS, () => { me.at = performance.now(); me.fails = 0; });
+  w.bind(on.ERROR, () => ++me.fails < 20 && w.next()); // bài bị chặn thì qua bài sau
+  w.bind(on.FINISH, () => w.getSounds((all) => w.getCurrentSoundIndex((i) => { if (i >= all.length - 1) { w.skip(0); w.seekTo(0); w.play(); } }))); // hết playlist thì quay lại từ đầu
+}
+function runCloud(on, quiet) {
+  if (on && !cloud && audio.ctx) openCloud();
+  audio.hush = on && performance.now() - (cloud?.at ?? -1e9) < 3000; // 3 giây không thấy nhạc chạy là coi như tắt
+  if (!cloud?.w) return;
+  const volume = settings.mute ? 0 : Math.round((settings.master * settings.music * (quiet ? 0.3 : 1)) / 400); // bài trên SoundCloud thu rất to nên chỉ mở tối đa 25%
+  if (volume !== cloud.volume) cloud.w.setVolume((cloud.volume = volume));
+  if (on !== cloud.on) { cloud.on = on; cloud.bar.hidden = !on; on ? cloud.w.play() : cloud.w.pause(); }
+}
+addEventListener("blur", () => setTimeout(() => { if (document.activeElement?.id === "cloud") { document.activeElement.blur(); focus(); } }, 300)); // bấm vào thanh nhạc xong thì trả bàn phím lại cho game
 /** Mình có đang phải ra giá không: chủ đất cộng thêm phần trăm hoặc trả lời người hỏi mua, hoặc người còn đấu giá được. */
 const dealing = (s) => (["price", "ask"].includes(s.phase) ? s.offer.host === s.you : s.phase === "bid" && s.offer.can.includes(s.you));
 let lastTick = -1;
@@ -2282,12 +2311,13 @@ function connect() {
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
     if (m.t === "mini") { miniSounds(snap, m); m.was = snap?.b; m.at = performance.now() / 1000; snap = m; }
-    else if (m.t === "hello") { ITEMS = m.items; MINIS = m.minis; setShared(m.songs); inviteUrl = ["localhost", "127.0.0.1"].includes(location.hostname) ? m.url : location.origin; }
+    else if (m.t === "hello") { ITEMS = m.items; MINIS = m.minis; setShared(m.songs); setTune(m.tune); inviteUrl = ["localhost", "127.0.0.1"].includes(location.hostname) ? m.url : location.origin; }
     else if (m.t === "state") onState(m);
     else if (m.t === "avatars") pngs = m.png;
     else if (m.t === "joined") { sessionStorage.token = m.token; showJoin(false); }
     else if (m.t === "rejoin_failed") { delete sessionStorage.token; showJoin(true); }
     else if (m.t === "say") showSay(m.i, m.k);
+    else if (m.t === "tune") { setTune(m.url); tuneNote = m.bad ? "Link này không dùng được. Mở playlist trên soundcloud.com rồi chép link ở thanh địa chỉ." : ""; if (!$("#setup").hidden) drawSettings(); }
     else if (m.t === "error") $("#error").textContent = m.text;
   };
   ws.onclose = () => { banner("Mất kết nối, đang thử lại…"); setTimeout(connect, 1500); };
@@ -3150,8 +3180,12 @@ function drawSettings() {
   const flip = (key) => () => { settings[key] = !settings[key]; changed(); };
   const fps = el("select", { ariaLabel: "Giới hạn khung hình", onchange: (e) => { settings.fps = +e.target.value; changed(); } },
     ...[0, 30, 60, 75, 120, 144, 165, 240].map((n) => el("option", { value: n, textContent: n ? `${n} hình/giây` : "Theo màn hình", selected: n === settings.fps })));
+  const host = entered && S && S.host === S.you, play = () => link.value.trim() && send({ t: "tune", url: link.value });
+  const link = el("input", { type: "text", value: tune, placeholder: "https://soundcloud.com/…", ariaLabel: "Link SoundCloud", onkeydown: (e) => e.key === "Enter" && play() });
   $("#setup .body").replaceChildren(
     el("h3", { textContent: "Âm thanh" }), slider("master", "Âm lượng chung"), slider("music", "Nhạc nền"), slider("sfx", "Hiệu ứng"), slider("ambient", "Tiếng môi trường"), toggle("Tắt tiếng", settings.mute, settings.mute ? "Đang tắt" : "Đang bật", toggleMute),
+    el("h3", { textContent: "Nhạc SoundCloud của phòng" }), el("p", { className: "hint", textContent: tuneNote || (tune ? "Cả phòng đang nghe playlist này lúc đi trên bàn cờ." : "Dán link playlist hoặc bài hát trên soundcloud.com, cả phòng cùng nghe.") + (host ? "" : " Vào phòng rồi, chủ phòng mới đổi được.") }),
+    host ? row("Link", link, el("button", { type: "button", textContent: "Phát", onclick: play }), ...(tune ? [el("button", { type: "button", textContent: "Bỏ", ariaLabel: "Bỏ nhạc SoundCloud", onclick: () => send({ t: "tune", url: "" }) })] : [])) : "",
     el("h3", { textContent: "Nhạc của tôi" }), el("p", { className: "hint", textContent: musicNote || "Chọn file nhạc có sẵn trên máy bạn. Chỉ máy này nghe, không gửi cho ai. Không chọn thì nghe nhạc chung của phòng." }),
     ...[["board", "Bàn cờ"], ["mini", "Mini game"]].map(([kind, label]) => {
       const n = own[kind].length;
