@@ -2989,6 +2989,7 @@ function renderHud() {
     const { name: title, desc, goal, mut, act, dash, fixed } = S.mini;
     kids.push(el("h2", { textContent: title }), el("p", { textContent: desc }), el("p", { className: "goal" }, pic("crown"), ` Thắng: ${goal}`));
     if (mut) kids.push(el("div", { className: "mut" }, el("small", { textContent: "BIẾN TẤU" }), el("strong", { textContent: mut[1] }), mut[2]));
+    if (S.bet) kids.push(el("p", { className: "bet" }, el("b", { textContent: "Vặt lông đại gia: " }), `${name(S.bet[0])} hạng cao hơn ${name(S.bet[1])} thì ẵm 10% tiền mặt`));
     const cap = (id) => el("kbd", { id: `key-${id}`, textContent: keyName(settings.keys[id]) });
     kids.push(el("div", { className: "keys" },
       ["chop", "draw", "spicy", "tug"].includes(S.mini.id) ? "" : el("div", {}, el("div", { className: `wasd${mut?.[0] === "reverse" ? " flip" : ""}` }, cap("up"), cap("left"), cap("down"), cap("right")), fixed ? "Bấm theo lệnh" : "Chạy"),
@@ -2999,7 +3000,8 @@ function renderHud() {
     kids.push(el("div", { className: "btns" }, ...S.players.flatMap((p, i) => { if (p.out) return []; const f = faceOf(i); f.classList.toggle("wait", !p.ready && p.on); f.title = `${p.name}${p.ready ? " đã sẵn sàng" : ""}`; return f; })), bar());
   } else if (S.phase === "result") {
     kids.push(el("h2", { textContent: "Kết quả" }), el("table", {}, ...S.result.map((r) =>
-      el("tr", {}, el("td", { textContent: `#${r.place}` }), el("td", {}, faceOf(r.i), ` ${name(r.i)}`), el("td", { className: "hint", textContent: (S.drill ? [] : [r.first && "đi trước", r.locked && "khóa túi đồ", r.gift]).filter(Boolean).join(" · ") }), el("td", { textContent: S.drill ? "" : `+$${r.gain}` })))), bar());
+      el("tr", {}, el("td", { textContent: `#${r.place}` }), el("td", {}, faceOf(r.i), ` ${name(r.i)}`), el("td", { className: "hint", textContent: (S.drill ? [] : [r.first && "đi trước", r.locked && "khóa túi đồ", r.gift]).filter(Boolean).join(" · ") }), el("td", { textContent: S.drill ? "" : `+$${r.gain}` })))),
+      S.bet ? el("p", { className: "bet" }, el("b", { textContent: "Vặt lông đại gia: " }), S.bet[2] ? `${name(S.bet[0])} vặt được $${S.bet[2]} của ${name(S.bet[1])}!` : `${name(S.bet[0])} vặt hụt, ${name(S.bet[1])} còn nguyên bộ lông`) : "", bar());
   } else if (S.phase === "over") {
     const rank = ranking(), top = Math.max(1, S.players[rank[0]].worth), late = performance.now() / 1000 - overAt;
     kids.push(el("h2", { textContent: S.champ ? `${name(rank[0])} thắng sớm!` : `${name(rank[0])} là tỷ phú!` }), ...(S.champ ? [el("p", { className: "champ", textContent: S.champ[1] })] : []), ...rank.map((i, k) => {

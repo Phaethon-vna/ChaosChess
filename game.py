@@ -34,7 +34,7 @@ LITTER, LOOSE = 2, 150  # mỗi vòng rơi thêm chừng này cọc tiền và v
 WIN_FROM = 3  # Cuộc đời viên mãn chỉ tính từ vòng này
 LAST, LAST_WAIT = 8, 5  # trả giá mảnh cuối của một bộ màu: ít nhất chừng này lần giá trị đất; bị từ chối thì chờ chừng này vòng mới được hỏi tiếp
 FIRE, SCRAP = 1.5, 0.3  # bán tháo khi vỡ nợ: giá khởi điểm đấu giá, và giá ngân hàng mua nếu không ai trả, so với giá trị đất
-AID = 0.1  # Quà của kẻ khờ: cuối vòng người giàu nhất đưa người nghèo nhất chừng này tiền mặt
+AID = 0.1  # Vặt lông đại gia: mini game cuối vòng, người nghèo nhất xếp trên người giàu nhất thì lấy chừng này tiền mặt của họ
 THIEF, MAGNET, STEAL = 400, 500, 0.2  # ô Trộm và Nam châm lấy ít nhất chừng này, hoặc STEAL số tiền mặt của nạn nhân nếu nhiều hơn
 REWARDS = [300, 200, 100, 0]
 RINGS = [(0, 48), (48, 48), (96, 48)]  # (ô đầu, số ô) của từng tầng, từ dưới lên
@@ -556,6 +556,7 @@ class Game:
         self.awards = None
         self.treasure, self.pot = self.rng.randrange(1, len(self.tiles)), POT
         self.locked = None  # người về bét: khóa túi đồ tới mini game sau
+        self.bet = None  # Vặt lông đại gia: [nghèo nhất, giàu nhất, số tiền vặt được]
         self.queue, self.ranking = [], []  # những người còn lượt trong vòng; xếp hạng mini game vừa rồi
         self.mines, self.fx, self.used = {}, None, False  # mìn: ô -> người đặt
         self.market, self.before = [1.0] * len(self.tiles), None  # giá đất so với giá gốc; bảng giá vòng trước
@@ -1773,11 +1774,11 @@ class Game:
         alive = [i for i, p in enumerate(self.players) if not p["out"]]
         low = min(map(self.worth, alive))
         poor = self.rng.choice([i for i in alive if self.worth(i) == low])  # gỡ gạc theo cả ván, không theo một mini game
-        p, rich = self.players[poor], self.players[max(alive, key=self.worth)]
-        aid = int(rich["money"] * AID) if rich is not p else 0
-        rich["money"] -= aid
-        p["money"] += aid
-        gift = [f"nhận {AID:.0%} tiền mặt của {rich['name']}: ${aid}"] * (aid > 0) + ([self.give(poor)] if len(p["items"]) < BAG else [])
+        p, rich = self.players[poor], max(alive, key=self.worth)
+        self.bet = [poor, rich, 0] if AID and self.worth(rich) > low else None
+        gift = [self.give(poor)] if len(p["items"]) < BAG else []
+        if self.bet:
+            gift.append(f"mini game mà hạng cao hơn {self.players[rich]['name']} thì được vặt {AID:.0%} tiền mặt")
         self.msg = f"Lĩnh lương! {p['name']} nghèo nhất, {', '.join(gift) or 'mà ai cũng nghèo như nhau'}{news}"
         self.icon = "salary"
 
@@ -2239,6 +2240,12 @@ class Game:
         # đồng hạng thì bốc thăm; hòa cả bàn thì giữ thứ tự cũ
         self.ranking = sorted(alive, key=lambda i: (alive[i], self.rng.random())) if len(set(alive.values())) > 1 else []
         self.locked = self.ranking[-1] if self.ranking else None
+        if self.bet:
+            poor, rich, _ = self.bet
+            if poor in alive and rich in alive and alive[poor] < alive[rich]:
+                self.bet[2] = int(self.players[rich]["money"] * AID)
+                self.players[rich]["money"] -= self.bet[2]
+                self.players[poor]["money"] += self.bet[2]
         for i, place in alive.items():
             p = self.players[i]
             gain = REWARDS[place] * (1 + (p["job"] == "Ca sĩ phòng trà"))
@@ -2250,7 +2257,7 @@ class Game:
         self.wait("result", 6, self.after_mini)
 
     def after_mini(self):
-        self.mini = self.result = None
+        self.mini = self.result = self.bet = None
         if self.drill:
             return self.reset()
         self.msg = ""
@@ -2272,7 +2279,7 @@ class Game:
             "phase": self.phase, "turn": self.turn, "round": self.round if self.endless else min(self.round, self.rounds), "rounds": self.rounds, "endless": self.endless,
             "drill": self.drill, "paused": self.paused, "left": max(0, self.deadline - self.now) if self.deadline is not None else None, "total": self.total,
             "tiles": self.tiles, "dice": self.dice, "msg": self.msg, "icon": self.icon, "art": self.art, "meet": self.meet, "at": self.at, "path": self.path, "owner": self.owner, "level": self.level,
-            "treasure": [self.treasure, self.pot], "used": self.used, "heat": self.heat(), "twist": self.twist and [self.twist, *(TWISTS.get(self.twist) or ISLES[self.twist])], "locked": self.locked, "fx": self.fx, "offer": self.offer, "wish": self.wishes(), "result": self.result,
+            "treasure": [self.treasure, self.pot], "used": self.used, "heat": self.heat(), "twist": self.twist and [self.twist, *(TWISTS.get(self.twist) or ISLES[self.twist])], "locked": self.locked, "bet": self.bet, "fx": self.fx, "offer": self.offer, "wish": self.wishes(), "result": self.result,
             "rent": [self.rent(i) if o >= 0 else 0 for i, o in enumerate(self.owner)], "litter": list(self.litter.items()), "spot": self.spot, "index": self.history + [self.index()], "champ": self.champ, "threats": self.alerts if self.phase not in ("lobby", "over") else [],
             "price": [self.price(i) if t["type"] == "land" else 0 for i, t in enumerate(self.tiles)], "trend": [self.trend(i) for i in range(len(self.tiles))],
             "mini": self.mini and {"id": self.mini.id, "name": self.mini.name, "desc": self.mini.desc, "act": self.mini.act, "dash": self.mini.dash, "fixed": self.mini.fixed,

@@ -709,25 +709,30 @@ def test_toll():
             assert a["money"] == 0 and b["money"] == START_MONEY + 5 and not a["debt"] and not a["out"]
 
 
-def test_fool_gift():
-    """Cuối vòng người giàu nhất (còn trong ván) trợ cấp người nghèo nhất 10% tiền mặt, kèm một món đồ nếu túi còn chỗ."""
+def test_poor_plucks_rich():
+    """Người nghèo nhất nhận một món đồ; phải xếp trên người giàu nhất ở mini game cuối vòng mới ẵm 10% tiền mặt."""
     game.AID = 0.1
-    for full in (False, True):
-        g = started()
-        a, b, c = g.players
-        g.levy = lambda: ""
-        for p, money in zip(g.players, (500, 4000, 9000)):
-            p.update(money=money, salary=0, items=["rocket"] * BAG if full else [])
+    try:
+        for full, places, take in ((False, [0, 2, 1], 900), (True, [1, 0, 2], 900), (True, [2, 0, 1], 0), (True, [1, 0, 1], 0)):
+            g = started()
+            a, b, c = g.players
+            g.levy = lambda: ""
+            for p, money in zip(g.players, (500, 4000, 9000)):
+                p.update(money=money, salary=0, items=["rocket"] * BAG if full else [])
+            g.payday()
+            assert [p["money"] for p in g.players] == [500, 4000, 9000] and g.bet == [0, 2, 0]
+            assert len(a["items"]) == (BAG if full else 1) and len(b["items"]) == (BAG if full else 0)
+            g.mini = type("M", (), {"places": lambda self: places})()
+            g.end_mini()
+            prize = [game.REWARDS[k] for k in places]
+            assert g.bet == [0, 2, take] and [a["money"], c["money"]] == [500 + take + prize[0], 9000 - take + prize[2]]
+            g.after_mini()
+            assert g.bet is None  # mini game ở ô Đấu trường thì không có kèo
+        b["out"] = c["out"] = True
         g.payday()
-        assert [p["money"] for p in g.players] == [1400, 4000, 8100]
-        assert len(a["items"]) == (BAG if full else 1) and len(b["items"]) == (BAG if full else 0)
-        c["out"] = True
-        g.payday()
-        assert [p["money"] for p in g.players] == [1800, 3600, 8100]
-        b["out"] = True  # chỉ còn một người: không tự trợ cấp mình
-        g.payday()
-        assert a["money"] == 1800
-    game.AID = 0
+        assert g.bet is None
+    finally:
+        game.AID = 0
 
 
 def test_event_every_round():
