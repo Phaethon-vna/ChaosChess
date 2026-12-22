@@ -3217,7 +3217,7 @@ function renderHud() {
     const { name: title, desc, goal, mut, act, dash, fixed } = S.mini;
     kids.push(el("h2", { textContent: title }), el("p", { textContent: desc }), el("p", { className: "goal" }, pic("crown"), ` Thắng: ${goal}`));
     if (mut) kids.push(el("div", { className: "mut" }, el("small", { textContent: "BIẾN TẤU" }), el("strong", { textContent: mut[1] }), mut[2]));
-    if (S.bets.length) kids.push(bets(([a, b, part]) => `${name(a)} hạng cao hơn ${name(b)}: ẵm ${part * 100}% tiền mặt`));
+    if (S.bets.length) kids.push(bets(([a, b, part]) => `${name(a)} hạng cao hơn ${name(b)}: ẵm ${part * 100}% ${S.long ? "chênh lệch tiền mặt" : "tiền mặt"}`));
     const cap = (id) => el("kbd", { id: `key-${id}`, textContent: keyName(settings.keys[id]) });
     kids.push(el("div", { className: "keys" },
       ["chop", "draw", "spicy", "tug"].includes(S.mini.id) ? "" : el("div", {}, el("div", { className: `wasd${mut?.[0] === "reverse" ? " flip" : ""}` }, cap("up"), cap("left"), cap("down"), cap("right")), fixed ? "Bấm theo lệnh" : "Chạy"),

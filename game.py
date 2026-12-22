@@ -36,6 +36,7 @@ LAST, LAST_WAIT = 8, 5  # trả giá mảnh cuối của một bộ màu: ít nh
 FIRE, SCRAP = 1.5, 0.3  # bán tháo khi vỡ nợ: giá khởi điểm đấu giá, và giá ngân hàng mua nếu không ai trả, so với giá trị đất
 AID = 0.1  # Vặt lông đại gia: mini game cuối vòng, người nghèo nhất xếp trên người giàu nhất thì lấy chừng này tiền mặt của họ; đủ 4 người thì hạng 3 vặt hạng 2 một nửa mức đó
 RICH_TAX = 0.05  # Thuế người giàu: đầu mỗi vòng, người giàu nhất đưa người nghèo nhất chừng này tiền mặt, không cần thắng gì
+LONG = 30  # ván từ chừng này vòng: AID và RICH_TAX chỉ tính trên phần tiền mặt chênh lệch, vì ví phình theo ván nên tính trên cả ví thì vài vòng là san bằng
 THIEF, MAGNET, STEAL = 400, 500, 0.2  # ô Trộm và Nam châm lấy ít nhất chừng này, hoặc STEAL số tiền mặt của nạn nhân nếu nhiều hơn
 REWARDS = [300, 200, 100, 0]
 PRIZE = 1, 1.5, 2  # thưởng mini game nhân chừng này theo nhịp ván, để về nhất cuối ván còn bù nổi tiền thuê
@@ -709,10 +710,19 @@ class Game:
             self.wait("show", 5, go)
         self.wait("show", 5, more if twice else go)
 
+    @property
+    def long(self):
+        return self.rounds >= LONG and not self.endless
+
+    def lead(self, rich, poor):
+        """Phần tiền mặt của người giàu bị đem ra tính AID và RICH_TAX: cả ví, ván dài thì chỉ phần hơn người nghèo."""
+        a, b = self.players[rich]["money"], self.players[poor]["money"]
+        return max(0, a - b) if self.long else a
+
     def tax_rich(self):
         alive = [i for i, p in enumerate(self.players) if not p["out"]]
         rich, poor = max(alive, key=self.worth), min(alive, key=self.worth)
-        paid = round(self.players[rich]["money"] * RICH_TAX)
+        paid = round(self.lead(rich, poor) * RICH_TAX)
         if self.worth(rich) == self.worth(poor) or paid <= 0:
             return None
         self.players[rich]["money"] -= paid
@@ -2092,10 +2102,10 @@ class Game:
         p, rich = self.players[poor], max(alive, key=self.worth)
         middle = sorted((i for i in alive if i not in (poor, rich)), key=self.worth)
         pairs = [(poor, rich, AID)] + [(*middle, AID / 2)] * (len(middle) == 2)
-        self.bets = [[a, b, part, 0] for a, b, part in pairs if part and self.worth(b) > self.worth(a)]
+        self.bets = [[a, b, part, 0] for a, b, part in pairs if part and self.worth(b) > self.worth(a) and self.lead(b, a)]
         gift = [self.give(poor)] if len(p["items"]) < BAG else []
-        if self.bets:
-            gift.append(f"mini game mà hạng cao hơn {self.players[rich]['name']} thì được vặt {AID:.0%} tiền mặt")
+        if any(b[1] == rich for b in self.bets):
+            gift.append(f"mini game mà hạng cao hơn {self.players[rich]['name']} thì được vặt {AID:.0%} {'chênh lệch tiền mặt' if self.long else 'tiền mặt'}")
         self.msg = f"Lĩnh lương! {p['name']} nghèo nhất, {', '.join(gift) or 'mà ai cũng nghèo như nhau'}{news}"
         self.icon = "salary"
 
@@ -2560,7 +2570,7 @@ class Game:
         for bet in self.bets:
             poor, rich, part, _ = bet
             if poor in alive and rich in alive and alive[poor] < alive[rich]:
-                bet[3] = int(self.players[rich]["money"] * part)
+                bet[3] = int(self.lead(rich, poor) * part)
                 self.players[rich]["money"] -= bet[3]
                 self.players[poor]["money"] += bet[3]
         for i, place in alive.items():
@@ -2593,7 +2603,7 @@ class Game:
     def public(self):
         keys = ("name", "char", "skin", "hat", "gear", "color", "av", "money", "pos", "skip", "fly", "out", "on", "ready", "job", "salary", "married", "kids", "shop", "debt", "due", "revived", "back", "immune", "items", "boost", "titles", "wins")
         return {
-            "phase": self.phase, "turn": self.turn, "round": self.round if self.endless else min(self.round, self.rounds), "rounds": self.rounds, "endless": self.endless,
+            "phase": self.phase, "turn": self.turn, "round": self.round if self.endless else min(self.round, self.rounds), "rounds": self.rounds, "endless": self.endless, "long": self.long,
             "drill": self.drill, "paused": self.paused, "left": max(0, self.deadline - self.now) if self.deadline is not None else None, "total": self.total,
             "tiles": self.tiles, "dice": self.dice, "first": self.first, "msg": self.msg, "icon": self.icon, "art": self.art, "meet": self.meet, "at": self.at, "path": self.path, "owner": self.owner, "level": self.level,
             "treasure": [self.treasure, self.pot], "used": self.used, "heat": self.heat(), "again": self.again, "tribute": self.tribute, "twist": self.twist and [self.twist, *(TWISTS.get(self.twist) or ISLES[self.twist])], "locked": self.locked, "bets": self.bets, "fx": self.fx, "offer": self.offer, "wish": self.wishes(), "result": self.result,

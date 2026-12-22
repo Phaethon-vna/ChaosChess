@@ -78,7 +78,9 @@ Cả bàn chơi một mini game. Kết quả mini game quyết định thứ t�
 
 **Kéo giàu nghèo lại gần nhau:**
 - **Quỹ chung:** người giàu vượt xa mức trung bình góp tiền, chia cho những người còn lại.
-- **Quà của kẻ khờ:** người nghèo nhất nhận một món đồ và 10% tiền mặt của người giàu nhất.
+- **Thuế người giàu:** đầu mỗi vòng, người giàu nhất nộp 5% tiền mặt cho người nghèo nhất.
+- **Vặt lông đại gia:** người nghèo nhất nhận một món đồ. Mini game cuối vòng mà họ xếp trên người giàu nhất thì ẵm 10% tiền mặt của người đó. Đủ 4 người thì người giàu thứ ba cũng được vặt người giàu thứ hai, mức 5%.
+- **Ván từ 30 vòng:** hai luật trên chỉ tính trên phần tiền mặt chênh lệch giữa hai người, không tính cả ví.
 
 Sau đó có một **chuyện bất ngờ cho cả vòng**, như bão, động đất, sốt đất, vịt khổng lồ hay UFO. Bảng kinh tế ở góc màn hình cho biết giá đất đang lên hay xuống, và ai đang giữ bao nhiêu phần tài sản.
 

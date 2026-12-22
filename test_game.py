@@ -772,6 +772,31 @@ def test_rich_tax():
         game.RICH_TAX = old
 
 
+def test_long_game_takes_from_the_gap():
+    """Ván từ 30 vòng: thuế người giàu và vặt lông tính trên phần tiền mặt chênh lệch; ván ngắn và Vô hạn tính trên cả ví."""
+    game.AID, game.RICH_TAX = 0.1, 0.05
+    try:
+        for rounds, endless, tax, take in ((20, False, 450, 900), (30, False, 400, 800), (40, False, 400, 800), (30, True, 450, 900)):
+            g = started()
+            g.rounds, g.endless, g.levy = rounds, endless, lambda: ""
+            cash = lambda *m: [p.update(money=k, salary=0) for p, k in zip(g.players, m)]
+            cash(1000, 4000, 9000)
+            assert g.tax_rich() == [2, 0, tax] and [p["money"] for p in g.players] == [1000 + tax, 4000, 9000 - tax]
+            cash(1000, 4000, 9000)
+            g.payday()
+            assert g.public()["long"] == ("chênh lệch" in g.msg) == (tax == 400)
+            g.mini = type("M", (), {"places": lambda self: [0, 2, 1]})()
+            g.end_mini()
+            assert g.bets == [[0, 2, 0.1, take]]
+        g.endless = False
+        cash(2000, 2500, 1000)  # người giàu nhất nhờ đất mà ít tiền mặt hơn thì không có gì để lấy
+        g.players[2]["kids"] = 9
+        g.payday()
+        assert g.tax_rich() is None and g.bets == []
+    finally:
+        game.AID = game.RICH_TAX = 0
+
+
 def test_first_order():
     """Đầu ván ai cũng đổ một lần, không ai trùng tổng, cao nhất đi trước; người rớt mạng được đổ giùm."""
     tops, g = [0] * 4, started(4)
