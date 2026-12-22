@@ -209,6 +209,8 @@ def handle(conn, m):
                 game.add_player(f"Máy {k}", bot=True, char=secrets.randbelow(CHARS), skin=secrets.randbelow(SKINS), hat=secrets.randbelow(HATS), gear=secrets.randbelow(GEARS), color=free_color(secrets.randbelow(COLORS)), png=None, av=secrets.token_hex(4),
                                 token=secrets.token_hex(16), conn=None, input=[0.0, 0.0, False, False])
             game.practice(cls)
+    elif t == "roll" and game.phase == "order":
+        game.first_roll(game.players.index(p))
     elif t == "roll" and mine and game.phase == "roll":
         game.roll()
     elif t == "skip" and game.cur is p:

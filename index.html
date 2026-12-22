@@ -398,6 +398,7 @@ body.visiting #card { visibility: hidden; }
 #twistNow.low { top: auto; bottom: 110px; transform-origin: 50% 100%; }
 @keyframes twshrink { to { scale: .6; } } /* hiện thật to lúc đầu trận, sau đó thu lại để không che sân */
 #twistNow small { display: block; font-size: clamp(15px, 1.6vw, 20px); font-weight: 700; white-space: normal; }
+.pips { font-size: 34px; line-height: 1; }
 .jobs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; width: 100%; }
 .jobs button { display: flex; align-items: center; gap: 10px; text-align: left; line-height: 1.2; white-space: normal; }
 .jobs span { flex: 1; } .jobs small { display: block; font-size: 13px; font-weight: 500; }
@@ -474,8 +475,9 @@ td:last-child { text-align: right; }
   <p><b>Phá sản</b> Do nợ quá lâu, hoặc vỡ nợ trong 1/3 cuối ván. Nghỉ 2 vòng rồi được hồi sinh với $1000 tiền nợ, mỗi người một lần. Trong lúc đó chỉ xem mini game chứ không chơi.</p>
   <p><b>Còn 2 người</b> Không cứu trợ, không hồi sinh. Ai vỡ nợ trước là thua.</p>
   <p><b>Túi đồ</b> Dùng trước khi đổ xúc xắc, phím 1 tới 5, mỗi lần đổ một món. Ai vừa bị đánh thì hiện khiên cạnh tên, được miễn đòn cho tới khi đi xong lượt của mình; cố đánh thì mất trắng món đồ.</p>
+  <p><b>Thứ tự đi</b> Đầu ván ai cũng đổ xúc xắc, tổng cao nhất đi trước. Các vòng sau đi theo hạng mini game.</p>
   <p><b>Tình huống</b> Đầu mỗi vòng có một chuyện bất ngờ xảy ra với cả bàn: bão, động đất, truy nã, đi lùi... Thỉnh thoảng là chuyện riêng của một đảo, chỉ ai đang đứng ở đó mới dính.</p>
-  <p><b>Mini game</b> Sau mỗi vòng, càng về cuối càng khó. Hộp bí ẩn mở ra có thể hên hoặc xui. Ba màn Tận thế, Bò tót và Bão trên băng có vòng lửa khép lại cuối trận, đứng ngoài là cháy. Đa số trận có một biến tấu như Say xỉn, Gió lùa hay Mưa bom. Nhất được thưởng và đi trước, bét bị khóa túi đồ tới mini game sau.</p>
+  <p><b>Mini game</b> Sau mỗi vòng, càng về cuối càng khó. Hộp bí ẩn mở ra có thể hên hoặc xui. Ba màn Tận thế, Bò tót và Bão trên băng có vòng lửa khép lại cuối trận, đứng ngoài là cháy. Đa số trận có một biến tấu như Say xỉn, Gió lùa hay Mưa bom. Nhất được thưởng, đi trước và khỏi trả tiền thuê ở lượt đó; giữa ván thưởng gấp rưỡi, cuối ván gấp đôi. Bét bị khóa túi đồ tới mini game sau.</p>
   <p><b>Phím</b> Enter: nút chính, cũng để qua thẻ nhanh. Các phím khác xem và đổi trong Cài đặt ⚙&#xFE0E;.</p>
   <p><b>Chat nhanh</b> Phím T hoặc nút mặt cười, rồi bấm số để thả emoji chọc nhau. Không muốn thấy thì tắt trong Cài đặt.</p>
   <p><b>Nhạc cả phòng</b> Chủ phòng dán link SoundCloud trong Cài đặt ⚙&#xFE0E;, cả phòng cùng nghe suốt ván, kể cả trong mini game.</p>

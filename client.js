@@ -1156,9 +1156,10 @@ diceHit.visible = false;
 const ray = new THREE.Raycaster();
 let shaking = false;
 const canRoll = () => entered && S?.phase === "roll" && S.turn === S.you;
+const canThrow = () => canRoll() || (entered && S?.phase === "order" && S.first[S.you] === null);
 const onDice = (e) => {
   ray.setFromCamera(new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2), camera);
-  return canRoll() && ray.intersectObject(diceHit).length > 0;
+  return canThrow() && ray.intersectObject(diceHit).length > 0;
 };
 const tileAt = (e) => entered && board.visible && (ray.setFromCamera(new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2), camera), ray.intersectObject(pads)[0]);
 const view = renderer.domElement;
@@ -1194,7 +1195,7 @@ view.addEventListener("pointermove", (e) => {
 });
 view.addEventListener("pointerleave", () => ($("#tip").hidden = true));
 view.addEventListener("pointerup", () => {
-  if (shaking && canRoll()) send({ t: "roll" });
+  if (shaking && canThrow()) send({ t: "roll" });
   shaking = false; pan = null;
   view.style.cursor = "";
 });
@@ -2559,7 +2560,7 @@ function stateSounds(old, s) {
   if (s.players.some((p, i) => old.players[i]?.out && !p.out)) sfx("box_shield"); // hồi sinh
   if (s.players.some((p, i) => old.players[i] && ((p.out && !old.players[i].out) || p.debt > old.players[i].debt))) sfx("bankrupt");
   const me = s.players[s.you], was = old.players[s.you], changed = s.phase !== old.phase;
-  if (changed && old.phase === "roll" && s.phase === "move") sfx("dice");
+  if ((changed && old.phase === "roll" && s.phase === "move") || (s.phase === "order" && s.first.filter(Boolean).length > old.first.filter(Boolean).length)) sfx("dice");
   if (changed && s.phase === "roll" && s.turn === s.you) sfx("turn");
   if (changed && s.phase === "fork" && s.turn === s.you) sfx("fork");
   if (s.phase === "show" && s.icon && (changed || s.icon !== old.icon || s.again !== old.again) && old.phase !== "roll") sfx(s.icon === "twist" ? `tw_${s.twist[0]}` : s.icon === "gojail" ? "jail" : s.icon);
@@ -2622,7 +2623,7 @@ function onState(s) {
   S = s;
   s.players.forEach((p, i) => (COLORS[i] = TEAM[p.color ?? i][1]));
   stateAt = performance.now() / 1000;
-  if (s.phase !== "roll" && prev?.phase === "roll") diceStart = stateAt;
+  if ((s.phase !== "roll" && prev?.phase === "roll") || (s.phase === "order" && prev?.first.filter(Boolean).length !== s.first.filter(Boolean).length)) diceStart = stateAt;
   const key = JSON.stringify(s.tiles);
   const prevMap = mapKey;
   if (key !== mapKey) { mapKey = key; tiles = s.tiles; buildBoard(); avatars.forEach((a) => (a.route = [])); }
@@ -3126,7 +3127,7 @@ function renderHud() {
   const carded = renderCard();
   renderTicker(playing);
   renderEcon(playing);
-  banner(playing && !S.mini && !carded && !["jobs", "count", "over"].includes(S.phase) ? S.msg : "");
+  banner(playing && !S.mini && !carded && !["jobs", "order", "count", "over"].includes(S.phase) ? S.msg : "");
 
   const a = $("#action"), kids = [];
   const name = (i) => S.players[i].name;
@@ -3166,6 +3167,14 @@ function renderHud() {
     if (me?.pick.length) kids.push(el("p", { className: "hint", textContent: "Lương nhận cuối mỗi vòng. Mỗi nghề có một tài riêng, ai cũng chọn cùng lúc." }), jobList(me.pick));
     else kids.push(el("p", {}, ...(me ? ["Bạn làm ", el("b", { textContent: me.job }), `. ${me.perk}.`] : [])), el("p", { className: "hint", textContent: `Đang chờ ${busy.map((p) => p.name).join(", ")}…` }));
     kids.push(el("div", { className: "btns" }, ...S.players.map((p, i) => { const f = faceOf(i); f.classList.toggle("wait", p.pick.length > 0 && p.on); f.title = `${p.name}${p.pick.length ? " đang chọn" : `: ${p.job}`}`; return f; })), bar());
+  } else if (S.phase === "order") {
+    const total = (i) => (S.first[i] ? S.first[i][0] + S.first[i][1] : 0), done = S.first.every(Boolean);
+    const list = S.players.map((_, i) => i).sort((a, b) => (done ? total(b) - total(a) : 0));
+    kids.push(el("h2", { textContent: done ? S.msg : "Đổ xúc xắc chọn thứ tự" }), el("p", { className: "hint", textContent: done ? "Thứ tự đi vòng đầu, từ trên xuống" : "Tổng cao nhất đi trước" }),
+      el("table", {}, ...list.map((i, k) => el("tr", {}, el("td", { textContent: done ? `#${k + 1}` : "" }), el("td", {}, faceOf(i), ` ${name(i)}`),
+        el("td", { className: "pips", textContent: S.first[i] ? S.first[i].map((d) => "⚀⚁⚂⚃⚄⚅"[d - 1]).join("") : "" }), el("td", { textContent: total(i) || "đang chờ…" })))));
+    if (S.you >= 0 && !S.first[S.you]) kids.push(btns(btn("Đổ xúc xắc ⏎", { t: "roll" }, true)));
+    kids.push(bar());
   } else if (S.phase === "roll") {
     if (mine && picked !== null) {
       const [title, text] = ITEMS[cur.items[picked]], slot = picked;
@@ -3217,7 +3226,7 @@ function renderHud() {
     kids.push(el("div", { className: "btns" }, ...S.players.flatMap((p, i) => { if (p.out) return []; const f = faceOf(i); f.classList.toggle("wait", !p.ready && p.on); f.title = `${p.name}${p.ready ? " đã sẵn sàng" : ""}`; return f; })), bar());
   } else if (S.phase === "result") {
     kids.push(el("h2", { textContent: "Kết quả" }), el("table", {}, ...S.result.map((r) =>
-      el("tr", {}, el("td", { textContent: `#${r.place}` }), el("td", {}, faceOf(r.i), ` ${name(r.i)}`), el("td", { className: "hint", textContent: (S.drill ? [] : [r.first && "đi trước", r.locked && "khóa túi đồ", r.gift]).filter(Boolean).join(" · ") }), el("td", { textContent: S.drill ? "" : `+$${r.gain}` })))),
+      el("tr", {}, el("td", { textContent: `#${r.place}` }), el("td", {}, faceOf(r.i), ` ${name(r.i)}`), el("td", { className: "hint", textContent: (S.drill ? [] : [r.first && "đi trước, khỏi trả tiền thuê", r.locked && "khóa túi đồ", r.gift]).filter(Boolean).join(" · ") }), el("td", { textContent: S.drill ? "" : `+$${r.gain}` })))),
       S.bets.length ? bets(([a, b, , got]) => (got ? `${name(a)} vặt được $${got} của ${name(b)}!` : `${name(a)} vặt hụt, ${name(b)} còn nguyên bộ lông`)) : "", bar());
   } else if (S.phase === "over") {
     const rank = ranking(), top = Math.max(1, S.players[rank[0]].worth), late = performance.now() / 1000 - overAt;
@@ -3490,7 +3499,7 @@ addEventListener("keydown", (e) => {
       const b = $("#card:not([hidden]) button:not(.peek)");
       return b ? tap(b) : send({ t: "skip" });
     } // chờ chút để Enter của bước trước không lỡ tay bỏ qua thẻ
-    if (e.repeat || e.target.tagName === "BUTTON" || !["roll", "buy", "fork", "intro"].includes(S.phase)) return;
+    if (e.repeat || e.target.tagName === "BUTTON" || !["order", "roll", "buy", "fork", "intro"].includes(S.phase)) return;
     e.preventDefault();
     tap($("#card:not([hidden]) .main, #action .main"));
   }
@@ -3688,12 +3697,12 @@ function frame() {
   dice.forEach((d, k) => {
     const t = (now - diceStart) / 0.9;
     if (t < 1) { d.rotation.set(now * 13 + k, now * 17, now * 11); d.position.y = 0.6 + Math.sin(Math.PI * t) * 3; }
-    else if (shaking && canRoll()) {
+    else if (shaking && canThrow()) {
       d.rotation.set(now * 19 + k * 2, now * 23, now * 16);
       d.position.y = 1.5 + Math.sin(now * 35 + k * 2) * 0.25;
     } else if (S?.dice) {
       d.rotation.set(...DIE_ROT[S.dice[k]]);
-      d.position.y = 0.5 + (canRoll() ? Math.abs(Math.sin(now * 4 + k * 0.5)) * 0.3 : 0); // nhún nhảy mời bấm
+      d.position.y = 0.5 + (canThrow() ? Math.abs(Math.sin(now * 4 + k * 0.5)) * 0.3 : 0); // nhún nhảy mời bấm
     }
   });
 
@@ -3716,7 +3725,7 @@ function frame() {
   }
   else {
     const p = avatars[S.turn]?.group.position ?? wantLook.set(0, 0, 0);
-    const twisting = S.phase === "show" && S.icon === "twist", wide = Math.min(far, 1.5), all = ["over", "jobs", "count"].includes(S.phase) || twisting || eye === "all";
+    const twisting = S.phase === "show" && S.icon === "twist", wide = Math.min(far, 1.5), all = ["over", "jobs", "order", "count"].includes(S.phase) || twisting || eye === "all";
     const isle = twisting ? S.twist[5] : eye === "isle" && !all ? tiles[S.players[S.turn].pos].tier : null;
     const aim = (x, y, z, q) => { autoZoom = q; aimed.set(x, y, z); };
     if (isle != null) { // nhìn gọn vào một đảo

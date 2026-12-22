@@ -38,6 +38,7 @@ AID = 0.1  # Vặt lông đại gia: mini game cuối vòng, người nghèo nh�
 RICH_TAX = 0.05  # Thuế người giàu: đầu mỗi vòng, người giàu nhất đưa người nghèo nhất chừng này tiền mặt, không cần thắng gì
 THIEF, MAGNET, STEAL = 400, 500, 0.2  # ô Trộm và Nam châm lấy ít nhất chừng này, hoặc STEAL số tiền mặt của nạn nhân nếu nhiều hơn
 REWARDS = [300, 200, 100, 0]
+PRIZE = 1, 1.5, 2  # thưởng mini game nhân chừng này theo nhịp ván, để về nhất cuối ván còn bù nổi tiền thuê
 RINGS = [(0, 48), (48, 48), (96, 48)]  # (ô đầu, số ô) của từng tầng, từ dưới lên
 GO_PAY = [200, 250, 300]  # tiền qua ô đầu mỗi tầng, càng lên cao càng nhiều
 FORKS = [3, 3, 3]  # số ngã rẽ nhiều nhất ở mỗi tầng
@@ -608,6 +609,7 @@ class Game:
         self.treasure, self.pot = self.rng.randrange(1, len(self.tiles)), POT
         self.locked = None  # người về bét: khóa túi đồ tới mini game sau
         self.bets = []  # Vặt lông đại gia: từng cặp [người vặt, người bị vặt, phần tiền mặt, số tiền vặt được]
+        self.first, self.vip = [], None  # xúc xắc chọn thứ tự đầu ván của từng người; người thắng mini game, lượt tới khỏi trả tiền thuê
         self.queue, self.ranking = [], []  # những người còn lượt trong vòng; xếp hạng mini game vừa rồi
         self.mines, self.fx, self.used = {}, None, False  # mìn: ô -> người đặt
         self.market, self.before = [1.0] * len(self.tiles), None  # giá đất so với giá gốc; bảng giá vòng trước
@@ -659,9 +661,24 @@ class Game:
             if p["pick"]:  # hết giờ chưa chọn thì bốc đại
                 self.employ(p, self.rng.choice(p["pick"]))
                 p["pick"] = None
-        self.msg = f"{self.cur['name']} đi trước"
-        self.queue = list(range(1, len(self.players)))
-        self.wait("count", 5, self.surprise)  # ngắm bàn cờ và đếm ngược rồi mới tới lượt đầu
+        self.msg, self.first = "", [None] * len(self.players)
+        self.wait("order", 12, lambda: [self.first_roll(i) for i in range(len(self.players))])  # hết giờ thì đổ giùm
+        for i, p in enumerate(self.players):
+            if not p["on"]:
+                self.first_roll(i)
+
+    def first_roll(self, i):
+        """Đầu ván ai cũng đổ một lần, tổng cao đi trước. Trùng tổng với người khác thì tự đổ lại nên không bao giờ hòa."""
+        if self.phase != "order" or self.first[i]:
+            return
+        taken = {sum(d) for d in self.first if d}
+        while not self.first[i] or sum(self.first[i]) in taken:
+            self.first[i] = [self.rng.randint(1, 6), self.rng.randint(1, 6)]
+        self.dice, self.dirty = self.first[i], True
+        if all(self.first):
+            self.turn, *self.queue = sorted(range(len(self.first)), key=lambda k: -sum(self.first[k]))
+            self.msg = f"{self.cur['name']} đổ {sum(self.first[self.turn])}, đi trước!"
+            self.wait("order", 3.5, lambda: self.wait("count", 5, self.surprise))  # ngắm bàn cờ và đếm ngược rồi mới tới lượt đầu
 
     def surprise(self):
         """Đầu mỗi vòng có một chuyện bất ngờ, xong mới tới lượt người đi trước."""
@@ -1133,13 +1150,15 @@ class Game:
 
     def owed(self, i):
         """Tiền thuê người đang đi phải trả ở ô i, sau khi giảm."""
+        if self.vip == self.turn and self.twist != "mirror":
+            return 0
         return int(self.rent(i) * self.discount(self.turn, self.owner[i]) * (0.75 if self.cur["job"] == "Luật sư" else 1))
 
     def pay_rent(self, i):
         p, o, full, rent = self.cur, self.owner[i], self.rent(i), self.owed(i)
         name, place = p["name"], self.tiles[i]["name"]
         off = f" (giảm {100 - round(100 * rent / full)}% {'nhờ giỏi luật' if p['job'] == 'Luật sư' else 'vì nghèo hơn'})" if rent < full else ""
-        self.msg = f"{name} trả ${rent} tiền thuê {place} cho {self.players[o]['name']}{off}" if rent else f"Đình công! {name} ở {place} miễn phí"
+        self.msg = f"{name} trả ${rent} tiền thuê {place} cho {self.players[o]['name']}{off}" if rent else f"{'Thắng mini game có khác' if self.vip == self.turn else 'Đình công'}! {name} ở {place} miễn phí"
         if self.twist == "mirror":  # gương thần: chủ đất trả ngược cho người dừng chân
             self.msg = f"Gương thần! {self.players[o]['name']} phải trả {name} ${rent} vì dám có đất ở {place}"
             return self.pay(o, rent, self.turn)
@@ -2276,7 +2295,7 @@ class Game:
     def next_turn(self, force_mini=False):
         if self.sales:
             return self.sell_off(lambda: self.next_turn(force_mini))
-        self.doubles, self.at = 0, -1
+        self.doubles, self.at, self.vip = 0, -1, None
         alive = [i for i, p in enumerate(self.players) if not p["out"]]
         if len(alive) <= 1:
             return self.finish()
@@ -2411,7 +2430,7 @@ class Game:
     def toll(self, i):
         """Người đang đi trả thuế nhập cảnh ô i cho chủ đất, nhiều nhất là hết tiền mặt. Trả về số đã trả."""
         o, p = self.owner[i], self.cur
-        if o < 0 or o == self.turn or self.players[o]["out"] or p["job"] == "Kế toán":
+        if o < 0 or o == self.turn or self.players[o]["out"] or p["job"] == "Kế toán" or self.vip == self.turn:
             return 0
         fee = min(p["money"], int(self.rent(i) * self.discount(self.turn, o) * TOLL * (5 if self.twist == "customs" else 1) * (0.75 if p["job"] == "Luật sư" else 1)))
         p["money"] -= fee
@@ -2534,7 +2553,7 @@ class Game:
                 self.players[poor]["money"] += bet[3]
         for i, place in alive.items():
             p = self.players[i]
-            gain = REWARDS[place] * (1 + (p["job"] == "Ca sĩ phòng trà"))
+            gain = int(REWARDS[place] * PRIZE[self.heat()]) * (1 + (p["job"] == "Ca sĩ phòng trà"))
             p["money"] += gain
             lucky = place == 0 and any(alive.values())  # chỉ hạng nhất; cả bàn hòa thì thôi
             p["wins"] += lucky
@@ -2550,8 +2569,8 @@ class Game:
         if self.round > self.rounds and not self.endless:
             return self.finish()
         if self.ranking:  # đi theo xếp hạng; người thắng đã đi trong vòng này rồi thì được thêm một lượt
-            w = self.ranking[0]
-            self.msg = f"{self.players[w]['name']} thắng mini game, {'được đi trước' if w in self.queue else 'được thêm một lượt'}!"
+            w = self.vip = self.ranking[0]
+            self.msg = f"{self.players[w]['name']} thắng mini game, {'được đi trước' if w in self.queue else 'được thêm một lượt'}, lượt này khỏi trả tiền thuê!"
             self.queue = [i for i in self.ranking if i == w or i in self.queue]
         self.turn = self.queue.pop(0)
         if not self.fresh:
@@ -2564,7 +2583,7 @@ class Game:
         return {
             "phase": self.phase, "turn": self.turn, "round": self.round if self.endless else min(self.round, self.rounds), "rounds": self.rounds, "endless": self.endless,
             "drill": self.drill, "paused": self.paused, "left": max(0, self.deadline - self.now) if self.deadline is not None else None, "total": self.total,
-            "tiles": self.tiles, "dice": self.dice, "msg": self.msg, "icon": self.icon, "art": self.art, "meet": self.meet, "at": self.at, "path": self.path, "owner": self.owner, "level": self.level,
+            "tiles": self.tiles, "dice": self.dice, "first": self.first, "msg": self.msg, "icon": self.icon, "art": self.art, "meet": self.meet, "at": self.at, "path": self.path, "owner": self.owner, "level": self.level,
             "treasure": [self.treasure, self.pot], "used": self.used, "heat": self.heat(), "again": self.again, "tribute": self.tribute, "twist": self.twist and [self.twist, *(TWISTS.get(self.twist) or ISLES[self.twist])], "locked": self.locked, "bets": self.bets, "fx": self.fx, "offer": self.offer, "wish": self.wishes(), "result": self.result,
             "rent": [self.rent(i) if o >= 0 else 0 for i, o in enumerate(self.owner)], "litter": list(self.litter.items()), "spot": self.spot, "index": self.history + [self.index()], "champ": self.champ, "threats": self.alerts if self.phase not in ("lobby", "over") else [],
             "price": [self.price(i) if t["type"] == "land" else 0 for i, t in enumerate(self.tiles)], "trend": [self.trend(i) for i in range(len(self.tiles))],

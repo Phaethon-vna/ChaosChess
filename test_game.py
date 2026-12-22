@@ -371,6 +371,9 @@ def started(n=3):
         g.add_player(f"P{i}")
     g.start(10)
     g.open()
+    g.then()
+    g.then()
+    g.turn, g.queue = 0, list(range(1, n))  # các bài khác cần người 0 đi trước
     for p in g.players:
         g.employ(p, "Lập trình viên")  # nghề không có tài lẻ, để các bài khác khỏi bị lệch số
     g.chain, g.treasure = 0, -100  # cất kho báu để các test tiền không bị ảnh hưởng
@@ -768,6 +771,52 @@ def test_rich_tax():
         game.RICH_TAX = old
 
 
+def test_first_order():
+    """Đầu ván ai cũng đổ một lần, không ai trùng tổng, cao nhất đi trước; người rớt mạng được đổ giùm."""
+    tops, g = [0] * 4, started(4)
+    g.players[3]["on"] = False
+    for _ in range(400):
+        g.open()
+        assert g.phase == "order" and g.first[3] and not any(g.first[:3])
+        g.first_roll(1)
+        kept = g.first[1]
+        g.first_roll(1)
+        assert g.first[1] is kept and g.phase == "order"
+        g.then()  # hết giờ
+        sums = [sum(g.first[i]) for i in (g.turn, *g.queue)]
+        assert sums == sorted(set(sums), reverse=True) and len(sums) == 4
+        tops[g.turn] += 1
+        g.then()
+        assert g.phase == "count"
+    assert min(tops) > 70, tops
+
+
+def test_mini_winner_perks():
+    """Thưởng mini game tăng theo nhịp ván; người nhất khỏi trả tiền thuê và nhập cảnh đúng một lượt."""
+    g = started()
+    a, b, _ = g.players
+    land = next(i for i, t in enumerate(g.tiles) if t["type"] == "land")
+    g.owner[land] = 1
+    for pace, times in enumerate(game.PRIZE):
+        g.heat = lambda: pace
+        for p in g.players:
+            p.update(money=5000, items=[])
+        g.mini, g.queue = type("M", (), {"places": lambda self: [0, 1, 2]})(), [0, 1, 2]
+        g.end_mini()
+        assert [p["money"] - 5000 for p in g.players] == [int(r * times) for r in game.REWARDS[:3]]
+    g.fresh = False
+    g.after_mini()
+    assert g.turn == g.vip == 0 and g.owed(land) == 0 and g.toll(land) == 0
+    g.pay_rent(land)
+    assert a["money"] == 5000 + 600 and "miễn phí" in g.msg
+    g.twist = "mirror"
+    assert g.owed(land) > 0  # gương thần thì chủ đất trả ngược, không mất phần đó
+    g.twist = None
+    g.next_turn()
+    g.turn = 0
+    assert g.vip is None and g.owed(land) > 0 and g.toll(land) > 0
+
+
 def test_event_every_round():
     for seed in range(6):
         g = Game(random.Random(seed))
@@ -775,11 +824,14 @@ def test_event_every_round():
             g.add_player(f"P{i}")
         g.start(10)
         g.open()
+        g.then()  # không ai bấm: đổ giùm cả bàn
+        g.then()
         assert g.phase == "count"
+        first = g.turn
         g.then()
         assert g.phase == "show" and g.icon == "twist" and g.twist in game.OPENING and all(p["pos"] == 0 for p in g.players)
         g.then()
-        assert g.phase == "roll" and g.round == 1 and g.turn == 0
+        assert g.phase == "roll" and g.round == 1 and g.turn == first
         for _ in range(3):  # các vòng sau: xong mini game là có chuyện mới
             g.queue, was = [], g.round
             g.next_turn()
@@ -804,7 +856,7 @@ def test_job_perks():
     g.players[2]["on"] = False  # người rớt mạng không bắt cả bàn chờ
     g.first_job(g.players[0], 0)
     g.first_job(g.players[1], 3)
-    assert g.phase == "count" and all(p["job"] in JOBS and p["pick"] is None for p in g.players)
+    assert g.phase == "order" and all(p["job"] in JOBS and p["pick"] is None for p in g.players)
     for job, skip in (("Công an", "jail"), ("Bán kem", "freeze")):
         for who, phase in ((job, "roll"), ("Shipper", "show")):
             g, a, b = fresh(who)
@@ -1174,8 +1226,11 @@ def test_rejoin_by_name():
         server.handle(b, {"t": "job", "pick": 2})  # không cần tới lượt, ai cũng chọn cùng lúc
         assert b.player["job"] == picks[1][2] and b.player["salary"] == JOBS[picks[1][2]][0] and server.game.phase == "jobs"
         server.handle(a, {"t": "job", "pick": 0})
-        assert a.player["job"] == picks[0][0] and server.game.phase == "count"  # chọn đủ thì vào ván luôn
+        assert a.player["job"] == picks[0][0] and server.game.phase == "order"  # chọn đủ thì đổ xúc xắc chọn thứ tự
+        server.handle(b, {"t": "roll"})
+        assert server.game.first[0] is None and server.game.first[1] and server.game.phase == "order"
         server.handle(a, {"t": "roll"})
+        server.game.then()
         assert server.game.phase == "count"
         server.game.then()
         server.game.then()  # chuyện bất ngờ đầu vòng 1
