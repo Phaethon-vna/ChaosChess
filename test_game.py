@@ -720,17 +720,29 @@ def test_poor_plucks_rich():
             for p, money in zip(g.players, (500, 4000, 9000)):
                 p.update(money=money, salary=0, items=["rocket"] * BAG if full else [])
             g.payday()
-            assert [p["money"] for p in g.players] == [500, 4000, 9000] and g.bet == [0, 2, 0]
+            assert [p["money"] for p in g.players] == [500, 4000, 9000] and g.bets == [[0, 2, 0.1, 0]]
             assert len(a["items"]) == (BAG if full else 1) and len(b["items"]) == (BAG if full else 0)
             g.mini = type("M", (), {"places": lambda self: places})()
             g.end_mini()
             prize = [game.REWARDS[k] for k in places]
-            assert g.bet == [0, 2, take] and [a["money"], c["money"]] == [500 + take + prize[0], 9000 - take + prize[2]]
+            assert g.bets == [[0, 2, 0.1, take]] and [a["money"], c["money"]] == [500 + take + prize[0], 9000 - take + prize[2]]
             g.after_mini()
-            assert g.bet is None  # mini game ở ô Đấu trường thì không có kèo
+            assert g.bets == []  # mini game ở ô Đấu trường thì không có kèo
         b["out"] = c["out"] = True
         g.payday()
-        assert g.bet is None
+        assert g.bets == []
+        g = started(4)  # đủ 4 người: hạng 3 vặt hạng 2, mức 5%; hai người giữa bằng nhau thì thôi
+        g.levy = lambda: ""
+        for p, money in zip(g.players, (4000, 9000, 500, 2000)):
+            p.update(money=money, salary=0)
+        g.payday()
+        assert g.bets == [[2, 1, 0.1, 0], [3, 0, 0.05, 0]]
+        g.mini = type("M", (), {"places": lambda self: [3, 0, 2, 1]})()
+        g.end_mini()
+        assert [b[3] for b in g.bets] == [0, 200] and [p["money"] for p in g.players] == [3800, 9300, 600, 2400]
+        g.players[0]["money"] = g.players[3]["money"] = 2000
+        g.payday()
+        assert g.bets == [[2, 1, 0.1, 0]]
     finally:
         game.AID = 0
 
