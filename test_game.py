@@ -613,6 +613,22 @@ def test_auction():
     assert g.phase == "show" and g.owner[i] == 1
 
 
+def test_land_tax_grows_with_sets():
+    g = started()
+    group = next(t["group"] for t in g.tiles if t["type"] == "land")
+    lands = [i for i, t in enumerate(g.tiles) if t.get("group") == group]
+    other = next(i for i, t in enumerate(g.tiles) if t["type"] == "land" and t["group"] != group)
+    game.PROPERTY_TAX = 0.05
+    try:
+        g.owner[other] = 1
+        for n, i in enumerate(lands, 1):
+            g.owner[i] = 1
+            assert g.land_tax(1) == int(0.05 * (g.value(other) + n * sum(map(g.value, lands[:n]))))
+        assert g.land_tax(0) == 0
+    finally:
+        game.PROPERTY_TAX = 0
+
+
 def test_rent_or_buy_out():
     """Dừng ở đất người khác: trả thuê hoặc đòi mua cả nhà, tiền về chủ cũ; không đủ tiền mua thì trả thuê luôn."""
     for pick in (True, False, None, "nghèo"):
@@ -1647,7 +1663,7 @@ def test_property_tax():
             g.level[lands[0]] = 2
             for p in g.players:
                 p.update(salary=0)
-            a["money"], due = cash, int(0.05 * sum(g.value(i) for i in lands))
+            a["money"], due = cash, g.land_tax(0)
             income = sum(int(g.price(i) * game.INCOME * (1 + g.level[i])) for i in lands)
             g.payday()
             paid = 0 if job == "Kế toán" else min(cash + income, due)

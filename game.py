@@ -19,7 +19,7 @@ LIFE_GOALS = ["Kết hôn", "Có con", "Từng mở quán", "Có nhà", f"Dư d�
 FINALE = 6  # 1/3 cuối ván vỡ nợ là phá sản luôn, nhưng không dài quá chừng này vòng để ván dài không ai phải ngồi chờ lâu
 TERM, FINE = 4, 200  # hạn trả nợ tính bằng vòng; quá hạn thì nợ tăng thêm chừng này và gia hạn một kỳ nữa
 SPENDING, SPEND_FLOOR = 0.15, 2000  # cuối vòng mỗi người tiêu chừng này phần tiền mặt vượt mức sàn: giàu thì tiêu nhiều, nghèo thì không mất gì
-PROPERTY_TAX = 0.05  # cuối mỗi vòng chủ đất nộp chừng này giá trị đất và nhà đang có; chỉ lấy tiền mặt đang có, không làm ai vỡ nợ
+PROPERTY_TAX = 0.05  # cuối mỗi vòng chủ đất nộp chừng này giá trị đất và nhà đang có, nhân với số ô cùng màu đang giữ (5%, 10%, đủ bộ 15%); chỉ lấy tiền mặt đang có, không làm ai vỡ nợ
 INCOME = 0.25  # mỗi vòng một ô đất tự sinh chừng này phần giá đất, mỗi căn nhà thêm một phần nữa: không ai đạp vào thì vẫn có tiền
 MEET = 0.75  # đi ngang, dừng cùng ô hoặc dừng cách người khác không quá 3 ô thì khả năng có chuyện xảy ra giữa hai người
 RELIEF = 0.5  # nghèo hơn chủ đất thì tiền thuê giảm theo tỉ lệ tài sản hai bên, giảm nhiều nhất tới mức này
@@ -1641,6 +1641,12 @@ class Game:
             self.hire(p)
             self.msg = f"{name} nhảy việc, giờ là {p['job']} lương ${p['salary']}"
 
+    def land_tax(self, k):
+        """Thuế nhà đất của người k: ô nào thuộc bộ màu gom được càng nhiều thì thuế suất càng cao."""
+        lands = [i for i, o in enumerate(self.owner) if o == k]
+        same = [self.tiles[i]["group"] for i in lands]
+        return int(PROPERTY_TAX * sum(self.value(i) * same.count(self.tiles[i]["group"]) for i in lands))
+
     def payday(self):
         """Cuối mỗi vòng: lĩnh lương trừ tiền nuôi con; người thất nghiệp có thể xin được việc."""
         extra = ""
@@ -1687,7 +1693,7 @@ class Game:
         for k, p in enumerate(self.players):
             if p["out"]:
                 continue
-            tax = 0 if p["job"] == "Kế toán" else min(p["money"], int(PROPERTY_TAX * sum(self.value(i) for i, o in enumerate(self.owner) if o == k)))
+            tax = 0 if p["job"] == "Kế toán" else min(p["money"], self.land_tax(k))
             p["money"] -= tax
             spend = int(SPENDING * max(0, p["money"] - SPEND_FLOOR))
             p["money"] -= spend

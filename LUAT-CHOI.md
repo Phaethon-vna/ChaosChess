@@ -75,7 +75,7 @@ Cả bàn chơi một mini game. Kết quả mini game quyết định thứ t�
 - Nếu có gia đình hoặc mở quán thì có thêm tiền.
 
 **Tiền ra:**
-- Thuế nhà đất bằng 5% giá trị đất và nhà đang có.
+- Thuế nhà đất tính theo giá trị đất và nhà đang có, gom càng nhiều ô cùng màu thì thuế càng cao: 1 ô 5%, 2 ô cùng màu 10% mỗi ô, đủ bộ 3 ô 15% mỗi ô.
 - Tiêu xài sinh hoạt bằng 15% số tiền mặt vượt $2000.
 
 **Kéo giàu nghèo lại gần nhau:**
