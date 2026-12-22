@@ -300,14 +300,29 @@ export function schedule(state, until) {
   }
 }
 let playing = null, wanted = null, calm = 0;
+/** Nhạc người chơi tự chọn từ máy mình, chỉ phát trên máy này, không gửi đi đâu: {name, url}. board: bàn cờ và phòng chờ; mini: mini game. Có bài thì thay hẳn nhạc của game. */
+export const own = { board: [], mini: [] };
+const shared = { board: [], mini: [] }; // nhạc chủ phòng thả vào thư mục nhac của máy chủ, cả phòng cùng nghe; ai có nhạc tự chọn thì nghe nhạc của mình
+export function setShared(songs) {
+  for (const kind in shared) shared[kind] = (songs?.[kind] ?? []).map((url) => ({ url }));
+}
+export function setOwn(kind, files) {
+  for (const { url } of own[kind]) { players[url]?.el.pause(); delete players[url]; URL.revokeObjectURL(url); }
+  own[kind] = files.map((f) => ({ name: f.name, url: URL.createObjectURL(f) }));
+  if (playing) playing.scene = null; // chọn lại bài ngay
+}
 const turn = {}, players = {}; // khung cảnh -> bài đang tới lượt trong PLAYLIST; bài thu sẵn -> thẻ audio của nó (tạo một lần, tải một lần)
 const FILE_LEVEL = 0.55; // bài thu sẵn to hơn nhạc tổng hợp nên vặn nhỏ lại cho đều
-/** Thẻ audio của một bài thu sẵn, nối vào kênh nhạc để nút âm lượng vẫn ăn. */
-function media(name) {
-  if (players[name]) return players[name];
-  const el = new Audio(TRACKS[name]);
+/** Thẻ audio của một file nhạc, nối vào kênh nhạc để nút âm lượng vẫn ăn. */
+function media(url) {
+  if (players[url]) return players[url];
+  const el = new Audio(url);
   el.loop = true; // bài ngắn thì lặp cho đủ thời lượng tối thiểu
-  return (players[name] = { el, src: audio.ctx.createMediaElementSource(el) });
+  el.onerror = () => { // file hỏng hoặc trình duyệt không đọc được thì bỏ qua
+    for (const list of [own, shared]) for (const kind in list) list[kind] = list[kind].filter((f) => f.url !== url);
+    if (playing?.file?.el === el) playing.scene = null;
+  };
+  return (players[url] = { el, src: audio.ctx.createMediaElementSource(el) });
 }
 /** Chọn bài cho khung cảnh hiện tại; đổi bài thì bài cũ tắt dần. quiet: vặn nhỏ khi tạm dừng. */
 export function setMusic(name, { speed = 1, quiet = false, place = -1 } = {}) {
@@ -317,10 +332,11 @@ function tick() {
   const { ctx, settings } = audio;
   if (ctx.state !== "running" || document.hidden || !wanted) return;
   const t = ctx.currentTime;
-  const list = PLAYLIST[wanted.name] ?? [wanted.name];
+  const kind = ["prep", "grass", "dusk", "ice"].includes(wanted.name) ? "mini" : "board", mine = (own[kind].length ? own : shared)[kind].map((f) => f.url);
+  const scene = mine.length ? kind : wanted.name, list = mine.length ? mine : PLAYLIST[scene] ?? [scene]; // nhạc thêm vào phát liền mạch qua các khung cảnh cùng loại
   const over = playing && (playing.file ? t - playing.start >= Math.max(playing.file.el.duration || 0, 90) : playing.beat >= 192); // bài tổng hợp: 192 nốt là đủ ba lượt; bài thu sẵn: hết bài và ít nhất 90 giây
-  if (playing?.scene !== wanted.name || (list.length > 1 && over)) {
-    const name = list[(turn[wanted.name] = turn[wanted.name] === undefined ? 0 : (turn[wanted.name] + 1) % list.length)];
+  if (playing?.scene !== scene || (list.length > 1 && over)) {
+    const name = list[(turn[scene] = turn[scene] === undefined ? 0 : (turn[scene] + 1) % list.length)], url = mine.length ? name : TRACKS[name];
     if (playing) {
       const { bus: old, file } = playing;
       old.gain.setTargetAtTime(0, t, file ? 0.4 : 0.12);
@@ -329,18 +345,18 @@ function tick() {
     const bus = ctx.createGain();
     bus.connect(audio.music);
     audio.track = name;
-    playing = { scene: wanted.name, name, song: SONGS[name], beat: 0, next: t + 0.15, bus, speed: 1, start: t };
-    if (TRACKS[name]) {
-      const file = (playing.file = media(name));
+    playing = { scene, name, song: SONGS[name], beat: 0, next: t + 0.15, bus, speed: 1, start: t };
+    if (url) {
+      const file = (playing.file = media(url));
       file.src.disconnect();
       file.src.connect(bus);
       file.el.currentTime = 0;
       file.el.play().catch(() => {});
     }
   }
-  playing.speed = wanted.speed;
+  playing.speed = mine.length ? 1 : wanted.speed;
   playing.bus.gain.setTargetAtTime((wanted.quiet ? 0.3 : 1) * (playing.file ? FILE_LEVEL : 1), t, 0.15);
-  if (playing.file) playing.file.el.playbackRate = wanted.speed;
+  if (playing.file) playing.file.el.playbackRate = playing.speed;
   else {
     if (playing.next < t) playing.next = t + 0.05; // vừa từ tab khác quay lại
     if (!settings.mute && settings.music) schedule(playing, t + 0.2);

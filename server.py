@@ -11,16 +11,18 @@ import secrets
 import socket
 import time
 from pathlib import Path
+from urllib.parse import quote, unquote
 
 from game import ITEMS, Game
 from minigames import MINIGAMES
 
 HERE = Path(__file__).parent
-MIME = {".png": "image/png", ".glb": "model/gltf-binary", ".mp3": "audio/mpeg", ".ogg": "audio/ogg"}
+MIME = {".png": "image/png", ".glb": "model/gltf-binary", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".opus": "audio/ogg", ".m4a": "audio/mp4", ".wav": "audio/wav", ".flac": "audio/flac"}
 FILES = {"/": ("index.html", "text/html"), "/client.js": ("client.js", "text/javascript"), "/props.js": ("props.js", "text/javascript"),
          "/chars.js": ("chars.js", "text/javascript"), "/sound.js": ("sound.js", "text/javascript"), "/stickers.js": ("stickers.js", "text/javascript"),
          **{"/" + p.relative_to(HERE).as_posix(): (p.relative_to(HERE), MIME[p.suffix])
             for d in ("pets", "kit", "music") for p in (HERE / d).rglob("*.*") if p.suffix in MIME}}
+NHAC = {"board": HERE / "nhac" / "ban-co", "mini": HERE / "nhac" / "mini-game"}  # nhạc chủ phòng tự thả vào cho cả phòng nghe; git bỏ qua thư mục này
 PORT = int(os.environ.get("PORT", 8000))
 MAX_MSG, MAX_PLAYERS, CHARS = 64_000, 4, len(list((HERE / "pets").glob("*.glb")))
 COLORS, SKINS, HATS, GEARS = 6, 4, 18, 11  # số màu đội trong client.js; số kiểu lông, mũ, đồ đeo trong chars.js
@@ -70,6 +72,12 @@ class Conn:
                 if b0 & 128:
                     yield json.loads(buf)
                     buf = b""
+
+
+def songs(kind):
+    """Các bài chủ phòng thả vào thư mục nhac: {đường dẫn trên web: (file, kiểu)}. Đọc lại mỗi lần nên thêm bài khỏi khởi động lại."""
+    return {"/" + p.relative_to(HERE).as_posix(): (p.relative_to(HERE), MIME[p.suffix.lower()])
+            for p in sorted(NHAC[kind].glob("*.*")) if MIME.get(p.suffix.lower(), "").startswith("audio/")}
 
 
 def broadcast(obj):
@@ -223,6 +231,7 @@ async def client(reader, writer):
                          b"Sec-WebSocket-Accept: " + accept + b"\r\n\r\n")
             conns.add(conn)
             conn.send({"t": "hello", "items": ITEMS, "minis": [[c.id, c.name] for c in MINIGAMES],
+                       "songs": {kind: [quote(path) for path in songs(kind)] for kind in NHAC},
                        "url": f"http://{lan_ip()}:{PORT}"})
             conn.send(avatar_msg())
             game.dirty = True
@@ -230,7 +239,7 @@ async def client(reader, writer):
                 if isinstance(m, dict):
                     handle(conn, m)
         else:
-            name, mime = FILES.get(path, (None, "text/plain"))
+            name, mime = FILES.get(path) or (songs("board") | songs("mini")).get(unquote(path)) or (None, "text/plain")
             body = (HERE / name).read_bytes() if name else b"404"
             writer.write(f"HTTP/1.1 {'200 OK' if name else '404 Not Found'}\r\nContent-Type: {mime}; charset=utf-8\r\n"
                          f"Content-Length: {len(body)}\r\nCache-Control: no-cache\r\nConnection: close\r\n\r\n".encode() + body)
@@ -281,6 +290,8 @@ def lan_ip():
 
 
 async def main():
+    for folder in NHAC.values():
+        folder.mkdir(parents=True, exist_ok=True)
     server = await asyncio.start_server(client, "0.0.0.0", PORT)
     print(f"Máy này:          http://localhost:{PORT}\nBạn bè cùng mạng: http://{lan_ip()}:{PORT}\nCtrl+C để tắt.", flush=True)
     async with server:

@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { kitSize, loadKit, placeKit, propGeometry } from "./props.js";
 import { ANIMALS, GEARS, HATS, SKINS, buildAnimal, loadAnimals } from "./chars.js";
-import { applyVolume, audio, setMusic, sfx, startAudio } from "./sound.js";
+import { applyVolume, audio, own, setMusic, setOwn, setShared, sfx, startAudio } from "./sound.js";
 import { STICKERS, PHRASES, stickerBase, stickerUrl, drawSticker } from "./stickers.js";
 
 const $ = (s) => document.querySelector(s);
@@ -2281,7 +2281,7 @@ function connect() {
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
     if (m.t === "mini") { miniSounds(snap, m); m.was = snap?.b; m.at = performance.now() / 1000; snap = m; }
-    else if (m.t === "hello") { ITEMS = m.items; MINIS = m.minis; inviteUrl = ["localhost", "127.0.0.1"].includes(location.hostname) ? m.url : location.origin; }
+    else if (m.t === "hello") { ITEMS = m.items; MINIS = m.minis; setShared(m.songs); inviteUrl = ["localhost", "127.0.0.1"].includes(location.hostname) ? m.url : location.origin; }
     else if (m.t === "state") onState(m);
     else if (m.t === "avatars") pngs = m.png;
     else if (m.t === "joined") { sessionStorage.token = m.token; showJoin(false); }
@@ -3113,6 +3113,30 @@ function changed() {
   bindKeys();
   if (!$("#setup").hidden) drawSettings();
 }
+/** Nhạc tự chọn: file cất trong IndexedDB của trình duyệt này để lần sau khỏi chọn lại, không bao giờ gửi lên máy chủ. */
+const musicStore = (mode, act) => new Promise((done, fail) => {
+  const open = indexedDB.open("nhac", 1);
+  open.onupgradeneeded = () => open.result.createObjectStore("files");
+  open.onerror = () => fail(open.error);
+  open.onsuccess = () => {
+    const tx = open.result.transaction("files", mode), req = act(tx.objectStore("files"));
+    tx.oncomplete = () => { open.result.close(); done(req.result); };
+    tx.onerror = tx.onabort = () => { open.result.close(); fail(tx.error); };
+  };
+});
+for (const kind in own) musicStore("readonly", (s) => s.get(kind)).then((files) => files?.length && setOwn(kind, files)).catch(() => {});
+let musicNote = "";
+async function saveMusic(kind, files) {
+  setOwn(kind, files);
+  musicNote = "";
+  try { await musicStore("readwrite", (s) => s.put(files, kind)); } catch { musicNote = "Không lưu được (trình duyệt hết chỗ hoặc đang ẩn danh), lần sau mở game phải chọn lại."; }
+  drawSettings();
+}
+function pickMusic(kind) {
+  const input = el("input", { type: "file", accept: "audio/*", multiple: true });
+  input.onchange = () => input.files.length && saveMusic(kind, [...input.files]);
+  input.click();
+}
 function drawSettings() {
   const row = (label, ...kids) => el("div", { className: "opt" }, el("span", { textContent: label }), ...kids);
   const slider = (key, label) => {
@@ -3127,6 +3151,12 @@ function drawSettings() {
     ...[0, 30, 60, 75, 120, 144, 165, 240].map((n) => el("option", { value: n, textContent: n ? `${n} hình/giây` : "Theo màn hình", selected: n === settings.fps })));
   $("#setup .body").replaceChildren(
     el("h3", { textContent: "Âm thanh" }), slider("master", "Âm lượng chung"), slider("music", "Nhạc nền"), slider("sfx", "Hiệu ứng"), slider("ambient", "Tiếng môi trường"), toggle("Tắt tiếng", settings.mute, settings.mute ? "Đang tắt" : "Đang bật", toggleMute),
+    el("h3", { textContent: "Nhạc của tôi" }), el("p", { className: "hint", textContent: musicNote || "Chọn file nhạc có sẵn trên máy bạn. Chỉ máy này nghe, không gửi cho ai. Không chọn thì nghe nhạc chung của phòng." }),
+    ...[["board", "Bàn cờ"], ["mini", "Mini game"]].map(([kind, label]) => {
+      const n = own[kind].length;
+      return row(label, el("button", { type: "button", textContent: n ? `${n} bài, chọn lại` : "Chọn file…", title: own[kind].map((f) => f.name).join("\n"), ariaLabel: `Chọn nhạc cho ${label}`, onclick: () => pickMusic(kind) }),
+        ...(n ? [el("button", { type: "button", textContent: "Bỏ", ariaLabel: `Bỏ nhạc tự chọn cho ${label}`, onclick: () => saveMusic(kind, []) })] : []));
+    }),
     el("h3", { textContent: "Hình ảnh" }), toggle("Toàn màn hình", !!document.fullscreenElement, document.fullscreenElement ? "Thoát" : "Bật", toggleFull), row("Giới hạn khung hình", fps),
     toggle("Chat nhanh", settings.chat, settings.chat ? "Đang hiện" : "Đang ẩn", () => { flip("chat")(); if (S) renderHud(); }), toggle("Đồ họa", settings.light, settings.light ? "Nhẹ máy" : "Đẹp", flip("light")), toggle("Hiện số khung hình", settings.meter, settings.meter ? "Đang hiện" : "Đang ẩn", flip("meter")),
     el("h3", { textContent: "Phím" }), el("p", { className: "hint", textContent: waiting ? `Bấm phím mới cho "${KEY_LABELS[waiting]}", Esc để thôi` : "Bấm vào ô rồi bấm phím mới. Trùng phím thì hai bên đổi cho nhau. Mũi tên luôn dùng để chạy, Enter luôn là nút chính." }),

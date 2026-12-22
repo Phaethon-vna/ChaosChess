@@ -71,4 +71,4 @@ Cần internet để tải three.js và font. Điều khiển: WASD/mũi tên đ
 
 ## Sửa game
 - `game.py`: bàn cờ, giá đất, thẻ Cơ hội, tiền thưởng. `minigames.py`: các mini game và biến tấu.
-- `sound.js`: 10 bài nhạc nền, tiếng môi trường và hiệu ứng, tổng hợp bằng WebAudio nên không có file nhạc nào. `stickers.js`: emoji và câu chat nhanh. `client.js`: phần vẽ 3D. `server.py`: mạng. Kiểm tra: `python test_game.py`
+- `sound.js`: tiếng môi trường, hiệu ứng và nhạc mini game tổng hợp bằng WebAudio; nhạc bàn cờ là file CC0 trong `music/`. Người chơi tự chọn nhạc trên máy mình trong Cài đặt: file cất ở trình duyệt, không qua máy chủ. Nhạc chung cho cả phòng: thả file (mp3, ogg, m4a, wav, flac) vào `nhac/ban-co` và `nhac/mini-game` rồi tải lại trang; thư mục này không lên GitHub, chỉ nên bỏ nhạc bạn có quyền chia sẻ. `stickers.js`: emoji và câu chat nhanh. `client.js`: phần vẽ 3D. `server.py`: mạng. Kiểm tra: `python test_game.py`

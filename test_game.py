@@ -303,6 +303,28 @@ def test_every_event_has_its_sound():
     assert set(re.findall(r'"(\w+)"', lists)) <= set(songs) | set(files) and all(set(b) <= set("13568.") for b in re.findall(r'bass: "(.*?)"', (server.HERE / "sound.js").read_text("utf8")))
 
 
+def test_shared_music_folder():
+    """Thư mục nhạc của chủ phòng: tên có dấu vẫn đúng, file không phải nhạc và đường dẫn đi ra ngoài thì không gửi."""
+    import tempfile
+    from pathlib import Path
+    from urllib.parse import quote, unquote
+    import server
+    old = server.HERE, server.NHAC
+    with tempfile.TemporaryDirectory() as d:
+        try:
+            server.HERE = Path(d)
+            server.NHAC = {"board": server.HERE / "nhac" / "ban-co", "mini": server.HERE / "nhac" / "mini-game"}
+            assert server.songs("board") == {}  # chưa có thư mục cũng không lỗi
+            server.NHAC["board"].mkdir(parents=True)
+            for name in ("Tiệc 100% vui.MP3", "ghi chú.txt"):
+                (server.NHAC["board"] / name).write_bytes(b"x")
+            (path, (file, mime)), = server.songs("board").items()
+            assert unquote(quote(path)) == path and (server.HERE / file).read_bytes() == b"x" and mime == "audio/mpeg"
+            assert "/nhac/ban-co/../../server.py" not in server.songs("board")
+        finally:
+            server.HERE, server.NHAC = old
+
+
 def test_map_changes_every_game():
     g, seen = Game(random.Random(3)), set()
     for _ in range(50):
