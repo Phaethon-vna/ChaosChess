@@ -37,10 +37,12 @@ function chooseMusic(now) {
   const place = tiles[(S.players[S.you] ?? S.players[S.turn])?.pos]?.tier ?? 0; // mỗi đảo một bài, theo chỗ mình đang đứng
   setMusic(["jungle", "sea", "snow"][place], { quiet, place, speed: S.round >= S.rounds && !S.endless ? 1.12 : 1 });
 }
+/** Mình có đang phải ra giá không: chủ đất cộng thêm phần trăm, hoặc người còn đấu giá được. */
+const dealing = (s) => (s.phase === "price" ? s.offer.host === s.you : s.phase === "bid" && s.offer.can.includes(s.you));
 let lastTick = -1;
 /** Năm giây cuối của lượt mình hoặc của mini game thì kêu tích tắc. */
 function clockTicks(now) {
-  const turn = entered && S && S.turn === S.you && ["roll", "buy", "fork"].includes(S.phase) && S.left !== null ? S.left - (now - stateAt) : -1;
+  const turn = entered && S && ((S.turn === S.you && ["roll", "buy", "fork"].includes(S.phase)) || dealing(S)) && S.left !== null ? S.left - (now - stateAt) : -1;
   const left = S?.paused ? -1 : S?.phase === "mini" && snap && !snap.keys && snap.time > 0 ? snap.dur - snap.time : turn;
   const k = left > 0 && left <= 5 ? Math.ceil(left) : -1;
   if (k !== lastTick && k > 0) sfx("tick");
@@ -2315,7 +2317,9 @@ function stateSounds(old, s) {
   if (changed && s.phase === "roll" && s.turn === s.you) sfx("turn");
   if (changed && s.phase === "fork" && s.turn === s.you) sfx("fork");
   if (s.phase === "show" && s.icon && (changed || s.icon !== old.icon) && old.phase !== "roll") sfx(s.icon === "twist" ? `tw_${s.twist[0]}` : s.icon === "gojail" ? "jail" : s.icon);
-  if (old.phase === "buy" && s.owner.some((o, i) => o !== old.owner[i])) sfx("buy");
+  if (dealing(s) && changed) sfx("turn");
+  if (s.offer?.bids?.length > (old.offer?.bids?.length ?? 0)) sfx("coin");
+  if (["buy", "price", "bid"].includes(old.phase) && s.owner.some((o, i) => o !== old.owner[i])) sfx("buy");
   else if (old.phase === "buy" && s.level.some((v, i) => v > old.level[i])) sfx("build");
   else if (me && was && s.phase !== "lobby" && old.phase !== "lobby" && me.money !== was.money) sfx(me.money > was.money ? "coin" : "lose");
   if (changed && s.phase === "result") sfx(s.result.find((r) => r.i === s.you)?.place === 1 ? "win" : "end");
@@ -2357,9 +2361,9 @@ function playVisit(a, b, tile, price, deal) {
 const endVisit = () => { $("#visit").hidden = true; document.body.classList.remove("visiting"); };
 function watchVisit(old, s) {
   const i = s.at, o = s.owner[i], t = s.tiles[i], key = `${s.round},${s.turn},${s.path?.n},${i}`;
-  if (old.phase === "buy" && old.offer?.no && s.phase === "show") {
-    const { tile, cost, rent } = old.offer, host = old.owner[tile], bought = s.owner[tile] === s.turn;
-    if (bought || rent) playVisit(s.turn, host, tile, bought ? cost : rent, bought ? "buy" : "rent");
+  if (["buy", "price", "bid"].includes(old.phase) && old.offer?.no && s.phase === "show") {
+    const { tile, rent } = old.offer, host = old.owner[tile], bought = s.owner[tile] !== host;
+    if (bought || rent) playVisit(bought ? s.owner[tile] : s.turn, host, tile, bought ? +/với giá \$(\d+)/.exec(s.msg)[1] : rent, bought ? "buy" : "rent");
   } else if (t?.type === "land" && o >= 0 && o !== s.turn && key !== visitKey && !s.icon && (s.offer?.no ? s.phase === "buy" : s.phase === "show" && /tiền thuê|miễn phí/.test(s.msg))) {
     visitKey = key;
     sfx("meet");
@@ -2428,7 +2432,7 @@ function onState(s) {
   if (prev && entered && s.phase !== "lobby") watchVisit(prev, s);
   if (s.phase === "lobby") diary.length = 0;
   else if (s.msg && s.msg !== prev?.msg) { diary.push([s.turn, s.msg]); if (diary.length > 30) diary.shift(); renderDiary(); }
-  const call = s.you >= 0 && !s.paused && (["roll", "buy", "fork"].includes(s.phase) && s.turn === s.you ? "Đến lượt bạn!" : s.phase === "intro" && !s.players[s.you].ready ? "Sắp vào mini game!" : "");
+  const call = s.you >= 0 && !s.paused && (["roll", "buy", "fork"].includes(s.phase) && s.turn === s.you ? "Đến lượt bạn!" : dealing(s) ? "Đấu giá đất!" : s.phase === "intro" && !s.players[s.you].ready ? "Sắp vào mini game!" : "");
   document.title = call ? `● ${call}` : TITLE; // đang ở tab khác vẫn biết
   renderHud();
   if (prev && prev.phase !== "lobby" && s.phase !== "lobby") s.players.forEach((p, i) => floatMoney(i, p.money - (prev.players[i]?.money ?? p.money)));
@@ -2754,10 +2758,28 @@ function renderTicker(playing) {
   box.replaceChildren(el("strong", { textContent: "Sàn nhà đất" }), el("div", {}, el("div", { className: "run" }, ...row(), ...row()))); // lặp hai lần để chạy nối đuôi
 }
 
+/** Phần ra giá trên thẻ. Phím số bấm các nút này; Enter thì không, để khỏi lỡ tay mua. */
+function saleBox(o) {
+  const name = (i) => S.players[i].name, me = S.players[S.you], mine = dealing(S);
+  const pick = (kids) => el("div", { className: "btns two" }, ...kids.map(([text, msg], k) => btn(`${k + 1}. ${text}`, msg)));
+  if (S.phase === "price") {
+    return mine
+      ? [el("b", { textContent: `${name(S.turn)} đòi mua đất của bạn!` }), el("p", { textContent: "Cộng thêm vào giá? Không ai mua thì nộp 1/4 phần cộng thêm." }), pick(o.marks.map(([add, sum]) => [`+${add}% $${sum}`, { t: "price", add }]))]
+      : [el("b", { textContent: `${name(S.turn)} đòi mua đất!` }), el("p", { textContent: `${name(o.host)} đang ra giá, từ $${o.cost}` })];
+  }
+  const step = Math.max(10, Math.floor(o.ask / 10)), sums = [0, 2, 5].map((k) => o.need + k * step).filter((v) => v <= me?.money);
+  const why = S.you === o.host ? "Đất của bạn, chờ xem ai trả cao nhất" : o.top?.[0] === S.you ? "Bạn đang trả cao nhất!" : o.fold.includes(S.you) ? "Bạn đã bỏ cuộc" : me && !me.out ? "Không đủ tiền ra giá tiếp" : "";
+  return [
+    el("b", { className: "top", textContent: o.top ? `$${o.top[1]} · ${name(o.top[0])}` : `Giá từ $${o.ask}` }),
+    el("ul", { className: "bids" }, ...o.bids.slice(-4, -1).reverse().map(([i, v]) => el("li", { textContent: `${name(i)}: $${v}` })), ...o.fold.map((i) => el("li", { textContent: `${name(i)}: bỏ` }))),
+    ...(mine ? [pick([...sums.map((amount) => [`$${amount}`, { t: "bid", amount }]), ["Bỏ", { t: "fold" }]])] : [el("p", { className: "hint", textContent: why })]),
+  ];
+}
+
 let cardKey = "", peek = false; // peek: tạm ẩn thẻ để nhìn bàn, thẻ mới thì lại hiện
 function renderCard() {
-  const c = $("#card"), buy = S.phase === "buy", t = tiles[S.at], o = S.offer;
-  const on = !S.mini && (buy || (S.phase === "show" && (S.icon || t)));
+  const c = $("#card"), buy = S.phase === "buy", sale = ["price", "bid"].includes(S.phase), t = tiles[S.at], o = S.offer;
+  const on = !S.mini && (buy || sale || (S.phase === "show" && (S.icon || t)));
   if (!on) { cardKey = ""; peek = false; c.hidden = true; return false; }
   const hide = el("button", { type: "button", className: "peek", textContent: `Tạm ẩn (${keyName(settings.keys.peek)})`, onclick: togglePeek });
   if (S.icon === "twist") {
@@ -2783,14 +2805,15 @@ function renderCard() {
       ? [btn(`${o.no} ⏎`, { t: "buy", yes: false }, true), btn(o.yes, { t: "buy", yes: true })]
       : [btn(`${o.yes} ⏎`, { t: "buy", yes: true }, true), btn("Bỏ qua", { t: "buy", yes: false })])));
     kids.push(bar());
-  } else {
+  } else if (sale) kids.push(...saleBox(o), bar());
+  else {
     kids.push(el("p", { className: "hint", textContent: info }), el("b", { textContent: S.msg }));
     if (S.turn === S.you && t) kids.push(btn("Tiếp ⏎", { t: "skip" }));
   }
   kids.push(hide);
   c.style.setProperty("--c", item ? TILE_BG.event : t ? tileColor(t) : TILE_BG.chance);
   c.replaceChildren(...kids);
-  const key = `${S.art}${S.round},${S.turn},${S.at},${item ? S.icon : ""}${t ? "" : S.msg}`;
+  const key = `${S.art}${S.round},${S.turn},${S.at},${item ? S.icon : ""}${t ? "" : S.msg}${sale ? S.phase : ""}`;
   if (key !== cardKey) { peek = false; c.classList.remove("flip"); void c.offsetWidth; c.classList.add("flip"); cardKey = key; sfx("card"); } // chỉ lật khi sang thẻ mới
   c.hidden = peek;
   return true;
@@ -3141,6 +3164,7 @@ addEventListener("keydown", (e) => {
   if (digit && S.phase === "fork" && S.turn === S.you && !e.repeat) return tap($("#action").querySelectorAll(".way")[digit[1] - 1]);
   if (digit && S.phase === "jobs" && !e.repeat) return tap($("#action").querySelectorAll(".jobs button")[digit[1] - 1]);
   if (digit && !peek && S.phase === "buy" && S.turn === S.you && !e.repeat) return tap($("#card").querySelectorAll(".jobs button")[digit[1] - 1]);
+  if (digit && !peek && dealing(S) && !e.repeat) return tap($("#card").querySelectorAll(".btns button")[digit[1] - 1]);
   if (e.code === "Escape" && picked !== null) { picked = null; return renderHud(); }
   if (KEYMAP[code]) { keys.add(code); sendInput(); e.preventDefault(); }
   else if (code === k.act) {
@@ -3330,7 +3354,7 @@ function frame() {
   if (($("#twistNow").dataset.mut || false) !== (odd || false)) { // biến tấu hiện to suốt trận
     $("#twistNow").dataset.mut = odd || "";
     $("#twistNow").hidden = !odd;
-    $("#twistNow").classList.toggle("low", S.mini.id === "redlight"); // cây đèn ở mép trên màn hình: dời bảng xuống dưới
+    $("#twistNow").classList.toggle("low", S.mini?.id === "redlight"); // cây đèn ở mép trên màn hình: dời bảng xuống dưới
     $("#twistNow").replaceChildren(...(odd ? [odd, el("small", { textContent: S.mini.mut[2] })] : []));
   }
   if (S?.phase === "mini" && snap) {

@@ -32,6 +32,11 @@ def play(seed, n, money):
                 g.roll()
         elif g.phase == "buy":
             g.decide(rng.random() < 0.8)
+        elif g.phase == "price":
+            g.mark(g.offer["host"], rng.choice((0, 25, 50, 100)))
+        elif g.phase == "bid":
+            k = rng.choice(g.offer["can"])
+            g.bid(k, g.offer["need"]) if rng.random() < 0.5 else g.fold(k)
         elif g.phase == "fork":
             g.take(rng.randrange(2))
         elif g.phase == "intro":
@@ -537,8 +542,79 @@ def test_job_tile():
         assert k != 2 or a["job"] not in (jobs[0][0], jobs[1][0])
 
 
+def on_sale(percent=50):
+    """Người 0 đòi mua đất có 2 nhà của người 1, chủ đã cộng thêm phần trăm."""
+    g = started()
+    g.discount = lambda *_: 1
+    i = next(i for i, t in enumerate(g.tiles) if t["type"] == "land")
+    g.owner[i], g.level[i], g.players[0]["pos"] = 1, 2, i
+    for p in g.players:
+        p.update(money=50_000, job="Shipper")
+    g.land()
+    g.decide(True)
+    assert g.phase == "price" and g.owner[i] == 1
+    g.mark(0, 0)  # không phải chủ đất thì không được ra giá
+    g.mark(1, 33)
+    assert g.phase == "price"
+    g.mark(1, percent)
+    return g, i, g.rent(i)
+
+
+def test_auction():
+    # người khác trả cao hơn thì lấy đất; người đòi mua vẫn trả thuê cho chủ cũ
+    g, i, rent = on_sale()
+    a, b, c = g.players
+    ask = g.offer["ask"]
+    assert g.phase == "bid" and ask == g.offer["cost"] * 150 // 100
+    for k, amount in ((1, ask), (0, ask - 1), (0, 60_000), (0, "1"), (0, True)):
+        g.bid(k, amount)
+    assert g.offer["top"] is None
+    g.bid(0, ask)
+    g.bid(0, g.offer["need"])  # đang dẫn đầu thì không tự nâng giá
+    assert g.offer["top"] == [0, ask] and g.offer["can"] == [2]
+    g.now = g.deadline - 1
+    top = g.offer["need"]
+    g.bid(2, top)
+    assert g.deadline - g.now == 5
+    g.fold(0)  # không còn ai đấu thì gõ búa ngay
+    assert g.phase == "show" and g.offer is None and (g.owner[i], g.level[i]) == (2, 2)
+    assert (a["money"], b["money"], c["money"]) == (50_000 - rent, 50_000 + top + rent, 50_000 - top)
+    # không ai mua: chủ nộp 1/4 phần cộng thêm, ô đó được yên 2 vòng
+    g, i, rent = on_sale()
+    a, b, c = g.players
+    fee, pot = (g.offer["ask"] - g.offer["cost"]) // 4, g.pot
+    g.then()
+    assert g.owner[i] == 1 and b["money"] == 50_000 + rent - fee and g.pot == pot + fee and a["money"] == 50_000 - rent
+    for later, phase in ((2, "show"), (3, "buy")):
+        g.round, g.offer = 1 + later, None
+        a["pos"] = i
+        g.land()
+        assert g.phase == phase, later
+    # ô trong bộ đủ màu: giá sàn gấp ba
+    g.offer = None
+    for j, t in enumerate(g.tiles):
+        if t.get("group") == g.tiles[i]["group"]:
+            g.owner[j] = 1
+    g.land()
+    assert g.offer["cost"] == int(max(3 * g.value(i), 1.5 * g.rent(i)))
+    # chủ đất rớt mạng hoặc để hết giờ: tự cộng 25%
+    g.decide(True)
+    cost = g.offer["cost"]
+    g.then()
+    assert g.phase == "bid" and g.offer["ask"] == cost * 125 // 100
+    # không ai đủ tiền thì khỏi chờ
+    g.offer = None
+    a["pos"] = i
+    g.land()
+    g.decide(True)
+    a["money"] = g.offer["cost"]
+    c["money"] = 0
+    g.mark(1, 100)
+    assert g.phase == "show" and g.owner[i] == 1
+
+
 def test_rent_or_buy_out():
-    """Dừng ở đất người khác: trả thuê hoặc mua đứt cả nhà, tiền về chủ cũ; không đủ tiền mua thì trả thuê luôn."""
+    """Dừng ở đất người khác: trả thuê hoặc đòi mua cả nhà, tiền về chủ cũ; không đủ tiền mua thì trả thuê luôn."""
     for pick in (True, False, None, "nghèo"):
         g = started()
         a, b, c = g.players
@@ -554,6 +630,10 @@ def test_rent_or_buy_out():
         else:
             assert g.phase == "buy" and (g.offer["cost"], g.offer["rent"]) == (cost, rent) and a["money"] == money
             g.then() if pick is None else g.decide(pick)  # None: để hết giờ thì coi như trả thuê
+            if pick:
+                g.mark(1, 0)
+                g.bid(0, cost)
+                g.fold(2)
         paid = cost if pick is True else rent
         assert a["money"] == money - paid and b["money"] == START_MONEY + paid
         assert g.owner[i] == (0 if pick is True else 1) and g.level[i] == 2 and g.phase == "show" and g.offer is None

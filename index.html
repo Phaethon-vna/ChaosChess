@@ -339,6 +339,10 @@ body.visiting #card { visibility: hidden; }
 #twist { flex-basis: 100%; text-align: right; color: var(--accent); }
 #twist[hidden] { display: none; }
 #card .who.all { padding: 2px 14px; }
+#card .btns.two { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+#card .two button { padding: 6px 4px; font-size: 15px; white-space: nowrap; }
+#card .top { font-size: 24px; }
+#card .bids { margin: 0; padding: 0; list-style: none; font-size: 14px; }
 #menu span { white-space: nowrap; }
 #tip { position: fixed; left: 0; top: 0; max-width: 270px; padding: 5px 12px; border-radius: 10px; background: var(--ink); color: #fff; font-size: 14px; line-height: 1.3; pointer-events: none; }
 #tip b { display: block; }
@@ -437,7 +441,7 @@ td:last-child { text-align: right; }
 <div id="menu" class="panel"><span id="round"></span><span id="gold"></span><span id="twist" hidden></span><button id="viewBtn" data-key="view" type="button" aria-label="Đổi góc nhìn: gần, cả đảo, cả bàn" hidden>⤢</button><button id="logBtn" data-key="log" type="button" aria-label="Nhật ký" hidden>≡</button><button id="pauseBtn" data-key="pause" type="button" aria-label="Tạm dừng" hidden>‖</button><button id="helpBtn" data-key="help" type="button" aria-label="Luật chơi">?</button><button id="setupBtn" data-key="setup" type="button" aria-label="Cài đặt">⚙&#xFE0E;</button></div>
 <div id="help" class="panel" role="dialog" aria-label="Luật chơi" hidden>
   <h2>Chơi thế nào?</h2>
-  <p><b>Thắng</b> Giàu nhất khi hết vòng, hoặc là người duy nhất chưa phá sản. Từ vòng 3 còn một cách thắng sớm: <b>độc quyền</b>, tức đủ 2 bộ màu cùng lúc. Ai chỉ còn thiếu một ô thì bảng kinh tế báo đỏ, mua lại đất của họ để phá thế.</p>
+  <p><b>Thắng</b> Giàu nhất khi hết vòng, hoặc là người duy nhất chưa phá sản. Từ vòng 3 còn một cách thắng sớm: <b>độc quyền</b>, tức đủ 2 bộ màu cùng lúc. Ai chỉ còn thiếu một ô thì bảng kinh tế báo đỏ, đòi mua đất của họ để phá thế.</p>
   <p><b>Chế độ Vô hạn</b> Không có vòng cuối, không tính ai giàu nhất. Thắng bằng độc quyền, là người cuối cùng chưa phá sản, hoặc <b>Cuộc đời viên mãn</b>: cùng lúc đã kết hôn, có con, từng mở quán, có nhà (một ô đất có nhà) và có $5000 tiền mặt. Năm biểu tượng dưới tên cho biết bạn đạt mấy mốc. Ô Cuộc đời thường ra đúng mốc bạn còn thiếu.</p>
   <p><b>Nhịp ván</b> Đầu ván <b>Êm đềm</b>, toàn chuyện nhẹ. Giữa ván <b>Nóng dần</b>. Cuối ván <b>Hỗn loạn</b>: động đất, ma ám, bàn cờ đảo lộn, giá đất lên xuống mạnh hơn. Tên giai đoạn ghi trên thẻ tình huống đầu vòng, số vòng ở góc trên cũng đổi màu theo.</p>
   <p><b>Lượt đi</b> Đổ xúc xắc, dừng ở đất trống thì mua. Ai giẫm vào đất bạn phải trả tiền thuê, và tiền thuê tăng sau mỗi vòng. Nghèo hơn chủ đất thì được giảm, nhiều nhất một nửa.</p>
@@ -451,7 +455,7 @@ td:last-child { text-align: right; }
   <p><b>Chi phí cuối vòng</b> Nộp thuế nhà đất 5% giá trị đất và nhà đang có, và tiêu 15% số tiền mặt vượt $2000 cho sinh hoạt. Không cẩn thận thì tài sản giảm thật. Ai ít tiền thì gần như không mất gì, và không ai vỡ nợ vì khoản này.</p>
   <p><b>Đồ rơi</b> Cọc tiền: đi ngang là nhặt được $150. Vỏ chuối: dừng trúng là trượt thêm vài ô.</p>
   <p><b>Thuế nhập cảnh</b> Đi ngang đất người khác thì đóng 10% tiền thuê. Có bao nhiêu đóng bấy nhiêu, không ai vỡ nợ vì thuế này.</p>
-  <p><b>Trả thuê hay mua lại</b> Dừng ở đất người khác thì chọn: trả tiền thuê, hoặc mua đứt cả đất lẫn nhà. Giá gấp đôi giá trị đất và luôn đắt hơn tiền thuê, tiền về tay chủ cũ.</p>
+  <p><b>Trả thuê hay đòi mua</b> Dừng ở đất người khác thì chọn: trả tiền thuê, hoặc đòi mua cả đất lẫn nhà. Giá sàn gấp đôi giá trị đất, gấp ba nếu đất nằm trong bộ đã đủ màu, và ít nhất gấp rưỡi tiền thuê. Chủ đất cộng thêm 0–100%, rồi cả bàn đấu giá công khai, ai trả cao nhất thì lấy, tiền về tay chủ cũ. Không ai mua thì chủ giữ đất, nộp 1/4 phần đã cộng thêm vào rương, và ô đó được yên 2 vòng. Người đòi mua mà không mua được thì vẫn trả thuê.</p>
   <p><b>Đủ 3 ô cùng màu</b> Tiền thuê gấp đôi. Về lại đất mình thì nâng cấp được.</p>
   <p><b>Tài sản</b> Vạch màu dưới tên là đất đang có, viền vàng là đủ bộ. Rê chuột hoặc chạm vào tên để xem từng bộ màu: tên thành phố, ô nào còn trống, ô nào ai đang giữ. Trên bàn, ô đã có sáng vòng màu, ô còn thiếu trong bộ sáng vòng trắng. Rê vào một ô đất cũng thấy cả bộ của ô đó.</p>
   <p><b>Chạm mặt</b> Đi ngang hoặc dừng gần người khác là dễ có chuyện: cá cược, đền tiền, đổi đồ, hoặc chỉ ôm nhau.</p>

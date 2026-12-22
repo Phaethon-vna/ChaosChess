@@ -20,7 +20,7 @@ Chủ phòng chọn **Vô hạn** thay cho số vòng. Ván không có vòng cu�
 
 Ở chế độ này, dừng ở ô Cuộc đời thường ra đúng mốc bạn còn thiếu. Bảng người chơi hiện 5 biểu tượng mốc và số mốc đã đạt. Ai còn thiếu đúng một mốc thì bảng kinh tế cũng nháy đỏ. Nhịp hỗn loạn, giá thuê và tiền Cuộc đời tăng dần tới vòng 30 rồi giữ nguyên. Thử bằng máy, một ván thường kết thúc ở khoảng vòng 24 tới 40.
 
-Khi ai đó chỉ còn thiếu một ô là độc quyền, bảng kinh tế ở góc trên bên phải sẽ nháy đỏ, ví dụ "Hai thiếu Vienna là độc quyền!". Muốn chặn thì dừng ở đất của người đó và chọn **mua lại**.
+Khi ai đó chỉ còn thiếu một ô là độc quyền, bảng kinh tế ở góc trên bên phải sẽ nháy đỏ, ví dụ "Hai thiếu Vienna là độc quyền!". Muốn chặn thì dừng ở đất của người đó và chọn **đòi mua**.
 
 Cuối ván có 3 danh hiệu bí mật, như "Bao cát" hay "Khách quen nhà tù". Danh hiệu chỉ để vui, không có tiền, nên không làm đổi thứ hạng.
 
@@ -31,9 +31,17 @@ Cuối ván có 3 danh hiệu bí mật, như "Bao cát" hay "Khách quen nhà t
 3. Xử lý ô vừa dừng:
    - **Đất trống:** mua hoặc bỏ qua.
    - **Đất của mình:** nâng cấp nhà, tối đa 3 căn.
-   - **Đất người khác:** trả tiền thuê, hoặc **mua lại** cả đất lẫn nhà. Giá mua lại gấp đôi giá trị đất và luôn đắt hơn tiền thuê. Tiền đưa cho chủ cũ.
+   - **Đất người khác:** trả tiền thuê, hoặc **đòi mua** cả đất lẫn nhà. Đòi mua thì mở đấu giá, xem mục dưới.
    - **Cuộc đời, Cơ hội, Hộp quà, Chọn nghề, ô sự kiện:** làm theo thẻ hiện ra.
 4. Đổ được đôi thì đi thêm một lượt. Đổ đôi 3 lần liền thì vào tù.
+
+**Đấu giá đất đang có chủ:**
+1. Giá sàn gấp đôi giá trị đất, gấp ba nếu đất nằm trong bộ đã đủ màu, và ít nhất gấp rưỡi tiền thuê. Tiền thuê tăng dần nên càng về cuối ván giá sàn càng cao.
+2. Chủ đất có 8 giây để cộng thêm 0%, 25%, 50% hoặc 100%. Hết giờ thì tính 25%.
+3. Những người còn lại đấu giá công khai trong 12 giây, thấy rõ tên và giá của nhau. Ra giá phút chót thì đồng hồ còn ít nhất 5 giây.
+4. Ai trả cao nhất thì lấy đất, tiền về hết cho chủ cũ.
+5. Không ai mua thì chủ giữ đất, nộp 1/4 phần đã cộng thêm vào rương kho báu, và ô đó được yên 2 vòng.
+6. Người đòi mua mà không mua được thì vẫn trả tiền thuê.
 
 **Trên đường đi:**
 - Đi ngang đất người khác thì đóng **thuế nhập cảnh** bằng 10% tiền thuê.
@@ -132,7 +140,7 @@ Ai vừa bị đánh thì được miễn đòn tới hết lượt của mình.
 Theo thống kê từ hàng trăm ván chơi thử:
 - **Đất là thứ quyết định nhất.** Người về nhất cuối ván có gần gấp đôi số ô của người về bét. Phần lớn chênh lệch đến từ tiền thuê, thuế nhập cảnh và tiền đất tự sinh.
 - **Mua đất sớm.** Lợi thế về đất hình thành từ giữa ván rồi nở dần ra.
-- **Gom màu để nhắm độc quyền.** Dùng lá "người quen bán đất" ở ô Cuộc đời, hoặc mua lại đất người khác, để lấp chỗ còn thiếu trong bộ màu.
+- **Gom màu để nhắm độc quyền.** Dùng lá "người quen bán đất" ở ô Cuộc đời, hoặc đấu giá đất người khác, để lấp chỗ còn thiếu trong bộ màu.
 - **Mắt luôn để ý bảng kinh tế.** Ai sắp độc quyền thì cả bàn nên dồn đi phá.
 - **Lương, mini game và tiền qua ô đầu không phân hạng nhiều**, vì ai cũng nhận xấp xỉ nhau. Nhưng người giỏi mini game có thể hơn vài nghìn cả ván.
 

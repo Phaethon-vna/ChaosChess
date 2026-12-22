@@ -24,7 +24,9 @@ INCOME = 0.25  # mỗi vòng một ô đất tự sinh chừng này phần giá 
 MEET = 0.75  # đi ngang, dừng cùng ô hoặc dừng cách người khác không quá 3 ô thì khả năng có chuyện xảy ra giữa hai người
 RELIEF = 0.5  # nghèo hơn chủ đất thì tiền thuê giảm theo tỉ lệ tài sản hai bên, giảm nhiều nhất tới mức này
 LEVY, LEVY_FROM = 0.25, 1.2  # quỹ chung cuối vòng: phần tài sản vượt LEVY_FROM lần mức trung bình bị thu LEVY, chia đều cho những người còn lại
-BUYOUT = 2, 1.5  # mua lại đất người khác: gấp chừng này giá trị đất, ít nhất chừng này lần tiền thuê phải trả
+BUYOUT = 2, 1.5, 3  # giá sàn khi đòi mua đất người khác: gấp chừng này giá trị đất, ít nhất chừng này lần tiền thuê phải trả; ô trong bộ đã đủ màu thì gấp chừng này
+MARKUPS = 0, 25, 50, 100  # chủ đất được cộng thêm chừng này phần trăm vào giá sàn
+KEEP_FEE, CALM = 0.25, 2  # không ai mua: chủ đất nộp chừng này phần tiền đã cộng thêm, và ô đó được yên chừng này vòng
 TOLL = 0.1  # thuế nhập cảnh: đi ngang đất người khác thì đóng chừng này tiền thuê; có bao nhiêu đóng bấy nhiêu, không ai vỡ nợ vì thuế này
 VOLATILITY = 0.16  # giá đất mỗi vòng lên xuống cỡ này, như cổ phiếu; 0 là giá đứng yên
 MARKET = 0.4, 2.5  # giá thấp nhất và cao nhất so với giá gốc
@@ -545,6 +547,7 @@ class Game:
         self.owner, self.level = [-1] * len(self.tiles), [0] * len(self.tiles)
         self.dice, self.doubles, self.msg, self.icon = [1, 1], 0, "", ""
         self.mini, self.result, self.offer = None, None, None
+        self.calm = {}  # ô vừa giữ được sau đấu giá -> vòng cuối cùng còn được yên
         self.paused = False
         self.demo, self.drill = None, False  # trận mẫu máy tự diễn lúc giới thiệu; đang tập mini game, không phải ván thật
         self.at, self.path = -1, None  # ô vừa dừng (để hiện thẻ); đoạn đường vừa đi (để client diễn lại)
@@ -959,13 +962,16 @@ class Game:
                 self.msg = f"{name} về nhà mình ở {t['name']}" if up else f"{name} không đủ tiền mua {t['name']}"
             else:
                 rent = self.owed(i)
-                cost = int(max(BUYOUT[0] * self.value(i), BUYOUT[1] * rent) * (0.75 if p["job"] == "Môi giới nhà đất" else 1))
-                if p["money"] >= cost:
+                cost = int(max(BUYOUT[2 if t["group"] in self.sets(o)[0] else 0] * self.value(i), BUYOUT[1] * rent) * (0.75 if p["job"] == "Môi giới nhà đất" else 1))
+                calm = self.round <= self.calm.get(i, 0)
+                if p["money"] >= cost and not calm:
                     owner = self.players[o]["name"]
-                    self.offer = {"tile": i, "cost": cost, "up": False, "rent": rent, "title": f"{t['name']} của {owner}", "yes": f"Mua lại ${cost}", "no": f"Được nhận ${rent}" if self.twist == "mirror" else f"Trả thuê ${rent}" if rent else "Ở miễn phí",
-                                  "text": f"Đất của {owner}. Trả thuê rồi đi tiếp, hay mua đứt{' cả nhà' if self.level[i] else ''}?"}
+                    self.offer = {"tile": i, "cost": cost, "up": False, "rent": rent, "title": f"{t['name']} của {owner}", "yes": f"Đòi mua, từ ${cost}", "no": f"Được nhận ${rent}" if self.twist == "mirror" else f"Trả thuê ${rent}" if rent else "Ở miễn phí",
+                                  "text": f"Đất của {owner}. Trả thuê rồi đi tiếp, hay đòi mua{' cả nhà' if self.level[i] else ''}? {owner} được cộng thêm vào giá, rồi cả bàn cùng đấu."}
                     return self.wait("buy", 24 if p["on"] else 4, lambda: self.decide(False))  # gồm cả lúc diễn cảnh ghé nhà
                 self.pay_rent(i)
+                if calm:
+                    self.msg += " · đất vừa giữ được, chưa ai đòi mua tiếp được"
                 return self.wait("show", 4, self.end_turn)
         elif kind == "tax":
             free = p["job"] == "Kế toán"
@@ -1736,12 +1742,11 @@ class Game:
             self.pay_rent(o["tile"])
             return self.wait("show", 3.2, self.end_turn)
         if "rent" in o:
-            boss = self.players[self.owner[o["tile"]]]
-            p["money"] -= o["cost"]
-            boss["money"] += o["cost"]
-            self.owner[o["tile"]] = self.turn
-            self.msg = f"{p['name']} mua đứt {t['name']} của {boss['name']} với giá ${o['cost']}"
-            return self.wait("show", 3.2, self.end_turn)
+            host = self.owner[o["tile"]]
+            boss = self.players[host]
+            self.offer = {**o, "host": host, "ask": None, "top": None, "bids": [], "fold": [], "marks": [[m, o["cost"] * (100 + m) // 100] for m in MARKUPS]}
+            self.msg = f"{p['name']} đòi mua {t['name']}! {boss['name']} đang ra giá"
+            return self.wait("price", 8 if boss["on"] else 1, lambda: self.mark(host, 25))
         if yes:
             p["money"] -= o["cost"]
             if o["up"]:
@@ -1751,6 +1756,61 @@ class Game:
         else:
             self.msg = f"{p['name']} bỏ qua {t['name']}"
         self.wait("show", 1.5, self.end_turn)
+
+    # ---- đấu giá đất đang có chủ ----
+    def mark(self, k, percent):
+        """Chủ đất cộng thêm phần trăm vào giá sàn, rồi mở đấu giá cho những người còn lại."""
+        o = self.offer
+        if self.phase != "price" or k != o["host"] or type(percent) is not int or percent not in MARKUPS:
+            return
+        o["ask"] = o["need"] = o["cost"] * (100 + percent) // 100
+        self.msg = f"{self.players[k]['name']} bán {self.tiles[o['tile']]['name']} giá từ ${o['ask']}. Ai mua?"
+        self.wait("bid", 12, self.hammer)
+        self.call()
+
+    def bid(self, k, amount):
+        o = self.offer
+        if self.phase != "bid" or k not in o["can"] or type(amount) is not int or not o["need"] <= amount <= self.players[k]["money"]:
+            return
+        o["top"], o["need"] = [k, amount], amount + max(10, o["ask"] // 10)
+        o["bids"].append(o["top"])
+        self.msg = f"{self.players[k]['name']} ra giá ${amount}"
+        self.wait("bid", max(5, self.deadline - self.now), self.hammer)  # ra giá phút chót thì người khác vẫn kịp trả lời
+        self.call()
+
+    def fold(self, k):
+        if self.phase == "bid" and k in self.offer["can"]:
+            self.offer["fold"].append(k)
+            self.dirty = True
+            self.call()
+
+    def call(self):
+        """Tính lại ai còn ra giá được; không còn ai thì gõ búa luôn."""
+        o = self.offer
+        o["can"] = [k for k, p in enumerate(self.players) if p["on"] and not p["out"] and p["money"] >= o["need"] and k not in (o["host"], *o["fold"], *(o["top"] or [])[:1])]
+        if not o["can"]:
+            self.hammer()
+
+    def hammer(self):
+        o, self.offer = self.offer, None
+        i, host, name = o["tile"], o["host"], self.tiles[o["tile"]]["name"]
+        k, price = o["top"] or (None, 0)
+        if k is not None:
+            self.players[k]["money"] -= price
+            self.players[host]["money"] += price
+        if k != self.turn:
+            self.pay_rent(i)  # người đòi mua không mua được thì vẫn trả thuê cho chủ cũ
+        rent = "" if k == self.turn else " · " + self.msg
+        if k is None:
+            fee = min(self.players[host]["money"], int((o["ask"] - o["cost"]) * KEEP_FEE))
+            self.players[host]["money"] -= fee
+            self.pot += fee
+            self.calm[i] = self.round + CALM
+            self.msg = f"Không ai mua, {self.players[host]['name']} giữ {name}{f', nộp ${fee} vào rương' if fee else ''}{rent}"
+        else:
+            self.owner[i] = k
+            self.msg = f"{self.players[k]['name']} mua đứt {name} của {self.players[host]['name']} với giá ${price}{rent}"
+        self.wait("show", 4, self.end_turn)
 
     def sets(self, k):
         """Các bộ màu người k đang có đủ, và các bộ chỉ còn thiếu đúng một ô: {nhóm: [ô]}."""
