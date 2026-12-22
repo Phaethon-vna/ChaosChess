@@ -8,7 +8,8 @@ from game import CITIES, LINKS, ARENA, AWARD_COUNT, BAG, CARDS, CHOICES, EVENTS,
 from minigames import BUSH, MINIGAMES, Mini, MUTATORS, PAD, TERRAINS
 
 game.AID = 0  # trợ cấp người nghèo nhất có bài riêng
-game.VOLATILITY = game.LITTER = game.PROPERTY_TAX = game.SPENDING = 0  # giá đất, đồ rơi, thuế nhà đất và chi tiêu cũng vậy
+game.PROPERTY_TAX = 0, 0, 0
+game.VOLATILITY = game.LITTER = game.SPENDING = 0  # giá đất, đồ rơi, thuế nhà đất và chi tiêu cũng vậy
 game.MEET = 0  # chạm mặt là ngẫu nhiên, có bài kiểm tra riêng; các bài khác tắt đi cho dễ tính
 RING_TILES = sum(n for _, n in RINGS)
 
@@ -618,15 +619,15 @@ def test_land_tax_grows_with_sets():
     group = next(t["group"] for t in g.tiles if t["type"] == "land")
     lands = [i for i, t in enumerate(g.tiles) if t.get("group") == group]
     other = next(i for i, t in enumerate(g.tiles) if t["type"] == "land" and t["group"] != group)
-    game.PROPERTY_TAX = 0.05
+    game.PROPERTY_TAX = 0.05, 0.1, 0.5
     try:
         g.owner[other] = 1
-        for n, i in enumerate(lands, 1):
+        for n, (i, rate) in enumerate(zip(lands, (0.05, 0.1, 0.5)), 1):
             g.owner[i] = 1
-            assert g.land_tax(1) == int(0.05 * (g.value(other) + n * sum(map(g.value, lands[:n]))))
+            assert g.land_tax(1) == int(0.05 * g.value(other) + rate * sum(map(g.value, lands[:n])))
         assert g.land_tax(0) == 0
     finally:
-        game.PROPERTY_TAX = 0
+        game.PROPERTY_TAX = 0, 0, 0
 
 
 def test_rent_or_buy_out():
@@ -1650,7 +1651,7 @@ def test_land_market():
 
 def test_property_tax():
     """Cuối vòng chủ đất nộp một phần giá trị đất và nhà; chỉ lấy tiền đang có; Kế toán miễn."""
-    game.PROPERTY_TAX = 0.05
+    game.PROPERTY_TAX = 0.05, 0.1, 0.5
     try:
         for job, cash in (("Shipper", 9000), ("Kế toán", 9000), ("Shipper", 10)):
             g = started(2)
@@ -1669,7 +1670,7 @@ def test_property_tax():
             paid = 0 if job == "Kế toán" else min(cash + income, due)
             assert a["money"] == cash + income - paid and b["money"] == START_MONEY and not a["debt"]
     finally:
-        game.PROPERTY_TAX = 0
+        game.PROPERTY_TAX = 0, 0, 0
 
 
 def test_spending():
