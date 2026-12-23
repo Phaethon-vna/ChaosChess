@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { kitSize, loadKit, placeKit, propGeometry } from "./props.js";
+import { kitSize, loadCast, loadKit, placeKit, propGeometry } from "./props.js";
 import { ANIMALS, GEARS, HATS, SKINS, buildAnimal, loadAnimals } from "./chars.js";
 import { applyVolume, audio, own, setMusic, setOwn, setShared, sfx, startAudio } from "./sound.js";
 import { STICKERS, PHRASES, stickerBase, stickerUrl, drawSticker } from "./stickers.js";
@@ -144,6 +144,7 @@ function dispose(obj) {
   obj.removeFromParent();
   obj.traverse((o) => {
     o.geometry?.dispose();
+    o.skeleton?.dispose();
     if (o.isInstancedMesh) o.dispose();
     for (const m of [o.material ?? []].flat()) { m.map?.dispose(); m.dispose(); }
   });
@@ -309,7 +310,8 @@ function dist(a, b) {
   }
   return -1;
 }
-const artOf = (t) => (t.type === "land" ? t.name : t.key ?? t.type);
+const CASTLE_ART = { jail: "cell", gojail: "cell", gift: "loot", tunnel: "secret" };
+const artOf = (t) => (t.type === "land" ? t.name : (S.castle && CASTLE_ART[t.key ?? t.type]) || (t.key ?? t.type));
 const propMat = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5 });
 function prop(key, size, x, y, z, parent) {
   const m = mesh(propGeometry(key), propMat(), x, y, z, parent);
@@ -894,9 +896,34 @@ const VILLAGE = [
   ["chapel", 8.5, 4.4, 3, -0.4], ["well", 8.3, 1.4, 1.7, 0], ["cottageGreen", 8.6, -1.6, 2.4, -0.6], ["barn", 8.4, -5, 2.6, -0.5],
   ["cart", -6.6, 6.2, 1.6, 0.8], ["cart", 6.5, 6.4, 1.6, 2.4], ["hay", 6.6, -6.2, 1, 0.4], ["hay", 7.4, -7.1, 1, 1.2], ["wheat", -6.2, -7.8, 2, 0], ["wheat", -3.9, -7.8, 2, 0], ["wheat", 4.2, -7.8, 2, 0], ["cart", 0.3, -7.6, 1.4, 0.2],
 ];
+// đồ KayKit rải quanh làng, cùng cách ghi với VILLAGE
+const CLUTTER = [["table", -6.3, -5.8, 1.9, 0.5], ["kegs", -7.1, -6.9, 1.3, 0.3], ["crates", 4, 7.35, 1.1, -0.3], ["hoard", 2.7, 3.35, 1.5, -0.4]];
+// nhân vật quanh lâu đài: [ai, động tác, x, z, hướng nhìn], cùng tỉ lệ với VILLAGE
+const FOLK = [["knight", "Idle_A", -1.45, 7.5, 0], ["knight", "Idle_B", 1.45, 7.5, 0], ["barbarian", "Interact", -5.6, -6.7, 0], ["ranger", "Idle_B", 7.3, 3, -0.7], ["rogue", "Idle_A", -7.3, -5, 0.9]];
+let cast = []; // [{ body, mixer, walk }]; walk: đường đi theo thời gian
+/** Cho người, lính xương và rồng ra bàn khi tải xong; tải hỏng thì bàn vẫn chơi được, chỉ vắng người. */
+async function callCast(half, grow, ground) {
+  const home = map, make = await loadCast().catch(() => null);
+  if (!make || map !== home) return; // đã sang bàn khác
+  const add = (name, move, x, z, turn, walk, size = 0.88) => { const one = { ...make(name, move), walk }; one.body.position.set(x, ground, z); one.body.rotation.y = turn; one.body.scale.multiplyScalar(size); map.add(one.body); cast.push(one); };
+  for (const [name, move, x, z, turn] of FOLK) add(name, move, x * grow, z * grow, turn);
+  const ring = (r, speed, from, y = 0) => (b, now) => { const a = from + now * speed; b.position.set(Math.cos(a) * r, ground + y, Math.sin(a) * r); b.rotation.y = -a + (speed < 0 ? Math.PI : 0); };
+  add("mage", "Walking_A", 0, 0, 0, ring(6.9 * grow, 0.09, 1));
+  add("knight", "Walking_A", 0, 0, 0, ring(6.9 * grow, 0.09, 4.2));
+  // lính xương canh Ngục tối ở góc trước bên trái, giữa con đường và tường thành
+  const lane = half + 2.05, far = 5 * STEP;
+  add("bones", "Idle_B", -half - 0.3, lane, 0.3);
+  add("lich", "Idle_A", -lane, half - 1.5 * STEP, 0.9);
+  add("minion", "Walking_A", 0, lane, 0, (b, now) => { const t = (now * 0.9) % (2 * far), back = t > far; b.position.x = -half + 0.5 * STEP + (back ? 2 * far - t : t); b.rotation.y = back ? -Math.PI / 2 : Math.PI / 2; });
+  const fly = ring(5.3 * grow, 0.32, 0); // lượn thấp trên hào nước, bay cao hơn thì che mất chữ trên ô
+  add("dragon", "fly", 0, 0, 0, (b, now) => { fly(b, now); b.position.y = 3.6 + Math.sin(now * 0.7) * 0.4; b.rotation.z = -0.22; }, 0.0085);
+}
+function moveCast(now, dt) {
+  for (const { body, mixer, walk } of cast) { body.visible = !settings.light; if (body.visible) { mixer.update(dt); walk?.(body, now); } }
+}
 /** Đường lát đá, lâu đài trong hào nước, làng quanh hào và tường thành bọc ngoài. */
 function buildCastle(free) {
-  const ground = -0.16, half = Math.max(...spots.map(([x]) => x)), grow = half / (5 * STEP), village = VILLAGE.map(([key, x, z, size, turn]) => [key, x * grow, z * grow, size * grow, turn]); // làng và lâu đài dựng cho bàn 40 ô, bàn to hơn thì nở theo
+  const ground = -0.16, half = Math.max(...spots.map(([x]) => x)), grow = half / (5 * STEP), village = [...VILLAGE, ...CLUTTER].map(([key, x, z, size, turn]) => [key, x * grow, z * grow, size * grow, turn]); // làng và lâu đài dựng cho bàn 40 ô, bàn to hơn thì nở theo
   const put = (key, list) => plantProps(key, list.map(([x, z, size, turn = 0, y = ground]) => [x, y, z, size, turn]));
   // con đường: một khung vuông lát đá cuội dưới các ô
   const frame = (o, i) => { const s = new THREE.Shape(), h = new THREE.Path(); s.moveTo(-o, -o).lineTo(o, -o).lineTo(o, o).lineTo(-o, o); h.moveTo(-i, -i).lineTo(-i, i).lineTo(i, i).lineTo(i, -i); s.holes.push(h); return new THREE.ShapeGeometry(s); };
@@ -918,15 +945,16 @@ function buildCastle(free) {
   for (const key of new Set(village.map(([k]) => k))) put(key, village.filter(([k]) => k === key).map(([, ...at]) => at));
   // cờ và đuốc dọc mép trong con đường, trừ cạnh sau
   const edge = [-4, -2, 0, 2, 4].flatMap((k) => [[-half + 1.75, k * STEP * grow, k], [half - 1.75, k * STEP * grow, k + 1]]).concat([-3.5, -1, 1, 3.5].map((k, n) => [k * STEP * grow, half - 1.75, n]));
-  put("torch", edge.filter(([, , n]) => n % 4 === 0 || n % 4 === 2).map(([x, z]) => [x, z, 0.85]));
-  put("bannerBlue", edge.filter(([, , n]) => Math.abs(n % 4) === 1).map(([x, z]) => [x, z, 1.3]));
-  put("banner", edge.filter(([, , n]) => Math.abs(n % 4) === 3).map(([x, z]) => [x, z, 1.3]));
+  put("torch", edge.filter(([, , n]) => n % 4 === 0 || n % 4 === 2).map(([x, z]) => [x, z, 1.3]));
+  put("bannerBlue", edge.filter(([, , n]) => Math.abs(n % 4) === 1).map(([x, z]) => [x, z, 1.7]));
+  put("banner", edge.filter(([, , n]) => Math.abs(n % 4) === 3).map(([x, z]) => [x, z, 1.7]));
   // tường thành trên bậc đất bao quanh, tháp ở bốn góc và hai bên cổng trước
   const far = half / STEP + 1, out = far * STEP + 0.45, wall = [];
   for (let k = -far; k <= far; k++) wall.push([k * STEP, out, 0], [k * STEP, -out, Math.PI], [out, k * STEP, Math.PI / 2], [-out, k * STEP, -Math.PI / 2]);
   const long = STEP / 1.15; // propGeometry đã co món đồ về bề ngang 1.15
   put("rampart", wall.map(([x, z, turn]) => [x, z, long, turn, -MOUND]));
   put("bastion", [[-out, out], [out, out], [-out, -out], [out, -out], [-STEP, out], [STEP, out]].map(([x, z], k) => [x, z, k < 4 ? 3.6 : 2.9, 0, -MOUND]));
+  callCast(half, grow, ground);
   // cỏ hoa ở chỗ trống
   const spare = free.filter(([x, , z]) => Math.hypot(x, z) > 7.2 * grow && Math.max(Math.abs(x), Math.abs(z)) < half - 2.1 && !(Math.abs(x) < 1.6 * grow && z > 0) && village.every(([, a, b, s]) => Math.hypot(a - x, b - z) > 0.75 * s));
   const bed = {};
@@ -1051,6 +1079,7 @@ function buildBoard() {
   map = new THREE.Group();
   board.add(map);
   links = [];
+  cast = [];
   sea = null;
   const mid = (k) => (Math.min(...tiles.map((t) => t[k])) + Math.max(...tiles.map((t) => t[k]))) / 2, mx = mid("x"), mz = mid("z");
   place = (x, y, z) => [(x - mx) * STEP, y, (z - mz) * STEP]; // ô lưới -> tọa độ, giữa bàn là gốc
@@ -3740,6 +3769,7 @@ function frame() {
     moveLinks(dt);
     moveSea(now);
     moveWeather(now);
+    moveCast(now, dt);
     if (isle) { const t = now - isle.at; t < SHOW ? isle.update(t, dt) : endIsle(); }
     moveToys(now, dt);
     redrawTiles(4);
