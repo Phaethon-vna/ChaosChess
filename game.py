@@ -321,8 +321,8 @@ WORKS, WORKS_RENT = 300, (12, 30)  # Cối Xay Kent và Máng Thames: giá mua; 
 MINI_EVERY = 3  # bàn Trung Cổ chừng này vòng mới có một mini game; các vòng khác giữ thứ tự đi cũ
 ERA_FROM, ERA_LEN, ERA_MAX = 5, 8, 4  # bàn Trung Cổ từ vòng này, cứ chừng này vòng lại đổi một thời loạn, trước đó chỉ có chuyện nhẹ; qua chừng này thời thì Loạn luật tới hết ván cho mau xong
 # Mỗi thời loạn đánh vào một kiểu chơi và chỉ rút tình huống của nó, thứ tự mỗi ván một khác nên không kế hoạch nào dùng được cả ván: hình, tên, lời dặn, tình huống
-STEAM, WITCH_FINE, BARON_GAP = 0.15, 0.25, 4  # thời căng: tiền thuê cộng thêm mỗi vòng; phần tiền mặt người bị tố là phù thủy mất cuối vòng; mấy vòng nam tước tới một lần
-TENSE = ("steam", "witch", "pirates", "barons")
+STEAM, WITCH_FINE, ROSE_GAP, ROSE_BET = 0.15, 0.25, 2, 200  # thời căng: tiền thuê cộng thêm mỗi vòng; phần tiền mặt người bị tố là phù thủy mất cuối vòng; mấy vòng chọn hoa một lần, cược bao nhiêu (nhân hệ số life_k)
+TENSE = ("steam", "witch", "pirates", "roses")
 ERAS = {
     "war": ("arms", "Nội chiến", "Đất đai không còn an toàn, kể cả bộ đã đủ màu", ("deeds", "uturn", "coup", "enclose", "partition", "hastings", "waterloo")),
     "fire": ("meteor", "Lửa và gạch vụn", "Nhà cửa dễ sập, xây nhiều thì mất nhiều", ("glitch", "quake", "kaiju", "headless", "ghost", "bill", "curse", "lightning", "monasteries", "blitz", "luddite")),
@@ -333,7 +333,7 @@ ERAS = {
     "steam": ("station", "Cách mạng công nghiệp", f"Từ năm 1760, máy hơi nước chạy là giá nhảy. Mỗi vòng của thời này tiền thuê cộng thêm {STEAM:.0%}, dồn tới vòng cuối", ("luddite", "beeching", "trainrob", "stink", "beerflood", "stock", "speed", "lightning", "recoin", "strike", "gather")),
     "witch": ("cauldron", "Săn phù thủy", f"Năm 1645, một người bị tố là phù thủy. Người đang đi mà đi ngang hoặc dừng gần ai thì lời tố chuyển qua lại giữa hai người. Hết vòng ai còn bị tố thì mất {WITCH_FINE:.0%} tiền mặt vào rương kho báu", ("ghost", "curse", "fog", "drunk", "changeling", "soulswap", "storm", "annul", "plot", "monasteries")),
     "pirates": ("arms", "Cướp biển của Nữ hoàng", f"Từ năm 1577, Nữ hoàng cấp phép cướp người giàu nhất. Đi ngang hoặc dừng gần người đó là cướp {STEAL:.0%} tiền mặt, dừng ở đất của họ chỉ trả nửa tiền thuê", ("robbers", "taxman", "masquerade", "wallets", "mines", "chase", "ration", "danegeld", "raid", "commune")),
-    "barons": ("banner", "Nam tước nổi loạn", f"Năm 1215, các nam tước kéo quân về London. Cứ hết {BARON_GAP} vòng, người giàu nhất phải giao ô đất đắt nhất cùng nhà trên đó cho người nghèo nhất, hoặc trả người đó tiền chuộc bằng giá ô đất. Bộ đã đủ màu cũng không tha", ("magna", "deeds", "coup", "enclose", "partition", "hastings", "jungle", "breach", "polltax", "headless")),
+    "roses": ("rose", "Vườn Hồng Phản Bội", f"Từ năm 1455, hai nhà tranh ngai vàng dưới cờ hoa hồng đỏ và hoa hồng trắng, quý tộc đổi phe như thay áo. Cứ {ROSE_GAP} vòng, cả bàn cùng giấu tay chọn một đóa. Phe ít người hơn ăn tiền cược của phe đông", ("deeds", "enclose", "partition", "hastings", "jungle", "breach", "polltax", "masquerade", "strike", "gather")),
     "lawless": ("thief", "Loạn luật", "Luật trả thuê và chiếm đất đổi từng vòng", ("boom", "strike", "mirror", "blackout", "jungle", "breach", "raid", "puritan", "polltax")),
 }
 HEROES = 5  # số vai để chọn ở bàn Trung Cổ, phải nhiều hơn số người chơi tối đa
@@ -738,6 +738,7 @@ class Game:
         self.mini, self.result, self.offer = None, None, None
         self.tales, self.tale = [], ""  # Trung Cổ: chồng bài Cuộc đời còn lại, tên lá vừa rút
         self.eras = []  # Trung Cổ: thứ tự các thời loạn của ván
+        self.rose, self.thorn = None, 1  # Vườn Hồng Phản Bội: lượt chọn hoa đang mở {bet, picks, shown}; tiền cược đang nhân mấy
         self.accused, self.judged = None, 0  # người đang bị tố là phù thủy; vòng gần nhất đã phán quyết
         self.calm = {}  # ô vừa giữ được sau đấu giá -> vòng cuối cùng còn được yên
         self.paused = False
@@ -881,11 +882,14 @@ class Game:
             return None
         if era == "steam":
             return [None, f"Tiền thuê đang +{round(STEAM * self.age() * 100)}%"]
+        if era == "roses":
+            left = (-self.age()) % ROSE_GAP
+            return [None, f"{f'Còn {left} vòng' if left else 'Cuối vòng này'} chọn hoa, cược ${self.rose_bet()}"]
         k = self.accused if era == "witch" else self.leader()
         if k is None:
             return None
-        name, left = self.players[k]["name"], (-self.age()) % BARON_GAP
-        return [k, {"witch": f"{name} đang bị tố là phù thủy", "pirates": f"{name} đang bị cướp biển nhắm", "barons": f"{f'Còn {left} vòng' if left else 'Cuối vòng này'} nam tước tới, {name} đang giàu nhất"}[era]]
+        name = self.players[k]["name"]
+        return [k, f"{name} đang bị tố là phù thủy" if era == "witch" else f"{name} đang bị cướp biển nhắm"]
 
     def brush(self, near):
         """Người đang đi vừa đi ngang hoặc dừng gần những người này: lời tố phù thủy đổi chủ, người giàu nhất bị cướp."""
@@ -902,34 +906,62 @@ class Game:
             self.msg += f" · {name} có giấy phép của Nữ hoàng, cướp {self.players[k]['name']} ${got}"
 
     def verdict(self):
-        """Cuối vòng của thời căng: người bị tố nộp phạt, nam tước tới lấy đất. Trả về lời kể, rỗng là không có gì."""
+        """Cuối vòng của thời căng: người bị tố nộp phạt, hoặc cả bàn chọn hoa. Trả về lời kể, rỗng là không có gì."""
         if self.era == "witch" and self.accused is not None and not self.players[self.accused]["out"]:
             p = self.players[self.accused]
             fine = int(p["money"] * WITCH_FINE)
             p["money"] -= fine
             self.pot += fine
             return f"{p['name']} vẫn bị tố khi hết vòng, bị dìm xuống ao và mất ${fine} vào rương kho báu"
-        if self.era == "barons" and self.age() % BARON_GAP == 0:
-            rich = self.leader()
-            poor = min((k for k, p in enumerate(self.players) if not p["out"]), key=self.worth)
-            i = max((i for i, o in enumerate(self.owner) if o == rich), key=self.value, default=None)
-            if i is None or rich == poor:
-                return "Nam tước kéo tới nơi mà người giàu nhất không có mảnh đất nào, đành quay về"
-            cost, name, place = self.value(i), self.players[poor]["name"], f"{self.tiles[i]['name']}{' cùng nhà trên đó' if self.level[i] else ''}"
-            if self.players[rich]["money"] < cost:
-                return self.yield_land(rich, i, poor)
-            self.turn, self.at, self.icon, self.art = rich, i, "", ""
-            self.offer = {"ransom": poor, "tile": i, "cost": cost, "yes": f"Nộp chuộc ${cost}", "no": "Giao đất", "text": f"Nam tước tới rồi! Giao {place} cho {name}, hay trả {name} ${cost} để giữ lại?"}
-            self.wait("buy", 20 if self.cur["on"] else 1, lambda: self.decide(False))
+        if self.era == "roses" and self.age() % ROSE_GAP == 0 and sum(not p["out"] for p in self.players) > 2:  # hai người thì không có phe ít người hơn
+            self.rose = {"bet": self.rose_bet(), "picks": {}, "shown": False}
+            self.at, self.icon, self.art, self.msg = -1, "", "", "Cả bàn đang giấu tay chọn hoa"
+            self.wait("rose", 20 if any(p["on"] and not p["out"] for p in self.players) else 1, self.bloom)
         return ""
 
-    def yield_land(self, rich, i, poor):
-        self.owner[i] = poor
-        return f"Nam tước ép {self.players[rich]['name']} giao {self.tiles[i]['name']}{' cùng nhà trên đó' if self.level[i] else ''} cho {self.players[poor]['name']}"
+    def rose_bet(self):
+        return self.scaled(ROSE_BET) * self.thorn
+
+    def pluck(self, k, c):
+        """Người k giấu tay chọn hoa: 0 đỏ, 1 trắng; chọn rồi không đổi được. Ai có mặt cũng chọn xong thì lật luôn."""
+        if self.phase != "rose" or self.players[k]["out"] or k in self.rose["picks"] or type(c) is not int or c not in (0, 1):
+            return
+        self.rose["picks"][k], self.dirty = c, True
+        if all(i in self.rose["picks"] for i, p in enumerate(self.players) if p["on"] and not p["out"]):
+            self.bloom()
+
+    def bloom(self):
+        """Lật hoa: phe ít người hơn chia tiền cược của phe đông; bằng nhau thì lần sau cược gấp đôi; cùng một phe thì cả bàn mất cược vào rương."""
+        picks = self.rose["picks"]
+        for i, p in enumerate(self.players):
+            if not p["out"] and i not in picks:
+                picks[i] = self.rng.randrange(2)
+        few, many = sorted(([i for i in picks if picks[i] == c] for c in (0, 1)), key=len)
+        names = lambda ks: ", ".join(self.players[i]["name"] for i in ks)
+        if len(few) == len(many):
+            self.thorn = min(4, self.thorn * 2)  # nhân mãi thì một lần chọn là hết ván
+            self.msg = f"Hai phe bằng nhau, chưa ai mất gì. Lần chọn hoa sau cược ${self.rose_bet()}!"
+        else:
+            pool = 0
+            for i in many:
+                lost = min(self.rose["bet"], self.players[i]["money"])
+                self.players[i]["money"] -= lost
+                pool += lost
+            self.thorn = 1
+            if few:
+                for i in few:
+                    self.players[i]["money"] += pool // len(few)
+                self.msg = f"{names(few)} phản cả bàn và ăn trọn ${pool} của {names(many)}!"
+            else:
+                self.pot += pool
+                self.msg = f"Cả bàn cùng một phe, chẳng có ai để phản. ${pool} tiền cược rơi vào rương kho báu"
+        self.rose["shown"], self.icon = True, "verdict"
+        self.wait("show", 5, self.next_turn)
 
     def surprise(self, told=False):
         """Đầu mỗi vòng có một chuyện bất ngờ, xong mới tới lượt người đi trước. Trung Cổ: vòng đổi thời loạn thì báo cho cả bàn trước."""
         news, self.order = self.msg, [self.turn, *self.queue]
+        self.rose = None
         if self.era != "witch":
             self.accused = None
         elif self.accused is None or self.players[self.accused]["out"]:
@@ -2721,14 +2753,6 @@ class Game:
         if "jobs" in self.offer:
             return self.pick_job(self.rng.randrange(len(self.offer["jobs"])))
         o, self.offer = self.offer, None
-        if "ransom" in o:
-            p, q = self.cur, self.players[o["ransom"]]
-            if yes:
-                p["money"] -= o["cost"]
-                q["money"] += o["cost"]
-            self.msg = f"{p['name']} nộp chuộc ${o['cost']} cho {q['name']}, giữ được {self.tiles[o['tile']]['name']}" if yes else self.yield_land(self.turn, o["tile"], o["ransom"])
-            self.at, self.icon = -1, "verdict"
-            return self.wait("show", 5, self.next_turn)
         if "life" in o:
             self.msg = f"{self.cur['name']} nghĩ lại rồi thôi"
             if yes:
@@ -2967,7 +2991,7 @@ class Game:
             if news := self.verdict():
                 self.icon, self.art, self.msg = "verdict", "", news
                 return self.wait("show", 5, self.next_turn)
-            if self.offer and "ransom" in self.offer:
+            if self.phase == "rose":
                 return
         if not self.queue:
             self.round += 1
@@ -3288,7 +3312,7 @@ class Game:
             "phase": self.phase, "turn": self.turn, "round": self.round if self.endless else min(self.round, self.rounds), "rounds": self.rounds, "endless": self.endless, "long": self.long, "castle": self.castle,
             "drill": self.drill, "paused": self.paused, "left": max(0, self.deadline - self.now) if self.deadline is not None else None, "total": self.total,
             "tiles": self.tiles, "dice": self.dice, "first": self.first, "msg": self.msg, "icon": self.icon, "art": self.art, "tale": self.tale, "meet": self.meet, "at": self.at, "path": self.path, "owner": self.owner, "level": self.level,
-            "treasure": [self.treasure, self.pot], "used": self.used, "heat": self.heat(), "era": self.era and [*ERAS[self.era][:3]], "stake": self.stake() if self.phase not in ("lobby", "over") else None, "year": anhquoc.YEARS.get(self.twist) if self.castle else None, "again": self.again, "tribute": self.tribute, "twist": self.twist and [self.twist, *self.story(self.twist), *(ISLES[self.twist][4:] if self.twist in ISLES else [])], "locked": self.locked, "bets": self.bets, "fx": self.fx, "offer": self.offer, "wish": self.wishes(), "sites": self.sites(), "result": self.result,
+            "treasure": [self.treasure, self.pot], "used": self.used, "heat": self.heat(), "era": self.era and [*ERAS[self.era][:3]], "rose": self.rose and {"bet": self.rose["bet"], "done": list(self.rose["picks"]), "shown": [self.rose["picks"].get(i) for i in range(len(self.players))] if self.rose["shown"] else None}, "stake": self.stake() if self.phase not in ("lobby", "over") else None, "year": anhquoc.YEARS.get(self.twist) if self.castle else None, "again": self.again, "tribute": self.tribute, "twist": self.twist and [self.twist, *self.story(self.twist), *(ISLES[self.twist][4:] if self.twist in ISLES else [])], "locked": self.locked, "bets": self.bets, "fx": self.fx, "offer": self.offer, "wish": self.wishes(), "sites": self.sites(), "result": self.result,
             "rent": [self.rent(i) if o >= 0 else 0 for i, o in enumerate(self.owner)], "times": self.times if self.castle else None, "litter": list(self.litter.items()), "spot": self.spot, "index": self.history + [self.index()], "champ": self.champ, "threats": self.alerts if self.phase not in ("lobby", "over") else [],
             "price": [self.price(i) if t["type"] == "land" else 0 for i, t in enumerate(self.tiles)], "trend": [self.trend(i) for i in range(len(self.tiles))],
             "mini": self.mini and {"id": self.mini.id, "name": self.mini.name, "desc": self.mini.desc, "act": self.mini.act, "dash": self.mini.dash, "fixed": self.mini.fixed, "taps": self.mini.taps,

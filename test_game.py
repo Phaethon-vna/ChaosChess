@@ -407,7 +407,7 @@ def test_castle_eras():
 
 
 def test_castle_tense():
-    """Bốn thời căng: tiền thuê dồn lên, lời tố phù thủy nhảy qua lại, cướp biển nhắm người giàu nhất, nam tước lấy đất; hết thời là hết luật."""
+    """Bốn thời căng: tiền thuê dồn lên, lời tố phù thủy nhảy qua lại, cướp biển nhắm người giàu nhất, cả bàn giấu tay chọn hoa; hết thời là hết luật."""
     def scene(era, at=1, money=(4000, 6000, 1000)):
         g = castle_game(4000)
         g.eras, g.round = [era, "war", "fire", "broke", "lawless"], 4 + at
@@ -465,31 +465,52 @@ def test_castle_tense():
     g.walk(6)
     assert [p["money"] for p in g.players] == [9000, 4000, 1000]  # chính người giàu nhất đi thì không ai cướp ai
 
-    for at in range(1, 9):
-        g = scene("barons", at)
-        g.owner[3], g.level[3], g.owner[4] = 1, 2, 1  # đủ bộ vẫn bị lấy
-        best = max((1, 3, 4), key=g.value)
-        g.queue, text = [], g.public()["stake"]
-        assert text[0] == 1 and ("Cuối vòng này" if at % 4 == 0 else f"Còn {4 - at % 4} vòng") in text[1]
+    def roses(picks, at=2, out=(), money=(4000, 6000, 1000, 3000), thorn=1):
+        g = scene("roses", at)
+        g.add_player("P3", on=True)
+        g.players[3].update({k: v for k, v in g.players[0].items() if k not in ("name", "color")}, pos=30)
+        for i, (p, m) in enumerate(zip(g.players, money)):
+            p.update(money=m, out=i in out)
+        g.queue, g.thorn = [], thorn
+        text = g.public()["stake"][1]
         g.next_turn()
-        assert bool(g.offer) == (at % 4 == 0), at
-        if at % 4:
-            continue
-        cost, total = g.value(best), sum(p["money"] for p in g.players)
-        assert g.phase == "buy" and g.turn == 1 and g.offer["tile"] == best and g.offer["cost"] == cost and g.public()["offer"]["ransom"] == 2
-        g.decide(at == 4)  # vòng 4 nộp chuộc, vòng 8 giao đất
-        assert g.owner[best] == (1 if at == 4 else 2) and g.players[1]["money"] == 6000 - cost * (at == 4) and sum(p["money"] for p in g.players) == total
-        assert g.icon == "verdict" and g.round == 4 + at
-        g.tick(g.deadline)
-        assert g.round == 5 + at and not g.offer  # chỉ đòi một lần
-    g = scene("barons", 4, money=(100, 100, 50))  # không đủ tiền chuộc thì mất đất luôn
-    g.owner[51], g.queue = 1, []
-    g.next_turn()
-    assert not g.offer and g.owner[51] == 2 and g.icon == "verdict"
-    g = scene("barons", 4)
-    g.owner[1], g.queue = -1, []
-    g.next_turn()
-    assert g.icon == "verdict" and -1 == g.owner[1]  # người giàu nhất không có đất
+        if g.phase == "rose":
+            assert "Cuối vòng này" in text and g.public()["rose"] == {"bet": g.rose_bet(), "done": [], "shown": None}
+            for k, c in enumerate(picks):
+                g.pluck(k, 2), g.pluck(k, True), g.pluck(k, c)
+                if g.phase == "rose":  # người khác chỉ biết ai đã chọn, không biết hoa nào
+                    assert g.public()["rose"] == {"bet": g.rose_bet(), "done": list(range(k + 1)), "shown": None}
+                    g.pluck(k, 1 - c)  # chọn rồi không đổi được
+        return g, [p["money"] for p in g.players]
+    bet = roses((0, 0, 0, 0))[0].rose["bet"]
+    assert bet == roses((0,))[0].rose_bet() and bet < 1000
+    g, cash = roses((0, 0, 1, 0))
+    assert cash == [4000 - bet, 6000 - bet, 1000 + 3 * bet, 3000 - bet] and g.icon == "verdict" and g.public()["rose"]["shown"] == [0, 0, 1, 0] and "P2 phản cả bàn" in g.msg
+    now = g.round
+    g.tick(g.deadline)
+    assert g.round == now + 1  # chọn đúng một lần
+    g, cash = roses((0, 1, 1, 0))
+    assert cash == [4000, 6000, 1000, 3000] and g.thorn == 2 and g.rose_bet() == 2 * bet and f"${2 * bet}" in g.msg
+    assert roses((0, 1, 1, 0), thorn=4)[0].thorn == 4
+    g, cash = roses((1, 1, 1, 1), thorn=2)
+    assert cash == [m - min(m, 2 * bet) for m in (4000, 6000, 1000, 3000)]
+    assert g.thorn == 1 and "rương" in g.msg
+    g, cash = roses((0, 0, 1, 0), money=(50, 6000, 1000, 0))
+    assert cash == [0, 6000 - bet, 1000 + bet + 50, 0] and not g.sales  # thiếu tiền thì góp hết túi, không thành nợ
+    g, cash = roses((0, 1, 1), out=(3,))
+    assert cash[0] == 4000 + 2 * bet  # ba người vẫn chơi được
+    assert roses((0, 1), out=(2, 3))[0].rose is None  # hai người thì không có phe ít hơn
+    assert roses((0, 0, 0, 0), at=1)[0].rose is None
+    g, _ = roses((0, 0))  # có người không chọn: hết giờ thì bốc giùm rồi lật
+    assert g.phase == "rose" and g.public()["rose"]["done"] == [0, 1]
+    g.tick(g.deadline)
+    assert g.icon == "verdict" and None not in g.public()["rose"]["shown"]
+    g.pluck(0, 1)  # lật rồi thì thôi
+    g, _ = roses((0, 0, 0))
+    g.players[3]["on"] = False
+    g.pluck(3, 0)
+    assert g.icon == "verdict"
+
     g = scene("war")
     assert g.public()["stake"] is None and g.verdict() == ""
 

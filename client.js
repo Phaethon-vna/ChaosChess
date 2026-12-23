@@ -2691,7 +2691,7 @@ function stateSounds(old, s) {
   else if (me && was && s.phase !== "lobby" && old.phase !== "lobby" && me.money !== was.money) sfx(me.money > was.money ? "coin" : "lose");
   if (changed && s.phase === "result") sfx(s.result.find((r) => r.i === s.you)?.place === 1 ? "win" : "end");
   if (changed && s.phase === "over") sfx("victory");
-  if (s.stake?.[0] === s.you && old.stake && old.stake[0] !== s.you) sfx("hit"); // lời tố hay nam tước vừa chuyển sang mình
+  if (s.stake?.[0] === s.you && old.stake && old.stake[0] !== s.you) sfx("hit"); // lời tố hay cướp biển vừa chuyển sang mình
   if (s.icon === "award" && s.icon === old.icon && s.msg !== old.msg) sfx("win");
   if (s.phase !== "lobby" && old.phase !== "lobby" && s.treasure[0] !== old.treasure[0]) sfx("treasure");
 }
@@ -3178,16 +3178,30 @@ function saleBox(o) {
   ];
 }
 
+const ROSES = [["rose", "Hồng đỏ"], ["roseWhite", "Hồng trắng"]];
+let myRose = -1; // hoa mình vừa giấu tay chọn, máy chủ chỉ cho người khác biết mình đã chọn chứ không nói hoa nào
 let cardKey = "", peek = false; // peek: tạm ẩn thẻ để nhìn bàn, thẻ mới thì lại hiện
 function renderCard() {
   const c = $("#card"), buy = S.phase === "buy", sale = ["price", "bid", "ask"].includes(S.phase), fire = sale ? S.offer.fire : S.icon === "sale", t = tiles[S.at], o = S.offer;
-  const on = !S.mini && (buy || sale || (S.phase === "show" && (S.icon || t)));
+  const on = !S.mini && (buy || sale || S.phase === "rose" || (S.phase === "show" && (S.icon || t)));
   if (!on) { cardKey = ""; peek = false; c.hidden = true; return false; }
   const hide = el("button", { type: "button", className: "peek", textContent: `Tạm ẩn (${keyName(settings.keys.peek)})`, onclick: togglePeek });
+  if (S.phase === "rose") {
+    if (cardKey !== `rose${S.round}`) { peek = false; myRose = -1; c.classList.remove("flip"); void c.offsetWidth; c.classList.add("flip"); cardKey = `rose${S.round}`; sfx("card"); }
+    const { bet, done } = S.rose, wait = S.players.filter((p, i) => p.on && !p.out && !done.includes(i)).map((p) => p.name), can = S.you >= 0 && !S.players[S.you].out && !done.includes(S.you);
+    c.style.setProperty("--c", "#8f2f45");
+    c.replaceChildren(el("div", { className: "who all heat2" }, "Giấu tay chọn hoa"),
+      el("div", { className: "roses" }, ...ROSES.map(([art, name], k) => { const b = btn("", () => { myRose = k; return { t: "rose", k }; }); b.append(pic(art), name); b.disabled = !can; b.ariaPressed = !can && myRose === k; return b; })),
+      el("h2", { textContent: S.era[1] }),
+      el("p", { textContent: `Mỗi người cược ${cash(bet)}. Phe ít người hơn ăn hết, bằng nhau thì lần sau cược gấp đôi, cả bàn cùng phe thì tiền vào rương.` }),
+      el("p", { className: "hint", textContent: wait.length ? `Đang chờ ${wait.join(", ")}` : "" }), bar(), hide);
+    c.hidden = peek;
+    return true;
+  }
   if (S.icon === "era" || S.icon === "verdict") { // Trung Cổ đổi thời loạn: báo cho cả bàn biết sắp bị phá kiểu gì; cuối vòng của thời căng thì báo ai lãnh đủ
     const [art, title, text] = S.era;
     c.style.setProperty("--c", "#c9583f");
-    c.replaceChildren(el("div", { className: "who all heat2" }, S.icon === "era" ? "Thời loạn mới" : "Phán quyết cuối vòng"), cardArt(art, "chaos"), el("h2", { textContent: title }), S.icon === "era" ? el("p", { textContent: text }) : "", el("b", { textContent: S.msg }), hide);
+    c.replaceChildren(el("div", { className: "who all heat2" }, S.icon === "era" ? "Thời loạn mới" : "Phán quyết cuối vòng"), S.icon === "verdict" && S.rose?.shown ? el("div", { className: "bloom" }, ...S.players.map((p, i) => (S.rose.shown[i] == null ? "" : el("span", {}, pic(ROSES[S.rose.shown[i]][0]), p.name)))) : cardArt(art, "chaos"), el("h2", { textContent: title }), S.icon === "era" ? el("p", { textContent: text }) : "", el("b", { textContent: S.msg }), hide);
     if (cardKey !== `${S.icon}${S.round}`) { peek = false; c.classList.remove("flip"); void c.offsetWidth; c.classList.add("flip"); cardKey = `${S.icon}${S.round}`; }
     c.hidden = peek;
     return true;
@@ -3211,9 +3225,9 @@ function renderCard() {
     if (o.life) kids.push(el("b", { textContent: o.title }));
     kids.push(el("p", { textContent: o.text }));
     if (o.jobs) kids.push(jobList(o.jobs, S.turn !== S.you)); // người khác chỉ xem
-    else if (S.turn === S.you) kids.push(btns(...(o.no && !("ransom" in o) // đất người khác: Enter là trả thuê, không lỡ tay mua đắt; nam tước đòi đất thì Enter là giữ đất
+    else if (S.turn === S.you) kids.push(btns(...(o.no // đất người khác: Enter là trả thuê, không lỡ tay mua đắt
       ? [btn(`${o.no} ⏎`, { t: "buy", yes: false }, true), btn(o.yes, { t: "buy", yes: true })]
-      : [btn(`${o.yes} ⏎`, { t: "buy", yes: true }, true), btn(o.no ?? "Bỏ qua", { t: "buy", yes: false })])));
+      : [btn(`${o.yes} ⏎`, { t: "buy", yes: true }, true), btn("Bỏ qua", { t: "buy", yes: false })])));
     kids.push(bar());
   } else if (sale) kids.push(...saleBox(o), bar());
   else {
@@ -3649,6 +3663,7 @@ addEventListener("keydown", (e) => {
     return tap(picked === null ? $("#bag").children[k] : $("#action").querySelectorAll(".target")[k]);
   }
   if (digit && S.phase === "fork" && S.turn === S.you && !e.repeat) return tap($("#action").querySelectorAll(".way")[digit[1] - 1]);
+  if (digit && S.phase === "rose" && !e.repeat) return tap($("#card").querySelectorAll(".roses button")[digit[1] - 1]);
   if (digit && S.phase === "jobs" && !e.repeat) return tap($("#action").querySelectorAll(".jobs button")[digit[1] - 1]);
   if (digit && !peek && S.phase === "buy" && S.turn === S.you && !e.repeat) return tap($("#card").querySelectorAll(".jobs button")[digit[1] - 1]);
   if (digit && !peek && dealing(S) && !e.repeat) return tap($("#card").querySelectorAll(".btns button")[digit[1] - 1]);
