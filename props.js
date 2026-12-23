@@ -95,6 +95,8 @@ const THINGS = {
   },
   cottage(wall = PLASTER, top = TILE) { timber(0, 0, 0.8, 0.5, 0.56, wall, top); C(0.06, 0.07, 0.34, DARKSTONE, [0.24, 0.82, -0.12], [], 8); },
   thatch() { timber(0, 0, 0.74, 0.4, 0.54, "#ead2a2", THATCH); barrel(0.46, 0.24); },
+  lighthouse() { S(0.42, DARKSTONE, [0, 0.02, 0], [1.2, 0.4, 1]); for (let k = 0; k < 5; k++) C(0.2 - k * 0.022, 0.22 - k * 0.022, 0.18, k % 2 ? RED : CREAM, [0, 0.2 + k * 0.18, 0], [], 14); C(0.2, 0.17, 0.06, BEAM, [0, 1.04, 0], [], 14); C(0.1, 0.1, 0.18, "#ffe08a", [0, 1.15, 0], [], 10); cone(0.16, 0.18, SLATE, [0, 1.32, 0]); R(0.12, 0.2, 0.04, BEAM, [0, 0.2, 0.21]); }, // ngọn hải đăng sọc đỏ trên mỏm đá
+  belfry() { R(0.42, 0.9, 0.42, STONE, [0, 0.45, 0]); R(0.5, 0.06, 0.5, DARKSTONE, [0, 0.92, 0]); for (const x of [-0.19, 0.19]) for (const z of [-0.19, 0.19]) R(0.07, 0.32, 0.07, STONE, [x, 1.1, z]); C(0.05, 0.13, 0.18, GOLD, [0, 1.1, 0], [], 14); C(0.01, 0.38, 0.36, SLATE, [0, 1.44, 0], [0, PI / 4, 0], 4); R(0.16, 0.26, 0.04, BEAM, [0, 0.13, 0.21]); for (const y of [0.45, 0.7]) R(0.08, 0.14, 0.03, "#ffe08a", [0, y, 0.21]); }, // tháp chuông
   coach() { const c = "#a8443c"; R(0.62, 0.36, 0.42, c, [0.12, 0.44, 0]); R(0.7, 0.06, 0.48, GOLD, [0.12, 0.65, 0]); R(0.6, 0.08, 0.4, BEAM, [0.12, 0.7, 0]); for (const x of [-0.04, 0.28]) R(0.18, 0.17, 0.44, CREAM, [x, 0.5, 0]); R(0.22, 0.1, 0.34, WOOD, [-0.3, 0.34, 0]); for (const x of [-0.16, 0.36]) for (const z of [-0.25, 0.25]) { T(0.15, 0.03, BEAM, [x, 0.18, z]); R(0.28, 0.03, 0.03, GOLD, [x, 0.18, z]); R(0.03, 0.28, 0.03, GOLD, [x, 0.18, z]); } for (const z of [-0.12, 0.12]) P(0.018, 0.5, BEAM, [-0.58, 0.26, z], [0, 0, PI / 2]); S(0.16, "#9a6a45", [-0.72, 0.42, 0], [1.4, 0.85, 0.8]); P(0.06, 0.2, "#9a6a45", [-0.9, 0.58, 0], [0, 0, 0.5]); S(0.09, "#9a6a45", [-0.98, 0.7, 0], [1.4, 0.9, 0.8]); for (const x of [-0.84, -0.6]) for (const z of [-0.07, 0.07]) P(0.025, 0.24, "#7d5436", [x, 0.16, z]); }, // xe ngựa ở bến
   trough() { for (const x of [-0.42, 0, 0.42]) R(0.13, 0.62, 0.26, STONE, [x, 0.31, 0]); for (const x of [-0.21, 0.21]) T(0.15, 0.045, DARKSTONE, [x, 0.46, 0], [], PI); R(1.1, 0.14, 0.34, STONE, [0, 0.69, 0]); for (const z of [-0.14, 0.14]) R(1.1, 0.1, 0.06, DARKSTONE, [0, 0.8, z]); R(1.08, 0.05, 0.22, "#4fa9dc", [0, 0.79, 0]); R(0.05, 0.66, 0.2, "#7fd0ee", [0.57, 0.45, 0]); C(0.28, 0.3, 0.1, "#4fa9dc", [0.52, 0.06, 0], [], 18); }, // cầu dẫn nước bằng đá
   cart() { R(0.62, 0.1, 0.36, WOOD, [0, 0.26, 0]); for (const z of [-0.18, 0.18]) R(0.62, 0.14, 0.03, BEAM, [0, 0.36, z]); for (const z of [-0.23, 0.23]) { T(0.15, 0.03, BEAM, [0.04, 0.17, z]); R(0.28, 0.03, 0.03, WOOD, [0.04, 0.17, z]); R(0.03, 0.28, 0.03, WOOD, [0.04, 0.17, z]); } P(0.02, 0.4, BEAM, [-0.5, 0.22, 0], [0, 0, PI / 2 - 0.2]); S(0.2, THATCH, [0.02, 0.4, 0], [1.4, 0.9, 0.85]); },
@@ -210,7 +212,6 @@ const THINGS = {
     star(0.17, GOLD, [0.08, 0.89, 0.1], [], 0.06); C(0.2, 0.26, 0.1, CREAM, [-0.4, 0.05, 0]);
   },
   salary() { for (let k = 0; k < 4; k++) { R(0.95, 0.12, 0.5, k % 2 ? "#7ccf8c" : "#93dda0", [(k % 2) * 0.04, 0.08 + k * 0.13, 0], [0, k * 0.08 - 0.1, 0]); R(0.2, 0.13, 0.52, CREAM, [(k % 2) * 0.04, 0.08 + k * 0.13, 0], [0, k * 0.08 - 0.1, 0]); } coin([0.3, 0.66, 0.1], [0.3, 0, 0.2], 0.2); coin([-0.2, 0.64, 0], [0.1, 0, 0], 0.18); },
-  season() { C(0.3, 0.34, 0.12, BEAM, [0, 0.06, 0]); C(0.06, 0.2, 0.2, GOLD, [0, 0.22, 0]); C(0.05, 0.05, 0.14, "#f2ab1e", [0, 0.36, 0]); C(0.34, 0.12, 0.42, GOLD, [0, 0.62, 0], [], 24); T(0.33, 0.035, "#f2ab1e", [0, 0.83, 0], [PI / 2, 0, 0]); for (const s of [-1, 1]) T(0.15, 0.04, "#f2ab1e", [s * 0.34, 0.66, 0], [0, 0, s > 0 ? -PI / 2 : PI / 2], PI); star(0.13, "#fff3c4", [0, 0.64, 0.27], [-0.3, 0, 0]); }, // cúp của chế độ Trung Cổ
   award() { for (const s of [-1, 1]) R(0.2, 0.5, 0.06, s < 0 ? RED : BLUE, [s * 0.14, 0.95, -0.02], [0, 0, -s * 0.35]); C(0.36, 0.36, 0.12, "#f2ab1e", [0, 0.42, 0], [PI / 2, 0, 0], 28); C(0.29, 0.29, 0.15, GOLD, [0, 0.42, 0], [PI / 2, 0, 0], 28); star(0.2, "#fff3c4", [0, 0.42, 0.08]); },
   crown() { C(0.46, 0.4, 0.28, GOLD, [0, 0.16, 0]); C(0.48, 0.48, 0.07, "#f2ab1e", [0, 0.05, 0]); for (let k = 0; k < 6; k++) { const a = (k * PI) / 3 + PI / 2, x = Math.cos(a) * 0.4, z = Math.sin(a) * 0.4; C(0.001, 0.15, 0.4, GOLD, [x, 0.42, z], [], 10); S(0.07, k % 2 ? BLUE : RED, [x, 0.64, z]); } S(0.08, RED, [0, 0.17, 0.43]); },
   // ---- vật phẩm
@@ -367,6 +368,7 @@ function money() { S(0.42, "#d9a066", [0, 0.4, 0], [1, 0.95, 0.95]); C(0.2, 0.3,
 
 /** Thành phố -> công trình của nó. */
 const CITY = {
+  "Chợ Cá": ["stall", "#4aa6c8"], "Cảng Biển": ["ship"], "Hải Đăng": ["lighthouse"], "Nhà Hát": ["temple"], "Tháp Chuông": ["belfry"], "Dinh Thự": ["palace", "#f0dcc0", "#8a4b5e"],
   "Bến Nam": ["coach"], "Bến Tây": ["coach"], "Bến Bắc": ["coach"], "Bến Đông": ["coach"], "Máng Nước": ["trough"], park: ["cottage", "#ffe6c0", "#b5544a"],
   "Ruộng Lúa": ["wheat"], "Cối Xay": ["mill"], "Chuồng Bò": ["barn"], "Trại Gỗ": ["lumber"], "Lò Than": ["kiln"], "Chòi Săn": ["lodge"], "Giếng Làng": ["well"], "Quán Rượu": ["tavern"], "Lò Bánh": ["bakery"], "Lò Rèn": ["forge"], "Tiệm Thuốc": ["potion"], "Tiệm May": ["tailor"],
   "Chợ Phiên": ["stall"], "Kho Thóc": ["granary"], "Nhà Thờ": ["chapel"], "Tu Viện": ["abbey"], "Thư Viện": ["books"], "Vọng Gác": ["watch"], "Trại Lính": ["tents"], "Võ Đài": ["joust"], "Pháo Đài": ["castle", "#b9b4ac", "#6a7896"], "Kho Vàng": ["vault"], "Hoàng Cung": ["keep"],
@@ -414,7 +416,7 @@ export function propGeometry(key, low = false) {
   cache.set(id, out);
   return out;
 }
-export const PROP_KEYS = [...Object.keys(CITY), "go", "chance", "tax", "jail", "arena", "gojail", "ladder", "slide", "life", "job", "station", "gift", "hole", "bag", "thief", "swap", "freeze", "meteor", "back", "landswap", "rich", "revolution", "salary", "award", "season", "crown", "rocket", "punch", "magnet", "ice", "hammer", "mine", "boost", "shield"];
+export const PROP_KEYS = [...Object.keys(CITY), "go", "chance", "tax", "jail", "arena", "gojail", "ladder", "slide", "life", "job", "station", "gift", "hole", "bag", "thief", "swap", "freeze", "meteor", "back", "landswap", "rich", "revolution", "salary", "award", "crown", "rocket", "punch", "magnet", "ice", "hammer", "mine", "boost", "shield"];
 
 /* ---- cảnh vật: bộ Platformer Kit và cờ caro của Racing Kit (race-flag) của Kenney (kenney.nl, CC0) trong thư mục kit/ ---- */
 const KIT = ["block-grass-overhang-large", "block-grass-overhang-large-tall", "block-snow-overhang-large-tall", "tree", "tree-pine", "tree-pine-small", "tree-snow", "tree-pine-snow", "tree-pine-snow-small",

@@ -896,7 +896,8 @@ const VILLAGE = [
 ];
 /** Đường lát đá, lâu đài trong hào nước, làng quanh hào và tường thành bọc ngoài. */
 function buildCastle(free) {
-  const ground = -0.16, half = 5 * STEP, put = (key, list) => plantProps(key, list.map(([x, z, size, turn = 0, y = ground]) => [x, y, z, size, turn]));
+  const ground = -0.16, half = Math.max(...spots.map(([x]) => x)), grow = half / (5 * STEP), village = VILLAGE.map(([key, x, z, size, turn]) => [key, x * grow, z * grow, size * grow, turn]); // làng và lâu đài dựng cho bàn 40 ô, bàn to hơn thì nở theo
+  const put = (key, list) => plantProps(key, list.map(([x, z, size, turn = 0, y = ground]) => [x, y, z, size, turn]));
   // con đường: một khung vuông lát đá cuội dưới các ô
   const frame = (o, i) => { const s = new THREE.Shape(), h = new THREE.Path(); s.moveTo(-o, -o).lineTo(o, -o).lineTo(o, o).lineTo(-o, o); h.moveTo(-i, -i).lineTo(-i, i).lineTo(i, i).lineTo(i, -i); s.holes.push(h); return new THREE.ShapeGeometry(s); };
   const cobble = canvasTexture(256, 256, (c) => {
@@ -907,27 +908,27 @@ function buildCastle(free) {
   cobble.repeat.set(0.42, 0.42);
   const flat = (geo, material, y, z = 0) => { const m = mesh(geo, material, 0, y, z, map); m.rotation.x = -Math.PI / 2; m.castShadow = false; return m; };
   flat(frame(half + 1.42, half - 1.42), mat("#ffffff", { map: cobble }), ground + 0.03);
-  flat(new THREE.PlaneGeometry(1.7, 3.8), mat("#d9bd8c"), ground + 0.025, 8.5); // lối từ cầu ra đường
+  flat(new THREE.PlaneGeometry(1.7 * grow, 3.8 * grow), mat("#d9bd8c"), ground + 0.025, 8.5 * grow); // lối từ cầu ra đường
   // hào nước: hai bờ đá, cầu bắc qua ở mặt trước
-  flat(new THREE.RingGeometry(4.9, 6.6, 64), mat("#4fa9dc", { emissive: "#1c5f94", emissiveIntensity: 0.35, roughness: 0.15 }), ground + 0.04);
-  for (const r of [4.9, 6.6]) flat(new THREE.TorusGeometry(r, 0.15, 6, 64), mat("#b9b1a4"), ground + 0.05);
-  put("drawbridge", [[0, 5.75, 2.1]]);
+  flat(new THREE.RingGeometry(4.9 * grow, 6.6 * grow, 64), mat("#4fa9dc", { emissive: "#1c5f94", emissiveIntensity: 0.35, roughness: 0.15 }), ground + 0.04);
+  for (const r of [4.9, 6.6]) flat(new THREE.TorusGeometry(r * grow, 0.15, 6, 64), mat("#b9b1a4"), ground + 0.05);
+  put("drawbridge", [[0, 5.75 * grow, 2.1 * grow]]);
   const fort = mesh(propGeometry("fortress"), propMat(), 0, ground, 0, map);
-  fort.scale.setScalar(6.6);
-  for (const key of new Set(VILLAGE.map(([k]) => k))) put(key, VILLAGE.filter(([k]) => k === key).map(([, ...at]) => at));
+  fort.scale.setScalar(6.6 * grow);
+  for (const key of new Set(village.map(([k]) => k))) put(key, village.filter(([k]) => k === key).map(([, ...at]) => at));
   // cờ và đuốc dọc mép trong con đường, trừ cạnh sau
-  const edge = [-4, -2, 0, 2, 4].flatMap((k) => [[-half + 1.75, k * STEP, k], [half - 1.75, k * STEP, k + 1]]).concat([-3.5, -1, 1, 3.5].map((k, n) => [k * STEP, half - 1.75, n]));
+  const edge = [-4, -2, 0, 2, 4].flatMap((k) => [[-half + 1.75, k * STEP * grow, k], [half - 1.75, k * STEP * grow, k + 1]]).concat([-3.5, -1, 1, 3.5].map((k, n) => [k * STEP * grow, half - 1.75, n]));
   put("torch", edge.filter(([, , n]) => n % 4 === 0 || n % 4 === 2).map(([x, z]) => [x, z, 0.85]));
   put("bannerBlue", edge.filter(([, , n]) => Math.abs(n % 4) === 1).map(([x, z]) => [x, z, 1.3]));
   put("banner", edge.filter(([, , n]) => Math.abs(n % 4) === 3).map(([x, z]) => [x, z, 1.3]));
   // tường thành trên bậc đất bao quanh, tháp ở bốn góc và hai bên cổng trước
-  const out = 6 * STEP + 0.45, wall = [];
-  for (let k = -6; k <= 6; k++) wall.push([k * STEP, out, 0], [k * STEP, -out, Math.PI], [out, k * STEP, Math.PI / 2], [-out, k * STEP, -Math.PI / 2]);
+  const far = half / STEP + 1, out = far * STEP + 0.45, wall = [];
+  for (let k = -far; k <= far; k++) wall.push([k * STEP, out, 0], [k * STEP, -out, Math.PI], [out, k * STEP, Math.PI / 2], [-out, k * STEP, -Math.PI / 2]);
   const long = STEP / 1.15; // propGeometry đã co món đồ về bề ngang 1.15
   put("rampart", wall.map(([x, z, turn]) => [x, z, long, turn, -MOUND]));
   put("bastion", [[-out, out], [out, out], [-out, -out], [out, -out], [-STEP, out], [STEP, out]].map(([x, z], k) => [x, z, k < 4 ? 3.6 : 2.9, 0, -MOUND]));
   // cỏ hoa ở chỗ trống
-  const spare = free.filter(([x, , z]) => Math.hypot(x, z) > 7.2 && Math.max(Math.abs(x), Math.abs(z)) < 9.6 && !(Math.abs(x) < 1.6 && z > 0) && VILLAGE.every(([, a, b, s]) => Math.hypot(a - x, b - z) > 0.75 * s));
+  const spare = free.filter(([x, , z]) => Math.hypot(x, z) > 7.2 * grow && Math.max(Math.abs(x), Math.abs(z)) < half - 2.1 && !(Math.abs(x) < 1.6 * grow && z > 0) && village.every(([, a, b, s]) => Math.hypot(a - x, b - z) > 0.75 * s));
   const bed = {};
   for (const [x, , z] of spare) for (let n = 0; n < 2; n++) (bed[["grass", "flowers", "plant", "mushrooms"][(rand(x, z, n) * 4) | 0]] ??= []).push([x + rand(x, z, n + 5) * 1.6 - 0.8, ground, z + rand(x, z, n + 7) * 1.6 - 0.8, 1.7, rand(x, z, n + 9) * 6.28]);
   for (const kind in bed) placeKit(kind, bed[kind], map);
@@ -1083,7 +1084,7 @@ function buildBoard() {
     houses.position.set(x, y + 0.1, z - 0.85);
     map.add(houses);
     const toy = mesh(propGeometry(artOf(t), true), propMat(), x, y + 0.12, z - 0.65, map);
-    toy.scale.setScalar(S.castle && t.x % 5 === 0 && t.z % 5 ? 0.7 : 0.9); // hai cạnh dọc của bàn Trung Cổ: ô nào cũng đứng ngay trước ô khác, đồ cao sẽ che giá
+    toy.scale.setScalar(S.castle && t.x % 13 === 0 && t.z % 13 ? 0.7 : 0.9); // hai cạnh dọc của bàn Trung Cổ: ô nào cũng đứng ngay trước ô khác, đồ cao sẽ che giá
     toy.rotation.x = -0.3; // ngả ra sau cho camera trên cao thấy mặt trước
     toy.visible = t.to == null && t.type !== "go"; // ô cáp treo, cầu trượt đã có đồ thật; ô đầu tầng có cổng lớn
     if (t.type === "go") buildGate(t, x, y, z);
@@ -3025,8 +3026,10 @@ const jobList = (jobs, disabled = false) => el("div", { className: "jobs" }, ...
 /** Nhịp ván do máy chủ tính: đầu ván êm đềm, giữa ván nóng dần, cuối ván hỗn loạn. */
 /** Chế độ Vô hạn: năm mốc Cuộc đời viên mãn, cùng thứ tự với máy chủ. */
 const LIFE_GOALS = [["heart", "Kết hôn"], ["pacifier", "Có con"], ["chef", "Từng mở quán"], ["hut", "Có nhà"], ["salary", "Dư dả $5000"]];
+/** Bàn Trung Cổ: năm mốc Gia đình hạnh phúc. */
+const HOME_GOALS = [["heart", "Kết hôn"], ["pacifier", "Hai con"], ["chef", "Quán đang mở"], ["hut", "Khách sạn"], ["salary", "Có $10000 tiền mặt"]];
 const HEAT_NAMES = ["Êm đềm", "Nóng dần", "Hỗn loạn!"];
-const CARD_TITLE = { champ: "Chiến thắng!", sale: "Bán tháo!", jail: "Ngồi tù", freeze: "Đóng băng", gojail: "Vào tù", salary: "Lĩnh lương", season: "Trao Cúp!", award: "Giải bí mật", meet: "Chạm mặt" };
+const CARD_TITLE = { champ: "Chiến thắng!", sale: "Bán tháo!", jail: "Ngồi tù", freeze: "Đóng băng", gojail: "Vào tù", salary: "Lĩnh lương", crown: "Sắp thắng!", award: "Giải bí mật", meet: "Chạm mặt" };
 /** Bảng kinh tế ở góc màn hình: chỉ số giá đất qua các vòng, nơi lên xuống mạnh nhất, luật đang có hiệu lực, ai đang giữ bao nhiêu phần tài sản. */
 let econOpen = localStorage.econ ? localStorage.econ === "1" : innerWidth > 800, econKey = "";
 function renderEcon(playing) {
@@ -3122,7 +3125,7 @@ function renderCard() {
   const item = ITEMS[S.icon], meeting = S.icon === "meet" && S.meet != null, slip = S.icon === "peel", land = t?.type === "land" && !item && !meeting && !slip, owner = land ? S.owner[S.at] : -1;
   const info = meeting ? "Đi ngang mặt nhau, và thế là…" : slip ? "Ai vứt ra đây vậy?" : item ? item[1] : land ? (owner < 0 ? `Giá $${S.price[S.at]}${trendText(S.at)}` : `Đất của ${S.players[owner].name}, thuê ${rentText(S.at)}`) : t ? infoOf(t) : "";
   const kids = [
-    (fire && !sale) || S.icon === "season" ? "" : el("div", { className: "who" }, faceOf(fire ? o.host : S.turn), S.players[fire ? o.host : S.turn].name, ...(meeting ? [" ×", faceOf(S.meet), S.players[S.meet].name] : [])),
+    (fire && !sale) || S.icon === "crown" ? "" : el("div", { className: "who" }, faceOf(fire ? o.host : S.turn), S.players[fire ? o.host : S.turn].name, ...(meeting ? [" ×", faceOf(S.meet), S.players[S.meet].name] : [])),
     cardArt(S.art || (t && !item ? artOf(t) : S.icon), meeting ? "chaos" : slip ? "bad" : item ? "item" : S.icon === "champ" ? "win" : land ? GROUPS[t.group] : undefined),
     el("h2", { textContent: (meeting ? CARD_TITLE.meet : slip ? "Vỏ chuối!" : null) ?? item?.[0] ?? t?.name ?? CARD_TITLE[S.icon] ?? "" }),
   ];
@@ -3137,8 +3140,6 @@ function renderCard() {
   } else if (sale) kids.push(...saleBox(o), bar());
   else {
     kids.push(el("p", { className: "hint", textContent: info }), el("b", { textContent: S.msg }));
-    if (S.icon === "season" && S.crowned) kids.push(el("table", { className: "season" }, ...S.crowned.rows.map(([i, gain, got, won]) => el("tr", {}, el("td", {}, faceOf(i)), el("td", {}, S.players[i].name, won ? pic("crown") : ""),
-      el("td", { textContent: gain == null ? "Phá sản" : `${gain < 0 ? "" : "+"}${cash(gain)}` }), el("td", {}, el("b", { textContent: `+${got}` }), pic("season"))))), el("p", { className: "hint" }, S.crowned.times > 1 ? "Mùa cuối, Cúp theo lãi nhân đôi. " : "", ...(S.crowned.rows.some((r) => r[3]) ? [pic("crown"), " thắng mini game cuối mùa, thêm 1 Cúp"] : [])));
     if (S.turn === S.you && t) kids.push(btn("Tiếp ⏎", { t: "skip" }));
   }
   kids.push(hide);
@@ -3151,17 +3152,17 @@ function renderCard() {
 }
 
 /** Thứ hạng chung cuộc: số thứ tự người chơi, từ nhất tới chót. */
-const ranking = () => S.players.map((_, i) => i).sort((a, b) => (b === S.champ?.[0]) - (a === S.champ?.[0]) || S.players[a].out - S.players[b].out || (S.castle ? S.cups[b] - S.cups[a] : 0) || S.players[b].worth - S.players[a].worth); // người viên mãn thì đứng nhất dù chưa giàu nhất
+const ranking = () => S.players.map((_, i) => i).sort((a, b) => (b === S.champ?.[0]) - (a === S.champ?.[0]) || S.players[a].out - S.players[b].out || S.players[b].worth - S.players[a].worth); // người viên mãn thì đứng nhất dù chưa giàu nhất
 const REVEAL = 0.8; // giây giữa hai người lần lượt lên bục
 let overAt = -99; // lúc ván kết thúc
 function renderHud() {
   if (holding) return void (stale = true);
   const playing = S.phase !== "lobby", cur = S.players[S.turn], mine = S.turn === S.you, mini = S.phase === "mini";
-  const best = S.castle && playing ? S.players[ranking()[0]].worth : Math.max(...S.players.map((p) => (p.out ? -1 : p.worth))); // vương miện: người giàu nhất, hoặc người dẫn Cúp ở Trung Cổ
+  const best = Math.max(...S.players.map((p) => (p.out ? -1 : p.worth))); // vương miện: người giàu nhất
   $("#players").hidden = !playing;
   if (playing) $("#players").replaceChildren(...S.players.map((p, i) => {
-    const status = p.out ? (p.back && p.back <= S.rounds && S.players.filter((q) => !q.out).length > 2 ? `Phá sản, trở lại vòng ${p.back}` : "Phá sản") : !p.on ? "Mất mạng" : p.skip === "jail" ? "Trong tù" : p.skip ? "Đóng băng" : "";
-    const info = el("div", { className: "info" }, el("div", { className: "row" }, el("b", {}, p.name, p.worth === best && S.round > 1 ? pic("crown") : "", !mini && p.immune && !p.out ? Object.assign(pic("shield"), { title: "Đang được miễn vật phẩm", alt: "Miễn vật phẩm" }) : "", S.castle && !mini ? el("span", { className: "cups", title: "Cúp" }, pic("season"), S.cups[i]) : ""), el("span", { className: "money", id: `m${i}`, textContent: mini ? "" : "$" + p.money })));
+    const status = p.out ? (p.back && (S.endless || p.back <= S.rounds) && S.players.filter((q) => !q.out).length > 2 ? `Phá sản, trở lại vòng ${p.back}` : "Phá sản") : !p.on ? "Mất mạng" : p.skip === "jail" ? "Trong tù" : p.skip ? "Đóng băng" : "";
+    const info = el("div", { className: "info" }, el("div", { className: "row" }, el("b", {}, p.name, p.worth === best && S.round > 1 ? pic("crown") : "", !mini && p.immune && !p.out ? Object.assign(pic("shield"), { title: "Đang được miễn vật phẩm", alt: "Miễn vật phẩm" }) : "", S.castle && !mini && p.solid ? el("span", { className: `lord${p.solid > 2 ? " hot" : ""}`, title: "Bộ màu đủ và ô nào cũng có nhà", textContent: `${p.solid}/3 bộ` }) : ""), el("span", { className: "money", id: `m${i}`, textContent: mini ? "" : "$" + p.money })));
     const d = el("div", { className: `pl${!S.mini && i === S.turn ? " turn" : ""}${p.on && !p.out ? "" : " off"}`, }, faceOf(i), info);
     d.style.setProperty("--c", COLORS[i]);
     const sets = mini ? [] : landsOf(i);
@@ -3170,7 +3171,7 @@ function renderHud() {
       s.style.setProperty("--g", GROUPS[tiles[set[0]].group]);
       return s;
     })));
-    if (!mini && p.goals) info.append(el("div", { className: "goals", title: "Cuộc đời viên mãn" }, ...LIFE_GOALS.map(([icon, what], k) => Object.assign(pic(icon), { className: `pic${p.goals[k] ? " on" : ""}`, title: `${what}${p.goals[k] ? " ✓" : ""}`, alt: what })), el("span", { textContent: `${p.goals.filter(Boolean).length}/5` })));
+    if (!mini && p.goals) info.append(el("div", { className: "goals", title: S.castle ? "Gia đình hạnh phúc" : "Cuộc đời viên mãn" }, ...(S.castle ? HOME_GOALS : LIFE_GOALS).map(([icon, what], k) => Object.assign(pic(icon), { className: `pic${p.goals[k] ? " on" : ""}`, title: `${what}${p.goals[k] ? " ✓" : ""}`, alt: what })), el("span", { textContent: `${p.goals.filter(Boolean).length}/5` })));
     if (!mini) info.append(el("div", { className: "row hint" },
       el("span", { textContent: status || `Tổng ${cash(p.worth)}` }),
       el("span", {}, ...p.items.map(pic))));
@@ -3182,8 +3183,8 @@ function renderHud() {
   }));
   const me = S.players[S.you], [gold, pot] = S.treasure, on = playing && me;
   const far = !on ? "" : tiles[gold].tier !== tiles[me.pos].tier ? ` ở tầng ${tiles[gold].tier + 1}` : ` cách ${dist(me.pos, gold)} ô`;
-  $("#round").textContent = !playing ? "" : S.drill ? "Đang tập" : S.endless ? `Vòng ${S.round} · Vô hạn` : S.round === S.rounds ? "Vòng cuối!" : S.castle ? `Mùa ${Math.ceil(S.round / 10)} · ${S.round}/${S.rounds}` : `Vòng ${S.round}/${S.rounds}`;
-  $("#round").title = playing ? `${S.castle ? `Vòng ${S.round} trên ${S.rounds}, hết mỗi mùa 10 vòng thì trao Cúp. ` : ""}Nhịp ván: ${HEAT_NAMES[S.heat]}` : "";
+  $("#round").textContent = !playing ? "" : S.drill ? "Đang tập" : S.castle ? `Vòng ${S.round}` : S.endless ? `Vòng ${S.round} · Vô hạn` : S.round === S.rounds ? "Vòng cuối!" : `Vòng ${S.round}/${S.rounds}`;
+  $("#round").title = playing ? `Nhịp ván: ${HEAT_NAMES[S.heat]}` : "";
   $("#round").className = playing ? `heat${S.heat}` : "";
   const lasting = playing && !S.mini && S.phase !== "over" && S.twist?.[4];
   $("#twist").hidden = !lasting;
@@ -3214,11 +3215,11 @@ function renderHud() {
     const edit = el("button", { type: "button", textContent: "Đổi nhân vật", onclick: () => showJoin(true) });
     if (host) {
       const go = btn("Bắt đầu", () => ({ t: "start", rounds, castle }), true);
-      const mode = (on, name, title) => el("button", { type: "button", textContent: name, title, ariaPressed: castle === on, onclick: () => { castle = on; rounds = on ? 30 : 20; renderHud(); } });
+      const mode = (on, name, title) => el("button", { type: "button", textContent: name, title, ariaPressed: castle === on, onclick: () => { castle = on; renderHud(); } });
       go.disabled = S.players.length < 2;
-      kids.push(el("div", { className: "rounds modes", role: "group", ariaLabel: "Bàn cờ" }, mode(false, "Ba đảo", "Ba tầng đảo nối nhau, giàu nhất thì thắng"), mode(true, "Trung Cổ", "Một vòng khép kín quanh lâu đài, nhiều Cúp nhất thì thắng")));
+      kids.push(el("div", { className: "rounds modes", role: "group", ariaLabel: "Bàn cờ" }, mode(false, "Ba đảo", "Ba tầng đảo nối nhau, giàu nhất thì thắng"), mode(true, "Trung Cổ", "Một vòng khép kín quanh lâu đài, không giới hạn vòng")));
       kids.push(el("div", { className: "setup" },
-        el("div", { className: "rounds", role: "group", ariaLabel: "Số vòng" }, ...(castle ? [30, 40, 50] : [10, 20, 30, 40, 0]).map((n) => el("button", { type: "button", textContent: n ? `${n} vòng` : "Vô hạn", title: n ? "" : "Không giới hạn vòng: thắng bằng phá sản cả bàn hoặc Cuộc đời viên mãn", ariaPressed: n === rounds, onclick: () => { rounds = n; renderHud(); } }))), go));
+        castle ? el("p", { className: "hint", textContent: "Thắng bằng 3 bộ màu có nhà, hoặc Gia đình hạnh phúc" }) : el("div", { className: "rounds", role: "group", ariaLabel: "Số vòng" }, ...[10, 20, 30, 40, 0].map((n) => el("button", { type: "button", textContent: n ? `${n} vòng` : "Vô hạn", title: n ? "" : "Không giới hạn vòng: thắng bằng phá sản cả bàn hoặc Cuộc đời viên mãn", ariaPressed: n === rounds, onclick: () => { rounds = n; renderHud(); } }))), go));
       kids.push(btns(edit, el("button", { type: "button", textContent: drilling ? "Đóng danh sách" : "Tập mini game", ariaExpanded: drilling, onclick: () => { drilling = !drilling; renderHud(); } })));
       if (drilling) kids.push(el("div", { className: "drills" }, ...MINIS.map(([id, title]) => { const b = btn(title, { t: "practice", id }); b.style.setProperty("--c", THEMES[id].floor[0]); return b; })));
       if (go.disabled) kids.push(el("p", { className: "hint", textContent: "Cần ít nhất 2 người để bắt đầu" }));
@@ -3312,12 +3313,12 @@ function renderHud() {
       S.bets.length ? bets(([a, b, , got]) => (got ? `${name(a)} vặt được $${got} của ${name(b)}!` : `${name(a)} vặt hụt, ${name(b)} còn nguyên bộ lông`)) : "", bar());
   } else if (S.phase === "over") {
     const rank = ranking(), top = Math.max(1, ...S.players.map((p) => p.worth)), late = performance.now() / 1000 - overAt;
-    kids.push(el("h2", { textContent: S.champ ? `${name(rank[0])} thắng sớm!` : S.castle ? `${name(rank[0])} lên ngôi vua!` : `${name(rank[0])} là tỷ phú!` }), ...(S.champ ? [el("p", { className: "champ", textContent: S.champ[1] })] : []), ...rank.map((i, k) => {
+    kids.push(el("h2", { textContent: S.castle ? `${name(rank[0])} lên ngôi vua!` : S.champ ? `${name(rank[0])} thắng sớm!` : `${name(rank[0])} là tỷ phú!` }), ...(S.champ ? [el("p", { className: "champ", textContent: S.champ[1] })] : []), ...rank.map((i, k) => {
       const p = S.players[i], prize = (key, text) => el("span", {}, pic(key), ` ${text}`);
       const d = el("div", { className: `rank${k ? "" : " first"}` }, el("strong", { textContent: k + 1 }), faceOf(i), el("div", {},
         el("div", { className: "row" }, el("span", { textContent: p.name }), el("span", { textContent: p.out ? "Phá sản" : (p.worth < 0 ? "−$" : "$") + Math.abs(p.worth) })),
         p.out ? "" : stackBar(wealth(i), Math.max(0, p.worth / top)),
-        el("div", { className: "prizes" }, ...(S.castle ? [prize("season", `${S.cups[i]} Cúp`)] : []), ...(p.wins ? [prize("crown", `${p.wins} mini game`)] : []), ...p.titles.map((t) => prize("award", t)))));
+        el("div", { className: "prizes" }, ...(p.wins ? [prize("crown", `${p.wins} mini game`)] : []), ...p.titles.map((t) => prize("award", t)))));
       d.style.animationDelay = `${(rank.length - 1 - k) * REVEAL - late}s`; // hiện từ người cuối lên người nhất, khớp với bục
       return d;
     }), el("div", { className: "legend" }, ...WEALTH.map(([title, c]) => { const s = el("i"); s.style.setProperty("--s", c); return el("span", {}, s, title); })));

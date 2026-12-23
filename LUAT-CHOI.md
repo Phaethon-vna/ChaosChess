@@ -20,17 +20,14 @@ Chủ phòng chọn **Vô hạn** thay cho số vòng. Ván không có vòng cu�
 
 ### Chế độ Trung Cổ
 
-Chủ phòng chọn **Trung Cổ** thay cho **Ba đảo**. Bàn cờ là một vòng khép kín 40 ô quanh lâu đài, xếp như cờ tỷ phú cổ điển, chơi 30, 40 hoặc 50 vòng. Có 22 ô đất chia thành tám bộ màu, từ Ruộng Lúa $120 tới Hoàng Cung $800, cùng 4 bến xe ngựa, Cối Xay, Máng Nước, Cơ hội, Khí vận (giống ô Cuộc đời) và hai ô thuế. Bốn góc là Cổng thành, Ngục tối, Quán trọ và Áp giải.
+Chủ phòng chọn **Trung Cổ** thay cho **Ba đảo**. Bàn cờ là một vòng khép kín 52 ô quanh lâu đài, xếp theo kiểu cờ tỷ phú cổ điển, không giới hạn số vòng. Có 28 ô đất chia thành mười bộ màu, từ Ruộng Lúa $120 tới Hoàng Cung $1000, cùng 4 bến xe ngựa, Cối Xay, Máng Nước, 4 ô Cơ hội, 4 ô Khí vận (giống ô Cuộc đời) và hai ô thuế. Bốn góc là Cổng thành, Ngục tối, Quán trọ và Áp giải.
 
-**Ai nhiều Cúp nhất khi hết ván thì thắng.** Bằng Cúp thì so tài sản. Mỗi mùa dài 10 vòng, Cúp đã nhận thì không ai lấy lại được:
+**Làm được một trong hai việc sau là thắng ngay:**
 
-| Cách lấy Cúp | Mùa thường | Mùa cuối |
-|---|---|---|
-| Lãi nhiều nhất trong mùa, hạng 1 / 2 / 3 / 4 | 3 / 2 / 1 / 0 | 6 / 4 / 2 / 0 |
-| Thắng mini game cuối mùa | 1 | 1 |
-| Gom đủ một bộ màu | 1, mỗi người nhiều nhất hai lần trong ván | 1 |
+1. **Ba bộ màu:** có đủ cả ba bộ, ô nào trong ba bộ cũng có ít nhất một nhà, và giữ được như vậy tới lượt của mình ở vòng sau. Bến xe và công xưởng không tính là bộ màu.
+2. **Gia đình hạnh phúc:** cùng lúc có đủ 5 mốc **Kết hôn**, **Hai con**, **Quán đang mở** (quán đã đóng cửa thì không tính), **Khách sạn** (ít nhất một ô) và **$10000 tiền mặt**.
 
-Lãi là tài sản cuối mùa trừ tài sản đầu mùa, nên người nghèo hơn vẫn có thể ăn Cúp của mùa đó. Ai đang phá sản lúc hết mùa thì không có Cúp mùa đó, và lúc hết ván thì xếp sau người chưa phá sản. Chỉ còn một người chưa phá sản thì người đó thắng luôn.
+Người duy nhất chưa phá sản cũng thắng. Ai chỉ còn thiếu một mốc gia đình hoặc vừa đủ ba bộ thì cả bàn được báo trước để kịp phá. Ô Khí vận có 35% khả năng ra đúng mốc gia đình còn thiếu, từ vòng 35 thì luôn ra. Khách sạn và tiền mặt thì phải tự kiếm.
 
 **Đất và nhà theo luật cờ tỷ phú:**
 
@@ -44,12 +41,12 @@ Lãi là tài sản cuối mùa trừ tài sản đầu mùa, nên người ngh�
 - **Bến xe ngựa** ($400): thuê $75, $150, $300 hoặc $600 khi chủ có 1, 2, 3 hoặc 4 bến.
 - **Cối Xay và Máng Nước** ($300): thuê bằng 12 lần số xúc xắc vừa đổ, chủ có cả hai thì 30 lần.
 - **Ngục tối:** tới lượt thì nộp $100 để đi như thường, hoặc đổ xúc xắc: ra đôi thì thoát và đi luôn. Hụt 3 lần thì được thả, lượt sau đi như thường.
-- **Quán trọ:** nghỉ chân, không mất gì. **Cổng thành:** đi qua được $400.
-- **Hỏi mua mảnh cuối** của một bộ đang gom: từ 3 lần giá trị đất, thay vì 8 lần, và không giới hạn số lần mua được trong ván.
+- **Quán trọ:** nghỉ chân, không mất gì. **Cổng thành:** đi qua được $500.
+- **Hỏi mua mảnh cuối** của một bộ đang gom: từ 2 lần giá trị đất, thay vì 8 lần, và không giới hạn số lần mua được trong ván.
 
 Bàn này không có thuế nhập cảnh, thuế nhà đất, giảm tiền thuê cho người nghèo và đất tự sinh tiền. Giá đất đứng yên, chỉ tình huống mới làm lệch. Ba nghề Phi công, Nông dân và Kế toán không có ở bàn này. Mini game, vật phẩm, tình huống và đòi mua đất giống bàn ba đảo.
 
-Cuối ván có 3 danh hiệu bí mật, như "Bao cát" hay "Khách quen nhà tù". Danh hiệu chỉ để vui, không có tiền, nên không làm đổi thứ hạng.
+Ván hết số vòng thì có 3 danh hiệu bí mật, như "Bao cát" hay "Khách quen nhà tù". Danh hiệu chỉ để vui, không có tiền, nên không làm đổi thứ hạng.
 
 ## Mỗi lượt đi
 
