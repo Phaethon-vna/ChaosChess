@@ -3204,7 +3204,7 @@ function renderCard() {
   const kids = [
     (fire && !sale) || S.icon === "crown" ? "" : el("div", { className: "who" }, faceOf(fire ? o.host : S.turn), S.players[fire ? o.host : S.turn].name, ...(meeting ? [" ×", faceOf(S.meet), S.players[S.meet].name] : [])),
     cardArt(S.art || (t && !item ? artOf(t) : S.icon), meeting ? "chaos" : slip ? "bad" : item ? "item" : S.icon === "champ" ? "win" : land ? GROUPS[t.group] : undefined),
-    el("h2", { textContent: (meeting ? CARD_TITLE.meet : slip ? "Vỏ chuối!" : null) ?? item?.[0] ?? t?.name ?? CARD_TITLE[S.icon] ?? "" }),
+    el("h2", { textContent: (meeting ? CARD_TITLE.meet : slip ? "Vỏ chuối!" : t?.type === "life" && !item && !S.offer && S.tale ? S.tale : null) ?? item?.[0] ?? t?.name ?? CARD_TITLE[S.icon] ?? "" }),
   ];
   if (buy) {
     if (o.life) kids.push(el("b", { textContent: o.title }));
@@ -3248,7 +3248,7 @@ function renderHud() {
       s.style.setProperty("--g", GROUPS[tiles[set[0]].group]);
       return s;
     })));
-    if (!mini && p.goals) info.append(el("div", { className: "goals", title: S.castle ? "Gia đình hạnh phúc" : "Cuộc đời viên mãn" }, ...(S.castle ? HOME_GOALS : LIFE_GOALS).map(([icon, what], k) => Object.assign(pic(icon), { className: `pic${p.goals[k] ? " on" : ""}`, title: `${what}${p.goals[k] ? " ✓" : ""}`, alt: what })), el("span", { textContent: `${p.goals.filter(Boolean).length}/5` })));
+    if (!mini && p.goals) info.append(el("div", { className: "goals", title: S.castle ? "Gia đình hạnh phúc" : "Cuộc đời viên mãn" }, ...(S.castle ? HOME_GOALS : LIFE_GOALS).map(([icon, what], k) => Object.assign(pic(icon), { className: `pic${p.goals[k] ? " on" : ""}`, title: `${what}${p.goals[k] ? " ✓" : ""}`, alt: what })), el("span", { textContent: S.castle ? `${p.life}%` : `${p.goals.filter(Boolean).length}/5` })));
     if (!mini) info.append(el("div", { className: "row hint" },
       el("span", { textContent: status || `Tổng ${cash(p.worth)}` }),
       el("span", {}, ...p.items.map(pic))));

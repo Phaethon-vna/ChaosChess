@@ -331,7 +331,37 @@ ERAS = {
 }
 HEROES = 5  # số vai để chọn ở bàn Trung Cổ, phải nhiều hơn số người chơi tối đa
 KIDS_WIN, CASTLE_SAVINGS = 2, 10000  # Gia đình hạnh phúc: số con và tiền mặt phải có
-FATE_PUSH, FATE_SURE = 0.5, 25  # khả năng ô Khí vận đưa ra đúng mốc gia đình còn thiếu; từ vòng này thì luôn đưa ra để ván tự về đích
+TALE = 0.6  # Trung Cổ: ô Số phận không ra lá tiến (xem FATE_PUSH) thì khả năng này rút một lá Cuộc đời bất kỳ, còn lại là chuyện thường
+GAINS = {"match", "foundling", "twins", "pub", "elope", "nanny", "takeover", "widow"}  # lá đưa thẳng tới mốc kết hôn, con hoặc quán
+# Bộ bài Cuộc đời, lá nào cũng làm đổi tiến độ Gia đình hạnh phúc. Hình, tên, lời; {a} là người rút, {b} là người bị nhắm tới. Có thêm chữ thứ tư là lá cho chọn, đó là chữ trên nút
+LIFE_DECK = {
+    # tiến
+    "match": ("heart", "Bà mối mát tay", "{a} được bà mối dắt thẳng tới nhà thờ, cả bàn mừng ${n}"),
+    "foundling": ("pacifier", "Cái nôi trước cửa", "{a} mở cửa thấy một em bé, nhận nuôi luôn"),
+    "twins": ("pacifier", "Sinh đôi!", "{a} đón một lúc hai bé"),
+    "pub": ("tavern", "Chìa khóa quán rượu", "{a} được ông cậu để lại quán rượu, mỗi vòng lời ${n}"),
+    "mason": ("hammer", "Thợ nhà thờ ghé giúp", "{a} được xây miễn phí {n} tầng ở {place}"),
+    "hoard": ("bag", "Hũ bạc sau vườn", "{a} đào được ${n}, bằng một phần tư số còn thiếu tới $10000"),
+    # lùi
+    "kin": ("chapel", "Hóa ra là họ hàng", "Cha xứ tra gia phả, hôn nhân của {a} bị hủy"),
+    "school": ("shelves", "Con lớn đi xa", "Một đứa con của {a} theo tàu buôn, không ở nhà nữa"),
+    "rats": ("cheese", "Chuột trong bếp", "Khách chạy hết, quán của {a} đóng cửa"),
+    "beam": ("log", "Mọt ăn xà nhà", "{a} mất một tầng ở {place}"),
+    "debt": ("tax", "Nợ của ông nội", "Chủ nợ cầm giấy từ ba đời trước tới, {a} trả ${n}"),
+    # giành của người khác
+    "elope": ("coach", "Trốn tới Gretna Green", "Bạn đời của {b} bỏ trốn theo {a}, cưới luôn ở Gretna Green"),
+    "nanny": ("pacifier", "Nhà bên có bánh ngon", "Một đứa con của {b} dọn sang ở với {a}"),
+    "takeover": ("swap", "Ván bài đêm khuya", "{b} thua bài, giao quán cho {a}"),
+    "inspector": ("hut", "Quan khám nhà", "{a} mách quan, {b} phải dỡ một tầng ở {place}"),
+    "chest": ("thief", "Nhầm chìa khóa két", "{a} mở nhầm két của {b}, lấy ${n}"),
+    "register": ("abbey", "Ghi nhầm sổ nhà thờ", "{a} và {b} bị ghi lộn tên: đổi cho nhau bạn đời, con cái và quán"),
+    "rumor": ("party", "Lời đồn ác ý", "{a} kể xấu {b} giữa chợ: {b} {n}"),
+    # chọn một mốc hay chọn tiền
+    "sellpub": ("tavern", "Có người hỏi mua quán", "Bán quán lấy ${n}. Quán đóng cửa thì mất mốc quán", "Bán quán"),
+    "indenture": ("cap", "Gửi con đi học việc?", "Một đứa con dọn sang nhà thợ cả, bạn nhận ${n}", "Gửi đi"),
+    "widow": ("heart", "Cưới người đã có con?", "Vừa có bạn đời, vừa có thêm một đứa con", "Cưới"),
+}
+FATE_PUSH, FATE_SURE = 0.5, 25  # khả năng ô Số phận ra lá tiến tới mốc gia đình còn thiếu; từ vòng này thì luôn ra để ván tự về đích
 CASTLE_GO, BAIL, JAIL_TURNS, CASTLE_LAST = 500, 100, 3, 2  # tiền qua Cổng thành; phí ra ngục; đổ hụt chừng này lượt thì được thả; giá hỏi mua mảnh cuối so với giá trị đất
 NOT_CASTLE = {"elevator", "bubble", "sigma", "grass", "ghosttrain", "customs", "shuffle"}  # tình huống nói về đảo, tầng, ga, thuế nhập cảnh; xáo bàn thì hỏng cách xếp cổ điển
 
@@ -699,6 +729,7 @@ class Game:
         self.lay(self.castle)  # ván sau vẫn bàn đang chọn
         self.dice, self.doubles, self.msg, self.icon = [1, 1], 0, "", ""
         self.mini, self.result, self.offer = None, None, None
+        self.tales, self.tale = [], ""  # Trung Cổ: chồng bài Cuộc đời còn lại, tên lá vừa rút
         self.eras = []  # Trung Cổ: thứ tự các thời loạn của ván
         self.calm = {}  # ô vừa giữ được sau đấu giá -> vòng cuối cùng còn được yên
         self.paused = False
@@ -1309,7 +1340,7 @@ class Game:
 
     def land(self):
         p, i = self.cur, self.cur["pos"]
-        t, name, self.at, self.art = self.tiles[i], self.cur["name"], i, ""
+        t, name, self.at, self.art, self.tale = self.tiles[i], self.cur["name"], i, "", ""
         boss = self.mines.get(i, self.turn)
         if boss != self.turn:
             del self.mines[i]
@@ -2238,8 +2269,94 @@ class Game:
             self.msg = f"{name} mở tiệc tân gia, cả bàn mừng tổng cộng ${got}"
         self.wait("show", 3, after)
 
+    def tell(self, push=False):
+        """Trung Cổ: rút một lá Cuộc đời, push: lá đưa tới mốc còn thiếu. Chỉ ra lá làm được việc, hết bộ mới lặp; lá giành giật nhắm vào người có tiến độ cao nhất."""
+        p, me, rng = self.cur, self.turn, self.rng
+        rivals = sorted((i for i, q in enumerate(self.players) if i != me and not q["out"]), key=self.progress, reverse=True)
+        kin = lambda q: bool(q["married"]) + min(q["kids"], KIDS_WIN) + bool(q["shop"])
+        foe = lambda ok: next((i for i in rivals if ok(self.players[i])), None)
+        tall = lambda k: max((i for i, o in enumerate(self.owner) if o == k and self.level[i]), key=self.level.__getitem__, default=None)
+        grow = max((i for i, o in enumerate(self.owner) if o == me and self.level[i] < self.top(i)), key=self.level.__getitem__, default=None)
+        gap = CASTLE_SAVINGS - p["money"]
+        prey = {"elope": None if p["married"] else foe(lambda q: q["married"]), "nanny": foe(lambda q: q["kids"]), "takeover": None if p["shop"] else foe(lambda q: q["shop"]),
+                "inspector": next((i for i in rivals if tall(i) is not None), None), "chest": max((i for i in rivals if self.players[i]["money"] >= 500), key=lambda i: self.players[i]["money"], default=None),
+                "register": foe(lambda q: kin(q) > kin(p)), "rumor": foe(kin)}
+        can = {"match": not p["married"], "foundling": p["kids"] < KIDS_WIN, "twins": p["married"] and p["kids"] < KIDS_WIN, "pub": not p["shop"], "mason": grow is not None, "hoard": gap > 0,
+               "kin": p["married"], "school": p["kids"], "rats": p["shop"], "beam": tall(me) is not None, "debt": p["money"] >= 1000,
+               "sellpub": p["shop"] and gap > 0, "indenture": p["kids"] and gap > 0, "widow": not p["married"] and p["money"] >= self.scaled(200), **{k: i is not None for k, i in prey.items()}}
+        if push:  # thiếu mốc nào thì ra lá của mốc đó; đủ vợ chồng, con, quán rồi thì tới khách sạn và tiền
+            gain = {k for k in GAINS if can[k] and (k != "nanny" or can["foundling"])} or {k for k in ("mason", "hoard") if can[k]}
+            can = {k: k in gain for k in can} if gain else can
+        if not any(can[k] for k in self.tales):
+            self.tales = rng.sample(list(LIFE_DECK), len(LIFE_DECK))
+        key = next(k for k in self.tales if can[k])
+        self.tales.remove(key)
+        self.art, self.tale, text, *yes = LIFE_DECK[key]
+        if yes:
+            cost = self.scaled(200) if key == "widow" else 0
+            self.offer = {"life": key, "cost": cost, "title": self.tale, "text": text.format(n=self.scaled(800)), "yes": yes[0] + (f" ${cost}" if cost else ""), "land": None}
+            return self.wait("buy", 20 if p["on"] else 1, lambda: self.decide(False))
+        was, n, place, b = self.lives(), 0, None, prey.get(key)
+        q = self.players[b] if b is not None else None
+        if key in ("match", "elope"):
+            n = self.collect(self.scaled(100)) if key == "match" else 0
+            p.update(money=p["money"] + n, married=True)
+            if q:
+                q["married"] = False
+        elif key in ("foundling", "twins", "nanny"):
+            p["kids"] += 2 if key == "twins" else 1
+            if q:
+                q["kids"] -= 1
+        elif key in ("pub", "takeover"):
+            n = q["shop"] if q else self.scaled(SHOP)
+            p.update(shop=n, opened=True)
+            if q:
+                q["shop"] = 0
+        elif key == "mason":
+            place, n = grow, min(2, self.top(grow) - self.level[grow])
+            self.level[grow] += n
+        elif key in ("beam", "inspector"):
+            place = tall(me if q is None else b)
+            self.level[place] -= 1
+        elif key == "hoard":
+            n = max(10, gap // 40 * 10)
+            p["money"] += n
+        elif key == "debt":
+            n = p["money"] * 15 // 100
+            p["money"] -= n
+        elif key == "chest":
+            n = q["money"] // 10
+            q["money"], p["money"] = q["money"] - n, p["money"] + n
+        elif key == "register":
+            for f in ("married", "kids", "shop"):
+                p[f], q[f] = q[f], p[f]
+        elif key == "rumor":
+            lost = rng.choice([f for f in ("married", "kids", "shop") if q[f]])
+            q[lost] = q[lost] - 1 if lost == "kids" else 0 if lost == "shop" else False
+            n = {"married": "bị bạn đời bỏ", "kids": "có một đứa con dọn đi", "shop": "phải đóng cửa quán"}[lost]
+        else:
+            p.update({"kin": {"married": False}, "school": {"kids": p["kids"] - 1}, "rats": {"shop": 0}}[key])
+        self.msg = text.format(a=p["name"], b=q and q["name"], n=n, place=place is not None and self.tiles[place]["name"]) + self.shift(was)
+        self.wait("show", 4, self.end_turn)
+
+    def progress(self, k):
+        """Tiến độ Gia đình hạnh phúc của người k, 0 tới 100. Năm mốc chia đều, mốc làm dở vẫn được tính một phần; 100 là vừa đủ năm mốc."""
+        p, tall = self.players[k], max((self.level[i] for i, o in enumerate(self.owner) if o == k), default=0)
+        return round(20 * (bool(p["married"]) + min(1, p["kids"] / KIDS_WIN) + bool(p["shop"]) + min(1, tall / HOTEL))) + 20 * min(CASTLE_SAVINGS, max(0, p["money"])) // CASTLE_SAVINGS
+
+    def lives(self):
+        return [self.progress(k) for k in range(len(self.players))]
+
+    def shift(self, was):
+        """Câu báo tiến độ Cuộc đời vừa đổi: người đang đi, và ai khác lệch từ 5% trở lên."""
+        return "".join(f" · {self.players[k]['name']} {a}% → {b}%" for k, (a, b) in enumerate(zip(was, self.lives())) if a != b and (k == self.turn or abs(a - b) >= 5))
+
     def life(self):
         p, rng = self.cur, self.rng
+        if self.castle:
+            push = self.round >= FATE_SURE or rng.random() < FATE_PUSH
+            if push or rng.random() < TALE:
+                return self.tell(push)
         name, money = p["name"], p["money"]
         empty = [i for i, t in enumerate(self.tiles) if t["type"] == "land" and self.owner[i] < 0]
         land = rng.choice(empty) if empty else None
@@ -2255,9 +2372,9 @@ class Game:
         lands = [i for i, o in enumerate(self.owner) if o == self.turn and self.level[i] < self.top(i)]
         big = [k for k in keys if k in ("marry", "shop", "house", "invest", "study", "child")]
         key = rng.choice(keys + big * 4 + ["repair"] * bool(lands))  # nhiều chuyện vặt nên lựa chọn lớn nhân 4 để vẫn chiếm chừng 1/3
-        if self.endless and rng.random() < (LIFE_PUSH if not self.castle else FATE_PUSH if self.round < FATE_SURE else 1):  # chế độ Vô hạn: thường ra đúng mốc Cuộc đời còn thiếu
+        if self.endless and not self.castle and rng.random() < LIFE_PUSH:  # chế độ Vô hạn: thường ra đúng mốc Cuộc đời còn thiếu
             got = self.goals(self.turn)
-            key = next((k for k, need in (("marry", not got[0]), ("child", not got[1]), ("shop", not got[2]), ("house", not got[3] and not self.castle)) if need and k in keys), key)  # lựa chọn lớn ra thường hơn chuyện vặt
+            key = next((k for k, need in (("marry", not got[0]), ("child", not got[1]), ("shop", not got[2]), ("house", not got[3])) if need and k in keys), key)  # lựa chọn lớn ra thường hơn chuyện vặt
         rivals = [i for i, q in enumerate(self.players) if i != self.turn and not q["out"]]
         if key in CHOICES:
             _, title, text, yes = CHOICES[key]
@@ -2409,6 +2526,15 @@ class Game:
         elif key == "shop":
             p["shop"], p["opened"] = k(SHOP), True  # opened: đã từng mở quán, tính cho Cuộc đời viên mãn dù quán có ế
             self.msg = f"{name} khai trương quán cà phê, mỗi vòng lời ${p['shop']}"
+        elif key == "sellpub":
+            p.update(shop=0, money=p["money"] + k(800))
+            self.msg = f"{name} bán quán lấy ${k(800)}"
+        elif key == "indenture":
+            p.update(kids=p["kids"] - 1, money=p["money"] + k(800))
+            self.msg = f"{name} gửi một đứa con đi học việc, nhận ${k(800)}"
+        elif key == "widow":
+            p.update(married=True, kids=p["kids"] + 1)
+            self.msg = f"{name} cưới một lần được cả bạn đời lẫn con"
         elif key == "house":
             self.owner[land] = self.turn
             self.msg = f"{name} mua được {self.tiles[land]['name']} qua người quen"
@@ -2524,7 +2650,9 @@ class Game:
         if "life" in o:
             self.msg = f"{self.cur['name']} nghĩ lại rồi thôi"
             if yes:
+                was = self.lives()
                 self.choose(o["life"], o["cost"], o.get("land"))
+                self.msg += self.shift(was) if self.castle else ""
             return self.wait("show", 3, self.end_turn)
         t, p = self.tiles[o["tile"]], self.cur
         if "rent" in o and not yes:
@@ -3070,7 +3198,7 @@ class Game:
         out = {
             "phase": self.phase, "turn": self.turn, "round": self.round if self.endless else min(self.round, self.rounds), "rounds": self.rounds, "endless": self.endless, "long": self.long, "castle": self.castle,
             "drill": self.drill, "paused": self.paused, "left": max(0, self.deadline - self.now) if self.deadline is not None else None, "total": self.total,
-            "tiles": self.tiles, "dice": self.dice, "first": self.first, "msg": self.msg, "icon": self.icon, "art": self.art, "meet": self.meet, "at": self.at, "path": self.path, "owner": self.owner, "level": self.level,
+            "tiles": self.tiles, "dice": self.dice, "first": self.first, "msg": self.msg, "icon": self.icon, "art": self.art, "tale": self.tale, "meet": self.meet, "at": self.at, "path": self.path, "owner": self.owner, "level": self.level,
             "treasure": [self.treasure, self.pot], "used": self.used, "heat": self.heat(), "era": self.era and [*ERAS[self.era][:3]], "year": anhquoc.YEARS.get(self.twist) if self.castle else None, "again": self.again, "tribute": self.tribute, "twist": self.twist and [self.twist, *self.story(self.twist), *(ISLES[self.twist][4:] if self.twist in ISLES else [])], "locked": self.locked, "bets": self.bets, "fx": self.fx, "offer": self.offer, "wish": self.wishes(), "sites": self.sites(), "result": self.result,
             "rent": [self.rent(i) if o >= 0 else 0 for i, o in enumerate(self.owner)], "times": self.times if self.castle else None, "litter": list(self.litter.items()), "spot": self.spot, "index": self.history + [self.index()], "champ": self.champ, "threats": self.alerts if self.phase not in ("lobby", "over") else [],
             "price": [self.price(i) if t["type"] == "land" else 0 for i, t in enumerate(self.tiles)], "trend": [self.trend(i) for i in range(len(self.tiles))],
@@ -3078,7 +3206,7 @@ class Game:
                                    "goal": self.mini.goal or ("Sống sót lâu nhất" if self.mini.elimination else "Nhiều điểm nhất"),
                                    "map": self.mini.map, "hills": self.mini.hills, "tiers": self.mini.tiers, "half": self.mini.half or 11, "radius": self.mini.radius,
                                    "mut": self.mini.mut and [self.mini.mut, *MUTATORS[self.mini.mut]]},
-            "players": [{**{k: p.get(k) for k in keys}, "perk": self.job(p["job"])[2] if p.get("job") in JOBS else "", "pick": [self.job(j) for j in p.get("pick") or []], "worth": self.worth(i), "goals": self.goals(i) if self.endless else None, "solid": self.solid(i) if self.castle else 0, "lose": self.lose_at(p) if p.get("debt") else 0} for i, p in enumerate(self.players)],
+            "players": [{**{k: p.get(k) for k in keys}, "perk": self.job(p["job"])[2] if p.get("job") in JOBS else "", "pick": [self.job(j) for j in p.get("pick") or []], "worth": self.worth(i), "goals": self.goals(i) if self.endless else None, "life": self.progress(i) if self.castle and self.endless else None, "solid": self.solid(i) if self.castle else 0, "lose": self.lose_at(p) if p.get("debt") else 0} for i, p in enumerate(self.players)],
         }
         if self.castle:
             out.update({k: anhquoc.say(out[k]) for k in ("msg", "offer", "result", "champ")})

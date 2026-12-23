@@ -1,4 +1,5 @@
 """Chạy: python test_game.py"""
+import copy
 import json
 import math
 import random
@@ -512,6 +513,81 @@ def test_castle_history():
         assert bool(g.players[0]["items"]) == ban
 
 
+def test_castle_life_deck():
+    """Bộ bài Cuộc đời: lá nào cũng làm đổi tiến độ đúng như lời, không ra lá vô ích, tiến độ 100% đúng lúc đủ năm mốc."""
+    fresh = castle_game(4000)  # dựng bàn chậm nên dựng một lần rồi chép
+    def scene(key, push=False, **me):
+        g = copy.deepcopy(fresh)
+        for p in g.players:
+            p.update(items=[], married=False, kids=0, shop=0)
+        g.players[0].update(me)
+        g.players[1].update(married=True, kids=1, shop=90)
+        for i in (1, 3, 4):
+            g.owner[i] = 0
+        for i in (5, 7, 8):
+            g.owner[i] = 1
+        g.level[1], g.level[5] = 2, 3
+        g.tales = [key] if key else []
+        was = g.lives()
+        g.tell(push)
+        return g, was, g.lives()
+    home = lambda p: (bool(p["married"]), p["kids"], bool(p["shop"]))
+    full = dict(married=True, kids=1, shop=80)
+    hands = {"match": ({}, (True, 0, False)), "foundling": ({}, (False, 1, False)), "twins": ({"married": True}, (True, 2, False)), "pub": ({}, (False, 0, True)), "mason": ({}, (False, 0, False)), "hoard": ({}, (False, 0, False)),
+             "kin": (full, (False, 1, True)), "school": (full, (True, 0, True)), "rats": (full, (True, 1, False)), "beam": (full, (True, 1, True)), "debt": (full, (True, 1, True)),
+             "elope": ({}, (True, 0, False)), "nanny": ({}, (False, 1, False)), "takeover": ({}, (False, 0, True)), "inspector": ({}, (False, 0, False)), "chest": ({}, (False, 0, False)), "register": ({}, (True, 1, True)), "rumor": ({}, (False, 0, False)),
+             "sellpub": (full, (True, 1, False)), "indenture": (full, (True, 0, True)), "widow": ({}, (True, 1, False))}
+    assert set(hands) == set(game.LIFE_DECK) and game.GAINS < set(hands)
+    steal, down = {"elope", "nanny", "takeover", "inspector", "chest", "register", "rumor"}, {"kin", "school", "rats", "beam", "debt"}
+    for key, (me, want) in hands.items():
+        g, was, now = scene(key, **me)
+        a, b, c = g.players
+        assert g.tale == game.LIFE_DECK[key][1] == g.public()["tale"] and key not in g.tales, key
+        if g.offer:
+            assert g.offer["life"] == key and was == now and "{" not in g.offer["text"]
+            g.decide(True)
+            now = g.lives()
+        assert home(a) == want, (key, home(a))
+        assert (now[1] < was[1]) == (key in steal | {"match"}), (key, was, now)  # bà mối: cả bàn góp tiền mừng
+        assert (now[0] < was[0]) == (key in down) or key in ("sellpub", "indenture"), (key, was, now)
+        assert now[0] == was[0] or f"P0 {was[0]}% → {now[0]}%" in g.msg, (key, g.msg)
+        assert "{" not in g.msg and "None" not in g.msg and "False" not in g.msg and all(p["money"] >= 0 and p["kids"] >= 0 for p in g.players), (key, g.msg)
+    g, _, _ = scene("mason")
+    assert g.level[1] == 4
+    g, _, _ = scene("hoard")
+    assert g.players[0]["money"] == 5500
+    g, _, _ = scene("widow")
+    cost = g.offer["cost"]
+    g.decide(False)
+    assert home(g.players[0]) == (False, 0, False) and g.players[0]["money"] == 4000 and cost
+    for seed in range(60):  # lá tiến thì chỉ ra mốc còn thiếu; đủ ba mốc nhà rồi thì tới khách sạn và tiền
+        g, was, now = scene("", push=True, married=True, kids=seed % 2 * 2, shop=80)
+        g.decide(True) if g.offer else None
+        assert g.tale in {game.LIFE_DECK[k][1] for k in (("mason", "hoard") if seed % 2 else ("foundling", "twins", "nanny"))}, g.tale
+    g = castle_game(10000)
+    g.owner[1], g.level[1] = 0, game.HOTEL
+    a = g.players[0]
+    a.update(married=True, kids=2, shop=90)
+    assert g.progress(0) == 100 == g.public()["players"][0]["life"] and all(g.goals(0))
+    for change in ({"money": 9999}, {"kids": 1}, {"shop": 0}, {"married": False}):
+        old = dict(a)
+        a.update(change)
+        assert g.progress(0) < 100 and not all(g.goals(0))
+        a.update(old)
+    assert started(3).public()["players"][0]["life"] is None  # bàn ba đảo vẫn tính theo mốc
+    g = Game(random.Random(1))  # phòng chờ: người chơi chưa có hôn nhân, con, quán; chọn bàn này rồi vẫn gửi được trạng thái
+    g.add_player("A", on=True)
+    g.lay(True)
+    assert g.public()["players"][0]["life"] is None
+    for seed in range(300):  # không ai có gì để mất hay để giành thì vẫn có lá để rút
+        g = copy.deepcopy(fresh)
+        for p in g.players:
+            p["money"] = (0, 900, 20000)[seed % 3]
+        g.rng, g.round = random.Random(seed), 1 + seed % 40
+        g.life()
+        assert (g.offer or g.msg) and all(p["money"] >= 0 for p in g.players)
+
+
 def test_castle_words():
     """Lời của bàn Trung Cổ: đủ khóa, đúng số tiền và đúng luật như bản gốc, chữ đổi rồi không đổi lần nữa."""
     import re
@@ -529,7 +605,7 @@ def test_castle_words():
     assert set(anhquoc.CHOICES) == set(game.CHOICES) and all(not new[1] or fields(new[1]) == fields(game.CHOICES[k][2]) for k, new in anhquoc.CHOICES.items())
     assert set(anhquoc.TWISTS) <= set(game.TWISTS) - game.NOT_CASTLE and all(cash(t[1]) == cash(game.TWISTS[k][2]) for k, t in anhquoc.TWISTS.items())
     assert set(anhquoc.JOBS) == {*g.jobs(), game.JOBLESS} and set(anhquoc.ITEMS) == set(game.ITEMS) and all(anhquoc.WORDS[game.ITEMS[k][0]] == name for k, (name, _) in anhquoc.ITEMS.items())
-    texts = [anhquoc.CARDS, anhquoc.MEETS, anhquoc.FATES, anhquoc.CHOICES, anhquoc.TWISTS, anhquoc.GOSSIP, anhquoc.ITEMS, list(anhquoc.WORDS.values()), [t["name"] for t in g.tiles]]
+    texts = [[c[1:] for c in game.LIFE_DECK.values()], anhquoc.CARDS, anhquoc.MEETS, anhquoc.FATES, anhquoc.CHOICES, anhquoc.TWISTS, anhquoc.GOSSIP, anhquoc.ITEMS, list(anhquoc.WORDS.values()), [t["name"] for t in g.tiles]]
     assert anhquoc.say(texts) == [anhquoc.say(t) for t in texts] and str(anhquoc.say(texts)).replace("[", "(").replace("]", ")") == str(texts).replace("[", "(").replace("]", ")")
     source = (Path(game.__file__)).read_text("utf8")
     assert not [old for old in anhquoc.WORDS if old not in source]  # sửa câu trong game.py thì phải sửa cả bảng đổi chữ

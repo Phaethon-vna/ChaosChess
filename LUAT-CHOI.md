@@ -20,14 +20,25 @@ Chủ phòng chọn **Vô hạn** thay cho số vòng. Ván không có vòng cu�
 
 ### Chế độ Trung Cổ
 
-Chủ phòng chọn **Trung Cổ** thay cho **Ba đảo**, rồi mỗi người chọn một vai: Hiệp sĩ, Pháp sư, Chiến binh, Cung thủ hoặc Đạo tặc. Vai chỉ khác hình dáng, không ai được trùng ai. Trong ván Trung Cổ, vai này thay cho con thú và ảnh PNG, kể cả trong mini game. Bàn cờ là một vòng khép kín 52 ô quanh lâu đài, xếp theo kiểu cờ tỷ phú cổ điển, không giới hạn số vòng. Có 30 ô đất chia thành mười bộ màu, bộ nào cũng 3 ô, từ Đồng Suffolk $120 tới Windsor $1000, cùng 4 bến xe ngựa, Cối Xay Kent, Máng Thames, 4 ô Cáo thị (giống ô Cơ hội) và 4 ô Số phận (giống ô Cuộc đời). Bốn góc là Cổng London, Ngục Newgate, Quán trọ Tabard và Sheriff Nottingham (bắt vào ngục). Tên đất, thẻ, nghề, vật phẩm và tình huống đều kể theo chuyện nước Anh ngày xưa.
+Chủ phòng chọn **Trung Cổ** thay cho **Ba đảo**, rồi mỗi người chọn một vai: Hiệp sĩ, Pháp sư, Chiến binh, Cung thủ hoặc Đạo tặc. Vai chỉ khác hình dáng, không ai được trùng ai. Trong ván Trung Cổ, vai này thay cho con thú và ảnh PNG, kể cả trong mini game. Bàn cờ là một vòng khép kín 52 ô quanh lâu đài, xếp theo kiểu cờ tỷ phú cổ điển, không giới hạn số vòng. Có 30 ô đất chia thành mười bộ màu, bộ nào cũng 3 ô, từ Đồng Suffolk $120 tới Windsor $1000, cùng 4 bến xe ngựa, Cối Xay Kent, Máng Thames, 4 ô Cáo thị (giống ô Cơ hội) và 4 ô Số phận (rút bộ bài Cuộc đời). Bốn góc là Cổng London, Ngục Newgate, Quán trọ Tabard và Sheriff Nottingham (bắt vào ngục). Tên đất, thẻ, nghề, vật phẩm và tình huống đều kể theo chuyện nước Anh ngày xưa.
 
 **Làm được một trong hai việc sau là thắng ngay:**
 
 1. **Hai bộ màu:** vừa nắm đủ hai bộ, tức 6 ô, là thắng luôn, không cần xây nhà. Bến xe và công xưởng không tính là bộ màu.
 2. **Gia đình hạnh phúc:** cùng lúc có đủ 5 mốc **Kết hôn**, **Hai con**, **Quán đang mở** (quán đã đóng cửa thì không tính), **Khách sạn** (ít nhất một ô) và **$10000 tiền mặt**.
 
-Người duy nhất chưa phá sản cũng thắng. Ai chỉ còn thiếu một mốc gia đình, hoặc có một bộ và thiếu đúng một ô là đủ bộ thứ hai, thì cả bàn được báo trước để kịp phá. Ô Số phận có 35% khả năng ra đúng mốc gia đình còn thiếu, từ vòng 35 thì luôn ra. Khách sạn và tiền mặt thì phải tự kiếm.
+Người duy nhất chưa phá sản cũng thắng. Ai chỉ còn thiếu một mốc gia đình, hoặc có một bộ và thiếu đúng một ô là đủ bộ thứ hai, thì cả bàn được báo trước để kịp phá. 
+
+**Tiến độ gia đình** hiện bằng phần trăm dưới tên mỗi người. Năm mốc, mỗi mốc 20%, làm dở vẫn được tính: một con là 10%, mỗi tầng nhà ở ô cao nhất là 4%, mỗi $500 tiền mặt là 1%. Đủ 100% là thắng.
+
+**Bộ bài Cuộc đời** có 21 lá, rút ở ô Số phận, lá nào cũng làm đổi tiến độ của bạn hoặc người khác. Không bao giờ ra lá vô ích, hết bộ mới lặp:
+
+- **Tiến:** Bà mối mát tay (cưới), Cái nôi trước cửa (một con), Sinh đôi (hai con, phải có bạn đời), Chìa khóa quán rượu (mở quán), Thợ nhà thờ ghé giúp (xây miễn phí 2 tầng ở bộ đủ màu), Hũ bạc sau vườn (một phần tư số còn thiếu tới $10000).
+- **Lùi:** Hóa ra là họ hàng (hủy hôn), Con lớn đi xa (mất một con), Chuột trong bếp (đóng quán), Mọt ăn xà nhà (mất một tầng), Nợ của ông nội (mất 15% tiền mặt).
+- **Giành của người khác**, nhắm vào người có tiến độ cao nhất: Trốn tới Gretna Green (lấy bạn đời), Nhà bên có bánh ngon (lấy một con), Ván bài đêm khuya (lấy quán), Quan khám nhà (phá một tầng), Nhầm chìa khóa két (lấy 10% tiền của người nhiều tiền nhất), Ghi nhầm sổ nhà thờ (đổi hết bạn đời, con, quán), Lời đồn ác ý (làm mất một mốc bất kỳ).
+- **Cho chọn:** bán quán lấy tiền, gửi con đi học việc lấy tiền, hoặc cưới người đã có con (được cả bạn đời lẫn con).
+
+Trước vòng 25, ô Số phận có 50% ra lá đưa tới mốc còn thiếu, 30% ra một lá bất kỳ, 20% là chuyện thường. Từ vòng 25 thì luôn ra lá đưa tới mốc còn thiếu.
 
 **Đất và nhà theo luật cờ tỷ phú:**
 
