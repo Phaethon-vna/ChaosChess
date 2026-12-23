@@ -29,6 +29,8 @@ Chủ phòng chọn **Trung Cổ** thay cho **Ba đảo**, rồi mỗi người 
 
 Người duy nhất chưa phá sản cũng thắng. Ai chỉ còn thiếu một mốc gia đình, hoặc có một bộ và thiếu đúng một ô là đủ bộ thứ hai, thì cả bàn được báo trước để kịp phá. 
 
+Cưới xong thì tên người chơi kèm tên bạn đời, như "An - Matilda". Bạn đời bỏ theo người khác thì tên cũng đi theo. Tên dài quá thì cắt bằng dấu ba chấm.
+
 **Tiến độ gia đình** hiện bằng phần trăm dưới tên mỗi người. Năm mốc, mỗi mốc 20%, làm dở vẫn được tính: một con là 10%, mỗi tầng nhà ở ô cao nhất là 4%, mỗi $500 tiền mặt là 1%. Đủ 100% là thắng.
 
 **Bộ bài Cuộc đời** có 21 lá, rút ở ô Số phận, lá nào cũng làm đổi tiến độ của bạn hoặc người khác. Không bao giờ ra lá vô ích, hết bộ mới lặp:

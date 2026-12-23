@@ -343,20 +343,20 @@ GAINS = {"match", "foundling", "twins", "pub", "elope", "nanny", "takeover", "wi
 # Bộ bài Cuộc đời, lá nào cũng làm đổi tiến độ Gia đình hạnh phúc. Hình, tên, lời; {a} là người rút, {b} là người bị nhắm tới. Có thêm chữ thứ tư là lá cho chọn, đó là chữ trên nút
 LIFE_DECK = {
     # tiến
-    "match": ("heart", "Bà mối mát tay", "{a} được bà mối dắt thẳng tới nhà thờ, cả bàn mừng ${n}"),
+    "match": ("heart", "Bà mối mát tay", "{a} được bà mối dắt thẳng tới nhà thờ cưới {s}, cả bàn mừng ${n}"),
     "foundling": ("pacifier", "Cái nôi trước cửa", "{a} mở cửa thấy một em bé, nhận nuôi luôn"),
     "twins": ("pacifier", "Sinh đôi!", "{a} đón một lúc hai bé"),
     "pub": ("tavern", "Chìa khóa quán rượu", "{a} được ông cậu để lại quán rượu, mỗi vòng lời ${n}"),
     "mason": ("hammer", "Thợ nhà thờ ghé giúp", "{a} được xây miễn phí {n} tầng ở {place}"),
     "hoard": ("bag", "Hũ bạc sau vườn", "{a} đào được ${n}, bằng một phần tư số còn thiếu tới $10000"),
     # lùi
-    "kin": ("chapel", "Hóa ra là họ hàng", "Cha xứ tra gia phả, hôn nhân của {a} bị hủy"),
+    "kin": ("chapel", "Hóa ra là họ hàng", "Cha xứ tra gia phả, hôn nhân của {a} với {s} bị hủy"),
     "school": ("shelves", "Con lớn đi xa", "Một đứa con của {a} theo tàu buôn, không ở nhà nữa"),
     "rats": ("cheese", "Chuột trong bếp", "Khách chạy hết, quán của {a} đóng cửa"),
     "beam": ("log", "Mọt ăn xà nhà", "{a} mất một tầng ở {place}"),
     "debt": ("tax", "Nợ của ông nội", "Chủ nợ cầm giấy từ ba đời trước tới, {a} trả ${n}"),
     # giành của người khác
-    "elope": ("coach", "Trốn tới Gretna Green", "Bạn đời của {b} bỏ trốn theo {a}, cưới luôn ở Gretna Green"),
+    "elope": ("coach", "Trốn tới Gretna Green", "{s} bỏ {b}, trốn theo {a} rồi cưới luôn ở Gretna Green"),
     "nanny": ("pacifier", "Nhà bên có bánh ngon", "Một đứa con của {b} dọn sang ở với {a}"),
     "takeover": ("swap", "Ván bài đêm khuya", "{b} thua bài, giao quán cho {a}"),
     "inspector": ("hut", "Quan khám nhà", "{a} mách quan, {b} phải dỡ một tầng ở {place}"),
@@ -2099,16 +2099,17 @@ class Game:
             p = max(rng.sample(ps, len(ps)), key=lambda p: len(has(p)))
             if has(p):
                 key = rng.choice(has(p))
+                s = self.mate(p)
                 p[key] = p[key] - 1 if key == "kids" else False if key == "married" else 0
-                self.msg = f"{p['name']} {dict(married='mất người bạn đời', kids='mất một đứa con', shop='phải dẹp quán')[key]}"
+                self.msg = f"{p['name']} {dict(married=f'mất {s}', kids='mất một đứa con', shop='phải dẹp quán')[key]}"
             else:
                 self.msg = "Chưa ai có gia đình hay quán xá, thần chết xin ly nước rồi đi"
         elif key == "annul":
             pair = [p for p in ps if p["married"]]
             if pair:
                 p = rng.choice(pair)
-                p["married"] = False
-            self.msg = f"{p['name']} độc thân trở lại" if pair else "Cả bàn còn độc thân, vua đành ly hôn một mình"
+                s, p["married"] = self.mate(p), False
+            self.msg = f"{p['name']} mất {s}, độc thân trở lại" if pair else "Cả bàn còn độc thân, vua đành ly hôn một mình"
         elif key == "changeling":
             kids = [p["kids"] for p in ps]
             for p, n in zip(ps, kids[-1:] + kids[:-1]):
@@ -2207,8 +2208,8 @@ class Game:
             if mine:
                 j = max(mine, key=self.value)
                 self.owner[j], self.level[j] = -1, 0
-                self.players[i]["married"] = True
-                self.msg = f"{self.players[i]['name']} cưới rồi, bỏ lại {self.tiles[j]['name']}"
+                self.players[i]["married"] = self.bride()
+                self.msg = f"{self.players[i]['name']} cưới {self.mate(self.players[i])} rồi, bỏ lại {self.tiles[j]['name']}"
             else:
                 self.msg = "Ai cũng cưới rồi, chẳng ai bỏ ngai" if i is None else f"{self.players[i]['name']} chưa có đất để bỏ lại, đành ở vậy"
         elif key == "beerflood":
@@ -2375,6 +2376,14 @@ class Game:
             self.msg = f"{name} mở tiệc tân gia, cả bàn mừng tổng cộng ${got}"
         self.wait("show", 3, after)
 
+    def bride(self):
+        """Người vừa cưới: Trung Cổ thì ghi luôn tên bạn đời vào married để hiện cạnh tên người chơi, không trùng ai đang có; bàn kia chỉ ghi True."""
+        return self.rng.choice([n for n in anhquoc.BRIDES if all(n != p["married"] for p in self.players)]) if self.castle else True
+
+    @staticmethod
+    def mate(p):
+        return p["married"] if type(p["married"]) is str else "bạn đời"
+
     def tell(self, push=False):
         """Trung Cổ: rút một lá Cuộc đời, push: lá đưa tới mốc còn thiếu. Chỉ ra lá làm được việc, hết bộ mới lặp; lá giành giật nhắm vào người có tiến độ cao nhất."""
         p, me, rng = self.cur, self.turn, self.rng
@@ -2403,10 +2412,11 @@ class Game:
             self.offer = {"life": key, "cost": cost, "title": self.tale, "text": text.format(n=self.scaled(800)), "yes": yes[0] + (f" ${cost}" if cost else ""), "land": None}
             return self.wait("buy", 20 if p["on"] else 1, lambda: self.decide(False))
         was, n, place, b = self.lives(), 0, None, prey.get(key)
-        q = self.players[b] if b is not None else None
+        q, s = self.players[b] if b is not None else None, self.mate(p)
         if key in ("match", "elope"):
             n = self.collect(self.scaled(100)) if key == "match" else 0
-            p.update(money=p["money"] + n, married=True)
+            p.update(money=p["money"] + n, married=q["married"] if q else self.bride())
+            s = self.mate(p)
             if q:
                 q["married"] = False
         elif key in ("foundling", "twins", "nanny"):
@@ -2437,12 +2447,12 @@ class Game:
             for f in ("married", "kids", "shop"):
                 p[f], q[f] = q[f], p[f]
         elif key == "rumor":
-            lost = rng.choice([f for f in ("married", "kids", "shop") if q[f]])
+            lost, s = rng.choice([f for f in ("married", "kids", "shop") if q[f]]), self.mate(q)
             q[lost] = q[lost] - 1 if lost == "kids" else 0 if lost == "shop" else False
-            n = {"married": "bị bạn đời bỏ", "kids": "có một đứa con dọn đi", "shop": "phải đóng cửa quán"}[lost]
+            n = {"married": f"bị {s} bỏ", "kids": "có một đứa con dọn đi", "shop": "phải đóng cửa quán"}[lost]
         else:
             p.update({"kin": {"married": False}, "school": {"kids": p["kids"] - 1}, "rats": {"shop": 0}}[key])
-        self.msg = text.format(a=p["name"], b=q and q["name"], n=n, place=place is not None and self.tiles[place]["name"]) + self.shift(was)
+        self.msg = text.format(a=p["name"], b=q and q["name"], s=s, n=n, place=place is not None and self.tiles[place]["name"]) + self.shift(was)
         self.wait("show", 4, self.end_turn)
 
     def progress(self, k):
@@ -2498,8 +2508,9 @@ class Game:
             p.update(job=JOBLESS, salary=0)
         elif key == "divorce":
             lost = money * 15 // 100
+            s = f" {self.mate(p)}" if self.castle else ""
             p.update(money=money - lost, married=False)
-            self.msg = f"{name} ly hôn, chia tài sản mất ${lost}"
+            self.msg = f"{name} ly hôn{s}, chia tài sản mất ${lost}"
         elif key == "bonus":
             p["money"] += 2 * p["salary"]
             self.msg = f"{name} là nhân viên của năm, thưởng ${2 * p['salary']}"
@@ -2537,7 +2548,7 @@ class Game:
         p = self.players[k]
         house = any(o == k and self.level[i] >= (HOTEL if self.castle else 1) for i, o in enumerate(self.owner))
         if self.castle:
-            return [p["married"], p["kids"] >= KIDS_WIN, bool(p["shop"]), house, p["money"] >= CASTLE_SAVINGS]
+            return [bool(p["married"]), p["kids"] >= KIDS_WIN, bool(p["shop"]), house, p["money"] >= CASTLE_SAVINGS]
         return [p["married"], p["kids"] > 0, p["opened"], house, p["money"] >= SAVINGS]
 
     def heat(self):
@@ -2597,8 +2608,8 @@ class Game:
         p["money"] -= cost
         if key == "marry":
             got = self.collect(k(100))
-            p.update(money=p["money"] + got, married=True)
-            self.msg = f"{name} lên xe hoa, tiền mừng ${got}!"
+            p.update(money=p["money"] + got, married=self.bride())
+            self.msg = f"{name} lên xe hoa{f' với {self.mate(p)}' if self.castle else ''}, tiền mừng ${got}!"
         elif key == "child":
             n = 2 if self.rng.random() < 0.2 else 1
             p["kids"] += n
@@ -2639,8 +2650,8 @@ class Game:
             p.update(kids=p["kids"] - 1, money=p["money"] + k(800))
             self.msg = f"{name} gửi một đứa con đi học việc, nhận ${k(800)}"
         elif key == "widow":
-            p.update(married=True, kids=p["kids"] + 1)
-            self.msg = f"{name} cưới một lần được cả bạn đời lẫn con"
+            p.update(married=self.bride(), kids=p["kids"] + 1)
+            self.msg = f"{name} cưới {self.mate(p)}, một lần được cả bạn đời lẫn con"
         elif key == "house":
             self.owner[land] = self.turn
             self.msg = f"{name} mua được {self.tiles[land]['name']} qua người quen"
@@ -3104,7 +3115,7 @@ class Game:
 
     def worth(self, pid):
         p = self.players[pid]
-        family = WEDDING_BONUS * p.get("married", False) + KID_BONUS * p.get("kids", 0)
+        family = WEDDING_BONUS * bool(p.get("married")) + KID_BONUS * p.get("kids", 0)
         return p.get("money", 0) - p.get("debt", 0) + family + sum(self.value(i) for i, o in enumerate(self.owner) if o == pid)
 
     def pay(self, pid, amount, to=None):

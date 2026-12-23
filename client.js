@@ -266,15 +266,10 @@ class Avatar {
     if (i >= 0) {
       this.ring = mesh(new THREE.TorusGeometry(0.6, 0.07, 8, 32), COLORS[i], 0, 0.06, 0, this.group);
       this.ring.rotation.x = Math.PI / 2;
-      const tex = canvasTexture(256, 64, (c) => {
-        c.font = "800 40px 'Baloo 2', sans-serif";
-        c.textAlign = "center";
-        c.lineWidth = 9; c.lineJoin = "round"; c.strokeStyle = COLORS[i]; c.fillStyle = "#fff"; // viền tên mang màu người chơi
-        c.strokeText(p.name, 128, 46, 246);
-        c.fillText(p.name, 128, 46, 246);
-      });
-      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false }));
-      s.scale.set(2.4, 0.6, 1);
+      const s = this.label = new THREE.Sprite(new THREE.SpriteMaterial({ depthTest: false }));
+      this.color = COLORS[i];
+      this.rename(p.name);
+      s.scale.set(3.6, 0.6, 1);
       s.position.y = 2.4;
       s.renderOrder = 5;
       this.group.add(s);
@@ -284,6 +279,24 @@ class Avatar {
     else if (png) buildFromPng(png).then(use, () => use(buildAnimal(p.char, p)));
     else use(buildAnimal(p.char, p));
     scene.add(this.group);
+  }
+  /** Vẽ tên trên đầu; cưới hay chia tay thì vẽ lại. Dài quá thì cắt bằng dấu ba chấm. */
+  rename(name, mate = "") {
+    if (name + mate === this.name) return;
+    this.name = name + mate;
+    const m = this.label.material;
+    m.map?.dispose();
+    m.map = canvasTexture(384, 64, (c) => {
+      c.font = "800 40px 'Baloo 2', sans-serif";
+      c.textAlign = "center";
+      c.lineWidth = 9; c.lineJoin = "round"; c.strokeStyle = this.color; c.fillStyle = "#fff"; // viền tên mang màu người chơi
+      let cut = name;
+      while (cut.length > 2 && c.measureText(cut + mate).width > 370) cut = `${cut.replace(/…$/, "").slice(0, -1).trimEnd()}…`;
+      const text = cut + mate;
+      c.strokeText(text, 192, 46);
+      c.fillText(text, 192, 46);
+    });
+    m.needsUpdate = true;
   }
   face(x, z, dt) {
     if (Math.hypot(x, z) < 0.05) return;
@@ -2756,6 +2769,7 @@ function dress(s) {
       if (avatars[i]) dispose(avatars[i].group);
       avatars[i] = new Avatar(key, p, i, pngs[p.av]);
     }
+    avatars[i].rename(p.name, mateOf(p));
   });
   avatars.splice(s.players.length).forEach((a) => dispose(a.group));
 }
@@ -3247,6 +3261,9 @@ function renderCard() {
 const ranking = () => S.players.map((_, i) => i).sort((a, b) => (b === S.champ?.[0]) - (a === S.champ?.[0]) || S.players[a].out - S.players[b].out || S.players[b].worth - S.players[a].worth); // người viên mãn thì đứng nhất dù chưa giàu nhất
 const REVEAL = 0.8; // giây giữa hai người lần lượt lên bục
 let overAt = -99; // lúc ván kết thúc
+/** Trung Cổ mà cưới rồi thì tên kèm tên bạn đời. Thiếu chỗ thì cắt tên người chơi trước bằng dấu ba chấm, rê chuột vào đọc được đủ. */
+const mateOf = (p) => (typeof p.married === "string" ? ` - ${p.married}` : "");
+const nameTag = (p) => [p.name, mateOf(p)].filter(Boolean).map((text) => el("span", { className: "nm", textContent: text, title: p.name + mateOf(p) }));
 function renderHud() {
   if (holding) return void (stale = true);
   const playing = S.phase !== "lobby", cur = S.players[S.turn], mine = S.turn === S.you, mini = S.phase === "mini";
@@ -3254,7 +3271,7 @@ function renderHud() {
   $("#players").hidden = !playing;
   if (playing) $("#players").replaceChildren(...S.players.map((p, i) => {
     const status = p.out ? (p.back && (S.endless || p.back <= S.rounds) && S.players.filter((q) => !q.out).length > 2 ? `Phá sản, trở lại vòng ${p.back}` : "Phá sản") : !p.on ? "Mất mạng" : p.skip === "jail" ? "Trong tù" : p.skip ? "Đóng băng" : "";
-    const info = el("div", { className: "info" }, el("div", { className: "row" }, el("b", {}, p.name, p.worth === best && S.round > 1 ? pic("crown") : "", !mini && S.stake?.[0] === i ? Object.assign(pic(S.era[0]), { className: "pic mark", title: S.stake[1], alt: S.stake[1] }) : "", !mini && p.immune && !p.out ? Object.assign(pic("shield"), { title: "Đang được miễn vật phẩm", alt: "Miễn vật phẩm" }) : "", S.castle && !mini && p.solid ? el("span", { className: `lord${p.solid > 1 ? " hot" : ""}`, title: "Số bộ màu đang đủ", textContent: `${p.solid}/2 bộ` }) : ""), el("span", { className: "money", id: `m${i}`, textContent: mini ? "" : "$" + p.money })));
+    const info = el("div", { className: "info" }, el("div", { className: "row" }, el("b", {}, ...nameTag(p), p.worth === best && S.round > 1 ? pic("crown") : "", !mini && S.stake?.[0] === i ? Object.assign(pic(S.era[0]), { className: "pic mark", title: S.stake[1], alt: S.stake[1] }) : "", !mini && p.immune && !p.out ? Object.assign(pic("shield"), { title: "Đang được miễn vật phẩm", alt: "Miễn vật phẩm" }) : ""), el("span", { className: "money", id: `m${i}`, textContent: mini ? "" : "$" + p.money })));
     const d = el("div", { className: `pl${!S.mini && i === S.turn ? " turn" : ""}${p.on && !p.out ? "" : " off"}`, }, faceOf(i), info);
     d.style.setProperty("--c", COLORS[i]);
     const sets = mini ? [] : landsOf(i);
@@ -3263,7 +3280,7 @@ function renderHud() {
       s.style.setProperty("--g", GROUPS[tiles[set[0]].group]);
       return s;
     })));
-    if (!mini && p.goals) info.append(el("div", { className: "goals", title: S.castle ? "Gia đình hạnh phúc" : "Cuộc đời viên mãn" }, ...(S.castle ? HOME_GOALS : LIFE_GOALS).map(([icon, what], k) => Object.assign(pic(icon), { className: `pic${p.goals[k] ? " on" : ""}`, title: `${what}${p.goals[k] ? " ✓" : ""}`, alt: what })), el("span", { textContent: S.castle ? `${p.life}%` : `${p.goals.filter(Boolean).length}/5` })));
+    if (!mini && p.goals) info.append(el("div", { className: "goals", title: S.castle ? "Gia đình hạnh phúc" : "Cuộc đời viên mãn" }, ...(S.castle ? HOME_GOALS : LIFE_GOALS).map(([icon, what], k) => Object.assign(pic(icon), { className: `pic${p.goals[k] ? " on" : ""}`, title: `${what}${p.goals[k] ? " ✓" : ""}`, alt: what })), el("span", { textContent: S.castle ? `${p.life}%` : `${p.goals.filter(Boolean).length}/5` }), S.castle && !mini && p.solid ? el("span", { className: `lord${p.solid > 1 ? " hot" : ""}`, title: "Số bộ màu đang đủ", textContent: `${p.solid}/2 bộ` }) : ""));
     if (!mini) info.append(el("div", { className: "row hint" },
       el("span", { textContent: status || `Tổng ${cash(p.worth)}` }),
       el("span", {}, ...p.items.map(pic))));
@@ -3413,7 +3430,7 @@ function renderHud() {
     kids.push(el("h2", { textContent: S.castle ? `${name(rank[0])} lên ngôi vua!` : S.champ ? `${name(rank[0])} thắng sớm!` : `${name(rank[0])} là tỷ phú!` }), ...(S.champ ? [el("p", { className: "champ", textContent: S.champ[1] })] : []), ...rank.map((i, k) => {
       const p = S.players[i], prize = (key, text) => el("span", {}, pic(key), ` ${text}`);
       const d = el("div", { className: `rank${k ? "" : " first"}` }, el("strong", { textContent: k + 1 }), faceOf(i), el("div", {},
-        el("div", { className: "row" }, el("span", { textContent: p.name }), el("span", { textContent: p.out ? "Phá sản" : (p.worth < 0 ? "−$" : "$") + Math.abs(p.worth) })),
+        el("div", { className: "row" }, el("span", { className: "duo" }, ...nameTag(p)), el("span", { textContent: p.out ? "Phá sản" : (p.worth < 0 ? "−$" : "$") + Math.abs(p.worth) })),
         p.out ? "" : stackBar(wealth(i), Math.max(0, p.worth / top)),
         el("div", { className: "prizes" }, ...(p.wins ? [prize("crown", `${p.wins} mini game`)] : []), ...p.titles.map((t) => prize("award", t)))));
       d.style.animationDelay = `${(rank.length - 1 - k) * REVEAL - late}s`; // hiện từ người cuối lên người nhất, khớp với bục

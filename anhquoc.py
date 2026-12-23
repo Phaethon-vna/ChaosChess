@@ -23,6 +23,8 @@ JOBS = {
 }
 
 # khóa -> (câu hỏi, giải thích, chữ trên nút); bỏ trống là giữ như bản gốc
+# tên bạn đời, lấy từ các hoàng hậu, nữ hoàng và quý bà nước Anh xưa
+BRIDES = ("Matilda", "Eleanor", "Catherine", "Anne", "Jane", "Elizabeth", "Margaret", "Isabella", "Philippa", "Joan", "Edith", "Godiva", "Emma", "Cecily", "Beatrice", "Rosamund", "Mary", "Victoria", "Charlotte", "Adelaide")
 CHOICES = {
     "marry": ("Cử hành hôn lễ?", "Mỗi người mừng ${gift}. Bạn đời trông coi trang viên, mỗi vòng mang về ${spouse} và càng về sau càng nhiều", None),
     "child": ("Sinh người nối dõi?", None, None),

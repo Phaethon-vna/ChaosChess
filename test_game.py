@@ -698,6 +698,40 @@ def test_castle_life_deck():
         assert (g.offer or g.msg) and all(p["money"] >= 0 for p in g.players)
 
 
+def test_castle_spouse_names():
+    """Trung Cổ: cưới thì có tên bạn đời, không trùng nhau, theo người bỏ trốn và đổi chỗ khi ghi nhầm sổ; bàn kia không có tên."""
+    g = castle_game(20000)
+    a, b, c = g.players
+    for p in g.players:
+        p.update(items=[], married=False, kids=0, shop=0)
+        g.turn = g.players.index(p)
+        g.choose("marry", 0)
+        assert p["married"] in anhquoc.BRIDES and p["married"] in g.msg
+    assert len({p["married"] for p in g.players}) == 3 == len(set(anhquoc.BRIDES)) - 17
+    assert g.goals(0)[0] is True and g.public()["players"][0]["married"] == a["married"] and type(g.worth(0)) is int
+    g.turn, a["married"], c["married"], name = 0, False, False, b["married"]
+    g.tales = ["elope"]
+    g.tell()
+    assert a["married"] == name and b["married"] is False and g.msg.startswith(f"{name} bỏ P1, trốn theo P0")
+    b.update(kids=2, shop=90, married="Godiva")
+    g.tales = ["register"]
+    g.tell()
+    assert (a["married"], b["married"]) == ("Godiva", name)
+    g.tales = ["kin"]
+    g.tell()
+    assert not a["married"] and "Godiva" in g.msg
+    for key in ("plague", "annul", "abdicate"):
+        for seed in range(12):
+            for p in g.players:
+                p.update(married=False, kids=0, shop=0)
+            b["married"], g.owner[1], g.rng = "Anne", 0, random.Random(seed)
+            g.stir(key)
+            assert (key == "abdicate") == (b["married"] == "Anne") and ("Anne" in g.msg) == (key != "abdicate"), (key, g.msg)
+    g = started(3)
+    g.choose("marry", 0)
+    assert g.cur["married"] is True and "với" not in g.msg
+
+
 def test_castle_words():
     """Lời của bàn Trung Cổ: đủ khóa, đúng số tiền và đúng luật như bản gốc, chữ đổi rồi không đổi lần nữa."""
     import re

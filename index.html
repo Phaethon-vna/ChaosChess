@@ -63,14 +63,20 @@ input[type=text], select { width: 100%; border: 2px solid var(--line); border-ra
 #error:empty { display: none; }
 #error { color: #b3261e; font-weight: 700; }
 
-#players { position: fixed; left: 12px; top: 12px; display: grid; gap: 8px; width: 226px; }
+#players { position: fixed; left: 12px; top: 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; width: 226px; }
+@media (min-width: 801px) { #players:has(.goals) { width: 282px; } } /* có mốc gia đình, bộ màu và tên bạn đời thì cần rộng hơn */
 .pl { display: flex; align-items: center; gap: 8px; background: var(--paper); border-radius: 30px; padding: 4px 16px 4px 4px; border: 3px solid #fff; box-shadow: 0 4px 0 #5b463626; line-height: 1.2; }
 .info { flex: 1; min-width: 0; }
 .face { flex: none; display: inline-grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--c); border: 3px solid #fff; overflow: hidden; }
 .face img { width: 112%; height: 112%; object-fit: contain; }
 .pl.turn { border-color: var(--c); translate: 10px 0; }
 .pl.off { opacity: .6; }
-.pl b { overflow: hidden; text-overflow: ellipsis; }
+.pl b { display: flex; align-items: center; gap: 3px; min-width: 0; }
+.pl b > :not(.nm), .pl .money { flex: none; }
+.nm { min-width: 0; flex: 0 40 auto; overflow: hidden; text-overflow: ellipsis; white-space: pre; }
+.nm + .nm { flex-shrink: 1; margin-left: -3px; }
+.duo { display: flex; min-width: 0; gap: 3px; }
+.pl .goals .lord { margin-left: auto; }
 .pl .row { display: flex; justify-content: space-between; gap: 8px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .pl .money { font-weight: 800; }
 .pl .hint { font-size: 13px; }
