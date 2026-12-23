@@ -20,7 +20,7 @@ Chủ phòng chọn **Vô hạn** thay cho số vòng. Ván không có vòng cu�
 
 ### Chế độ Trung Cổ
 
-Chủ phòng chọn **Trung Cổ** thay cho **Ba đảo**. Bàn cờ là một vòng khép kín 40 ô quanh lâu đài, chơi 30, 40 hoặc 50 vòng. Đất chia thành tám khu, mỗi khu ba ô, càng đi càng đắt: từ Ruộng Lúa $60 tới Hoàng Cung $500. Bốn góc là Cổng thành, Ngục tối, Đấu trường và Áp giải.
+Chủ phòng chọn **Trung Cổ** thay cho **Ba đảo**. Bàn cờ là một vòng khép kín 40 ô quanh lâu đài, xếp như cờ tỷ phú cổ điển, chơi 30, 40 hoặc 50 vòng. Có 22 ô đất chia thành tám bộ màu, từ Ruộng Lúa $120 tới Hoàng Cung $800, cùng 4 bến xe ngựa, Cối Xay, Máng Nước, Cơ hội, Khí vận (giống ô Cuộc đời) và hai ô thuế. Bốn góc là Cổng thành, Ngục tối, Quán trọ và Áp giải.
 
 **Ai nhiều Cúp nhất khi hết ván thì thắng.** Bằng Cúp thì so tài sản. Mỗi mùa dài 10 vòng, Cúp đã nhận thì không ai lấy lại được:
 
@@ -30,7 +30,24 @@ Chủ phòng chọn **Trung Cổ** thay cho **Ba đảo**. Bàn cờ là một v
 | Thắng mini game cuối mùa | 1 | 1 |
 | Gom đủ một bộ màu | 1, mỗi người nhiều nhất hai lần trong ván | 1 |
 
-Lãi là tài sản cuối mùa trừ tài sản đầu mùa, nên người nghèo hơn vẫn có thể ăn Cúp của mùa đó. Ai đang phá sản lúc hết mùa thì không có Cúp mùa đó, và lúc hết ván thì xếp sau người chưa phá sản. Chỉ còn một người chưa phá sản thì người đó thắng luôn. Các luật khác giống bàn ba đảo, trừ những gì nói về đảo, cáp treo, cầu trượt và ngã rẽ.
+Lãi là tài sản cuối mùa trừ tài sản đầu mùa, nên người nghèo hơn vẫn có thể ăn Cúp của mùa đó. Ai đang phá sản lúc hết mùa thì không có Cúp mùa đó, và lúc hết ván thì xếp sau người chưa phá sản. Chỉ còn một người chưa phá sản thì người đó thắng luôn.
+
+**Đất và nhà theo luật cờ tỷ phú:**
+
+- **Xây nhà:** đủ cả bộ màu mới được xây. Tới lượt, trước khi đổ xúc xắc, bấm **Xây nhà** (phím B) để xây ở bất kỳ ô nào của bộ, không cần đứng ở đó và không giới hạn số căn. Phải xây đều tay: ô nào ít nhà nhất thì xây trước. Bốn nhà rồi tới khách sạn. Giá mỗi căn là $100, $200, $300, $400 theo bốn cạnh bàn cờ.
+- **Tiền thuê** so với giá đất:
+
+| Đất trống | Đất trống, đủ bộ | 1 nhà | 2 nhà | 3 nhà | 4 nhà | Khách sạn |
+|---|---|---|---|---|---|---|
+| 15% | 30% | 70% | 200% | 480% | 630% | 780% |
+
+- **Bến xe ngựa** ($400): thuê $75, $150, $300 hoặc $600 khi chủ có 1, 2, 3 hoặc 4 bến.
+- **Cối Xay và Máng Nước** ($300): thuê bằng 12 lần số xúc xắc vừa đổ, chủ có cả hai thì 30 lần.
+- **Ngục tối:** tới lượt thì nộp $100 để đi như thường, hoặc đổ xúc xắc: ra đôi thì thoát và đi luôn. Hụt 3 lần thì được thả, lượt sau đi như thường.
+- **Quán trọ:** nghỉ chân, không mất gì. **Cổng thành:** đi qua được $400.
+- **Hỏi mua mảnh cuối** của một bộ đang gom: từ 3 lần giá trị đất, thay vì 8 lần, và không giới hạn số lần mua được trong ván.
+
+Bàn này không có thuế nhập cảnh, thuế nhà đất, giảm tiền thuê cho người nghèo và đất tự sinh tiền. Giá đất đứng yên, chỉ tình huống mới làm lệch. Ba nghề Phi công, Nông dân và Kế toán không có ở bàn này. Mini game, vật phẩm, tình huống và đòi mua đất giống bàn ba đảo.
 
 Cuối ván có 3 danh hiệu bí mật, như "Bao cát" hay "Khách quen nhà tù". Danh hiệu chỉ để vui, không có tiền, nên không làm đổi thứ hạng.
 

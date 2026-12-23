@@ -28,6 +28,8 @@ def play(seed, n, money, rounds=10, castle=False):
         if g.phase == "over":
             break
         if g.phase == "roll":
+            if g.sites() and rng.random() < 0.7:
+                g.build(rng.choice(g.sites())[0])
             if rng.random() < 0.5 and not g.used:
                 g.use_item(rng.randrange(3), rng.randrange(n))
             if g.phase == "roll":
@@ -332,30 +334,33 @@ def test_full_castle_games():
 
 
 def test_castle_board():
-    """Bàn Trung Cổ: một vòng vuông khép kín 40 ô, tám bộ ba ô đất; chơi lại ván thường thì về ba đảo."""
+    """Bàn Trung Cổ: một vòng vuông khép kín 40 ô xếp như cờ tỷ phú cổ điển; chơi lại ván thường thì về ba đảo."""
     g, seen = Game(random.Random(4)), set()
+    brown = lambda i: g.tiles[i]["group"]
     for i in range(4):
         g.add_player(f"P{i}", on=True)
     for _ in range(50):
         g.start(30, True)
         seen.add(str(g.tiles))
         assert g.public()["castle"] and len(g.tiles) == len(g.owner) == len(g.level) == len(g.market) == 40 and 0 < g.treasure < 40
-        assert [g.tiles[i]["type"] for i in (0, JAIL, ARENA, GOJAIL)] == ["go", "jail", "arena", "gojail"]
+        assert [g.tiles[i]["type"] for i in (0, JAIL, ARENA, GOJAIL)] == ["go", "jail", "park", "gojail"]
+        assert [i for i, t in enumerate(g.tiles) if t.get("kind") == "coach"] == [5, 15, 25, 35] and [i for i, t in enumerate(g.tiles) if t.get("kind") == "works"] == [12, 28]
+        assert [i for i, t in enumerate(g.tiles) if t["type"] == "chance"] == [7, 22, 36] and [i for i, t in enumerate(g.tiles) if t["type"] == "life"] == [2, 17, 33]
+        assert [i for i, t in enumerate(g.tiles) if t["type"] == "tax"] == [4, 38] and brown(1) == brown(3) != brown(6) == brown(8) == brown(9) and brown(37) == brown(39)
         at = [(t["x"], t["z"]) for t in g.tiles]
         assert len(set(at)) == 40 and all(max(map(abs, c)) == 5 for c in at)
         for i, t in enumerate(g.tiles):
             j, = t["next"]
             assert j == (i + 1) % 40 and abs(at[i][0] - at[j][0]) + abs(at[i][1] - at[j][1]) == 1 and t["tier"] == 0
-        lands = [t for t in g.tiles if t["type"] == "land"]
-        assert [t["name"] for t in lands] == [name for names in game.CASTLE for name in names]
+        lands = [t for t in g.tiles if "build" in t]
+        assert len(lands) == 22 and [(t["name"], t["price"]) for t in lands] == [one for group in game.CASTLE for one in group]
         assert [t["price"] for t in lands] == sorted(t["price"] for t in lands)
-        assert not any(t["type"] in ("event", "tax", "job") for t in g.tiles[:10])
-        assert not any("Phi công" in p["pick"] for p in g.players)
+        assert not any({"Phi công", "Nông dân", "Kế toán"} & set(p["pick"]) for p in g.players)
         for key in game.TWISTS:  # tình huống nói về đảo, tầng thì không bao giờ bốc trúng
             g.deck = [key]
             g.stir()
             assert g.twist not in game.NOT_CASTLE
-    assert len(seen) == 50
+    assert len(seen) == 1  # bàn cổ điển, ván nào cũng như nhau
     g.reset()
     assert not g.castle and len(g.tiles) == len(g.owner) > RING_TILES
 
@@ -390,6 +395,104 @@ def test_castle_cups():
     assert g.phase in ("show", "over") and g.icon == "award"
 
 
+def castle_game(money=5000):
+    g = Game(random.Random(7))
+    for i in range(3):
+        g.add_player(f"P{i}", on=True)
+    g.start(30, True)
+    g.offer = None
+    for p in g.players:
+        p.update(pick=None, job="Ca sĩ phòng trà", money=money)
+    g.turn, g.twist, g.chain = 0, None, 0
+    g.begin_roll()
+    return g
+
+
+def test_castle_build():
+    """Đủ bộ mới được xây, xây từ xa và đều tay, bốn nhà rồi tới khách sạn; dừng ở đất mình thì không xây."""
+    g = castle_game()
+    g.owner[1] = 0
+    assert g.sites() == []  # mới có một nửa bộ
+    g.owner[3], g.players[0]["pos"] = 0, 20
+    assert g.sites() == [[1, 100], [3, 100]]
+    g.build(1)
+    assert g.level[1] == 1 and g.players[0]["money"] == 4900 and g.phase == "roll" and g.sites() == [[3, 100]]
+    for bad in (1, 6, 5, None, "3", True, -1):
+        g.build(bad)
+    assert sum(g.level) == 1 and g.players[0]["money"] == 4900
+    for _ in range(9):
+        g.build(g.sites()[0][0])
+    assert g.level[1] == g.level[3] == game.HOTEL and g.sites() == [] and "khách sạn" in g.msg and g.players[0]["money"] == 4000
+    assert g.value(1) == 120 + 5 * 100
+    g.owner[3], g.level[1], g.level[3] = 1, 0, 0
+    assert g.sites() == []
+    g.owner[3] = 0
+    g.players[0]["money"] = 99
+    assert g.sites() == []
+    g.players[0].update(money=5000, job="Thợ xây")
+    assert g.sites()[0][1] == 50
+    g.turn = 1
+    assert g.sites() == []  # đất của người khác
+    g.turn = 0
+    g.players[0]["pos"] = 1
+    g.land()
+    assert g.phase == "show" and g.offer is None  # về đất mình không còn hỏi nâng cấp
+    g.owner = [0 if t.get("kind") else -1 for t in g.tiles]
+    g.begin_roll()
+    assert g.sites() == []  # bến xe và công xưởng thì không xây được
+
+
+def test_castle_rent():
+    """Thuê theo số nhà, đất trống đủ bộ gấp đôi; bến xe gấp đôi theo số bến; công xưởng theo xúc xắc; không giảm cho người nghèo, không thuế nhập cảnh."""
+    g = castle_game()
+    g.owner[37] = 1
+    assert g.rent(37) == round(700 * game.CASTLE_RENT[0])
+    g.owner[39] = 1
+    assert g.rent(37) == 2 * round(700 * game.CASTLE_RENT[0])
+    for level in range(1, game.HOTEL + 1):
+        g.level[37] = level
+        assert g.rent(37) == round(700 * game.CASTLE_RENT[level])
+    for n, i in enumerate((5, 15, 25, 35)):
+        g.owner[i] = 1
+        assert g.rent(5) == game.COACH_RENT * 2 ** n
+    g.owner[12], g.dice = 1, [3, 4]
+    assert g.rent(12) == 7 * game.WORKS_RENT[0]
+    g.owner[28] = 1
+    assert g.rent(12) == 7 * game.WORKS_RENT[1]
+    g.players[0]["money"] = 100
+    assert g.discount(0, 1) == 1 and g.toll(39) == 0 and g.land_tax(1) == 0
+
+
+def test_castle_jail():
+    """Trong ngục: nộp tiền thì đổ xúc xắc như thường, đổ đôi thì ra luôn, hụt ba lần thì được thả, không đủ tiền thì chỉ còn cách đổ."""
+    def jailed(money=5000):
+        g = castle_game(money)
+        g.go_jail()
+        g.begin_roll()
+        return g, g.players[0]
+    g, p = jailed()
+    assert g.phase == "buy" and g.offer["bail"] and p["pos"] == JAIL
+    g.decide(True)
+    assert g.phase == "roll" and p["money"] == 5000 - game.BAIL and p["skip"] == ""
+    g, p = jailed()
+    g.rng.randint = lambda a, b: 2
+    g.decide(False)
+    assert g.phase not in ("roll", "buy") and p["skip"] == "" and p["money"] >= 5000 and "thoát ngục" in g.msg
+    g, p = jailed()
+    for n in range(game.JAIL_TURNS):
+        rolls = iter((1, 2))
+        g.rng.randint = lambda a, b: next(rolls)
+        assert p["skip"] == "jail" and p["tries"] == n
+        g.decide(False)
+        assert p["pos"] == JAIL and p["money"] == 5000
+        if n < game.JAIL_TURNS - 1:
+            g.turn = 0
+            g.begin_roll()
+    assert p["skip"] == "" and p["tries"] == 0
+    g, p = jailed(game.BAIL - 1)
+    assert g.phase != "buy" and g.offer is None  # không đủ tiền thì tự đổ
+
+
 def test_castle_set_cups():
     """Đủ một bộ màu lần đầu được một Cúp, mỗi người nhiều nhất hai lần, mất bộ rồi gom lại không được thêm."""
     g = Game(random.Random(6))
@@ -406,6 +509,8 @@ def test_castle_set_cups():
     assert g.pair_up() and g.cups == [1, 1]
     give(0, 0)
     assert g.pair_up() == "" and g.cups == [1, 1]
+    give(8, 0)
+    assert g.pair_up() == "" and g.cups == [1, 1]  # đủ bốn bến xe không phải là bộ màu
     give(1, 0)
     give(2, 0)
     assert g.pair_up() and g.cups == [2, 1] and g.pair_up() == ""

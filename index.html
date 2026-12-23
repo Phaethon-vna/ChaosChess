@@ -174,6 +174,7 @@ input[type=text], select { width: 100%; border: 2px solid var(--line); border-ra
 .keys kbd { display: grid; place-items: center; min-width: 38px; height: 38px; padding: 0 12px; font: 800 16px "Baloo 2", sans-serif; background: #fff; border: 3px solid var(--line); border-radius: 12px; box-shadow: 0 4px 0 var(--line); transition: transform .06s; }
 .wasd kbd { padding: 0; }
 .keys kbd.on { background: #ffb938; border-color: #e8961e; box-shadow: 0 1px 0 #e8961e; transform: translateY(3px); }
+#action .site { border-left: 10px solid var(--c); }
 #action .btns .face { width: 36px; height: 36px; }
 .face.wait { filter: grayscale(1); opacity: .45; }
 #action { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); min-width: 240px; max-width: 440px; padding: 12px 16px; text-align: center; display: grid; gap: 8px; }
@@ -453,7 +454,9 @@ td:last-child { text-align: right; }
 <div id="help" class="panel" role="dialog" aria-label="Luật chơi" hidden>
   <h2>Chơi thế nào?</h2>
   <p><b>Thắng</b> Giàu nhất khi hết vòng, hoặc là người duy nhất chưa phá sản.</p>
-  <p><b>Bàn Trung Cổ</b> Một vòng khép kín 40 ô quanh lâu đài, chơi 30, 40 hoặc 50 vòng. Ai nhiều Cúp nhất khi hết ván thì thắng, bằng Cúp thì so tài sản. Hết mỗi mùa 10 vòng, xếp hạng theo tiền lãi trong mùa: 3, 2, 1, 0 Cúp, mùa cuối nhân đôi. Thắng mini game cuối mùa được 1 Cúp. Gom đủ một bộ màu được 1 Cúp, mỗi người nhiều nhất hai lần. Luật nói về đảo, cáp treo và ngã rẽ không áp dụng ở bàn này.</p>
+  <p><b>Bàn Trung Cổ</b> Cờ tỷ phú cổ điển quanh lâu đài: một vòng 40 ô, chơi 30, 40 hoặc 50 vòng. Ai nhiều Cúp nhất khi hết ván thì thắng, bằng Cúp thì so tài sản. Hết mỗi mùa 10 vòng, xếp hạng theo tiền lãi trong mùa: 3, 2, 1, 0 Cúp, mùa cuối nhân đôi. Thắng mini game cuối mùa được 1 Cúp. Gom đủ một bộ màu được 1 Cúp, mỗi người nhiều nhất hai lần.</p>
+  <p><b>Xây nhà ở Trung Cổ</b> Đủ cả bộ màu mới được xây. Tới lượt, trước khi đổ xúc xắc, bấm <b>Xây nhà</b> (B) để xây ở bất kỳ ô nào của bộ, không cần đứng ở đó. Phải xây đều tay, bốn nhà rồi tới khách sạn. Đất trống mà đủ bộ thì thuê gấp đôi.</p>
+  <p><b>Bến xe, công xưởng, ngục</b> Có thêm mỗi bến xe ngựa thì thuê gấp đôi. Cối Xay và Máng Nước thu theo số xúc xắc: 12 lần, có cả hai thì 30 lần. Vào ngục thì nộp $100 để đi luôn, hoặc đổ đôi mới ra, hụt 3 lần thì được thả. Quán trọ là chỗ nghỉ miễn phí. Bàn này không có thuế nhập cảnh, không giảm tiền thuê cho người nghèo, đất không tự sinh tiền.</p>
   <p><b>Chế độ Vô hạn</b> Không có vòng cuối, không tính ai giàu nhất. Thắng khi là người cuối cùng chưa phá sản, hoặc nhờ <b>Cuộc đời viên mãn</b>: cùng lúc đã kết hôn, có con, từng mở quán, có nhà (một ô đất có nhà) và có $5000 tiền mặt. Năm biểu tượng dưới tên cho biết bạn đạt mấy mốc. Ô Cuộc đời thường ra đúng mốc bạn còn thiếu.</p>
   <p><b>Nhịp ván</b> Đầu ván <b>Êm đềm</b>, toàn chuyện nhẹ. Giữa ván <b>Nóng dần</b>. Cuối ván <b>Hỗn loạn</b>: động đất, ma ám, bàn cờ đảo lộn, giá đất lên xuống mạnh hơn. Tên giai đoạn ghi trên thẻ tình huống đầu vòng, số vòng ở góc trên cũng đổi màu theo.</p>
   <p><b>Lượt đi</b> Đổ xúc xắc, dừng ở đất trống thì mua. Ai giẫm vào đất bạn phải trả tiền thuê, và tiền thuê tăng sau mỗi vòng. Nghèo hơn chủ đất thì được giảm, nhiều nhất một nửa.</p>

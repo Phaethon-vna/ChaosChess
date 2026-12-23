@@ -232,6 +232,8 @@ def handle(conn, m):
         game.bid(game.players.index(p), m.get("amount"))
     elif t == "fold":
         game.fold(game.players.index(p))
+    elif t == "build" and mine:
+        game.build(m.get("tile"))
     elif t == "repay" and mine:
         game.repay()
     elif t == "job" and game.phase == "jobs":

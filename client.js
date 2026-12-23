@@ -438,7 +438,7 @@ function cardArt(key, mood) {
 const pic = (key) => el("img", { className: "pic", alt: "", src: photo(key, () => new THREE.Mesh(propGeometry(key), propMat())) });
 const HAT_FRAME = new THREE.Sphere(new THREE.Vector3(0, 1.12, 0), 1.35);
 const facePic = (kind, look = {}) => el("img", { alt: "", src: photo(`face${kind}-${look.skin ?? 0}-${look.hat ?? 0}-${look.gear ?? 0}`, () => buildAnimal(kind, look), look.hat ? HAT_FRAME : PET_FRAME) });
-const TILE_BG = { go: "#c9f0bf", chance: "#ffe3a6", tax: "#e4d9f5", jail: "#d8deea", arena: "#ffc9b3", gojail: "#c6d5f3", land: "#fff6e3", ladder: "#bfe9f5", slide: "#ffc9d2", life: "#ffcfe4", job: "#c8ebdd", station: "#d5e9f3", gift: "#fff0a0", event: "#d9c9f7" };
+const TILE_BG = { go: "#c9f0bf", chance: "#ffe3a6", tax: "#e4d9f5", jail: "#d8deea", arena: "#ffc9b3", gojail: "#c6d5f3", land: "#fff6e3", ladder: "#bfe9f5", slide: "#ffc9d2", life: "#ffcfe4", job: "#c8ebdd", station: "#d5e9f3", park: "#d3ecc4", gift: "#fff0a0", event: "#d9c9f7" };
 const tileColor = (t) => (t.type === "land" ? GROUPS[t.group] : TILE_BG[t.type]);
 const WAYS = ["#ff8a5c", "#5cbcec"]; // màu đường chính và lối tắt khi chọn ngã rẽ
 
@@ -938,11 +938,14 @@ const plantProps = (key, list) => batch(propGeometry(key, list.length > 4), prop
 // một dòng giải thích cho từng loại ô, hiện khi rê chuột
 const TILE_INFO = {
   go: "Đi qua được thưởng", chance: "Rút một thẻ hên xui", tax: "Nộp $150", jail: "Ghé thăm, không sao cả", arena: "Cả bàn vào mini game",
-  gojail: "Vào tù, mất một lượt", ladder: "Cáp treo lên tầng trên, phí $100", slide: "Trượt xuống tầng dưới, phí $50", station: "Khu của chung, không ai mua được", life: "Một biến cố cuộc đời", job: "Bắt buộc chọn một trong ba nghề", gift: "Nhận một vật phẩm",
+  gojail: "Vào tù, mất một lượt", ladder: "Cáp treo lên tầng trên, phí $100", slide: "Trượt xuống tầng dưới, phí $50", station: "Khu của chung, không ai mua được", park: "Nghỉ chân, không mất gì", life: "Một biến cố cuộc đời", job: "Bắt buộc chọn một trong ba nghề", gift: "Nhận một vật phẩm",
   hole: "Văng tới ô bất kỳ", thief: "Móc ít nhất $400 của người nhiều tiền nhất", swap: "Đổi chỗ với một người", freeze: "Mất lượt sau",
   meteor: "Phá một ô đất bất kỳ", back: "Lùi 2 đến 6 ô", landswap: "Đổi một ô đất với người khác", rich: "Mất 10% tài sản", revolution: "Chia đều tiền mặt cả bàn",
   casino: "Cược 20% tiền mặt: thắng gấp đôi hoặc mất", tunnel: "Chui hầm, ra ở ô cách 8 tới 15 ô phía trước", police: "Phạt 10% tiền mặt vào rương kho báu", wallet: "Đổi tiền mặt với một người ngẫu nhiên", fiesta: "Cả bàn góp tiền mừng tân gia",
 };
+const infoOf = (t) => (t.type === "tax" ? `Nộp $${t.price}` : t.type === "gojail" && S.castle ? "Vào ngục, nộp tiền hoặc đổ đôi mới được ra" : TILE_INFO[t.key ?? t.type]);
+/** Tiền thuê ô i; Cối Xay và Máng Nước tính theo số điểm vừa đổ nên ghi số lần nhân. */
+const rentText = (i) => (tiles[i].times ? `${tiles[i].times[tiles.filter((t, k) => t.times && S.owner[k] === S.owner[i]).length - 1]} × xúc xắc` : cash(S.rent[i]));
 const cash = (n) => (n < 0 ? "−" : "") + "$" + (Math.abs(n) >= 10000 ? (Math.abs(n) / 1000).toFixed(1).replace(".0", "") + "k" : Math.abs(n));
 
 /** Mặt ô: miếng bo tròn một màu, nửa trên để trống đặt đồ vật, nửa dưới là chữ. Đất có chủ thì dải dưới mang màu của chủ kèm tiền thuê. */
@@ -950,14 +953,15 @@ function tileFace(t, owner, rent, price = t.price, trend = 0) {
   return canvasTexture(256, 256, (c) => {
     const base = new THREE.Color(tileColor(t)), soft = (k) => "#" + base.clone().lerp(new THREE.Color("#ffffff"), k).getHexString();
     c.beginPath(); c.roundRect(6, 6, 244, 244, 52); c.clip();
-    c.fillStyle = soft(0.6); c.fillRect(0, 0, 256, 256);
+    c.fillStyle = t.build ? "#fdf3dc" : soft(0.6); c.fillRect(0, 0, 256, 256);
+    if (t.build) { c.fillStyle = tileColor(t); c.fillRect(0, 0, 256, 100); c.fillStyle = "#4a3a2c"; c.fillRect(0, 100, 256, 6); } // bàn Trung Cổ: dải màu của bộ ở đầu ô như cờ tỷ phú
     if (t.type === "go") for (let k = 0; k < 16; k++) for (const [x, y] of [[k * 16, 0], [k * 16, 240], [0, k * 16], [240, k * 16]]) { c.fillStyle = (k + (x + y) / 16) % 2 ? "#2f2a3a" : "#ffffff"; c.fillRect(x, y, 16, 16); } // viền caro như vạch xuất phát
     c.textAlign = "center"; c.textBaseline = "middle";
     const text = (s, y, size, color) => { c.font = `800 ${size}px 'Baloo 2', sans-serif`; c.fillStyle = color; c.fillText(s, 128, y, 230); };
     if (t.type === "land") {
       c.fillStyle = owner < 0 ? "#fffaf0" : COLORS[owner]; c.fillRect(0, 168, 256, 88);
       text(t.name, 138, 54, "#33261e");
-      text((trend > 0 ? "▲" : trend < 0 ? "▼" : "") + cash(owner >= 0 ? rent : price), 203, 60, owner >= 0 ? "#ffffff" : trend > 0 ? "#1d7f39" : trend < 0 ? "#c2352c" : "#33261e");
+      text((trend > 0 ? "▲" : trend < 0 ? "▼" : "") + (owner >= 0 ? rent : cash(price)), 203, 60, owner >= 0 ? "#ffffff" : trend > 0 ? "#1d7f39" : trend < 0 ? "#c2352c" : "#33261e");
     } else { // tên dài thì xuống dòng ở khoảng trắng gần giữa nhất, để chữ vẫn to
       const cuts = [...t.name].flatMap((x, k) => (x === " " ? [k] : [])).sort((a, b) => Math.abs(a - t.name.length / 2) - Math.abs(b - t.name.length / 2));
       if (t.name.length < 8 || !cuts.length) text(t.name, 176, 60, "#33261e");
@@ -1126,20 +1130,25 @@ function redrawTiles(n) {
     const m = tileObjs[i]?.top.material;
     if (!m) continue;
     m.map.dispose();
-    m.map = tileFace(tiles[i], S.owner[i], S.rent[i], S.price[i], S.trend[i]);
+    m.map = tileFace(tiles[i], S.owner[i], S.owner[i] >= 0 ? rentText(i) : "", S.price[i], S.trend[i]);
   }
 }
 const trendText = (i) => (S.trend[i] ? ` (${S.trend[i] > 0 ? "▲" : "▼"}${Math.abs(S.trend[i])}%)` : "");
 function updateBoard() {
   S.owner.forEach((o, i) => {
-    const obj = tileObjs[i], { houses } = obj, face = `${o},${S.rent[i]},${S.price[i]},${S.trend[i]}`;
+    const obj = tileObjs[i], { houses } = obj, face = `${o},${o >= 0 ? rentText(i) : ""},${S.price[i]},${S.trend[i]}`;
     if (obj.face !== face) { obj.face = face; staleFaces.add(i); } // đổi chủ, đổi giá hoặc tiền thuê tăng
     if (o < 0) _c.set(tileColor(tiles[i])).multiplyScalar(0.86); else _c.set(COLORS[o]); // gối mang màu chủ đất
     pads.setColorAt(i, _c);
-    if (houses.children.length !== S.level[i] * 2) {
+    if ((houses.userData.level ?? 0) !== S.level[i]) {
+      houses.userData.level = S.level[i];
       [...houses.children].forEach(dispose);
-      for (let k = 0; k < S.level[i]; k++) {
-        const [hx, hz] = [[-0.86, 0.1], [0.86, 0.1], [-0.86, 0.55]][k]; // đứng hai bên công trình
+      if (S.level[i] > 4) { // khách sạn thay cho bốn căn nhà
+        mesh(box(0.42, 0.62, 0.5), "#e0483e", -0.84, 0.31, 0.3, houses);
+        mesh(box(0.5, 0.1, 0.58), "#ffd35a", -0.84, 0.66, 0.3, houses);
+        for (const y of [0.2, 0.44]) mesh(box(0.3, 0.1, 0.02), "#fff3c4", -0.84, y, 0.56, houses);
+      } else for (let k = 0; k < S.level[i]; k++) {
+        const [hx, hz] = [[-0.86, 0.1], [0.86, 0.1], [-0.86, 0.55], [0.86, 0.55]][k]; // đứng hai bên công trình
         mesh(box(0.32, 0.28, 0.3), "#fffaf0", hx, 0.14, hz, houses);
         mesh(new THREE.ConeGeometry(0.29, 0.24, 4), "#ff7d6b", hx, 0.4, hz, houses).rotation.y = Math.PI / 4;
       }
@@ -1174,10 +1183,10 @@ function reachable() {
 }
 const tileText = (i) => {
   const t = tiles[i], o = S.owner[i];
-  return t.type !== "land" ? TILE_INFO[t.key ?? t.type] : o < 0 ? `Chưa có chủ, giá $${S.price[i]}${trendText(i)}` : `Của ${S.players[o].name}, thuê $${S.rent[i]}. Giá đất $${S.price[i]}${trendText(i)}`;
+  return t.type !== "land" ? infoOf(t) : o < 0 ? `Chưa có chủ, giá $${S.price[i]}${trendText(i)}` : `Của ${S.players[o].name}, thuê ${rentText(i)}. Giá đất $${S.price[i]}${trendText(i)}`;
 };
 /** Giá hoặc tiền thuê ngắn gọn, ghi trên nút chọn đường. */
-const tileTag = (i) => (tiles[i].type !== "land" ? "" : S.owner[i] < 0 ? `$${S.price[i]}` : S.owner[i] === S.turn ? "(đất nhà)" : `−${cash(S.rent[i])}`);
+const tileTag = (i) => (tiles[i].type !== "land" ? "" : S.owner[i] < 0 ? `$${S.price[i]}` : S.owner[i] === S.turn ? "(đất nhà)" : `−${rentText(i)}`);
 function showTip(i, x, y) {
   const tip = $("#tip");
   tip.hidden = false;
@@ -2625,7 +2634,7 @@ function stateSounds(old, s) {
   if (dealing(s) && changed) sfx("turn");
   if (s.offer?.bids?.length > (old.offer?.bids?.length ?? 0)) sfx("coin");
   if (["buy", "price", "bid", "ask"].includes(old.phase) && s.owner.some((o, i) => o !== old.owner[i])) sfx("buy");
-  else if (old.phase === "buy" && s.level.some((v, i) => v > old.level[i])) sfx("build");
+  else if (["buy", "roll"].includes(old.phase) && s.turn === old.turn && s.level.some((v, i) => v > old.level[i])) sfx("build");
   else if (me && was && s.phase !== "lobby" && old.phase !== "lobby" && me.money !== was.money) sfx(me.money > was.money ? "coin" : "lose");
   if (changed && s.phase === "result") sfx(s.result.find((r) => r.i === s.you)?.place === 1 ? "win" : "end");
   if (changed && s.phase === "over") sfx("victory");
@@ -2735,6 +2744,7 @@ function onState(s) {
   else if (s.twist[5] != null && prev && (prev.phase !== "show" || prev.icon !== "twist")) startIsle(s.twist[0], s.twist[5]);
   if (s.phase !== "roll" || s.turn !== s.you || s.used) picked = null;
   if (s.phase !== "roll" || !s.wish.some(([i]) => i === wishing)) wishing = null;
+  if (!s.sites.length || s.turn !== s.you) building = false;
   stateSounds(prev, s);
   if (prev && entered && s.phase !== "lobby") watchVisit(prev, s);
   if (s.phase === "lobby") diary.length = 0;
@@ -2793,6 +2803,7 @@ for (const t of ["pointerup", "pointercancel", "blur"]) addEventListener(t, () =
 
 let rounds = 20, castle = false, drilling = false; // castle: chọn chế độ Trung Cổ; số vòng đang chọn; danh sách mini game để tập có đang mở không
 let picked = null; // ô đồ đang chờ chọn mục tiêu
+let building = false; // đang mở danh sách ô xây được nhà
 let wishing = null; // ô đất đang chọn giá để hỏi mua
 function useSlot(i) {
   const key = S.players[S.you]?.items[i];
@@ -2862,7 +2873,7 @@ function watch(i) {
 function setRows(set, me) {
   return set.map((k) => {
     const o = S.owner[k];
-    return el("div", { className: "row" }, el("i", { className: o === me ? "own" : "", textContent: o === me && S.level[k] ? S.level[k] : "" }), tiles[k].name,
+    return el("div", { className: "row" }, el("i", { className: o === me ? "own" : "", textContent: o === me && S.level[k] ? (tiles[k].build && S.level[k] > 4 ? "★" : S.level[k]) : "" }), tiles[k].name,
       o === me ? "" : o >= 0 ? el("small", {}, dot(o), S.players[o].name) : el("small", { textContent: `trống · $${S.price[k]}` }));
   });
 }
@@ -2875,7 +2886,7 @@ function landsOf(i) {
 const WEALTH = [["Tiền", "#6fc47c"], ["Đất", "#ffb84d"], ["Gia đình", "#ff8fb0"]];
 /** Tài sản tách làm ba: tiền mặt, đất, gia đình. Cách tính đất giống value() của máy chủ. */
 function wealth(i) {
-  const p = S.players[i], land = tiles.reduce((sum, t, k) => sum + (S.owner[k] === i ? S.price[k] + S.level[k] * Math.floor(S.price[k] / 2) : 0), 0);
+  const p = S.players[i], land = tiles.reduce((sum, t, k) => sum + (S.owner[k] === i ? landValue(k) : 0), 0);
   return [p.money, land, p.worth + p.debt - p.money - land];
 }
 function stackBar(parts, share) {
@@ -3044,8 +3055,8 @@ function renderEcon(playing) {
     el("div", { className: `mood ${mood[1]}` }, mood[0], el("span", { className: "hint", textContent: " · so với đầu ván" })),
     line,
     S.trend[best[0]] > 0 ? move1(best[0], "Tăng mạnh") : "", S.trend[best.at(-1)] < 0 ? move1(best.at(-1), "Giảm mạnh") : "",
-    el("div", { className: "row" }, el("span", { textContent: "Rương" }), el("b", { className: "fit", textContent: cash(S.treasure[1]) }), el("span", { textContent: `Nhập cảnh ${S.twist?.[0] === "customs" ? 50 : 10}%` })),
-    el("div", { className: "hint", textContent: "Cuối vòng: thuế nhà đất 5% mỗi ô, 10% nếu có 2 ô cùng màu, 25% nếu đủ bộ; tiêu 15% số tiền mặt trên $2000" }),
+    el("div", { className: "row" }, el("span", { textContent: "Rương" }), el("b", { className: "fit", textContent: cash(S.treasure[1]) }), S.castle ? "" : el("span", { textContent: `Nhập cảnh ${S.twist?.[0] === "customs" ? 50 : 10}%` })),
+    el("div", { className: "hint", textContent: `Cuối vòng: ${S.castle ? "" : "thuế nhà đất 5% mỗi ô, 10% nếu có 2 ô cùng màu, 25% nếu đủ bộ; "}tiêu 15% số tiền mặt trên $2000` }),
     lasting ? el("div", { className: "law", textContent: lasting }) : "",
     ...S.threats.map(([i, text]) => { const d = el("div", { className: "threat" }, el("b", { textContent: S.players[i].name }), ` ${text}!`); d.style.setProperty("--c", COLORS[i]); return d; }),
     el("div", { className: "row" }, el("span", { textContent: "Tài sản" }), el("b", { textContent: `${S.players[top[0]].name} giữ ${Math.round((100 * top[1]) / total)}%` })), bar);
@@ -3068,7 +3079,7 @@ function renderTicker(playing) {
 }
 
 /** Giá trị đất và nhà ở ô i, giống value() của máy chủ. */
-const landValue = (i) => S.price[i] + S.level[i] * Math.floor(S.price[i] / 2);
+const landValue = (i) => S.price[i] + S.level[i] * (tiles[i].build ?? Math.floor(S.price[i] / 2));
 /** Phần ra giá trên thẻ. Phím số bấm các nút này; Enter thì không, để khỏi lỡ tay mua. */
 function saleBox(o) {
   const name = (i) => S.players[i].name, me = S.players[S.you], mine = dealing(S);
@@ -3109,7 +3120,7 @@ function renderCard() {
     return true;
   }
   const item = ITEMS[S.icon], meeting = S.icon === "meet" && S.meet != null, slip = S.icon === "peel", land = t?.type === "land" && !item && !meeting && !slip, owner = land ? S.owner[S.at] : -1;
-  const info = meeting ? "Đi ngang mặt nhau, và thế là…" : slip ? "Ai vứt ra đây vậy?" : item ? item[1] : land ? (owner < 0 ? `Giá $${S.price[S.at]}${trendText(S.at)}` : `Đất của ${S.players[owner].name}, thuê $${S.rent[S.at]}`) : t ? TILE_INFO[t.key ?? t.type] : "";
+  const info = meeting ? "Đi ngang mặt nhau, và thế là…" : slip ? "Ai vứt ra đây vậy?" : item ? item[1] : land ? (owner < 0 ? `Giá $${S.price[S.at]}${trendText(S.at)}` : `Đất của ${S.players[owner].name}, thuê ${rentText(S.at)}`) : t ? infoOf(t) : "";
   const kids = [
     (fire && !sale) || S.icon === "season" ? "" : el("div", { className: "who" }, faceOf(fire ? o.host : S.turn), S.players[fire ? o.host : S.turn].name, ...(meeting ? [" ×", faceOf(S.meet), S.players[S.meet].name] : [])),
     cardArt(S.art || (t && !item ? artOf(t) : S.icon), meeting ? "chaos" : slip ? "bad" : item ? "item" : S.icon === "champ" ? "win" : land ? GROUPS[t.group] : undefined),
@@ -3254,9 +3265,18 @@ function renderHud() {
       const floor = S.wish.find(([i]) => i === wishing)[1], sums = [1, 1.25, 1.5, 2].map((k) => Math.floor(floor * k)).filter((v) => v <= cur.money);
       kids.push(el("p", {}, "Trả giá ", el("b", { textContent: tiles[wishing].name }), ` của ${name(S.owner[wishing])}, đất đáng $${landValue(wishing)}`));
       kids.push(btns(...sums.map((amount, k) => { const b = btn(`${k + 1}. $${amount}`, { t: "ask", tile: wishing, amount }); b.classList.add("wish"); return b; }), el("button", { textContent: "Hủy", onclick: () => { wishing = null; renderHud(); } })));
+    } else if (mine && building) {
+      kids.push(el("p", {}, el("b", { textContent: "Xây ở đâu? " }), "Bốn nhà rồi tới khách sạn"));
+      kids.push(btns(...S.sites.map(([i, cost], k) => {
+        const b = btn(`${k + 1}. ${tiles[i].name} ${S.level[i] > 3 ? "khách sạn" : `nhà ${S.level[i] + 1}`} ${cash(cost)}`, { t: "build", tile: i });
+        b.classList.add("wish", "site");
+        b.style.setProperty("--c", GROUPS[tiles[i].group]);
+        return b;
+      }), el("button", { textContent: "Xong", onclick: () => { building = false; renderHud(); } })));
     } else if (mine) {
       const pay = Math.min(cur.debt, Math.floor(cur.money / 100) * 100); // giống repay() của máy chủ
       kids.push(btns(btn("Đổ xúc xắc ⏎", { t: "roll" }, true), ...(pay > 0 ? [btn(`Trả nợ ${cash(pay)}`, { t: "repay" })] : []),
+        ...(S.sites.length ? [el("button", { textContent: "Xây nhà (B)", onclick: () => { building = true; renderHud(); } })] : []),
         ...S.wish.map(([i]) => el("button", { textContent: `Hỏi mua ${tiles[i].name}`, title: "Mảnh cuối của một bộ màu bạn đang gom", onclick: () => { wishing = i; renderHud(); } }))));
     }
     else kids.push(el("p", { textContent: `Lượt của ${cur.name}` }));
@@ -3538,16 +3558,18 @@ addEventListener("keydown", (e) => {
     if (n) return void (e.repeat || say((+n[1] + 9) % 10));
     if (e.code === "Escape") return toggleChat(false);
   }
-  const digit = /^(?:Digit|Numpad)([1-5])$/.exec(e.code);
+  const digit = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
   if (digit && canRoll() && !e.repeat) {
     const k = digit[1] - 1;
-    if (wishing !== null) return tap($("#action").querySelectorAll(".wish")[k]);
+    if (wishing !== null || building) return tap($("#action").querySelectorAll(".wish")[k]);
     return tap(picked === null ? $("#bag").children[k] : $("#action").querySelectorAll(".target")[k]);
   }
   if (digit && S.phase === "fork" && S.turn === S.you && !e.repeat) return tap($("#action").querySelectorAll(".way")[digit[1] - 1]);
   if (digit && S.phase === "jobs" && !e.repeat) return tap($("#action").querySelectorAll(".jobs button")[digit[1] - 1]);
   if (digit && !peek && S.phase === "buy" && S.turn === S.you && !e.repeat) return tap($("#card").querySelectorAll(".jobs button")[digit[1] - 1]);
   if (digit && !peek && dealing(S) && !e.repeat) return tap($("#card").querySelectorAll(".btns button")[digit[1] - 1]);
+  if (code === "KeyB" && !e.repeat && canRoll() && S.sites.length) { building = !building; wishing = picked = null; return renderHud(); }
+  if (e.code === "Escape" && building) { building = false; return renderHud(); }
   if (e.code === "Escape" && wishing !== null) { wishing = null; return renderHud(); }
   if (e.code === "Escape" && picked !== null) { picked = null; return renderHud(); }
   if (KEYMAP[code]) {
