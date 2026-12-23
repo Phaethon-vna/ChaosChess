@@ -73,5 +73,5 @@ Cần internet để tải three.js và font. Điều khiển: WASD/mũi tên đ
 - Lễ trao giải: hết số vòng thì trao 3 danh hiệu bí mật cho vui (vào tù nhiều nhất, bị phá nhiều nhất...), không kèm tiền, rồi lên bục theo tài sản, kèm thanh màu cho biết tài sản của mỗi người từ đâu ra.
 
 ## Sửa game
-- `game.py`: bàn cờ, giá đất, thẻ Cơ hội, tiền thưởng. `minigames.py`: các mini game và biến tấu.
+- `game.py`: bàn cờ, giá đất, thẻ Cơ hội, tiền thưởng. `minigames.py`: các mini game và biến tấu. `anhquoc.py`: tên và lời kể kiểu nước Anh xưa của bàn Trung Cổ; số vòng giữa hai mini game của bàn này là `MINI_EVERY` trong `game.py`.
 - `sound.js`: tiếng môi trường, hiệu ứng và nhạc mini game tổng hợp bằng WebAudio; nhạc bàn cờ là file CC0 trong `music/`. Người chơi tự chọn nhạc trên máy mình trong Cài đặt: file cất ở trình duyệt, không qua máy chủ. Nhạc chung cho cả phòng: chủ phòng dán link SoundCloud trong Cài đặt (phát bằng thanh của SoundCloud, link cất ở `nhac/soundcloud.txt`), hoặc thả file (mp3, ogg, m4a, wav, flac) vào `nhac/ban-co`, `nhac/mini-game` và `nhac/chu-de` (phòng chờ, vòng cuối, màn kết thúc) rồi tải lại trang; thư mục này không lên GitHub, chỉ nên bỏ nhạc bạn có quyền chia sẻ. `stickers.js`: emoji và câu chat nhanh. `client.js`: phần vẽ 3D. `server.py`: mạng. Kiểm tra: `python test_game.py`

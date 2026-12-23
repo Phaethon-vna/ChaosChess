@@ -20,14 +20,14 @@ Chủ phòng chọn **Vô hạn** thay cho số vòng. Ván không có vòng cu�
 
 ### Chế độ Trung Cổ
 
-Chủ phòng chọn **Trung Cổ** thay cho **Ba đảo**, rồi mỗi người chọn một vai: Hiệp sĩ, Pháp sư, Chiến binh, Cung thủ hoặc Đạo tặc. Vai chỉ khác hình dáng, không ai được trùng ai. Trong ván Trung Cổ, vai này thay cho con thú và ảnh PNG, kể cả trong mini game. Bàn cờ là một vòng khép kín 52 ô quanh lâu đài, xếp theo kiểu cờ tỷ phú cổ điển, không giới hạn số vòng. Có 28 ô đất chia thành mười bộ màu, từ Ruộng Lúa $120 tới Hoàng Cung $1000, cùng 4 bến xe ngựa, Cối Xay, Máng Nước, 4 ô Cơ hội, 4 ô Khí vận (giống ô Cuộc đời) và hai ô thuế. Bốn góc là Cổng thành, Ngục tối, Quán trọ và Áp giải.
+Chủ phòng chọn **Trung Cổ** thay cho **Ba đảo**, rồi mỗi người chọn một vai: Hiệp sĩ, Pháp sư, Chiến binh, Cung thủ hoặc Đạo tặc. Vai chỉ khác hình dáng, không ai được trùng ai. Trong ván Trung Cổ, vai này thay cho con thú và ảnh PNG, kể cả trong mini game. Bàn cờ là một vòng khép kín 52 ô quanh lâu đài, xếp theo kiểu cờ tỷ phú cổ điển, không giới hạn số vòng. Có 28 ô đất chia thành mười bộ màu, từ Đồng Suffolk $120 tới Windsor $1000, cùng 4 bến xe ngựa, Cối Xay Kent, Máng Thames, 4 ô Cáo thị (giống ô Cơ hội), 4 ô Số phận (giống ô Cuộc đời) và hai ô thuế. Bốn góc là Cổng London, Ngục Newgate, Quán trọ Tabard và Sheriff Nottingham (bắt vào ngục). Tên đất, thẻ, nghề, vật phẩm và tình huống đều kể theo chuyện nước Anh ngày xưa.
 
 **Làm được một trong hai việc sau là thắng ngay:**
 
 1. **Ba bộ màu:** vừa nắm đủ ba bộ là thắng luôn, không cần xây nhà. Bến xe và công xưởng không tính là bộ màu.
 2. **Gia đình hạnh phúc:** cùng lúc có đủ 5 mốc **Kết hôn**, **Hai con**, **Quán đang mở** (quán đã đóng cửa thì không tính), **Khách sạn** (ít nhất một ô) và **$10000 tiền mặt**.
 
-Người duy nhất chưa phá sản cũng thắng. Ai chỉ còn thiếu một mốc gia đình, hoặc có hai bộ và thiếu đúng một ô là đủ bộ thứ ba, thì cả bàn được báo trước để kịp phá. Ô Khí vận có 35% khả năng ra đúng mốc gia đình còn thiếu, từ vòng 35 thì luôn ra. Khách sạn và tiền mặt thì phải tự kiếm.
+Người duy nhất chưa phá sản cũng thắng. Ai chỉ còn thiếu một mốc gia đình, hoặc có hai bộ và thiếu đúng một ô là đủ bộ thứ ba, thì cả bàn được báo trước để kịp phá. Ô Số phận có 35% khả năng ra đúng mốc gia đình còn thiếu, từ vòng 35 thì luôn ra. Khách sạn và tiền mặt thì phải tự kiếm.
 
 **Đất và nhà theo luật cờ tỷ phú:**
 
@@ -39,12 +39,13 @@ Người duy nhất chưa phá sản cũng thắng. Ai chỉ còn thiếu một 
 | 15% | 30% | 70% | 200% | 480% | 630% | 780% |
 
 - **Bến xe ngựa** ($400): thuê $75, $150, $300 hoặc $600 khi chủ có 1, 2, 3 hoặc 4 bến.
-- **Cối Xay và Máng Nước** ($300): thuê bằng 12 lần số xúc xắc vừa đổ, chủ có cả hai thì 30 lần.
-- **Ngục tối:** tới lượt thì nộp $100 để đi như thường, hoặc đổ xúc xắc: ra đôi thì thoát và đi luôn. Hụt 3 lần thì được thả, lượt sau đi như thường.
-- **Quán trọ:** nghỉ chân, không mất gì. **Cổng thành:** đi qua được $500.
+- **Cối Xay Kent và Máng Thames** ($300): thuê bằng 12 lần số xúc xắc vừa đổ, chủ có cả hai thì 30 lần.
+- **Ngục Newgate:** tới lượt thì nộp $100 để đi như thường, hoặc đổ xúc xắc: ra đôi thì thoát và đi luôn. Hụt 3 lần thì được thả, lượt sau đi như thường.
+- **Quán trọ Tabard:** nghỉ chân, không mất gì. **Cổng London:** đi qua được $500.
+- **Mini game:** ba vòng mới có một trận. Hai vòng ở giữa giữ nguyên thứ tự đi, không ai bị khóa túi đồ. Nghề Thi sĩ hát rong được thưởng gấp bốn thay vì gấp đôi để bù số trận ít đi.
 - **Hỏi mua mảnh cuối** của một bộ đang gom: từ 2 lần giá trị đất, thay vì 8 lần, và không giới hạn số lần mua được trong ván.
 
-Bàn này không có thuế nhập cảnh, thuế nhà đất, giảm tiền thuê cho người nghèo và đất tự sinh tiền. Giá đất đứng yên, chỉ tình huống mới làm lệch. Ba nghề Phi công, Nông dân và Kế toán không có ở bàn này. Mini game, vật phẩm, tình huống và đòi mua đất giống bàn ba đảo.
+Bàn này không có thuế nhập cảnh, thuế nhà đất, giảm tiền thuê cho người nghèo và đất tự sinh tiền. Giá đất đứng yên, chỉ tình huống mới làm lệch. Ba nghề Phi công, Nông dân và Kế toán không có ở bàn này. Các nghề khác, vật phẩm, tình huống và đòi mua đất giống bàn ba đảo, chỉ khác tên gọi. Riêng Găng sắt đấm thẳng vào ngục.
 
 Ván hết số vòng thì có 3 danh hiệu bí mật, như "Bao cát" hay "Khách quen nhà tù". Danh hiệu chỉ để vui, không có tiền, nên không làm đổi thứ hạng.
 
@@ -86,7 +87,7 @@ Ván hết số vòng thì có 3 danh hiệu bí mật, như "Bao cát" hay "Kh�
 
 ## Cuối mỗi vòng
 
-Cả bàn chơi một mini game. Kết quả mini game quyết định thứ tự đi của vòng sau:
+Cả bàn chơi một mini game (bàn Trung Cổ thì ba vòng một lần). Kết quả mini game quyết định thứ tự đi của vòng sau:
 
 | Hạng | Thưởng |
 |---|---|

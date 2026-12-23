@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { castBody, kitSize, kitTone, loadCast, loadKit, moves, placeKit, propGeometry } from "./props.js";
 import { ANIMALS, GEARS, HATS, HEROES, SKINS, buildAnimal, buildHero, loadAnimals } from "./chars.js";
 import { applyVolume, audio, own, setMusic, setOwn, setShared, sfx, startAudio } from "./sound.js";
-import { STICKERS, PHRASES, stickerBase, stickerUrl, drawSticker } from "./stickers.js";
+import { STICKERS, PHRASES, OLD_PHRASES, stickerBase, stickerUrl, drawSticker } from "./stickers.js";
 
 const $ = (s) => document.querySelector(s);
 const TEAM = [["Đỏ", "#e5484d"], ["Xanh dương", "#2f80ed"], ["Vàng", "#f5b301"], ["Xanh lá", "#2ba84a"], ["Tím", "#8e4ec6"], ["Hồng", "#f062a6"]];
@@ -317,7 +317,7 @@ function dist(a, b) {
   }
   return -1;
 }
-const CASTLE_ART = { jail: "cell", gojail: "cell", gift: "loot", tunnel: "secret" };
+const CASTLE_ART = { jail: "cell", gojail: "cell", gift: "loot", tunnel: "secret", life: "crystal" };
 const artOf = (t) => (t.type === "land" ? t.name : (S.castle && CASTLE_ART[t.key ?? t.type]) || (t.key ?? t.type));
 const propMat = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5 });
 const sootMat = () => { const m = propMat(); if (S?.castle) m.color.set("#8f8783"); return m; }; // nhà cửa bàn Trung Cổ ám khói
@@ -992,7 +992,7 @@ const TILE_INFO = {
   casino: "Cược 20% tiền mặt: thắng gấp đôi hoặc mất", tunnel: "Chui hầm, ra ở ô cách 8 tới 15 ô phía trước", police: "Phạt 10% tiền mặt vào rương kho báu", wallet: "Đổi tiền mặt với một người ngẫu nhiên", fiesta: "Cả bàn góp tiền mừng tân gia",
 };
 const infoOf = (t) => (t.type === "tax" ? `Nộp $${t.price}` : t.type === "gojail" && S.castle ? "Vào ngục, nộp tiền hoặc đổ đôi mới được ra" : TILE_INFO[t.key ?? t.type]);
-/** Tiền thuê ô i; Cối Xay và Máng Nước tính theo số điểm vừa đổ nên ghi số lần nhân. */
+/** Tiền thuê ô i; Cối Xay Kent và Máng Thames tính theo số điểm vừa đổ nên ghi số lần nhân. */
 const rentText = (i) => (tiles[i].times ? `${tiles[i].times[tiles.filter((t, k) => t.times && S.owner[k] === S.owner[i]).length - 1]} × xúc xắc` : cash(S.rent[i]));
 const cash = (n) => (n < 0 ? "−" : "") + "$" + (Math.abs(n) >= 10000 ? (Math.abs(n) / 1000).toFixed(1).replace(".0", "") + "k" : Math.abs(n));
 
@@ -2633,7 +2633,8 @@ function boom(x, z, r, y = 0) {
 }
 
 /* ---------- mạng ---------- */
-let ITEMS = {}, MINIS = [], inviteUrl = "", S = null, stateAt = 0, ws, pngs = {}, avatars = [], entered = false;
+const itemOf = (key) => ITEMS[S?.castle ? 1 : 0][key]; // bàn Trung Cổ gọi tên món đồ kiểu khác
+let ITEMS = [{}, {}], MINIS = [], inviteUrl = "", S = null, stateAt = 0, ws, pngs = {}, avatars = [], entered = false;
 const send = (o) => ws?.readyState === 1 && ws.send(JSON.stringify(o));
 function connect() {
   ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
@@ -2701,6 +2702,13 @@ const VISIT_LINES = [
 ];
 const PAID_LINES = ["Lần sau nhớ ghé nữa nha", "Cảm ơn nhà tài trợ", "Tiền thối hả? Không có đâu", "Đánh giá 5 sao giùm nha", "Ví nhẹ đi cho dễ bay", "Tối nay có lẩu rồi!", "Khách sộp quá", "Đi đường cẩn thận, hết tiền rồi mà"];
 const SOLD_LINES = ["Nhà tui mà! Nhà tui mà!", "Cho tui xin lại cái rèm", "Ủa khoan, nồi cơm còn trong đó", "Cầm tiền mà lòng đau như cắt", "Tui mới lau nhà xong", "Nhớ cho con mèo ăn giùm", "Bán nhà chứ không bán kỷ niệm", "Vậy tối nay ngủ đâu?"];
+const OLD_VISIT = [ // bàn Trung Cổ
+  "Mở cổng! Có khách!", "Hạ cầu xuống. Hạ giá thì không", "Kẻ nào dám tới gần tòa nhà này?", "Ngựa để ngoài, tiền để trong", "Nộp vàng, hoặc trả lời ba câu đố", "Ngài có hẹn trước với lãnh chúa không?", "Trà miễn phí, chỗ ngồi thì tính tiền", "Trông kìa, một túi tiền biết đi",
+  "Lau ủng trước khi vào", "Nhà này có ma, ma cũng thu tiền", "Xin lỗi vì phải thu tiền, nhưng vẫn thu", "Đi lạc à? Đi lạc cũng tính tiền", "Thời tiết tệ nhỉ? Tiền thuê cũng vậy", "Chó săn không cắn, chủ mới cắn", "Camelot đi lối này, qua quầy thu tiền", "Rồng đang ngủ, trả tiền khẽ thôi",
+  "Hiệp sĩ gì mà đi bộ thế?", "Vua đi qua đây còn phải trả", "Tiếng vó ngựa đâu? À, hai vỏ dừa", "Mời vào, coi chừng cái hào",
+];
+const OLD_PAID = ["Trời phù hộ cái ví của ngài", "Đa tạ nhà tài trợ hoàng gia", "Tiền thối à? Hẹn kiếp sau", "Nhớ khen nhà này ở quán rượu nhé", "Nhẹ túi thì ngựa chạy nhanh", "Tối nay có heo quay rồi!", "Chỉ là vết xước ở túi tiền thôi", "Đi cẩn thận, ngoài kia còn thuế nữa"];
+const OLD_SOLD = ["Đổi vương quốc này lấy một con ngựa!", "Cho xin lại tấm thảm thêu", "Khoan, nồi súp còn trên bếp", "Bán đất mà đau như trúng tên", "Vừa mới đuổi hết chuột xong", "Nhớ cho con rồng ăn giùm", "Bán nhà chứ không bán con ma", "Vậy tối nay ngủ chuồng ngựa à?"];
 const lineOf = (lines, tile) => lines[(tile * 5 + S.round * 3 + S.turn) % lines.length]; // tính từ trạng thái chung nên máy nào cũng thấy cùng một câu
 let visitKey = "", visitEnd = 0;
 /** Tấm bưu thiếp: khách a ở đất tile của chủ b. deal: "rent" trả thuê, "buy" mua đứt, bỏ trống là vừa tới. */
@@ -2713,11 +2721,11 @@ function playVisit(a, b, tile, price, deal) {
   if (deal) {
     for (let k = 0; k < 4; k++) { const m = pic(deal === "buy" ? "hut" : "salary"); m.classList.add("fly", deal); m.style.animationDelay = `${0.15 + k * 0.18}s`; scene.append(m); }
     scene.append(el("div", { className: `stamp ${deal}` }, deal === "buy" ? "Mua đứt!" : "Đã trả thuê", el("b", { textContent: `$${price}` })));
-  } else scene.append(el("div", { className: "bubble", textContent: lineOf(VISIT_LINES, tile) }));
+  } else scene.append(el("div", { className: "bubble", textContent: lineOf(S.castle ? OLD_VISIT : VISIT_LINES, tile) }));
   box.className = deal ?? "";
   box.style.setProperty("--h", COLORS[owner]);
   box.replaceChildren(el("div", { className: "post" }, scene, el("h2", {}, tag(a), deal === "buy" ? " lấy nhà của " : deal ? " trả tiền cho " : " vào đất của ", tag(b)),
-    el("p", {}, deal ? `${S.players[b].name}: "${lineOf(deal === "buy" ? SOLD_LINES : PAID_LINES, tile)}"` : t.name, deal || !price ? "" : el("b", { textContent: `Thuê $${price}` }))));
+    el("p", {}, deal ? `${S.players[b].name}: "${lineOf(deal === "buy" ? (S.castle ? OLD_SOLD : SOLD_LINES) : S.castle ? OLD_PAID : PAID_LINES, tile)}"` : t.name, deal || !price ? "" : el("b", { textContent: `Thuê $${price}` }))));
   box.hidden = false;
   visitEnd = performance.now() + secs * 1000;
   document.body.classList.add("visiting"); // thẻ chờ cảnh này xong mới hiện
@@ -2870,7 +2878,7 @@ function useSlot(i) {
     $("#bag").children[i]?.animate({ translate: ["0", "-5px", "5px", "-3px", "0"] }, 220); // lắc đầu: chưa dùng được
     return sfx("nope");
   }
-  if (ITEMS[key][2]) { picked = picked === i ? null : i; renderHud(); }
+  if (itemOf(key)[2]) { picked = picked === i ? null : i; renderHud(); }
   else send({ t: "item", slot: i });
 }
 function renderBag(show) {
@@ -2882,10 +2890,10 @@ function renderBag(show) {
   $("#bag").replaceChildren(...[0, 1, 2, 3, 4].map((i) => {
     const key = items[i], b = el("button", { className: `slot${picked === i ? " picked" : ""}`, onclick: () => useSlot(i) });
     if (!key) { b.disabled = true; b.ariaLabel = "Ô trống"; return b; }
-    const [name, text] = ITEMS[key];
+    const [name, text] = itemOf(key);
     b.ariaDisabled = !ready || key === "shield";
     b.ariaLabel = `${name}: ${text}`;
-    b.append(pic(key), el("kbd", { textContent: key === "shield" ? "tự động" : locked ? "khóa" : i + 1 }), el("span", { className: "tip" }, el("b", { textContent: name }), text + (locked && key !== "shield" ? ". Đang khóa vì về bét, mở lại sau mini game tới." : "")));
+    b.append(pic(key), el("kbd", { textContent: key === "shield" ? "tự động" : locked ? "khóa" : i + 1 }), el("span", { className: "tip" }, el("b", { textContent: name }), text + (locked && key !== "shield" ? `. Đang khóa vì về bét, mở lại ${S.castle ? "ở vòng sau" : "sau mini game tới"}.` : "")));
     return b;
   }));
 }
@@ -2995,9 +3003,10 @@ function say(k) {
 function toggleChat(on = $("#chat").hidden) {
   $("#chat").hidden = !on || $("#chatBtn").hidden;
   $("#chatBtn").ariaExpanded = !$("#chat").hidden;
+  document.querySelectorAll("#chat .lines button").forEach((b, k) => (b.textContent = (S?.castle ? OLD_PHRASES : PHRASES)[k]));
 }
 function showSay(i, k) {
-  const a = avatars[i], line = PHRASES[k - STICKERS.length];
+  const a = avatars[i], line = (S.castle ? OLD_PHRASES : PHRASES)[k - STICKERS.length];
   if (!settings.chat || !entered || !a || (!line && !STICKERS[k])) return;
   sfx("pop");
   sfx("voice", S.players[i].char);
@@ -3070,7 +3079,7 @@ function floatMoney(i, delta) {
 
 const bar = () => el("div", { id: "bar" }, el("i"));
 const btns = (...b) => el("div", { className: "btns" }, ...b);
-const bets = (line) => el("p", { className: "bet" }, el("b", { textContent: "Vặt lông đại gia" }), ...S.bets.map((b) => el("span", { textContent: line(b) })));
+const bets = (line) => el("p", { className: "bet" }, el("b", { textContent: S.castle ? "Luật Robin Hood" : "Vặt lông đại gia" }), ...S.bets.map((b) => el("span", { textContent: line(b) })));
 
 /** Danh sách nghề để chọn: phím số, tên, lương, tài riêng. null là nghề bí mật. */
 const jobList = (jobs, disabled = false) => el("div", { className: "jobs" }, ...jobs.map((j, pick) => {
@@ -3180,7 +3189,7 @@ function renderCard() {
     c.hidden = peek;
     return true;
   }
-  const item = ITEMS[S.icon], meeting = S.icon === "meet" && S.meet != null, slip = S.icon === "peel", land = t?.type === "land" && !item && !meeting && !slip, owner = land ? S.owner[S.at] : -1;
+  const item = itemOf(S.icon), meeting = S.icon === "meet" && S.meet != null, slip = S.icon === "peel", land = t?.type === "land" && !item && !meeting && !slip, owner = land ? S.owner[S.at] : -1;
   const info = meeting ? "Đi ngang mặt nhau, và thế là…" : slip ? "Ai vứt ra đây vậy?" : item ? item[1] : land ? (owner < 0 ? `Giá $${S.price[S.at]}${trendText(S.at)}` : `Đất của ${S.players[owner].name}, thuê ${rentText(S.at)}`) : t ? infoOf(t) : "";
   const kids = [
     (fire && !sale) || S.icon === "crown" ? "" : el("div", { className: "who" }, faceOf(fire ? o.host : S.turn), S.players[fire ? o.host : S.turn].name, ...(meeting ? [" ×", faceOf(S.meet), S.players[S.meet].name] : [])),
@@ -3314,7 +3323,7 @@ function renderHud() {
     kids.push(bar());
   } else if (S.phase === "roll") {
     if (mine && picked !== null) {
-      const [title, text] = ITEMS[cur.items[picked]], slot = picked;
+      const [title, text] = itemOf(cur.items[picked]), slot = picked;
       kids.push(el("p", {}, el("b", { textContent: `${title}: ` }), text));
       if (S.players.some((p, i) => p.immune && !p.out && i !== S.you)) kids.push(el("p", { className: "hint", textContent: "Người có khiên đang được miễn đòn, cố đánh là mất trắng món đồ" }));
       kids.push(btns(...S.players.flatMap((p, i) => {

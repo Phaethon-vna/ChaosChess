@@ -13,6 +13,7 @@ import time
 from pathlib import Path
 from urllib.parse import quote, unquote
 
+import anhquoc
 from game import ITEMS, Game
 from minigames import MINIGAMES
 
@@ -261,7 +262,7 @@ async def client(reader, writer):
             writer.write(b"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
                          b"Sec-WebSocket-Accept: " + accept + b"\r\n\r\n")
             conns.add(conn)
-            conn.send({"t": "hello", "items": ITEMS, "minis": [[c.id, c.name] for c in MINIGAMES],
+            conn.send({"t": "hello", "items": [ITEMS, {k: (name, text or ITEMS[k][1], ITEMS[k][2]) for k, (name, text) in anhquoc.ITEMS.items()}], "minis": [[c.id, c.name] for c in MINIGAMES],
                        "songs": {kind: [quote(path) for path in songs(kind)] for kind in NHAC}, "tune": tune(),
                        "url": f"http://{lan_ip()}:{PORT}"})
             conn.send(avatar_msg())

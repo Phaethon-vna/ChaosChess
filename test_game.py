@@ -2,7 +2,9 @@
 import json
 import math
 import random
+from pathlib import Path
 
+import anhquoc
 import game
 
 from game import CITIES, LINKS, ARENA, AWARD_COUNT, BAG, CARDS, CHOICES, EVENTS, FATES, GOJAIL, ITEMS, JAIL, JOBLESS, JOBS, RINGS, START_MONEY, Game, make_loop
@@ -367,6 +369,54 @@ def test_castle_board():
     g.reset()
     g.start(10)
     assert not g.castle and g.jail == JAIL and len(g.tiles) == len(g.owner) > RING_TILES
+
+
+def test_castle_words():
+    """Lời của bàn Trung Cổ: đủ khóa, đúng số tiền và đúng luật như bản gốc, chữ đổi rồi không đổi lần nữa."""
+    import re
+    from collections import Counter
+    from string import Formatter
+    cash = lambda text: re.findall(r"\$\d+", text)
+    g = castle_game()
+    assert Counter(c[1:3] for c in anhquoc.CARDS) == Counter(c[1:3] for c in CARDS if c[1:3] != ("goto", ARENA))
+    assert all(cash(text) == ([f"${abs(v)}"] if kind in ("money", "each") else []) for text, kind, v, _ in anhquoc.CARDS)
+    assert Counter(m[1:3] for m in anhquoc.MEETS) == Counter(m[1:3] for m in game.MEETS)
+    for text, kind, *_ in anhquoc.MEETS:
+        assert ("{n}" in text) == (kind in ("duel", "to_a", "to_b", "both", "lose_b")) and (kind != "duel" or "{w}" in text), text
+    assert set(anhquoc.FATES) == set(game.FATES) and all(cash(anhquoc.FATES[k]) == [f"${abs(n)}"] for k, (n, _) in game.FATES.items())
+    fields = lambda text: {f for _, f, *_ in Formatter().parse(text) if f}
+    assert set(anhquoc.CHOICES) == set(game.CHOICES) and all(not new[1] or fields(new[1]) == fields(game.CHOICES[k][2]) for k, new in anhquoc.CHOICES.items())
+    assert set(anhquoc.TWISTS) <= set(game.TWISTS) - game.NOT_CASTLE and all(cash(t[1]) == cash(game.TWISTS[k][2]) for k, t in anhquoc.TWISTS.items())
+    assert set(anhquoc.JOBS) == {*g.jobs(), game.JOBLESS} and set(anhquoc.ITEMS) == set(game.ITEMS) and all(anhquoc.WORDS[game.ITEMS[k][0]] == name for k, (name, _) in anhquoc.ITEMS.items())
+    texts = [anhquoc.CARDS, anhquoc.MEETS, anhquoc.FATES, anhquoc.CHOICES, anhquoc.TWISTS, anhquoc.GOSSIP, anhquoc.ITEMS, list(anhquoc.WORDS.values()), [t["name"] for t in g.tiles]]
+    assert anhquoc.say(texts) == [anhquoc.say(t) for t in texts] and str(anhquoc.say(texts)).replace("[", "(").replace("]", ")") == str(texts).replace("[", "(").replace("]", ")")
+    source = (Path(game.__file__)).read_text("utf8")
+    assert not [old for old in anhquoc.WORDS if old not in source]  # sửa câu trong game.py thì phải sửa cả bảng đổi chữ
+    g.players[0].update(job="Shipper", items=["shield"])
+    g.msg = f"P0 {g.give(0)}, bị bắt vào tù! P1 thành Công an"
+    out = g.public()
+    assert out["players"][0]["job"] == "Phu xe ngựa" and "Khiên" not in out["msg"].replace("Khiên Bàn Tròn", "") and out["msg"].endswith("bị bắt vào ngục! P1 thành Cận vệ Hoàng gia")
+    g.reset()
+    g.castle = False
+    g.msg = "bị bắt vào tù"
+    assert g.public()["msg"] == "bị bắt vào tù"
+
+
+def test_castle_mini_rhythm():
+    """Bàn Trung Cổ ba vòng mới có một mini game; vòng không có thì giữ thứ tự đi cũ, không khóa túi, không vặt tiền ai."""
+    g, seen = castle_game(), []
+    g.introduce = lambda cls: (seen.append(g.round), g.wait("intro", 1, None))
+    g.order, g.locked = [2, 0, 1], 1
+    for g.round in range(1, 10):
+        g.queue, before = [], len(seen)
+        g.next_turn()
+        assert g.phase == "show"
+        bets = g.bets
+        g.tick(g.deadline)
+        if len(seen) == before:
+            assert [g.turn, *g.queue] == [2, 0, 1] == g.order and g.locked is None and not bets and g.icon == "twist"
+        g.offer, g.sales = None, []
+    assert seen == [4, 7, 10]
 
 
 def castle_game(money=5000):
@@ -1990,7 +2040,9 @@ def test_looks_match_client():
     for name, count in (("HATS", server.HATS), ("GEARS", server.GEARS)):
         items = re.findall(r'\["[^"]+"(?:, "(\w+)")?', re.search(rf"export const {name} = (.*?);\r?\n", chars, re.S)[1])
         assert len(items) == count and set(items[1:]) <= made, name
-    assert {c[3] for c in CARDS} <= made
+    city = set(re.findall(r'"([^"]+)": \[', props))
+    assert {c[3] for c in CARDS} <= made and {c[3] for c in anhquoc.CARDS + anhquoc.MEETS} | {t[2] for t in anhquoc.TWISTS.values() if len(t) > 2} <= made | city | {"London"}
+    assert {t["name"] for t in game.make_castle() if t["type"] == "land"} <= city  # đổi tên đất thì phải đổi cả tên hình
     heroes = re.findall(r'\["(\w+)", ', re.search(r"export const HEROES = (.*?);", chars)[1])
     assert len(heroes) == game.HEROES > server.MAX_PLAYERS and all((server.HERE / "kit" / "cast" / f"{h}.glb").exists() for h in heroes)
 

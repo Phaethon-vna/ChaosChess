@@ -381,10 +381,10 @@ function money() { S(0.42, "#d9a066", [0, 0.4, 0], [1, 0.95, 0.95]); C(0.2, 0.3,
 
 /** Thành phố -> công trình của nó. */
 const CITY = {
-  "Chợ Cá": ["stall", "#4aa6c8"], "Cảng Biển": ["ship"], "Hải Đăng": ["lighthouse"], "Nhà Hát": ["temple"], "Tháp Chuông": ["belfry"], "Dinh Thự": ["palace", "#f0dcc0", "#8a4b5e"],
-  "Bến Nam": ["coach"], "Bến Tây": ["coach"], "Bến Bắc": ["coach"], "Bến Đông": ["coach"], "Máng Nước": ["trough"], park: ["inn"],
-  "Ruộng Lúa": ["wheat"], "Cối Xay": ["mill"], "Chuồng Bò": ["barn"], "Trại Gỗ": ["lumber"], "Lò Than": ["kiln"], "Chòi Săn": ["lodge"], "Giếng Làng": ["well"], "Quán Rượu": ["feast"], "Lò Bánh": ["bakery"], "Lò Rèn": ["forge"], "Tiệm Thuốc": ["potions"], "Tiệm May": ["tailor"],
-  "Chợ Phiên": ["stall"], "Kho Thóc": ["granary"], "Nhà Thờ": ["chapel"], "Tu Viện": ["abbey"], "Thư Viện": ["shelves"], "Vọng Gác": ["watch"], "Trại Lính": ["tents"], "Võ Đài": ["arms"], "Pháo Đài": ["castle", "#b9b4ac", "#6a7896"], "Kho Vàng": ["hoard"], "Hoàng Cung": ["keep"],
+  "Chợ Grimsby": ["stall", "#4aa6c8"], "Cảng Dover": ["ship"], "Cornwall": ["lighthouse"], "Nhà Hát Globe": ["temple"], "Big Ben": ["belfry"], "Dinh Tudor": ["palace", "#f0dcc0", "#8a4b5e"],
+  "Bến York": ["coach"], "Bến Bristol": ["coach"], "Bến 9¾": ["coach"], "Bến Carlisle": ["coach"], "Máng Thames": ["trough"], park: ["inn"],
+  "Đồng Suffolk": ["wheat"], "Cối Xay Kent": ["mill"], "Chuồng Oxford": ["barn"], "Rừng Sherwood": ["lumber"], "Mỏ Newcastle": ["kiln"], "Chòi Robin": ["lodge"], "Giếng Bath": ["well"], "Quán Heo Say": ["feast"], "Phố Pudding": ["bakery"], "Lò Sheffield": ["forge"], "Lều Merlin": ["potions"], "Tiệm Savile": ["tailor"],
+  "Scarborough": ["stall"], "Kho Norfolk": ["granary"], "Canterbury": ["chapel"], "Viện Whitby": ["abbey"], "Cambridge": ["shelves"], "Tường Hadrian": ["watch"], "Trại Hastings": ["tents"], "Camelot": ["arms"], "Tháp London": ["castle", "#b9b4ac", "#6a7896"], "Kho Vua John": ["hoard"], "Windsor": ["keep"],
   cottageBlue: ["cottage", "#f2ead8", "#5d6f9c"], cottageGreen: ["cottage", "#ffe6c0", "#5f8f5a"], stallBlue: ["stall", "#5a9df0"], stallGold: ["stall", "#ffb83d"], bannerBlue: ["banner", "blue"],
   Paris: ["tower", "#a98262", "#c9a27e"], London: ["clock"], Rome: ["colosseum"], Venice: ["boat"], Madrid: ["palace", "#f6e3c0", "#e0705a"], Barcelona: ["spires"], Lisbon: ["rows", "#ffd66b", "#8fd0f0", "#ffb0a0"], Berlin: ["needle", "#dfe5ee", "#8c97a8"],
   Vienna: ["palace", "#ffe9a8", "#6fb59a"], Prague: ["castle", "#f3dfc0", "#e0705a"], Amsterdam: ["mill"], Athens: ["temple"], Istanbul: ["mosque", "#e4ecf2", "#7fa9c9"], Moscow: ["onion"], Stockholm: ["rows", "#f0866a", "#ffce6b", "#f5a36c"], Oslo: ["mountain", "#8fa5bd", WHITE],

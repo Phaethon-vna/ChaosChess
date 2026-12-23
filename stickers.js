@@ -51,6 +51,7 @@ const FACES = [
   ["Thúi quá", 0.06, () => { lid(L); lid(R); hide(27, 13); tint("#4fbf3a70"); cross(L); cross(R); line(7, () => { c.moveTo(76, my); c.bezierCurveTo(84, my - 13, 92, my + 13, 100, my); c.bezierCurveTo(108, my - 13, 116, my + 13, 124, my); }, lip); for (const [y, r, h] of [[182, 33, 14], [166, 23, 12], [150, 13, 10]]) dot(166, y, r, y > 170 ? "#8a5836" : "#a56d45", h); dot(158, 168, 5, "#fff"); dot(174, 168, 5, "#fff"); dot(158, 168, 2.5, INK); dot(174, 168, 2.5, INK); line(6, () => { for (const x of [150, 182]) { c.moveTo(x, 132); c.bezierCurveTo(x - 10, 122, x + 10, 112, x, 100); } }, "#7fc95a"); }],
 ];
 export const PHRASES = ["Haha gà!", "Trả tiền đây!", "Cay chưa?", "Hên thôi!", "Tha cho tui!", "Nhanh lên coi!", "Thù này ghi sổ!", "Đỉnh quá!"];
+export const OLD_PHRASES = ["Chỉ là vết xước!", "Nộp thuế đây!", "Cay chưa, hiệp sĩ?", "Merlin phù hộ!", "Xin tha mạng!", "Nhanh lên, trà nguội!", "Thù này khắc vào đá!", "Vua vạn tuế!"]; // bàn Trung Cổ
 export const STICKERS = FACES.map(([name]) => name);
 
 const canvasOf = (size) => Object.assign(document.createElement("canvas"), { width: size, height: size });
