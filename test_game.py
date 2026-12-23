@@ -351,14 +351,15 @@ def test_castle_board():
         assert [g.tiles[i]["type"] for i in (0, 13, 26, 39)] == ["go", "jail", "park", "gojail"] and g.jail == 13
         assert [i for i, t in enumerate(g.tiles) if t.get("kind") == "coach"] == [6, 19, 32, 45] and [i for i, t in enumerate(g.tiles) if t.get("kind") == "works"] == [15, 35]
         assert [i for i, t in enumerate(g.tiles) if t["type"] == "chance"] == [9, 22, 28, 48] and [i for i, t in enumerate(g.tiles) if t["type"] == "life"] == [2, 18, 33, 42]
-        assert [i for i, t in enumerate(g.tiles) if t["type"] == "tax"] == [4, 50] and brown(1) == brown(3) != brown(5) == brown(7) == brown(8) and brown(49) == brown(51)
+        assert all(sum(t.get("group") == k for t in g.tiles) == 3 for k in range(10)) and brown(1) == brown(3) == brown(4) != brown(5) == brown(7) == brown(8) and brown(49) == brown(50) == brown(51)
+        assert not [t for t in g.tiles if t["type"] == "tax"]
         at = [(t["x"], t["z"]) for t in g.tiles]
         assert len(set(at)) == 52
         for i, t in enumerate(g.tiles):
             j, = t["next"]
             assert j == (i + 1) % 52 and abs(at[i][0] - at[j][0]) + abs(at[i][1] - at[j][1]) == 1 and t["tier"] == 0
         lands = [t for t in g.tiles if "build" in t]
-        assert len(lands) == 28 and [(t["name"], t["price"]) for t in lands] == [one for group in game.CASTLE for one in group]
+        assert len(lands) == 30 and [(t["name"], t["price"]) for t in lands] == [one for group in game.CASTLE for one in group]
         assert [t["price"] for t in lands] == sorted(t["price"] for t in lands)
         assert not any({"Phi công", "Nông dân", "Kế toán"} & set(p["pick"]) for p in g.players)
         for key in game.TWISTS:  # tình huống nói về đảo, tầng thì không bao giờ bốc trúng
@@ -435,20 +436,20 @@ def castle_game(money=5000):
 def test_castle_build():
     """Đủ bộ mới được xây, xây từ xa và đều tay, bốn nhà rồi tới khách sạn; dừng ở đất mình thì không xây."""
     g = castle_game()
-    g.owner[1] = 0
-    assert g.sites() == []  # mới có một nửa bộ
+    g.owner[1] = g.owner[4] = 0
+    assert g.sites() == []  # còn thiếu một ô
     g.owner[3], g.players[0]["pos"] = 0, 26
-    assert g.sites() == [[1, 100], [3, 100]]
+    assert g.sites() == [[1, 100], [3, 100], [4, 100]]
     g.build(1)
-    assert g.level[1] == 1 and g.players[0]["money"] == 4900 and g.phase == "roll" and g.sites() == [[3, 100]]
+    assert g.level[1] == 1 and g.players[0]["money"] == 4900 and g.phase == "roll" and g.sites() == [[3, 100], [4, 100]]
     for bad in (1, 5, 6, None, "3", True, -1):
         g.build(bad)
     assert sum(g.level) == 1 and g.players[0]["money"] == 4900
-    for _ in range(9):
+    for _ in range(14):
         g.build(g.sites()[0][0])
-    assert g.level[1] == g.level[3] == game.HOTEL and g.sites() == [] and "khách sạn" in g.msg and g.players[0]["money"] == 4000
+    assert g.level[1] == g.level[3] == g.level[4] == game.HOTEL and g.sites() == [] and "khách sạn" in g.msg and g.players[0]["money"] == 3500
     assert g.value(1) == 120 + 5 * 100
-    g.owner[3], g.level[1], g.level[3] = 1, 0, 0
+    g.owner[3], g.level[1], g.level[3], g.level[4] = 1, 0, 0, 0
     assert g.sites() == []
     g.owner[3] = 0
     g.players[0]["money"] = 99
@@ -471,7 +472,7 @@ def test_castle_rent():
     g = castle_game()
     g.owner[49] = 1
     assert g.rent(49) == round(880 * game.CASTLE_RENT[0])
-    g.owner[51] = 1
+    g.owner[50] = g.owner[51] = 1
     assert g.rent(49) == 2 * round(880 * game.CASTLE_RENT[0])
     for level in range(1, game.HOTEL + 1):
         g.level[49] = level
@@ -517,20 +518,58 @@ def test_castle_jail():
     assert g.phase != "buy" and g.offer is None  # không đủ tiền thì tự đổ
 
 
-def test_castle_three_sets():
-    """Vừa đủ ba bộ màu là thắng ngay, không cần nhà; bến xe không tính. Thiếu một ô thì cả bàn được báo."""
+def test_castle_squat():
+    """Dừng ở đất người khác: trả thuê rồi chiếm được với giá gấp đôi, tiền về chủ cũ, không đấu giá. Đủ bộ, vừa đổi chủ, giới nghiêm hay thiếu tiền thì chỉ trả thuê."""
+    def at(money=5000, twist=None, own=(5,), level=0, job="Ca sĩ phòng trà"):
+        g = castle_game(money)
+        for i in own:
+            g.owner[i], g.level[i] = 1, level
+        g.players[0].update(pos=5, job=job)
+        g.twist = twist
+        g.land()
+        return g, g.players[0], g.players[1]
+    rent, value = round(200 * game.CASTLE_RENT[0]), 200
+    g, p, boss = at()
+    assert g.phase == "buy" and g.offer["cost"] == 2 * value and g.offer["rent"] == rent
+    g.decide(True)
+    assert g.phase == "show" and g.owner[5] == 0 and p["money"] == 5000 - rent - 2 * value and boss["money"] == 5000 + rent + 2 * value and f"với giá ${2 * value}" in g.msg
+    g.turn, g.players[2]["pos"] = 2, 5
+    g.land()
+    assert g.phase == "show" and g.offer is None and "vừa đổi chủ" in g.msg and g.owner[5] == 0
+    g.round += game.CALM + 1
+    g.land()
+    assert g.phase == "buy" and g.offer["cost"] == 2 * value  # hết hạn yên thì lại chiếm được
+    g, p, boss = at()
+    g.decide(False)
+    assert g.owner[5] == 1 and p["money"] == 5000 - rent
+    g, p, boss = at(level=1)
+    assert g.offer["cost"] == 2 * (value + 100)
+    g.decide(True)
+    assert g.owner[5] == 0 and g.level[5] == 1  # lấy cả nhà
+    for case, word in (dict(own=(5, 7, 8)), "đủ màu"), (dict(twist="blackout"), "giới nghiêm"), (dict(money=2 * value + rent - 1), ""):
+        g, p, boss = at(**case)
+        assert g.phase == "show" and g.offer is None and g.owner[5] == 1 and word in g.msg and p["money"] < case.get("money", 5000)
+    assert at(money=2 * value + rent)[0].phase == "buy" and at(job="Môi giới nhà đất")[0].offer["cost"] == 2 * value * 3 // 4
+    g, p, boss = at(twist="mirror")
+    boss["money"] = 0
+    g.decide(True)
+    assert g.owner[5] == 0 and p["money"] == 5000 - 2 * value + rent and boss["money"] == 2 * value - rent and not g.sales  # gương thần: chủ đất trả ngược
+
+
+def test_castle_two_sets():
+    """Vừa đủ hai bộ màu là thắng ngay, không cần nhà; bến xe không tính. Thiếu một ô thì cả bàn được báo."""
     g = castle_game()
     group = lambda k: [i for i, t in enumerate(g.tiles) if t.get("group") == k]
-    for i in group(0) + group(1) + group(len(game.CASTLE)):
+    for i in group(0) + group(len(game.CASTLE)):
         g.owner[i] = 0
-    assert g.solid(0) == 2 == g.public()["players"][0]["solid"] and g.victor() is None and g.threats() == []
+    assert g.solid(0) == 1 == g.public()["players"][0]["solid"] and g.victor() is None and g.threats() == []
     last = group(2)[0]
     for i in group(2)[1:]:
         g.owner[i] = 0
-    assert g.victor() is None and g.threats() == [[0, f"thêm {g.tiles[last]['name']} là đủ 3 bộ màu, thắng"]]
+    assert g.victor() is None and g.threats() == [[0, f"thêm {g.tiles[last]['name']} là đủ 2 bộ màu, thắng"]]
     g.owner[last], g.turn = 0, 1
     g.begin_roll()  # mua bán trong lượt người khác cũng thắng luôn
-    assert g.champ[0] == 0 and "3 bộ màu" in g.msg
+    assert g.champ[0] == 0 and "2 bộ màu" in g.msg
     g.tick(g.deadline)
     assert g.phase == "over"
 
@@ -2042,6 +2081,8 @@ def test_looks_match_client():
         assert len(items) == count and set(items[1:]) <= made, name
     city = set(re.findall(r'"([^"]+)": \[', props))
     assert {c[3] for c in CARDS} <= made and {c[3] for c in anhquoc.CARDS + anhquoc.MEETS} | {t[2] for t in anhquoc.TWISTS.values() if len(t) > 2} <= made | city | {"London"}
+    client = (server.HERE / "client.js").read_text("utf8")
+    assert f"/{game.SETS_WIN} bộ`" in client and f"Thắng bằng {game.SETS_WIN} bộ màu" in client  # số bộ để thắng ghi thẳng trong client
     assert {t["name"] for t in game.make_castle() if t["type"] == "land"} <= city  # đổi tên đất thì phải đổi cả tên hình
     heroes = re.findall(r'\["(\w+)", ', re.search(r"export const HEROES = (.*?);", chars)[1])
     assert len(heroes) == game.HEROES > server.MAX_PLAYERS and all((server.HERE / "kit" / "cast" / f"{h}.glb").exists() for h in heroes)

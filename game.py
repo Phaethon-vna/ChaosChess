@@ -47,7 +47,7 @@ FORKS = [3, 3, 3]  # số ngã rẽ nhiều nhất ở mỗi tầng
 JAIL, ARENA, GOJAIL = 10, 20, 30  # ba ô cố định của tầng 1
 RIDE = {"ladder": 100, "slide": 50}  # phí đi cáp treo, cầu trượt; tiền vào rương kho báu chung
 LINKS = [(6, 2), (5, 2)]  # số cáp treo lên, cầu trượt xuống giữa tầng 1-2 và 2-3; lên nhiều hơn xuống để không ai kẹt ở tầng thấp
-SETS_WIN = 3  # Trung Cổ: đủ chừng này bộ màu là thắng ngay, không cần nhà
+SETS_WIN = 2  # Trung Cổ: đủ chừng này bộ màu là thắng ngay, không cần nhà
 CITIES = [6, 5, 7]  # số bộ màu ở mỗi tầng, mỗi bộ ba thành phố
 
 # Cuộc đời: nghề -> (lương mỗi vòng, tài riêng). Tài càng mạnh thì lương càng thấp
@@ -276,12 +276,12 @@ PLACES = [
 ]
 
 
-CASTLE = [  # đất của bàn Trung Cổ theo mười bộ màu: ((tên, giá), ...), từ ngoài đồng vào tới hoàng gia
-    (("Đồng Suffolk", 120), ("Chuồng Oxford", 120)), (("Rừng Sherwood", 200), ("Mỏ Newcastle", 200), ("Chòi Robin", 240)),
+CASTLE = [  # đất của bàn Trung Cổ theo mười bộ màu, bộ nào cũng ba ô: ((tên, giá), ...), từ ngoài đồng vào tới hoàng gia
+    (("Đồng Suffolk", 120), ("Chuồng Oxford", 120), ("Làng Dorset", 160)), (("Rừng Sherwood", 200), ("Mỏ Newcastle", 200), ("Chòi Robin", 240)),
     (("Giếng Bath", 280), ("Quán Heo Say", 280), ("Phố Pudding", 320)), (("Lò Sheffield", 360), ("Lều Merlin", 360), ("Tiệm Savile", 400)),
     (("Scarborough", 440), ("Kho Norfolk", 440), ("Kho Vua John", 480)), (("Canterbury", 520), ("Viện Whitby", 520), ("Cambridge", 560)),
     (("Tường Hadrian", 600), ("Trại Hastings", 600), ("Camelot", 640)), (("Chợ Grimsby", 680), ("Cảng Dover", 680), ("Cornwall", 720)),
-    (("Nhà Hát Globe", 760), ("Big Ben", 760), ("Dinh Tudor", 800)), (("Tháp London", 880), ("Windsor", 1000)),
+    (("Nhà Hát Globe", 760), ("Big Ben", 760), ("Dinh Tudor", 800)), (("Tháp London", 880), ("Westminster", 880), ("Windsor", 1000)),
 ]
 SIDE = 13  # một cạnh bàn Trung Cổ, tính cả một góc; ngục tối ở góc thứ hai
 HOTEL, HOUSE_COST = 5, 100  # bốn căn nhà rồi tới khách sạn; giá một căn ở cạnh đầu, mỗi cạnh sau đắt thêm chừng này
@@ -419,11 +419,11 @@ def make_castle():
     works = lambda name: {"type": "land", "kind": "works", "name": name, "price": WORKS, "group": len(CASTLE) + 1, "times": WORKS_RENT}
     kinds = {"c": {"type": "chance", "name": "Cáo thị"}, "k": {"type": "life", "name": "Số phận"}, "g": {"type": "gift", "name": "Rương cổ"}, "m": {"type": "event", "name": "Mật đạo", "key": "tunnel"}}
     corners = {"type": "go", "name": "Cổng London"}, {"type": "jail", "name": "Ngục Newgate"}, {"type": "park", "name": "Quán trọ Tabard"}, {"type": "gojail", "name": "Sheriff Nottingham"}
-    only = iter([{"type": "tax", "name": "Thuế Vua John", "price": 400}, coach("Bến York"), works("Cối Xay Kent"), coach("Bến Bristol"),
-                 coach("Bến 9¾"), works("Máng Thames"), coach("Bến Carlisle"), {"type": "tax", "name": "Thuế Râu", "price": 200}])
+    only = iter([coach("Bến York"), works("Cối Xay Kent"), coach("Bến Bristol"),
+                 coach("Bến 9¾"), works("Máng Thames"), coach("Bến Carlisle")])
     lands = iter([(g, *one) for g, group in enumerate(CASTLE) for one in group])
     tiles = []
-    for side, row in enumerate((".k.x.x..c...", ".x..kxg.c.m.", ".c..gxk.x.m.", "..k..x..c.x.")):  # . là đất, x lấy lần lượt trong only
+    for side, row in enumerate((".k...x..c...", ".x..kxg.c.m.", ".c..gxk.x.m.", "..k..x..c...")):  # . là đất, x lấy lần lượt trong only
         for k, what in enumerate(" " + row):
             if what == ".":
                 g, name, price = next(lands)
@@ -740,7 +740,7 @@ class Game:
 
     def start(self, rounds, castle=False):
         """rounds = 0 là chế độ Vô hạn: không hết vòng, chỉ thắng bằng phá sản cả bàn hoặc Cuộc đời viên mãn.
-        castle: chế độ Trung Cổ, cũng không hết vòng, thắng bằng ba bộ màu hoặc Gia đình hạnh phúc."""
+        castle: chế độ Trung Cổ, cũng không hết vòng, thắng bằng hai bộ màu hoặc Gia đình hạnh phúc."""
         if castle != self.castle:
             self.lay(castle)
         self.seat()
@@ -1293,6 +1293,8 @@ class Game:
                 rent = self.owed(i)
                 cost = int(max(BUYOUT[2 if t["group"] in self.sets(o)[0] else 0] * self.value(i), BUYOUT[1] * rent) * (0.75 if p["job"] == "Môi giới nhà đất" else 1))
                 calm = self.round <= self.calm.get(i, 0)
+                if self.castle:
+                    return self.squat(i, rent, calm)
                 if p["money"] >= cost and not calm:
                     owner = self.players[o]["name"]
                     self.offer = {"tile": i, "cost": cost, "up": False, "rent": rent, "title": f"{t['name']} của {owner}", "yes": f"Đòi mua, từ ${cost}", "no": f"Được nhận ${rent}" if self.twist == "mirror" else f"Trả thuê ${rent}" if rent else "Ở miễn phí",
@@ -1326,6 +1328,20 @@ class Game:
         else:
             self.msg = f"{name} {'nghỉ chân miễn phí' if kind == 'park' else 'dừng'} ở {t['name']}"
         self.wait("show", 2.5, self.end_turn)
+
+    def squat(self, i, rent, calm):
+        """Trung Cổ: dừng ở đất người khác thì trả thuê, rồi được chiếm luôn với giá gấp đôi, chủ không cản được. Bộ đã đủ màu và ô vừa đổi chủ thì không ai chiếm được."""
+        t, p, owner = self.tiles[i], self.cur, self.players[self.owner[i]]["name"]
+        cost = int(BUYOUT[0] * self.value(i) * (0.75 if p["job"] == "Môi giới nhà đất" else 1))
+        why = "bộ đã đủ màu" if t["group"] in self.sets(self.owner[i])[0] else "đất vừa đổi chủ" if calm else "đang giới nghiêm" if self.twist == "blackout" else ""
+        earns = self.twist == "mirror"
+        if why or p["money"] < cost + (0 if earns else rent):
+            self.pay_rent(i)
+            self.msg += f" · {why}, không chiếm được" if why else ""
+            return self.wait("show", 4, self.end_turn)
+        self.offer = {"tile": i, "cost": cost, "up": False, "rent": rent, "title": f"{t['name']} của {owner}", "yes": f"Chiếm đất ${cost}", "no": f"Chỉ nhận ${rent}" if earns else f"Chỉ trả thuê ${rent}" if rent else "Ở miễn phí",
+                      "text": f"{f'Nhận ${rent}' if earns else f'Trả thuê ${rent}' if rent else 'Ở miễn phí'} xong, đưa thêm ${cost} cho {owner} là lấy luôn đất{' cả nhà' if self.level[i] else ''}. {owner} không cản được."}
+        self.wait("buy", 24 if p["on"] else 4, lambda: self.decide(False))
 
     def pitch(self, i, same):
         """Trung Cổ: lời mời mua ô i, khi người đi đang có same ô cùng bộ."""
@@ -2302,6 +2318,13 @@ class Game:
         if "rent" in o:
             host = self.owner[o["tile"]]
             boss = self.players[host]
+            if self.castle:  # đưa tiền trước để chủ đất đủ tiền trả nếu gương thần bắt trả ngược
+                p["money"] -= o["cost"]
+                boss["money"] += o["cost"]
+                self.pay_rent(o["tile"])
+                self.owner[o["tile"]], self.calm[o["tile"]] = self.turn, self.round + CALM
+                self.msg = f"{p['name']} {'nhận' if self.twist == 'mirror' else 'trả'} ${o['rent']} tiền thuê, rồi chiếm {t['name']} của {boss['name']} với giá ${o['cost']}!"
+                return self.wait("show", 4, self.end_turn)
             self.offer = {**o, "host": host, "ask": None, "top": None, "bids": [], "fold": [], "marks": [[m, o["cost"] * (100 + m) // 100] for m in MARKUPS]}
             self.msg = f"{p['name']} đòi mua {t['name']}! {boss['name']} đang ra giá"
             return self.wait("price", 8 if boss["on"] else 1, lambda: self.mark(host, 25))

@@ -2720,7 +2720,7 @@ function playVisit(a, b, tile, price, deal) {
   const scene = el("div", { className: "scene" }, el("div", { className: "rays" }), el("div", { className: "hill" }), el("div", { className: "city" }, pic(artOf(t)), sign), who(a, "guest"), who(b, "host"));
   if (deal) {
     for (let k = 0; k < 4; k++) { const m = pic(deal === "buy" ? "hut" : "salary"); m.classList.add("fly", deal); m.style.animationDelay = `${0.15 + k * 0.18}s`; scene.append(m); }
-    scene.append(el("div", { className: `stamp ${deal}` }, deal === "buy" ? "Mua đứt!" : "Đã trả thuê", el("b", { textContent: `$${price}` })));
+    scene.append(el("div", { className: `stamp ${deal}` }, deal === "buy" ? (S.castle ? "Chiếm đất!" : "Mua đứt!") : "Đã trả thuê", el("b", { textContent: `$${price}` })));
   } else scene.append(el("div", { className: "bubble", textContent: lineOf(S.castle ? OLD_VISIT : VISIT_LINES, tile) }));
   box.className = deal ?? "";
   box.style.setProperty("--h", COLORS[owner]);
@@ -3229,7 +3229,7 @@ function renderHud() {
   $("#players").hidden = !playing;
   if (playing) $("#players").replaceChildren(...S.players.map((p, i) => {
     const status = p.out ? (p.back && (S.endless || p.back <= S.rounds) && S.players.filter((q) => !q.out).length > 2 ? `Phá sản, trở lại vòng ${p.back}` : "Phá sản") : !p.on ? "Mất mạng" : p.skip === "jail" ? "Trong tù" : p.skip ? "Đóng băng" : "";
-    const info = el("div", { className: "info" }, el("div", { className: "row" }, el("b", {}, p.name, p.worth === best && S.round > 1 ? pic("crown") : "", !mini && p.immune && !p.out ? Object.assign(pic("shield"), { title: "Đang được miễn vật phẩm", alt: "Miễn vật phẩm" }) : "", S.castle && !mini && p.solid ? el("span", { className: `lord${p.solid > 2 ? " hot" : ""}`, title: "Số bộ màu đang đủ", textContent: `${p.solid}/3 bộ` }) : ""), el("span", { className: "money", id: `m${i}`, textContent: mini ? "" : "$" + p.money })));
+    const info = el("div", { className: "info" }, el("div", { className: "row" }, el("b", {}, p.name, p.worth === best && S.round > 1 ? pic("crown") : "", !mini && p.immune && !p.out ? Object.assign(pic("shield"), { title: "Đang được miễn vật phẩm", alt: "Miễn vật phẩm" }) : "", S.castle && !mini && p.solid ? el("span", { className: `lord${p.solid > 1 ? " hot" : ""}`, title: "Số bộ màu đang đủ", textContent: `${p.solid}/2 bộ` }) : ""), el("span", { className: "money", id: `m${i}`, textContent: mini ? "" : "$" + p.money })));
     const d = el("div", { className: `pl${!S.mini && i === S.turn ? " turn" : ""}${p.on && !p.out ? "" : " off"}`, }, faceOf(i), info);
     d.style.setProperty("--c", COLORS[i]);
     const sets = mini ? [] : landsOf(i);
@@ -3291,7 +3291,7 @@ function renderHud() {
       go.disabled = S.players.length < 2;
       kids.push(el("div", { className: "rounds modes", role: "group", ariaLabel: "Bàn cờ" }, mode(false, "Ba đảo", "Ba tầng đảo nối nhau, giàu nhất thì thắng"), mode(true, "Trung Cổ", "Một vòng khép kín quanh lâu đài, không giới hạn vòng")));
       kids.push(el("div", { className: "setup" },
-        S.castle ? el("p", { className: "hint", textContent: "Thắng bằng 3 bộ màu, hoặc Gia đình hạnh phúc" }) : el("div", { className: "rounds", role: "group", ariaLabel: "Số vòng" }, ...[10, 20, 30, 40, 0].map((n) => el("button", { type: "button", textContent: n ? `${n} vòng` : "Vô hạn", title: n ? "" : "Không giới hạn vòng: thắng bằng phá sản cả bàn hoặc Cuộc đời viên mãn", ariaPressed: n === rounds, onclick: () => { rounds = n; renderHud(); } }))), go));
+        S.castle ? el("p", { className: "hint", textContent: "Thắng bằng 2 bộ màu, hoặc Gia đình hạnh phúc" }) : el("div", { className: "rounds", role: "group", ariaLabel: "Số vòng" }, ...[10, 20, 30, 40, 0].map((n) => el("button", { type: "button", textContent: n ? `${n} vòng` : "Vô hạn", title: n ? "" : "Không giới hạn vòng: thắng bằng phá sản cả bàn hoặc Cuộc đời viên mãn", ariaPressed: n === rounds, onclick: () => { rounds = n; renderHud(); } }))), go));
       kids.push(btns(edit, el("button", { type: "button", textContent: drilling ? "Đóng danh sách" : "Tập mini game", ariaExpanded: drilling, onclick: () => { drilling = !drilling; renderHud(); } })));
       if (drilling) kids.push(el("div", { className: "drills" }, ...MINIS.map(([id, title]) => { const b = btn(title, { t: "practice", id }); b.style.setProperty("--c", THEMES[id].floor[0]); return b; })));
       if (go.disabled) kids.push(el("p", { className: "hint", textContent: "Cần ít nhất 2 người để bắt đầu" }));
