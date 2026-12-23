@@ -201,8 +201,12 @@ def handle(conn, m):
         broadcast(avatar_msg())
         game.dirty = True
     elif t == "start" and host and game.phase == "lobby" and len(game.players) >= 2:
-        castle = m.get("castle") is True  # chế độ Trung Cổ không có số vòng
-        game.start(m["rounds"] if m.get("rounds") in (0, 10, 20, 30, 40) else 20, castle)  # 0 là chế độ Vô hạn
+        game.start(m["rounds"] if m.get("rounds") in (0, 10, 20, 30, 40) else 20, game.castle)  # 0 là chế độ Vô hạn; bàn Trung Cổ không có số vòng
+    elif t == "mode" and host and game.phase == "lobby" and m.get("castle") is not game.castle:  # chọn bàn từ phòng chờ để cả phòng thấy
+        game.lay(m.get("castle") is True)
+        game.dirty = True
+    elif t == "hero":
+        game.pick_hero(p, m.get("k"))
     elif t == "practice" and host and game.phase == "lobby":
         cls = next((c for c in MINIGAMES if c.id == m.get("id")), None)
         if cls:

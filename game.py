@@ -46,7 +46,7 @@ FORKS = [3, 3, 3]  # số ngã rẽ nhiều nhất ở mỗi tầng
 JAIL, ARENA, GOJAIL = 10, 20, 30  # ba ô cố định của tầng 1
 RIDE = {"ladder": 100, "slide": 50}  # phí đi cáp treo, cầu trượt; tiền vào rương kho báu chung
 LINKS = [(6, 2), (5, 2)]  # số cáp treo lên, cầu trượt xuống giữa tầng 1-2 và 2-3; lên nhiều hơn xuống để không ai kẹt ở tầng thấp
-SETS_WIN = 3  # Trung Cổ: thắng khi giữ chừng này bộ màu, ô nào cũng có nhà, từ lượt này qua lượt sau của mình
+SETS_WIN = 3  # Trung Cổ: đủ chừng này bộ màu là thắng ngay, không cần nhà
 CITIES = [6, 5, 7]  # số bộ màu ở mỗi tầng, mỗi bộ ba thành phố
 
 # Cuộc đời: nghề -> (lương mỗi vòng, tài riêng). Tài càng mạnh thì lương càng thấp
@@ -287,6 +287,7 @@ HOTEL, HOUSE_COST = 5, 100  # bốn căn nhà rồi tới khách sạn; giá m�
 CASTLE_RENT = [0.15, 0.7, 2, 4.8, 6.3, 7.8]  # tiền thuê so với giá đất: đất trống, một tới bốn căn nhà, khách sạn; đất trống mà đủ bộ thì gấp đôi
 COACH, COACH_RENT = 400, 75  # bến xe ngựa: giá mua; tiền thuê khi chủ có một bến, thêm mỗi bến lại gấp đôi
 WORKS, WORKS_RENT = 300, (12, 30)  # Cối Xay và Máng Nước: giá mua; tiền thuê gấp mấy lần xúc xắc khi chủ có một, có cả hai
+HEROES = 5  # số vai để chọn ở bàn Trung Cổ, phải nhiều hơn số người chơi tối đa
 KIDS_WIN, CASTLE_SAVINGS = 2, 10000  # Gia đình hạnh phúc: số con và tiền mặt phải có
 FATE_PUSH, FATE_SURE = 0.35, 35  # khả năng ô Khí vận đưa ra đúng mốc gia đình còn thiếu; từ vòng này thì luôn đưa ra để ván tự về đích
 CASTLE_GO, BAIL, JAIL_TURNS, CASTLE_LAST = 500, 100, 3, 2  # tiền qua Cổng thành; phí ra ngục; đổ hụt chừng này lượt thì được thả; giá hỏi mua mảnh cuối so với giá trị đất
@@ -647,12 +648,13 @@ class Game:
         self.bag = []
         self.reset()
 
+    castle = False
+
     def reset(self):
         """Về phòng chờ; chỉ giữ người còn kết nối."""
         self.players = [p for p in self.players if p["on"] and not p.get("bot")]
         self.phase, self.turn, self.round, self.rounds, self.endless = "lobby", 0, 1, 10, False
-        self.lay(False)
-        self.held = {}  # Trung Cổ: người đang giữ đủ bộ màu để thắng -> từ vòng nào
+        self.lay(self.castle)  # ván sau vẫn bàn đang chọn
         self.dice, self.doubles, self.msg, self.icon = [1, 1], 0, "", ""
         self.mini, self.result, self.offer = None, None, None
         self.calm = {}  # ô vừa giữ được sau đấu giá -> vòng cuối cùng còn được yên
@@ -695,10 +697,16 @@ class Game:
         return [j for j in JOBS if not (self.castle and j in ("Phi công", "Nông dân", "Kế toán"))]
 
     def add_player(self, name, **extra):
-        p = {"name": name, "on": True, **extra}
+        p = {"name": name, "on": True, "hero": next(k for k in range(HEROES) if all(q["hero"] != k for q in self.players)), **extra}
         self.players.append(p)
         self.dirty = True
         return p
+
+    def pick_hero(self, p, k):
+        """Phòng chờ bàn Trung Cổ: đổi vai, mỗi vai một người."""
+        if self.phase == "lobby" and type(k) is int and 0 <= k < HEROES and all(q["hero"] != k for q in self.players):
+            p["hero"] = k
+            self.dirty = True
 
     def seat(self):
         deal = self.rng.sample(self.jobs(), PICKS * len(self.players))
@@ -713,8 +721,8 @@ class Game:
     def start(self, rounds, castle=False):
         """rounds = 0 là chế độ Vô hạn: không hết vòng, chỉ thắng bằng phá sản cả bàn hoặc Cuộc đời viên mãn.
         castle: chế độ Trung Cổ, cũng không hết vòng, thắng bằng ba bộ màu hoặc Gia đình hạnh phúc."""
-        if castle:
-            self.lay(True)
+        if castle != self.castle:
+            self.lay(castle)
         self.seat()
         self.endless = castle or not rounds
         self.rounds = HORIZON if self.endless else rounds
@@ -842,9 +850,8 @@ class Game:
     def begin_roll(self):
         if self.sales:
             return self.sell_off(lambda: self.next_turn() if self.cur["out"] or self.alone else self.begin_roll())
-        self.hold()
-        if self.held.get(self.turn, self.round) < self.round:
-            return self.win(self.turn, f"Lãnh chúa: giữ {SETS_WIN} bộ màu có nhà trọn một vòng")
+        if self.castle and (won := self.victor()):  # mua bán xong là thắng ngay, khỏi đợi hết lượt
+            return self.win(*won)
         p, self.at = self.cur, -1
         if (p["job"], p["skip"]) in (("Công an", "jail"), ("Bán kem", "freeze")):
             self.msg = f"{p['name']} là {p['job']} nên {'được thả ngay' if p['skip'] == 'jail' else 'quen lạnh rồi, không đóng băng nổi'}"
@@ -2425,12 +2432,14 @@ class Game:
         return full, near
 
     def victor(self):
-        """Người thắng ở chế độ Vô hạn nhờ Cuộc đời viên mãn, nếu có: [người, lý do]."""
+        """Người thắng sớm ở chế độ Vô hạn và Trung Cổ, nếu có: [người, lý do]."""
         alive = [k for k, p in enumerate(self.players) if not p["out"]]
-        if not self.endless or self.round < WIN_FROM or len(alive) < 2:
+        if not self.endless or len(alive) < 2:
             return None
         for k in alive:
-            if all(self.goals(k)):
+            if self.castle and self.solid(k) >= SETS_WIN:
+                return [k, f"Lãnh chúa: nắm trong tay {SETS_WIN} bộ màu"]
+            if self.round >= WIN_FROM and all(self.goals(k)):
                 return [k, "Gia đình hạnh phúc: có đôi có cặp, con đàn cháu đống, quán đông, khách sạn và tiền đầy két" if self.castle else "Cuộc đời viên mãn: có gia đình, con, quán, nhà và tiền tiết kiệm"]
         return None
 
@@ -2442,22 +2451,16 @@ class Game:
                 continue
             got = self.goals(k) if self.endless else []
             names = ["kết hôn", f"{KIDS_WIN} con", "quán đang mở", "khách sạn", f"${CASTLE_SAVINGS} tiền mặt"] if self.castle else [n.lower() for n in LIFE_GOALS]
-            if k in self.held:
-                out.append([k, f"giữ {SETS_WIN} bộ màu tới lượt sau là thắng"])
-            elif sum(got) == len(names) - 1:
+            lack = [js[0] for gr, js in self.sets(k)[1].items() if gr < len(CASTLE)] if self.castle and self.solid(k) == SETS_WIN - 1 else []
+            if lack:
+                out.append([k, f"thêm {' hoặc '.join(self.tiles[j]['name'] for j in lack)} là đủ {SETS_WIN} bộ màu, thắng"])
+            if sum(got) == len(names) - 1:
                 out.append([k, f"thiếu {names[got.index(False)]} là {'thắng' if self.castle else 'viên mãn'}"])
         return out
 
     def solid(self, k):
-        """Trung Cổ: số bộ màu người k giữ đủ mà ô nào cũng có nhà."""
-        return sum(all(self.level[j] for j, t in enumerate(self.tiles) if t.get("group") == gr) for gr in self.sets(k)[0] if gr < len(CASTLE))
-
-    def hold(self):
-        """Trung Cổ: ghi lại ai đang giữ đủ số bộ để thắng và từ vòng nào. Trả về những người vừa đủ."""
-        now = [k for k, p in enumerate(self.players) if self.castle and not p["out"] and self.solid(k) >= SETS_WIN]
-        new = [k for k in now if k not in self.held]
-        self.held = {k: self.held.get(k, self.round) for k in now}
-        return new
+        """Trung Cổ: số bộ màu người k giữ đủ, không tính bến xe và công xưởng."""
+        return sum(gr < len(CASTLE) for gr in self.sets(k)[0])
 
     def win(self, k, why):
         self.champ, self.turn = [k, why], k  # thẻ và máy quay hướng về người thắng
@@ -2467,14 +2470,10 @@ class Game:
     def end_turn(self):
         if self.sales:
             return self.sell_off(self.end_turn)
-        p, new = self.cur, self.hold()
+        p = self.cur
         won, self.alerts = self.victor(), self.threats()  # tính mỗi lượt chứ không mỗi lần gửi trạng thái cho đỡ nặng
         if won:
             return self.win(*won)
-        if new:
-            self.icon, self.at, self.art = "crown", -1, ""
-            self.msg = f"{' và '.join(self.players[k]['name'] for k in new)} đủ {SETS_WIN} bộ màu có nhà! Giữ được tới lượt sau của mình là thắng"
-            return self.wait("show", 4, self.end_turn)
         if self.doubles and not p["out"] and not p["skip"]:
             self.msg = f"{p['name']} đổ đôi, được đi tiếp!"
             self.begin_roll()
@@ -2778,7 +2777,7 @@ class Game:
         self.surprise()
 
     def public(self):
-        keys = ("name", "char", "skin", "hat", "gear", "color", "av", "money", "pos", "skip", "fly", "out", "on", "ready", "job", "salary", "married", "kids", "shop", "debt", "due", "revived", "back", "immune", "items", "boost", "titles", "wins")
+        keys = ("name", "char", "hero", "skin", "hat", "gear", "color", "av", "money", "pos", "skip", "fly", "out", "on", "ready", "job", "salary", "married", "kids", "shop", "debt", "due", "revived", "back", "immune", "items", "boost", "titles", "wins")
         return {
             "phase": self.phase, "turn": self.turn, "round": self.round if self.endless else min(self.round, self.rounds), "rounds": self.rounds, "endless": self.endless, "long": self.long, "castle": self.castle,
             "drill": self.drill, "paused": self.paused, "left": max(0, self.deadline - self.now) if self.deadline is not None else None, "total": self.total,

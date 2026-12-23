@@ -412,6 +412,9 @@ function bake(root) {
   return out;
 }
 
+/** Khối hình dùng chung giữa nhiều vật và nhiều bàn: dispose() trong client.js phải chừa ra, xóa rồi dùng lại ngay thì three.js không nạp lại kịp và vật biến mất. */
+export const share = (geometry) => { geometry.userData.shared = true; return geometry; };
+const shareAll = (scene) => { scene.traverse((m) => m.geometry && share(m.geometry)); return scene; };
 const cache = new Map();
 /** Khối hình của một món (khóa của ô, vật phẩm hoặc tên thành phố), đáy ở y = 0, vừa trong khung rộng 1.15 cao 1.2. low: bản ít mặt. */
 export function propGeometry(key, low = false) {
@@ -426,7 +429,7 @@ export function propGeometry(key, low = false) {
   out.computeBoundingBox();
   const { min, max } = out.boundingBox, k = Math.min(1.15 / Math.max(max.x - min.x, max.z - min.z), 1.2 / (max.y - min.y));
   out.translate(-(min.x + max.x) / 2, -min.y, -(min.z + max.z) / 2).scale(k, k, k);
-  cache.set(id, out);
+  cache.set(id, share(out));
   return out;
 }
 export const PROP_KEYS = [...Object.keys(CITY), "go", "chance", "tax", "jail", "arena", "gojail", "ladder", "slide", "life", "job", "station", "gift", "hole", "bag", "thief", "swap", "freeze", "meteor", "back", "landswap", "rich", "revolution", "salary", "award", "crown", "rocket", "punch", "magnet", "ice", "hammer", "mine", "boost", "shield"];
@@ -441,25 +444,25 @@ export async function loadKit() {
   const loader = new GLTFLoader(), [variation] = await Promise.all([
     new THREE.TextureLoader().loadAsync("kit/Textures/variation-a.png"),
     loader.loadAsync("kit/dungeon.glb").then(({ scene }) => scene.traverse((m) => { if (m.isMesh) dungeon[m.name] = m.geometry; })),
-    ...KIT.map(async (name) => (kit[name] = (await loader.loadAsync(`kit/${name}.glb`)).scene)),
+    ...KIT.map(async (name) => (kit[name] = shareAll((await loader.loadAsync(`kit/${name}.glb`)).scene))),
   ]);
   variation.flipY = false; // ảnh của glTF không lật
   variation.colorSpace = THREE.SRGBColorSpace;
   purple = variation;
 }
-/** Nhân vật cử động của bàn Trung Cổ (KayKit Adventurers, Skeletons; rồng của Quaternius), chỉ tải khi dựng bàn này. Trả về hàm tạo một người: (tên, động tác) -> { body, mixer }. */
-const CAST = ["knight", "mage", "barbarian", "ranger", "rogue", "bones", "minion", "lich", "dragon", "moves"];
-let troupe;
-export const loadCast = () => (troupe ??= (async () => {
-  const loader = new GLTFLoader(), files = Object.fromEntries(await Promise.all(CAST.map(async (name) => [name, await loader.loadAsync(`kit/cast/${name}.glb`)])));
-  const moves = [...files.moves.animations, ...files.dragon.animations];
-  return (name, move) => {
-    const body = clone(files[name].scene), mixer = new THREE.AnimationMixer(body);
-    body.traverse((m) => { if (m.isMesh) m.castShadow = true; });
-    mixer.clipAction(moves.find((c) => c.name === move)).play();
-    return { body, mixer };
-  };
-})().catch((e) => { troupe = null; throw e; }));
+/** Nhân vật cử động của bàn Trung Cổ (KayKit Adventurers, Skeletons; rồng của Quaternius). moves: động tác dùng chung cho mọi bộ xương. */
+const CAST = ["knight", "mage", "barbarian", "ranger", "rogue", "bones", "minion", "lich", "dragon", "moves"], cast = {};
+export const moves = [];
+export async function loadCast() {
+  const loader = new GLTFLoader();
+  await Promise.all(CAST.map(async (name) => { const { scene, animations } = await loader.loadAsync(`kit/cast/${name}.glb`); cast[name] = shareAll(scene); moves.push(...animations); }));
+}
+export function castBody(name) {
+  const body = clone(cast[name]);
+  body.traverse((m) => { if (m.isMesh) m.castShadow = true; });
+  return body;
+}
+export const kitTone = new THREE.Color("#ffffff"); // nhuộm mọi khối placeKit đặt xuống; bàn Trung Cổ dùng để cỏ cây xỉn đi
 /** Đặt một món ở nhiều chỗ, mỗi chỗ là [x, y, z, cỡ (một số hoặc [x, y, z]), góc xoay], vẽ gộp một lần. Trả về các khối đã đặt. */
 export function placeKit(name, spots, parent, tinted) {
   const placed = [];
@@ -469,6 +472,7 @@ export function placeKit(name, spots, parent, tinted) {
     if (!part.isMesh) return;
     const material = part.material.clone(), m = new THREE.InstancedMesh(part.geometry, material, spots.length), o = new THREE.Object3D();
     if (tinted) material.map = purple;
+    material.color.multiply(kitTone);
     spots.forEach(([x, y, z, size = 1, turn = 0], i) => {
       o.position.set(x, y, z);
       o.rotation.y = turn;

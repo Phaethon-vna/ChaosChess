@@ -365,6 +365,7 @@ def test_castle_board():
             assert g.twist not in game.NOT_CASTLE
     assert len(seen) == 1  # bàn cổ điển, ván nào cũng như nhau
     g.reset()
+    g.start(10)
     assert not g.castle and g.jail == JAIL and len(g.tiles) == len(g.owner) > RING_TILES
 
 
@@ -467,33 +468,39 @@ def test_castle_jail():
 
 
 def test_castle_three_sets():
-    """Ba bộ màu ô nào cũng có nhà, giữ từ lượt này qua lượt mình ở vòng sau thì thắng; mất giữa chừng thì phải làm lại."""
+    """Vừa đủ ba bộ màu là thắng ngay, không cần nhà; bến xe không tính. Thiếu một ô thì cả bàn được báo."""
     g = castle_game()
     group = lambda k: [i for i, t in enumerate(g.tiles) if t.get("group") == k]
-    for i in group(0) + group(1) + group(2) + group(len(game.CASTLE)):  # thêm bốn bến xe cũng không thành bộ thứ tư
+    for i in group(0) + group(1) + group(len(game.CASTLE)):
         g.owner[i] = 0
-    for i in group(0) + group(1) + group(2)[1:]:
-        g.level[i] = 1
-    assert g.solid(0) == 2 and g.hold() == [] and g.threats() == []
-    g.level[group(2)[0]] = 1
-    g.end_turn()
-    assert g.phase == "show" and g.icon == "crown" and g.held == {0: g.round} and g.public()["players"][0]["solid"] == 3
-    assert g.threats() == [[0, "giữ 3 bộ màu tới lượt sau là thắng"]]
-    g.begin_roll()
-    assert g.phase == "roll" and not g.champ  # đổ đôi hay thêm lượt trong cùng vòng thì chưa tính
-    g.round, g.owner[1] = g.round + 1, 1
-    g.begin_roll()
-    assert g.phase == "roll" and not g.champ and g.held == {}  # bị lấy mất một ô
-    g.owner[1] = 0
-    g.end_turn()
-    g.round, g.turn = g.round + 1, 1
-    g.begin_roll()
-    assert not g.champ  # lượt người khác
-    g.turn = 0
-    g.begin_roll()
+    assert g.solid(0) == 2 == g.public()["players"][0]["solid"] and g.victor() is None and g.threats() == []
+    last = group(2)[0]
+    for i in group(2)[1:]:
+        g.owner[i] = 0
+    assert g.victor() is None and g.threats() == [[0, f"thêm {g.tiles[last]['name']} là đủ 3 bộ màu, thắng"]]
+    g.owner[last], g.turn = 0, 1
+    g.begin_roll()  # mua bán trong lượt người khác cũng thắng luôn
     assert g.champ[0] == 0 and "3 bộ màu" in g.msg
     g.tick(g.deadline)
     assert g.phase == "over"
+
+
+def test_castle_heroes():
+    """Phòng chờ: mỗi người một vai, không chọn trùng; chủ phòng chọn bàn thì cả phòng thấy, ván sau vẫn giữ."""
+    g = Game()
+    a, b = g.add_player("An"), g.add_player("Bình")
+    assert (a["hero"], b["hero"]) == (0, 1)
+    for bad in (1, -1, game.HEROES, True, None, "2"):
+        g.pick_hero(a, bad)
+        assert a["hero"] == 0
+    g.pick_hero(a, 4)
+    assert a["hero"] == 4 and g.public()["players"][0]["hero"] == 4 and g.add_player("Chi")["hero"] == 0
+    g.lay(True)
+    g.start(0, True)
+    g.pick_hero(a, 2)
+    assert a["hero"] == 4  # vào ván rồi thì thôi
+    g.reset()
+    assert g.castle and len(g.tiles) == 52
 
 
 def test_castle_family():
@@ -1984,6 +1991,8 @@ def test_looks_match_client():
         items = re.findall(r'\["[^"]+"(?:, "(\w+)")?', re.search(rf"export const {name} = (.*?);\r?\n", chars, re.S)[1])
         assert len(items) == count and set(items[1:]) <= made, name
     assert {c[3] for c in CARDS} <= made
+    heroes = re.findall(r'\["(\w+)", ', re.search(r"export const HEROES = (.*?);", chars)[1])
+    assert len(heroes) == game.HEROES > server.MAX_PLAYERS and all((server.HERE / "kit" / "cast" / f"{h}.glb").exists() for h in heroes)
 
 
 def test_every_card():

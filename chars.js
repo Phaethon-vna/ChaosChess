@@ -1,7 +1,7 @@
 /* Nhân vật: bộ Cube Pets của Kenney (kenney.nl, CC0) trong thư mục pets/. */
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { propGeometry } from "./props.js";
+import { castBody, moves, propGeometry, share } from "./props.js";
 
 export const ANIMALS = [
   ["cat", "Mèo"], ["dog", "Cún"], ["bunny", "Thỏ"], ["panda", "Gấu trúc"], ["fox", "Cáo"], ["penguin", "Cánh cụt"],
@@ -36,6 +36,7 @@ let pets = [];
 export async function loadAnimals() {
   const loader = new GLTFLoader();
   pets = await Promise.all(ANIMALS.map(([id]) => loader.loadAsync(`pets/animal-${id}.glb`)));
+  for (const { scene } of pets) scene.traverse((m) => m.geometry && share(m.geometry));
 }
 const ray = new THREE.Raycaster();
 /** Gắn phụ kiện vào thân để nó nhún theo hoạt cảnh. Dò mặt thân để mũ không lún và kính không chìm, dù mỗi con một dáng. */
@@ -55,22 +56,35 @@ function wear(out, hat, gear) {
   const g = GEARS[gear];
   if (g?.[1]) add(g, g[3], g[1] === "scarf" ? 0 : Math.max(...[-0.28, 0.28].flatMap((x) => [0.12, 0.35].map((y) => hit([x, g[3] + y, 4], [0, 0, -1])?.z ?? 0.6))) + 0.03);
 }
-/** Một bản sao đứng trên mặt đất, mặt hướng +z. userData.act(tên hoạt cảnh, dt) cho nó cử động. */
+/** Gắn out.userData.act(tên hoạt cảnh, dt) để body cử động, đổi động tác thì chuyển dần. */
+function animate(out, body, animations, alias = {}) {
+  const mixer = new THREE.AnimationMixer(body);
+  let now = null, playing;
+  out.userData.act = (name, dt) => {
+    if (playing !== name) {
+      const next = mixer.clipAction(THREE.AnimationClip.findByName(animations, alias[name] ?? name)).reset().play();
+      now?.crossFadeTo(next, 0.15);
+      now = next;
+      playing = name;
+    }
+    mixer.update(dt);
+  };
+  return out;
+}
+/** Người chơi trên bàn Trung Cổ; số vai phải khớp HEROES trong game.py. */
+export const HEROES = [["knight", "Hiệp sĩ"], ["mage", "Pháp sư"], ["barbarian", "Chiến binh"], ["ranger", "Cung thủ"], ["rogue", "Đạo tặc"]];
+export function buildHero(k) {
+  const body = castBody(HEROES[k][0]), out = new THREE.Group();
+  body.scale.multiplyScalar(0.88);
+  out.add(body);
+  return animate(out, body, moves, { idle: "Idle_A", run: "Running_A", dance: "Jump_Full_Short" });
+}
+/** Một bản sao đứng trên mặt đất, mặt hướng +z. */
 export function buildAnimal(kind, { skin = 0, hat = 0, gear = 0 } = {}) {
   const { scene, animations } = pets[kind] ?? pets[0], body = scene.clone(), out = new THREE.Group();
   body.scale.multiplyScalar(SCALE);
   body.traverse((m) => { m.castShadow = m.receiveShadow = true; if (m.isMesh) m.material = coat(skin, m.material); });
   out.add(body);
   if (hat || gear) wear(out, hat, gear);
-  const mixer = new THREE.AnimationMixer(body);
-  let now = null;
-  out.userData.act = (name, dt) => {
-    if (now?.getClip().name !== name) {
-      const next = mixer.clipAction(THREE.AnimationClip.findByName(animations, name)).reset().play();
-      now?.crossFadeTo(next, 0.15);
-      now = next;
-    }
-    mixer.update(dt);
-  };
-  return out;
+  return animate(out, body, animations);
 }

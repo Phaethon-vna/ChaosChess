@@ -20,14 +20,14 @@ Chủ phòng chọn **Vô hạn** thay cho số vòng. Ván không có vòng cu�
 
 ### Chế độ Trung Cổ
 
-Chủ phòng chọn **Trung Cổ** thay cho **Ba đảo**. Bàn cờ là một vòng khép kín 52 ô quanh lâu đài, xếp theo kiểu cờ tỷ phú cổ điển, không giới hạn số vòng. Có 28 ô đất chia thành mười bộ màu, từ Ruộng Lúa $120 tới Hoàng Cung $1000, cùng 4 bến xe ngựa, Cối Xay, Máng Nước, 4 ô Cơ hội, 4 ô Khí vận (giống ô Cuộc đời) và hai ô thuế. Bốn góc là Cổng thành, Ngục tối, Quán trọ và Áp giải.
+Chủ phòng chọn **Trung Cổ** thay cho **Ba đảo**, rồi mỗi người chọn một vai: Hiệp sĩ, Pháp sư, Chiến binh, Cung thủ hoặc Đạo tặc. Vai chỉ khác hình dáng, không ai được trùng ai. Trong ván Trung Cổ, vai này thay cho con thú và ảnh PNG, kể cả trong mini game. Bàn cờ là một vòng khép kín 52 ô quanh lâu đài, xếp theo kiểu cờ tỷ phú cổ điển, không giới hạn số vòng. Có 28 ô đất chia thành mười bộ màu, từ Ruộng Lúa $120 tới Hoàng Cung $1000, cùng 4 bến xe ngựa, Cối Xay, Máng Nước, 4 ô Cơ hội, 4 ô Khí vận (giống ô Cuộc đời) và hai ô thuế. Bốn góc là Cổng thành, Ngục tối, Quán trọ và Áp giải.
 
 **Làm được một trong hai việc sau là thắng ngay:**
 
-1. **Ba bộ màu:** có đủ cả ba bộ, ô nào trong ba bộ cũng có ít nhất một nhà, và giữ được như vậy tới lượt của mình ở vòng sau. Bến xe và công xưởng không tính là bộ màu.
+1. **Ba bộ màu:** vừa nắm đủ ba bộ là thắng luôn, không cần xây nhà. Bến xe và công xưởng không tính là bộ màu.
 2. **Gia đình hạnh phúc:** cùng lúc có đủ 5 mốc **Kết hôn**, **Hai con**, **Quán đang mở** (quán đã đóng cửa thì không tính), **Khách sạn** (ít nhất một ô) và **$10000 tiền mặt**.
 
-Người duy nhất chưa phá sản cũng thắng. Ai chỉ còn thiếu một mốc gia đình hoặc vừa đủ ba bộ thì cả bàn được báo trước để kịp phá. Ô Khí vận có 35% khả năng ra đúng mốc gia đình còn thiếu, từ vòng 35 thì luôn ra. Khách sạn và tiền mặt thì phải tự kiếm.
+Người duy nhất chưa phá sản cũng thắng. Ai chỉ còn thiếu một mốc gia đình, hoặc có hai bộ và thiếu đúng một ô là đủ bộ thứ ba, thì cả bàn được báo trước để kịp phá. Ô Khí vận có 35% khả năng ra đúng mốc gia đình còn thiếu, từ vòng 35 thì luôn ra. Khách sạn và tiền mặt thì phải tự kiếm.
 
 **Đất và nhà theo luật cờ tỷ phú:**
 
