@@ -426,9 +426,17 @@ def test_castle_tense():
     g.round = 13
     assert g.public()["stake"] is None and g.rise == 1 + game.CASTLE_RISE * 12
 
+    first = set()
+    for seed in range(30):
+        g = scene("witch")
+        g.players[2]["out"], g.rng = True, random.Random(seed)
+        g.surprise(True)
+        assert g.accused == g.public()["stake"][0]
+        first.add(g.accused)
+    assert first == {0, 1}  # ai còn chơi cũng có thể bị tố đầu tiên
     g = scene("witch")
     g.surprise(True)
-    assert g.accused == 1 == g.public()["stake"][0]  # người giàu nhất bị tố trước
+    g.accused = 1
     g.turn, g.twist, g.players[0]["pos"], g.players[1]["pos"] = 0, None, 20, 24
     g.walk(6)
     assert g.accused == 0 and "phù thủy" in g.msg  # đi ngang người bị tố thì dính
@@ -464,7 +472,20 @@ def test_castle_tense():
         g.queue, text = [], g.public()["stake"]
         assert text[0] == 1 and ("Cuối vòng này" if at % 4 == 0 else f"Còn {4 - at % 4} vòng") in text[1]
         g.next_turn()
-        assert (g.owner[best] == 2) == (at % 4 == 0) == (g.icon == "verdict"), at
+        assert bool(g.offer) == (at % 4 == 0), at
+        if at % 4:
+            continue
+        cost, total = g.value(best), sum(p["money"] for p in g.players)
+        assert g.phase == "buy" and g.turn == 1 and g.offer["tile"] == best and g.offer["cost"] == cost and g.public()["offer"]["ransom"] == 2
+        g.decide(at == 4)  # vòng 4 nộp chuộc, vòng 8 giao đất
+        assert g.owner[best] == (1 if at == 4 else 2) and g.players[1]["money"] == 6000 - cost * (at == 4) and sum(p["money"] for p in g.players) == total
+        assert g.icon == "verdict" and g.round == 4 + at
+        g.tick(g.deadline)
+        assert g.round == 5 + at and not g.offer  # chỉ đòi một lần
+    g = scene("barons", 4, money=(100, 100, 50))  # không đủ tiền chuộc thì mất đất luôn
+    g.owner[51], g.queue = 1, []
+    g.next_turn()
+    assert not g.offer and g.owner[51] == 2 and g.icon == "verdict"
     g = scene("barons", 4)
     g.owner[1], g.queue = -1, []
     g.next_turn()

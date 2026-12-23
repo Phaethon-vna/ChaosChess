@@ -3211,9 +3211,9 @@ function renderCard() {
     if (o.life) kids.push(el("b", { textContent: o.title }));
     kids.push(el("p", { textContent: o.text }));
     if (o.jobs) kids.push(jobList(o.jobs, S.turn !== S.you)); // người khác chỉ xem
-    else if (S.turn === S.you) kids.push(btns(...(o.no // đất người khác: Enter là trả thuê, không lỡ tay mua đắt
+    else if (S.turn === S.you) kids.push(btns(...(o.no && !("ransom" in o) // đất người khác: Enter là trả thuê, không lỡ tay mua đắt; nam tước đòi đất thì Enter là giữ đất
       ? [btn(`${o.no} ⏎`, { t: "buy", yes: false }, true), btn(o.yes, { t: "buy", yes: true })]
-      : [btn(`${o.yes} ⏎`, { t: "buy", yes: true }, true), btn("Bỏ qua", { t: "buy", yes: false })])));
+      : [btn(`${o.yes} ⏎`, { t: "buy", yes: true }, true), btn(o.no ?? "Bỏ qua", { t: "buy", yes: false })])));
     kids.push(bar());
   } else if (sale) kids.push(...saleBox(o), bar());
   else {

@@ -67,9 +67,9 @@ Bàn này không có thuế nhập cảnh, thuế nhà đất, giảm tiền thu
 **Thời căng** có thêm luật riêng chạy suốt tám vòng. Bảng Kinh tế luôn ghi ai đang bị nhắm và còn bao lâu, tên người đó có hình nhấp nháy:
 
 - **Cách mạng công nghiệp** (từ 1760): mỗi vòng của thời này tiền thuê cộng thêm 15%, tới vòng cuối là +120%.
-- **Săn phù thủy** (1645): người giàu nhất bị tố trước. Người đang đi mà đi ngang hoặc dừng cách ai không quá 3 ô thì lời tố chuyển qua lại giữa hai người. Hết vòng ai còn bị tố thì mất 25% tiền mặt vào rương kho báu.
+- **Săn phù thủy** (1645): người bị tố đầu tiên bốc ngẫu nhiên. Người đang đi mà đi ngang hoặc dừng cách ai không quá 3 ô thì lời tố chuyển qua lại giữa hai người. Hết vòng ai còn bị tố thì mất 25% tiền mặt vào rương kho báu.
 - **Cướp biển của Nữ hoàng** (từ 1577): đi ngang hoặc dừng cách người giàu nhất không quá 3 ô là cướp 20% tiền mặt của họ, ít nhất $200. Dừng ở đất của họ chỉ trả nửa tiền thuê.
-- **Nam tước nổi loạn** (1215): hết vòng thứ tư và thứ tám của thời này, người giàu nhất phải giao ô đất đắt nhất cùng nhà trên đó cho người nghèo nhất, bộ đã đủ màu cũng không tha.
+- **Nam tước nổi loạn** (1215): hết vòng thứ tư và thứ tám của thời này, người giàu nhất phải giao ô đất đắt nhất cùng nhà trên đó cho người nghèo nhất, hoặc trả người đó tiền chuộc bằng giá trị đất và nhà để giữ lại. Không đủ tiền chuộc thì mất luôn. Bộ đã đủ màu cũng không tha.
 
 Mọi tình huống ở bàn này đều kể theo một chuyện có thật của nước Anh, từ năm 886 tới năm 2012, và thẻ ghi rõ năm.
 
