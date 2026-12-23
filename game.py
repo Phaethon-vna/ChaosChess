@@ -286,6 +286,7 @@ CASTLE = [  # đất của bàn Trung Cổ theo mười bộ màu, bộ nào cũ
 SIDE = 13  # một cạnh bàn Trung Cổ, tính cả một góc; ngục tối ở góc thứ hai
 HOTEL, HOUSE_COST = 5, 100  # bốn căn nhà rồi tới khách sạn; giá một căn ở cạnh đầu, mỗi cạnh sau đắt thêm chừng này
 CASTLE_RENT = [0.15, 0.7, 2, 4.8, 6.3, 7.8]  # tiền thuê so với giá đất: đất trống, một tới bốn căn nhà, khách sạn; đất trống mà đủ bộ thì gấp đôi
+CASTLE_RISE = 0.05  # mỗi vòng mọi tiền thuê ở bàn Trung Cổ tăng thêm chừng này phần so với vòng đầu, để về sau dễ phá sản hơn
 COACH, COACH_RENT = 400, 75  # bến xe ngựa: giá mua; tiền thuê khi chủ có một bến, thêm mỗi bến lại gấp đôi
 WORKS, WORKS_RENT = 300, (12, 30)  # Cối Xay Kent và Máng Thames: giá mua; tiền thuê gấp mấy lần xúc xắc khi chủ có một, có cả hai
 MINI_EVERY = 3  # bàn Trung Cổ chừng này vòng mới có một mini game; các vòng khác giữ thứ tự đi cũ
@@ -1346,12 +1347,13 @@ class Game:
     def pitch(self, i, same):
         """Trung Cổ: lời mời mua ô i, khi người đi đang có same ô cùng bộ."""
         t, size = self.tiles[i], sum(u.get("group") == self.tiles[i]["group"] for u in self.tiles)
+        more = f" · Thuê tăng {CASTLE_RISE:.0%} mỗi vòng"
         if t.get("kind") == "coach":
-            return f"Thuê ${COACH_RENT}, có thêm mỗi bến lại gấp đôi, đủ bốn bến ${COACH_RENT * 8} · Đang có {same}/{size}"
+            return f"Thuê ${round(COACH_RENT * self.rise)}, có thêm mỗi bến lại gấp đôi, đủ bốn bến ${round(COACH_RENT * 8 * self.rise)} · Đang có {same}/{size}{more}"
         if t.get("kind") == "works":
-            return f"Thuê bằng {WORKS_RENT[0]} lần xúc xắc, có cả hai thì {WORKS_RENT[1]} lần · Đang có {same}/{size}"
-        rents = [round(self.price(i) * k) for k in CASTLE_RENT]
-        return f"Thuê ${rents[0]}, đủ bộ ${2 * rents[0]}, một nhà ${rents[1]}, khách sạn ${rents[-1]} · Cùng màu: {same}/{size}"
+            return f"Thuê bằng {self.times[0]} lần xúc xắc, có cả hai thì {self.times[1]} lần · Đang có {same}/{size}{more}"
+        rents = [round(self.price(i) * k * self.rise) for k in CASTLE_RENT]
+        return f"Thuê ${rents[0]}, đủ bộ ${2 * rents[0]}, một nhà ${rents[1]}, khách sạn ${rents[-1]} · Cùng màu: {same}/{size}{more}"
 
     def owed(self, i):
         """Tiền thuê người đang đi phải trả ở ô i, sau khi giảm."""
@@ -2439,7 +2441,7 @@ class Game:
 
     def settle(self, k, news):
         """Trả các khoản còn thiếu bằng tiền vừa có; vẫn thiếu thì vỡ nợ."""
-        p, mine, short, late = self.players[k], [s for s in self.sales if s[0] == k], 0, False
+        p, mine, short, late, owed = self.players[k], [s for s in self.sales if s[0] == k], 0, False, []
         self.sales = [s for s in self.sales if s[0] != k]
         if not p["out"]:
             for _, miss, to in mine:
@@ -2451,9 +2453,11 @@ class Game:
                     late = late or paid < miss
                 elif to is not None and not self.players[to]["out"]:
                     self.players[to]["money"] += paid
+                    owed.append((miss - paid, to))
             if short:
                 self.msg = news
                 self.default(k, late)
+                self.cover(k, owed)
                 news = self.msg.removeprefix(" · ")
             else:
                 news = " · ".join(filter(None, [news, f"{p['name']} trả đủ, thoát phá sản!"]))
@@ -2619,6 +2623,16 @@ class Game:
     def base_rent(self, i, level):
         return self.price(i) * RENT[level] * (1 + PEAK * self.done())
 
+    @property
+    def rise(self):
+        """Trung Cổ: tiền thuê vòng này gấp mấy lần vòng đầu."""
+        return 1 + CASTLE_RISE * (self.round - 1)
+
+    @property
+    def times(self):
+        """Trung Cổ: công xưởng thu gấp mấy lần xúc xắc khi chủ có một, có cả hai."""
+        return [round(k * self.rise) for k in WORKS_RENT]
+
     def rent(self, i):
         t = self.tiles[i]
         if self.twist == "strike":
@@ -2626,9 +2640,9 @@ class Game:
         full, boom = self.full(i), 2 if self.twist == "boom" else 1
         if self.castle and "kind" in t:
             same = sum(self.owner[j] == self.owner[i] for j, u in enumerate(self.tiles) if u.get("group") == t["group"])
-            return boom * (COACH_RENT * 2 ** (same - 1) if t["kind"] == "coach" else WORKS_RENT[same - 1] * sum(self.dice))
+            return boom * (round(COACH_RENT * 2 ** (same - 1) * self.rise) if t["kind"] == "coach" else self.times[same - 1] * sum(self.dice))
         if self.castle:
-            return round(self.price(i) * CASTLE_RENT[self.level[i]] * (2 if full and not self.level[i] else 1) * boom)
+            return round(self.price(i) * CASTLE_RENT[self.level[i]] * (2 if full and not self.level[i] else 1) * boom * self.rise)
         return round(self.base_rent(i, self.level[i]) * (2 if full else 1) * boom)
 
     def value(self, i):
@@ -2651,6 +2665,17 @@ class Game:
             self.msg += f" · {p['name']} thiếu ${amount - paid}, phải bán tháo đất!"
         elif paid < amount:
             self.default(pid)
+            self.cover(pid, [(amount - paid, to)] if to is not None else [])
+
+    def cover(self, pid, owed):
+        """Trung Cổ: ai vỡ nợ thì nhà vua trả thay phần thiếu [(tiền, chủ nợ)] để chủ đất nhận đủ; còn được cứu trợ thì ghi vào nợ của người đó."""
+        p = self.players[pid]
+        for miss, to in owed if self.castle else []:
+            boss = self.players[to]
+            if miss and not boss["out"]:
+                boss["money"] += miss
+                p["debt"] += 0 if p["out"] else miss
+                self.msg += f" · nhà vua trả thay ${miss} cho {boss['name']}{'' if p['out'] else ', ghi vào nợ'}"
 
     def default(self, pid, late=False):
         """Vỡ nợ: được cứu trợ; nợ quá lâu, trong 1/3 cuối ván hoặc chỉ còn hai người thì phá sản."""
@@ -2833,7 +2858,7 @@ class Game:
             "drill": self.drill, "paused": self.paused, "left": max(0, self.deadline - self.now) if self.deadline is not None else None, "total": self.total,
             "tiles": self.tiles, "dice": self.dice, "first": self.first, "msg": self.msg, "icon": self.icon, "art": self.art, "meet": self.meet, "at": self.at, "path": self.path, "owner": self.owner, "level": self.level,
             "treasure": [self.treasure, self.pot], "used": self.used, "heat": self.heat(), "again": self.again, "tribute": self.tribute, "twist": self.twist and [self.twist, *self.story(self.twist), *(ISLES[self.twist][4:] if self.twist in ISLES else [])], "locked": self.locked, "bets": self.bets, "fx": self.fx, "offer": self.offer, "wish": self.wishes(), "sites": self.sites(), "result": self.result,
-            "rent": [self.rent(i) if o >= 0 else 0 for i, o in enumerate(self.owner)], "litter": list(self.litter.items()), "spot": self.spot, "index": self.history + [self.index()], "champ": self.champ, "threats": self.alerts if self.phase not in ("lobby", "over") else [],
+            "rent": [self.rent(i) if o >= 0 else 0 for i, o in enumerate(self.owner)], "times": self.times if self.castle else None, "litter": list(self.litter.items()), "spot": self.spot, "index": self.history + [self.index()], "champ": self.champ, "threats": self.alerts if self.phase not in ("lobby", "over") else [],
             "price": [self.price(i) if t["type"] == "land" else 0 for i, t in enumerate(self.tiles)], "trend": [self.trend(i) for i in range(len(self.tiles))],
             "mini": self.mini and {"id": self.mini.id, "name": self.mini.name, "desc": self.mini.desc, "act": self.mini.act, "dash": self.mini.dash, "fixed": self.mini.fixed, "taps": self.mini.taps,
                                    "goal": self.mini.goal or ("Sống sót lâu nhất" if self.mini.elimination else "Nhiều điểm nhất"),

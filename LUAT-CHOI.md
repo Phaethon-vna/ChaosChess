@@ -38,6 +38,8 @@ Người duy nhất chưa phá sản cũng thắng. Ai chỉ còn thiếu một 
 |---|---|---|---|---|---|---|
 | 15% | 30% | 70% | 200% | 480% | 630% | 780% |
 
+- **Thuê tăng theo vòng:** mỗi vòng, mọi tiền thuê (đất, bến xe, công xưởng) tăng thêm 5% so với vòng đầu. Vòng 11 gấp rưỡi, vòng 21 gấp đôi, vòng 31 gấp 2,5 lần.
+- **Chủ đất luôn nhận đủ:** ai bán tháo rồi vẫn thiếu tiền thuê thì nhà vua trả thay phần thiếu cho chủ đất. Người thiếu còn được cứu trợ (tới hết vòng 24) thì khoản đó cộng vào nợ, phá sản thì thôi.
 - **Bến xe ngựa** ($400): thuê $75, $150, $300 hoặc $600 khi chủ có 1, 2, 3 hoặc 4 bến.
 - **Cối Xay Kent và Máng Thames** ($300): thuê bằng 12 lần số xúc xắc vừa đổ, chủ có cả hai thì 30 lần.
 - **Ngục Newgate:** tới lượt thì nộp $100 để đi như thường, hoặc đổ xúc xắc: ra đôi thì thoát và đi luôn. Hụt 3 lần thì được thả, lượt sau đi như thường.

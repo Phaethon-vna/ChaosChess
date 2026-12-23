@@ -993,7 +993,7 @@ const TILE_INFO = {
 };
 const infoOf = (t) => (t.type === "tax" ? `Nộp $${t.price}` : t.type === "gojail" && S.castle ? "Vào ngục, nộp tiền hoặc đổ đôi mới được ra" : TILE_INFO[t.key ?? t.type]);
 /** Tiền thuê ô i; Cối Xay Kent và Máng Thames tính theo số điểm vừa đổ nên ghi số lần nhân. */
-const rentText = (i) => (tiles[i].times ? `${tiles[i].times[tiles.filter((t, k) => t.times && S.owner[k] === S.owner[i]).length - 1]} × xúc xắc` : cash(S.rent[i]));
+const rentText = (i) => (tiles[i].times ? `${S.times[tiles.filter((t, k) => t.times && S.owner[k] === S.owner[i]).length - 1]} × xúc xắc` : cash(S.rent[i]));
 const cash = (n) => (n < 0 ? "−" : "") + "$" + (Math.abs(n) >= 10000 ? (Math.abs(n) / 1000).toFixed(1).replace(".0", "") + "k" : Math.abs(n));
 
 /** Mặt ô: miếng bo tròn một màu, nửa trên để trống đặt đồ vật, nửa dưới là chữ. Đất có chủ thì dải dưới mang màu của chủ kèm tiền thuê. */

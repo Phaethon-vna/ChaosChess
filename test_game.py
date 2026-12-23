@@ -484,6 +484,11 @@ def test_castle_rent():
     assert g.rent(15) == 7 * game.WORKS_RENT[0]
     g.owner[35] = 1
     assert g.rent(15) == 7 * game.WORKS_RENT[1]
+    full = {i: g.rent(i) for i in (6, 15, 49)}
+    g.round = 21  # thêm 5% mỗi vòng: vòng 21 gấp đôi vòng đầu, bến xe và công xưởng cũng vậy
+    assert all(g.rent(i) == 2 * v for i, v in full.items()) and g.public()["times"] == [2 * k for k in game.WORKS_RENT]
+    assert f"Thuê ${2 * round(120 * game.CASTLE_RENT[0])}," in g.pitch(1, 1)
+    g.round = 1
     g.players[0]["money"] = 100
     assert g.discount(0, 1) == 1 and g.toll(51) == 0 and g.land_tax(1) == 0
 
@@ -554,6 +559,32 @@ def test_castle_squat():
     boss["money"] = 0
     g.decide(True)
     assert g.owner[5] == 0 and p["money"] == 5000 - 2 * value + rent and boss["money"] == 2 * value - rent and not g.sales  # gương thần: chủ đất trả ngược
+
+
+def test_castle_owner_paid():
+    """Người dẫm vào vỡ nợ thì chủ đất vẫn nhận đủ tiền thuê: còn được cứu trợ thì phần thiếu ghi vào nợ, phá sản thì nhà vua chịu. Bàn khác thì chủ đất mất phần thiếu."""
+    for late, land in ((False, False), (False, True), (True, False), (True, True)):
+        g = castle_game()
+        p, boss, buyer = g.players
+        g.owner[49], g.level[49] = 1, game.HOTEL
+        p.update(money=1000, pos=49)
+        buyer["money"] = 0  # không ai mua nổi đất bán tháo
+        if land:
+            g.owner[1] = 0
+        g.round = 30 if late else 5
+        rent = g.rent(49)
+        g.land()
+        while g.sales or g.phase == "bid":  # chờ bán tháo xong
+            g.tick(g.deadline)
+        scrap = int(game.SCRAP * 120) if land else 0
+        miss = rent - 1000 - scrap
+        assert boss["money"] == 5000 + rent and miss > 0, (late, land)
+        assert p["out"] == late and p["debt"] == (0 if late else game.RESCUE + miss) and (late or p["money"] == game.RESCUE)
+    g = castle_game()
+    g.castle = False
+    g.players[0]["money"] = 0
+    g.pay(0, 500, 1)
+    assert g.players[1]["money"] == 5000 and g.players[0]["debt"] == game.RESCUE
 
 
 def test_castle_two_sets():
