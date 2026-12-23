@@ -231,17 +231,34 @@ TWISTS = {
     "plot": ("revolution", "Cú lật kèo cuối phim", "Thứ hạng tiền mặt lộn ngược: người nhiều nhất lấy ví người ít nhất, cứ thế đổi hết", False),
     "football": ("crown", "Giải bóng đá phường", "Cả bàn chia hai đội đá một trận: đội thắng mỗi người $150, đội thua góp $60 vào rương", False),
     # chỉ có ở bàn Trung Cổ, mỗi cái đánh vào một kiểu chơi
-    "enclose": ("landswap", "Triều đình rào đất", "Ô đất chưa có nhà đắt nhất của mỗi người bị triều đình lấy lại", False),
-    "partition": ("landswap", "Chia năm xẻ bảy", "Ai có hai, ba ô cùng màu thì bộ gần xong nhất bị cắt một ô, đưa cho người ít đất nhất", False),
-    "recoin": ("salary", "Vua đổi tiền", "Tiền cũ hết giá trị: phần tiền mặt trên $5000 của mỗi người chỉ còn một nửa", False),
-    "plague": ("tomb", "Thần chết gõ cửa", "Người gần có Gia đình hạnh phúc nhất mất một thứ: hôn nhân, một đứa con hoặc quán", False),
-    "annul": ("heart", "Vua Henry đòi ly hôn", "Vua ly hôn thì dân cũng phải ly hôn: một cuộc hôn nhân bị hủy, muốn có lại thì cưới lại", False),
-    "changeling": ("ghost", "Tiên tráo con", "Đêm qua tiên bế nhầm nôi: con của mỗi người chạy sang nhà người kế bên", False),
-    "draft": ("banner", "Vua bắt lính", "Mỗi đứa con phải nộp $800 mới được ở nhà, không đủ tiền thì đi lính luôn", False),
-    "jungle": ("thief", "Luật rừng", "Cả vòng này chiếm đất người khác chỉ tốn một nửa giá thường", True),
-    "breach": ("hammer", "Phá cổng thành", "Cả vòng này bộ đã đủ màu cũng bị chiếm được", True),
+    "enclose": ("landswap", "Luật Rào đất", "Quốc hội cho rào hết ruộng chung: ô đất chưa có nhà đắt nhất của mỗi người bị lấy lại", False),
+    "partition": ("viking", "Chia đất với người Viking", "Vua Alfred và vua Guthrum kẻ một đường ngang nước Anh. Ai có hai, ba ô cùng màu thì bộ gần xong nhất bị cắt một ô, đưa cho người ít đất nhất", False),
+    "recoin": ("salary", "Đại đúc lại tiền", "Tiền cũ bị xén mòn nên hết giá trị: phần tiền mặt trên $5000 của mỗi người chỉ còn một nửa", False),
+    "plague": ("tomb", "Cái Chết Đen", "Người gần có Gia đình hạnh phúc nhất mất một thứ: hôn nhân, một đứa con hoặc quán", False),
+    "annul": ("heart", "Vua Henry VIII bỏ vợ", "Vua bỏ được thì dân cũng phải bỏ: một cuộc hôn nhân bị hủy, muốn có lại thì cưới lại", False),
+    "changeling": ("station", "Trẻ em sơ tán khỏi London", "Tàu chở các bé về quê ở nhờ: con của mỗi người chạy sang nhà người kế bên", False),
+    "draft": ("banner", "Bốc thăm đi dân quân", "Con nào cũng bốc trúng! Nộp $800 mỗi đứa để thuê người đi thay, không đủ tiền thì con đi lính luôn", False),
+    "jungle": ("thief", "Thời Vô chủ", "Hai người giành một ngai, chẳng ai giữ luật. Cả vòng này chiếm đất người khác chỉ tốn một nửa giá thường", True),
+    "breach": ("hammer", "Bốn mươi con heo thành Rochester", "Vua John đốt mỡ heo dưới chân tháp, tháp sập. Cả vòng này bộ đã đủ màu cũng bị chiếm được", True),
+    "hastings": ("crown", "Trận Hastings", "Mỗi người đổ xúc xắc, ai cao nhất lên làm vua và lấy ô đất rẻ nhất của từng người khác", False),
+    "waterloo": ("arms", "Trận Waterloo", "Hai người giàu nhất đấu một trận, ai thua thì giao ô đất đắt nhất", False),
+    "monasteries": ("abbey", "Vua giải tán tu viện", "Người nhiều nhà nhất bị tháo hai căn, bán gạch đá chia cho mỗi người khác $300", False),
+    "blitz": ("rocket", "Trận Blitz", "Còi báo động hú suốt đêm: năm căn nhà bất kỳ trên bàn bị sập", False),
+    "luddite": ("hammer", "Thợ dệt đập máy", "Phe Luddite đập máy ban đêm: Cối Xay Kent và Máng Thames mất chủ", False),
+    "magna": ("award", "Đại Hiến chương", "Vua cũng phải theo luật: người giàu nhất nộp $600 cho mỗi người khác", False),
+    "danegeld": ("viking", "Cống nạp cho người Viking", "Trả tiền để họ khỏi đánh: mỗi ô đất đang giữ tốn $100, tiền vào rương kho báu", False),
+    "ration": ("cheese", "Tem phiếu thời chiến", "Mỗi người chỉ được giữ một món đồ, món nào nộp lại thì được $100", False),
+    "beeching": ("station", "Nhát rìu Beeching", "Tuyến nào lỗ thì đóng cửa: mọi bến xe ngựa trên bàn mất chủ", False),
+    "trainrob": ("thief", "Đại cướp tàu hỏa", "Chủ bến xe mất $400 cho mỗi bến, một người nhặt được cả bao tiền", False),
+    "abdicate": ("heart", "Vua Edward bỏ ngai vì tình", "Người giàu nhất còn độc thân được cưới ngay, nhưng phải bỏ lại ô đất đắt nhất", False),
+    "beerflood": ("bottle", "Lũ bia London", "Thùng bia khổng lồ vỡ, bia tràn ngập phố: mỗi người tốn $200 dọn nhà, tiền vào rương, mọi quán đang mở phải đóng cửa", False),
+    "stink": ("toilet", "Mùa hè Đại Hôi thối", "Sông Thames bốc mùi, Quốc hội cũng bịt mũi. Cả dãy đất cùng cạnh bàn với Máng Thames rớt còn nửa giá", False),
+    "calendar": ("clock", "Lịch mất 11 ngày", "Đi ngủ ngày 2, thức dậy đã là ngày 14: ai cũng bị đẩy tới 11 ô", False),
+    "puritan": ("santa", "Quốc hội cấm Giáng sinh", "Cấm vui chơi, cấm quà cáp. Cả vòng này không ai được dùng đồ", True),
+    "polltax": ("tax", "Thuế thân", "Giàu nghèo gì cũng nộp $500 vào rương, ai không đủ thì vào ngục", False),
 }
-CASTLE_ONLY = {"enclose", "partition", "recoin", "plague", "annul", "changeling", "draft", "jungle", "breach"}
+CASTLE_ONLY = {"enclose", "partition", "recoin", "plague", "annul", "changeling", "draft", "jungle", "breach",
+               "hastings", "waterloo", "monasteries", "blitz", "luddite", "magna", "danegeld", "ration", "beeching", "trainrob", "abdicate", "beerflood", "stink", "calendar", "puritan", "polltax"}
 GOSSIP = [
     "ba năm chưa giặt rèm", "nói \"tới nơi rồi\" khi còn đang nằm trên giường", "lấy dép đẹp nhất lúc tan tiệc", "hát karaoke chỉ giữ mic chứ không hát",
     "ăn vụng rồi đổ cho con mèo", "nhắn \"haha\" mà mặt không hề cười", "mượn bút từ hồi lớp 6 tới giờ", "chia tiền ăn thì tự nhiên đau bụng",
@@ -267,7 +284,7 @@ TWICE = 0, 0.15, 0.35  # khả năng một vòng có hai tình huống liền nh
 # Nhịp ván: đầu ván êm đềm, giữa ván nóng dần, cuối ván hỗn loạn. Tình huống chia ba mức nhẹ, vừa, mạnh
 MILD = {"aura", "sixseven", "npc", "scam", "gacha", "fomo", "copy", "donate", "cat", "wedding", "football", "karaoke", "tiktok", "lixi", "butler", "tea", "wager", "bags", "gossip", "lotto", "coins", "peels", "karma", "tailwind", "flash", "itemrain", "rumor", "party", "builders"}
 WILD = {"glitch", "uturn", "plot", "headless", "curse", "masquerade", "coup", "poltergeist", "mirror", "commune", "soulswap", "ghost", "shuffle", "storm", "quake", "deeds", "gather", "kaiju", "robbers", "chase", "crash"}
-TOSS = {"storm", "chairs", "sneeze", "elevator", "gather", "zoo", "ghosttrain", "bigben", "race", "grass", "chase", "masquerade", "wave"}  # ném cả bàn sang chỗ khác
+TOSS = {"storm", "chairs", "sneeze", "elevator", "gather", "zoo", "ghosttrain", "bigben", "race", "grass", "chase", "masquerade", "wave", "calendar"}  # ném cả bàn sang chỗ khác
 TOSS_GAP = 3  # đầu ván không có, sau đó cách nhau ít nhất chừng này vòng để ai cũng còn biết mình đang ở đâu
 HEAT = [  # (tên, tới đâu của ván thì sang mức sau, mức tình huống được rút, cọc tiền và vỏ chuối mỗi vòng, độ biến động giá, khả năng sự kiện đảo)
     ("Êm đềm", 0.3, ("mild",), 1, 0.5, ISLE_CHANCE),
@@ -305,12 +322,12 @@ MINI_EVERY = 3  # bàn Trung Cổ chừng này vòng mới có một mini game; 
 ERA_FROM, ERA_LEN, ERA_MAX = 5, 8, 4  # bàn Trung Cổ từ vòng này, cứ chừng này vòng lại đổi một thời loạn, trước đó chỉ có chuyện nhẹ; qua chừng này thời thì Loạn luật tới hết ván cho mau xong
 # Mỗi thời loạn đánh vào một kiểu chơi và chỉ rút tình huống của nó, thứ tự mỗi ván một khác nên không kế hoạch nào dùng được cả ván: hình, tên, lời dặn, tình huống
 ERAS = {
-    "war": ("arms", "Nội chiến", "Đất đai không còn an toàn, kể cả bộ đã đủ màu", ("deeds", "uturn", "coup", "glitch", "enclose", "partition")),
-    "fire": ("meteor", "Lửa và gạch vụn", "Nhà cửa dễ sập, xây nhiều thì mất nhiều", ("quake", "kaiju", "headless", "ghost", "bill", "curse", "lightning")),
-    "broke": ("tax", "Quốc khố cạn", "Vua, cướp và người hát rong đều nhắm vào ví. Ôm tiền mặt là dại", ("taxman", "stock", "wallets", "commune", "soulswap", "plot", "masquerade", "robbers", "recoin")),
-    "plague": ("tomb", "Dịch hạch", "Hôn nhân, con cái và quán xá đều khó giữ", ("plague", "annul", "changeling", "draft", "crash")),
-    "lost": ("back", "Lạc đường", "Đổ xúc xắc xong chưa chắc tới được chỗ muốn tới", ("reverse", "drunk", "slowmo", "fog", "npc", "storm", "gather", "chase", "zoo", "bigben", "chairs", "mines")),
-    "lawless": ("thief", "Loạn luật", "Luật trả thuê và chiếm đất đổi từng vòng", ("boom", "strike", "mirror", "blackout", "jungle", "breach", "raid")),
+    "war": ("arms", "Nội chiến", "Đất đai không còn an toàn, kể cả bộ đã đủ màu", ("deeds", "uturn", "coup", "enclose", "partition", "hastings", "waterloo")),
+    "fire": ("meteor", "Lửa và gạch vụn", "Nhà cửa dễ sập, xây nhiều thì mất nhiều", ("glitch", "quake", "kaiju", "headless", "ghost", "bill", "curse", "lightning", "monasteries", "blitz", "luddite")),
+    "broke": ("tax", "Quốc khố cạn", "Vua, cướp và người hát rong đều nhắm vào ví. Ôm tiền mặt là dại", ("taxman", "stock", "wallets", "commune", "soulswap", "plot", "masquerade", "robbers", "recoin", "magna", "danegeld", "ration", "beeching", "trainrob")),
+    "plague": ("tomb", "Dịch hạch", "Hôn nhân, con cái và quán xá đều khó giữ", ("plague", "annul", "changeling", "draft", "crash", "abdicate", "beerflood", "stink")),
+    "lost": ("back", "Lạc đường", "Đổ xúc xắc xong chưa chắc tới được chỗ muốn tới", ("reverse", "drunk", "slowmo", "fog", "npc", "storm", "gather", "chase", "zoo", "calendar", "speed", "chairs", "mines")),
+    "lawless": ("thief", "Loạn luật", "Luật trả thuê và chiếm đất đổi từng vòng", ("boom", "strike", "mirror", "blackout", "jungle", "breach", "raid", "puritan", "polltax")),
 }
 HEROES = 5  # số vai để chọn ở bàn Trung Cổ, phải nhiều hơn số người chơi tối đa
 KIDS_WIN, CASTLE_SAVINGS = 2, 10000  # Gia đình hạnh phúc: số con và tiền mặt phải có
@@ -831,7 +848,7 @@ class Game:
         if self.round == 1:
             soon = self.rng.choice(["war", "broke", "lost"])  # chưa ai có nhà và gia đình thì hai thời kia chẳng phá được gì
             self.eras = [soon, *self.rng.sample([k for k in ERAS if k not in (soon, "lawless")], ERA_MAX - 1), "lawless"]
-            self.stir(self.rng.choice(OPENING))
+            self.stir(self.rng.choice([k for k in OPENING if not self.castle or k in anhquoc.YEARS]))
         else:
             self.isle_event() if not self.castle and self.rng.random() < isle else self.stir()
         first, twice = self.twist, self.rng.random() < TWICE[self.heat()]
@@ -1041,7 +1058,7 @@ class Game:
     def use_item(self, slot, target):
         """Người đang đến lượt dùng một món trước khi đổ xúc xắc, mỗi lần đổ tối đa một món."""
         me, p = self.turn, self.cur
-        if self.phase != "roll" or self.used or me == self.locked or type(slot) is not int or not 0 <= slot < len(p["items"]):
+        if self.phase != "roll" or self.used or me == self.locked or self.twist == "puritan" or type(slot) is not int or not 0 <= slot < len(p["items"]):
             return
         key = p["items"][slot]
         if key == "shield":
@@ -1482,7 +1499,7 @@ class Game:
 
     def stir(self, key=None, instant=False):
         """Rút một tình huống cho cả bàn; hết bộ mới lặp lại. key: chỉ định sẵn. instant: chỉ rút loại xảy ra ngay, không kéo dài cả vòng."""
-        pool = ERAS[self.era][3] if self.era else MILD - NOT_CASTLE if self.castle else [k for k in TWISTS if k not in CASTLE_ONLY and strength(k) in HEAT[self.heat()][2]]
+        pool = ERAS[self.era][3] if self.era else MILD & anhquoc.YEARS.keys() if self.castle else [k for k in TWISTS if k not in CASTLE_ONLY and strength(k) in HEAT[self.heat()][2]]
         fits = lambda k: k in pool and self.steady(k) and not (instant and TWISTS[k][3])
         if not key and not any(map(fits, self.deck)):
             self.deck = self.rng.sample(list(TWISTS), len(TWISTS))
@@ -1761,10 +1778,10 @@ class Game:
                     p.update(pos=rng.choice([j for j in range(len(self.tiles)) if j not in (p["pos"], self.treasure)]), fly=True)
                     news.append(f"{p['name']} bị ma dắt tới {self.tiles[p['pos']]['name']}")
             self.msg = " · ".join(news)
-        elif key == "bigben":
+        elif key in ("bigben", "calendar"):
             for p in ps:
                 i = p["pos"]
-                for _ in range(13):
+                for _ in range(13 if key == "bigben" else 11):
                     i = self.tiles[i]["next"][0]
                 p.update(pos=i, fly=True)
         elif key == "headless":
@@ -1969,6 +1986,115 @@ class Game:
                 self.pot += 800 * stay
                 news += [f"{p['name']}" + (f" nộp ${800 * stay}" if stay else "") + (f"{',' if stay else ''} {gone} con đi lính" if gone else "")] * (stay + gone > 0)
             self.msg = " · ".join(news) or "Chưa ai có con, quan tuyển lính về tay không"
+        elif key == "hastings":
+            dice = dict(zip(alive, rng.sample(range(2, 13), len(alive))))
+            w = max(alive, key=dice.get)
+            took = [min(mine, key=self.value) for i in alive if i != w and (mine := [j for j in lands if self.owner[j] == i])]
+            self.msg = f"{self.players[w]['name']} đổ {dice[w]}, lên ngôi! " + ("Lấy " + ", ".join(f"{self.tiles[j]['name']} của {self.players[self.owner[j]]['name']}" for j in took) if took else "Tiếc là chưa ai có đất để lấy")
+            for j in took:
+                self.owner[j] = w
+        elif key == "waterloo":
+            foes = sorted(alive, key=self.worth, reverse=True)[:2]
+            win, lose = rng.sample(foes, 2) if len(foes) == 2 else foes * 2
+            mine = [j for j in lands if self.owner[j] == lose]
+            if win != lose:
+                self.msg = f"{self.players[win]['name']} thắng {self.players[lose]['name']}"
+                if mine:
+                    j = max(mine, key=self.value)
+                    self.owner[j] = win
+                    self.msg += f" và lấy {self.tiles[j]['name']}"
+                else:
+                    self.msg += ", nhưng bên thua chẳng có đất để giao"
+        elif key == "monasteries":
+            homes = lambda i: sum(self.level[j] for j, o in enumerate(self.owner) if o == i)
+            rich = max(alive, key=homes)
+            for _ in range(min(2, homes(rich))):
+                self.level[max((j for j, o in enumerate(self.owner) if o == rich), key=self.level.__getitem__)] -= 1
+                self.msg = f"{self.players[rich]['name']} bị tháo nhà, mỗi người khác được chia $300"
+            if self.msg.endswith("được chia $300"):
+                for i in alive:
+                    self.players[i]["money"] += 300 * (i != rich)
+            else:
+                self.msg = "Chưa ai có nhà, quân của vua gỡ tạm mái nhà thờ"
+        elif key == "blitz":
+            hit = []
+            for _ in range(5):
+                homes = [j for j in lands if self.level[j] and self.owner[j] >= 0]
+                if homes:
+                    hit.append(self.wreck(rng.choice(homes)))
+            self.msg = " · ".join(dict.fromkeys(hit)) or "Đêm nay chưa có căn nhà nào để mất, cả bàn xuống hầm uống trà"
+        elif key in ("luddite", "beeching"):
+            lost = [j for j in lands if self.owner[j] >= 0 and self.tiles[j].get("kind") == ("works" if key == "luddite" else "coach")]
+            self.msg = "Mất chủ: " + " · ".join(f"{self.tiles[j]['name']} của {self.players[self.owner[j]]['name']}" for j in lost) if lost else "Chưa ai mua nên cũng chẳng ai mất gì"
+            for j in lost:
+                self.owner[j] = -1
+        elif key == "magna":
+            rich, paid = max(alive, key=self.worth), 0
+            for i in alive:
+                if i != rich:
+                    part = min(600, self.players[rich]["money"])
+                    self.players[rich]["money"] -= part
+                    self.players[i]["money"] += part
+                    paid += part
+            self.msg = f"{self.players[rich]['name']} ký tên và nộp tổng cộng ${paid}"
+        elif key == "danegeld":
+            news = []
+            for i in alive:
+                p = self.players[i]
+                paid = min(100 * self.owner.count(i), p["money"])
+                p["money"], self.pot = p["money"] - paid, self.pot + paid
+                news += [f"{p['name']} nộp ${paid}"] * (paid > 0)
+            self.msg = " · ".join(news) or "Chưa ai có đất, người Viking chê nghèo bỏ đi"
+        elif key == "ration":
+            news = []
+            for p in ps:
+                extra = len(p["items"]) - 1
+                if extra > 0:
+                    p.update(items=p["items"][:1], money=p["money"] + 100 * extra)
+                    news.append(f"{p['name']} nộp {extra} món, nhận ${100 * extra}")
+            self.msg = " · ".join(news) or "Túi ai cũng gọn, khỏi nộp gì"
+        elif key == "trainrob":
+            loot = 0
+            for i in alive:
+                p = self.players[i]
+                paid = min(p["money"], 400 * sum(o == i and self.tiles[j].get("kind") == "coach" for j, o in enumerate(self.owner)))
+                p["money"] -= paid
+                loot += paid
+            p = rng.choice(ps)
+            p["money"] += loot
+            self.msg = f"Các chủ bến mất ${loot}, {p['name']} nhặt được cả bao" if loot else "Chưa ai có bến xe, toa tàu chở toàn thư tình"
+        elif key == "abdicate":
+            single = [i for i in alive if not self.players[i]["married"]]
+            i = max(single, key=self.worth, default=None)
+            mine = [j for j in lands if self.owner[j] == i]
+            if mine:
+                j = max(mine, key=self.value)
+                self.owner[j], self.level[j] = -1, 0
+                self.players[i]["married"] = True
+                self.msg = f"{self.players[i]['name']} cưới rồi, bỏ lại {self.tiles[j]['name']}"
+            else:
+                self.msg = "Ai cũng cưới rồi, chẳng ai bỏ ngai" if i is None else f"{self.players[i]['name']} chưa có đất để bỏ lại, đành ở vậy"
+        elif key == "beerflood":
+            shut = [p for p in ps if p["shop"]]
+            for p in ps:
+                paid = min(200, p["money"])
+                p.update(shop=0, money=p["money"] - paid)
+                self.pot += paid
+            self.msg = f"Quán của {', '.join(p['name'] for p in shut)} ngập trong bia" if shut else "Chưa ai mở quán, cả bàn vừa dọn vừa hứng bia"
+        elif key == "stink":
+            for z in [t["z"] for t in self.tiles if t.get("kind") == "works"][-1:]:
+                for j in lands:
+                    if self.tiles[j]["z"] == z:
+                        self.shock(j, 0.5)
+        elif key == "polltax":
+            broke = [p for p in ps if p["money"] < 500]
+            for p in ps:
+                if p in broke:
+                    p.update(pos=self.jail, skip="jail", fly=True)
+                    p["stats"]["jail"] += 1
+                else:
+                    p["money"], self.pot = p["money"] - 500, self.pot + 500
+            self.msg = f"{', '.join(p['name'] for p in broke)} không đủ tiền nên bị bắt" if broke else f"Ai cũng nộp đủ. Rương giờ có ${self.pot}"
         elif key == "lotto":
             pot = 500
             for p in ps:
@@ -2945,7 +3071,7 @@ class Game:
             "phase": self.phase, "turn": self.turn, "round": self.round if self.endless else min(self.round, self.rounds), "rounds": self.rounds, "endless": self.endless, "long": self.long, "castle": self.castle,
             "drill": self.drill, "paused": self.paused, "left": max(0, self.deadline - self.now) if self.deadline is not None else None, "total": self.total,
             "tiles": self.tiles, "dice": self.dice, "first": self.first, "msg": self.msg, "icon": self.icon, "art": self.art, "meet": self.meet, "at": self.at, "path": self.path, "owner": self.owner, "level": self.level,
-            "treasure": [self.treasure, self.pot], "used": self.used, "heat": self.heat(), "era": self.era and [*ERAS[self.era][:3]], "again": self.again, "tribute": self.tribute, "twist": self.twist and [self.twist, *self.story(self.twist), *(ISLES[self.twist][4:] if self.twist in ISLES else [])], "locked": self.locked, "bets": self.bets, "fx": self.fx, "offer": self.offer, "wish": self.wishes(), "sites": self.sites(), "result": self.result,
+            "treasure": [self.treasure, self.pot], "used": self.used, "heat": self.heat(), "era": self.era and [*ERAS[self.era][:3]], "year": anhquoc.YEARS.get(self.twist) if self.castle else None, "again": self.again, "tribute": self.tribute, "twist": self.twist and [self.twist, *self.story(self.twist), *(ISLES[self.twist][4:] if self.twist in ISLES else [])], "locked": self.locked, "bets": self.bets, "fx": self.fx, "offer": self.offer, "wish": self.wishes(), "sites": self.sites(), "result": self.result,
             "rent": [self.rent(i) if o >= 0 else 0 for i, o in enumerate(self.owner)], "times": self.times if self.castle else None, "litter": list(self.litter.items()), "spot": self.spot, "index": self.history + [self.index()], "champ": self.champ, "threats": self.alerts if self.phase not in ("lobby", "over") else [],
             "price": [self.price(i) if t["type"] == "land" else 0 for i, t in enumerate(self.tiles)], "trend": [self.trend(i) for i in range(len(self.tiles))],
             "mini": self.mini and {"id": self.mini.id, "name": self.mini.name, "desc": self.mini.desc, "act": self.mini.act, "dash": self.mini.dash, "fixed": self.mini.fixed, "taps": self.mini.taps,

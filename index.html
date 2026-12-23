@@ -137,6 +137,7 @@ input[type=text], select { width: 100%; border: 2px solid var(--line); border-ra
 #log { position: fixed; right: 12px; top: 104px; width: 290px; max-height: 44vh; overflow: auto; padding: 10px 14px; font-size: 14px; line-height: 1.3; z-index: 4; }
 #econ { position: fixed; right: 12px; top: 96px; width: 196px; padding: 6px 10px 8px; display: grid; gap: 3px; font-size: 12.5px; line-height: 1.25; border-radius: 22px; }
 #log:not([hidden]) ~ #econ { display: none; } /* nhật ký mở thì nhường chỗ */
+@media (min-width: 801px) { #menu:has(#twist:not([hidden])) ~ #econ { top: 122px; } } /* tình huống kéo dài thì ô góc cao thêm một hàng */
 #econ .head { display: flex; align-items: center; gap: 6px; width: 100%; padding: 0; background: none; box-shadow: none; color: var(--ink); font-size: 14px; text-align: left; }
 #econ .head span { flex: 1; font-weight: 800; }
 #econ .head b { font-size: 19px; line-height: 1; }
@@ -285,6 +286,7 @@ body.visiting #card { visibility: hidden; }
 #card.flip { animation: flip .5s cubic-bezier(.3, 1.5, .5, 1); }
 #card.flip .art { animation: pop .6s .15s cubic-bezier(.3, 1.8, .5, 1) backwards; }
 #card .art.tcard { position: relative; width: 132px; height: 185px; margin: 2px 0; border-radius: 12px; background: none; transform-style: preserve-3d; } /* lá bài hai mặt theo bộ 3D Card Kit */
+#card .year { padding: 1px 14px; border-radius: 9px; background: #6b4423; color: #ffe9b8; font-weight: 800; letter-spacing: .03em; }
 #card .tcard img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 12px; backface-visibility: hidden; box-shadow: 0 8px 14px #5b463640; }
 #card .tcard .back { transform: rotateY(180deg); }
 #card.flip .art.tcard { animation: turn .8s .1s cubic-bezier(.3, 1.3, .5, 1) backwards; }
@@ -459,7 +461,7 @@ td:last-child { text-align: right; }
   <p><b>Bàn Trung Cổ</b> Cờ tỷ phú quanh lâu đài: một vòng 52 ô, mười bộ màu, mỗi bộ 3 ô, không giới hạn vòng. Thắng khi làm được một trong hai việc. <b>Hai bộ màu</b>: vừa nắm đủ hai bộ là thắng luôn, không cần xây nhà. <b>Gia đình hạnh phúc</b>: cùng lúc đã kết hôn, có hai con, quán đang mở, có một khách sạn và $10000 tiền mặt. Năm biểu tượng dưới tên cho biết bạn đạt mấy mốc. Ai sắp thắng thì cả bàn được báo trước. Người duy nhất chưa phá sản cũng thắng.</p>
   <p><b>Chiếm đất ở Trung Cổ</b> Dừng ở đất người khác thì trả thuê, rồi đưa chủ thêm gấp đôi giá trị đất và nhà là lấy luôn, chủ không cản được. Bộ đã đủ màu thì không ai chiếm được. Ô vừa bị chiếm được yên 2 vòng.</p>
   <p><b>Tiền thuê ở Trung Cổ</b> Mỗi vòng mọi tiền thuê tăng thêm 5% so với vòng đầu, vòng 21 là gấp đôi. Chủ đất luôn nhận đủ: ai vỡ nợ thì nhà vua trả thay phần thiếu. Trước vòng 30 thì người đó được cứu trợ và khoản này cộng vào nợ. Từ vòng 30 hết cứu trợ, hết hồi sinh: vỡ nợ là bị loại hẳn.</p>
-  <p><b>Thời loạn ở Trung Cổ</b> Từ vòng 5, cứ 8 vòng đổi một thời loạn, thứ tự mỗi ván một khác. <b>Nội chiến</b> phá đất, <b>Lửa và gạch vụn</b> phá nhà, <b>Quốc khố cạn</b> phá ví, <b>Dịch hạch</b> phá gia đình, <b>Lạc đường</b> phá nước đi. Từ vòng 37 là <b>Loạn luật</b> tới hết ván: luật thuê và chiếm đất đổi từng vòng, có vòng bộ đã đủ màu cũng bị chiếm. Tên thời loạn ghi trong bảng Kinh tế ở góc phải.</p>
+  <p><b>Thời loạn ở Trung Cổ</b> Từ vòng 5, cứ 8 vòng đổi một thời loạn, thứ tự mỗi ván một khác. <b>Nội chiến</b> phá đất, <b>Lửa và gạch vụn</b> phá nhà, <b>Quốc khố cạn</b> phá ví, <b>Dịch hạch</b> phá gia đình, <b>Lạc đường</b> phá nước đi. Từ vòng 37 là <b>Loạn luật</b> tới hết ván: luật thuê và chiếm đất đổi từng vòng, có vòng bộ đã đủ màu cũng bị chiếm. Tên thời loạn ghi trong bảng Kinh tế ở góc phải. Tình huống nào cũng kể theo chuyện có thật của nước Anh, thẻ ghi rõ năm.</p>
   <p><b>Xây nhà ở Trung Cổ</b> Đủ cả bộ màu mới được xây. Tới lượt, trước khi đổ xúc xắc, bấm <b>Xây nhà</b> (B) để xây ở bất kỳ ô nào của bộ, không cần đứng ở đó. Phải xây đều tay, bốn nhà rồi tới khách sạn. Đất trống mà đủ bộ thì thuê gấp đôi.</p>
   <p><b>Bến xe, công xưởng, ngục</b> Có thêm mỗi bến xe ngựa thì thuê gấp đôi. Cối Xay Kent và Máng Thames thu theo số xúc xắc: 12 lần, có cả hai thì 30 lần. Vào ngục thì nộp $100 để đi luôn, hoặc đổ đôi mới ra, hụt 3 lần thì được thả. Quán trọ là chỗ nghỉ miễn phí. Bàn này không có thuế nhập cảnh, không giảm tiền thuê cho người nghèo, đất không tự sinh tiền.</p>
   <p><b>Chế độ Vô hạn</b> Không có vòng cuối, không tính ai giàu nhất. Thắng khi là người cuối cùng chưa phá sản, hoặc nhờ <b>Cuộc đời viên mãn</b>: cùng lúc đã kết hôn, có con, từng mở quán, có nhà (một ô đất có nhà) và có $5000 tiền mặt. Năm biểu tượng dưới tên cho biết bạn đạt mấy mốc. Ô Cuộc đời thường ra đúng mốc bạn còn thiếu.</p>

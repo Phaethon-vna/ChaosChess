@@ -53,12 +53,14 @@ Bàn này không có thuế nhập cảnh, thuế nhà đất, giảm tiền thu
 
 **Thời loạn.** Bốn vòng đầu thái bình, chỉ có tình huống nhẹ. Từ vòng 5, cứ 8 vòng lại đổi một thời loạn, mỗi thời chỉ rút tình huống của nó và đánh vào một kiểu chơi. Mỗi ván bốc 4 trong 5 thời đầu, thứ tự ngẫu nhiên. Vòng đổi thời có thẻ báo cho cả bàn, tên thời loạn ghi trong bảng Kinh tế ở góc phải. Từ vòng 37 là Loạn luật tới hết ván.
 
-- **Nội chiến** đánh vào đất: sổ đất bay, đất đổi chủ. *Triều đình rào đất* lấy lại ô chưa có nhà đắt nhất của mỗi người. *Chia năm xẻ bảy* cắt một ô ở bộ gần xong nhất của mỗi người, đưa cho người ít đất nhất.
-- **Lửa và gạch vụn** đánh vào nhà cửa: động đất, cháy, ma ám, hóa đơn sửa nhà.
-- **Quốc khố cạn** đánh vào ví: thuế, cướp, chia đều. *Vua đổi tiền* làm phần tiền mặt trên $5000 chỉ còn một nửa.
-- **Dịch hạch** đánh vào gia đình. *Thần chết gõ cửa* lấy của người gần có Gia đình hạnh phúc nhất hôn nhân, một đứa con hoặc quán. *Vua Henry đòi ly hôn* hủy một cuộc hôn nhân. *Tiên tráo con* chuyển con của mỗi người sang nhà kế bên. *Vua bắt lính* đòi $800 mỗi đứa con, không đủ tiền thì con đi lính luôn.
-- **Lạc đường** đánh vào nước đi: đi lùi, say, sương mù, bão cuốn, thuốc súng rải đường.
-- **Loạn luật** đổi luật thuê và chiếm đất từng vòng. *Luật rừng*: chiếm đất chỉ tốn một nửa giá thường. *Phá cổng thành*: bộ đã đủ màu cũng bị chiếm được.
+Mọi tình huống ở bàn này đều kể theo một chuyện có thật của nước Anh, từ năm 886 tới năm 2012, và thẻ ghi rõ năm.
+
+- **Nội chiến** đánh vào đất. *Trận Hastings* (1066): ai đổ xúc xắc cao nhất lấy ô đất rẻ nhất của từng người khác. *Trận Waterloo* (1815): hai người giàu nhất đấu, bên thua giao ô đất đắt nhất. *Luật Rào đất* (1773) lấy lại ô chưa có nhà đắt nhất của mỗi người. *Chia đất với người Viking* (886) cắt một ô ở bộ gần xong nhất của mỗi người, đưa cho người ít đất nhất.
+- **Lửa và gạch vụn** đánh vào nhà cửa. *Đại hỏa hoạn London* (1666) đốt bốn ô đất. *Vua giải tán tu viện* (1536) tháo hai căn của người nhiều nhà nhất. *Trận Blitz* (1940) làm sập năm căn bất kỳ. *Thợ dệt đập máy* (1811) làm Cối Xay Kent và Máng Thames mất chủ.
+- **Quốc khố cạn** đánh vào ví. *Đại Hiến chương* (1215): người giàu nhất nộp $600 cho mỗi người khác. *Cống nạp cho người Viking* (991): mỗi ô đất đang giữ tốn $100. *Đại cướp tàu hỏa* và *Nhát rìu Beeching* (1963) nhắm vào chủ bến xe. *Tem phiếu* (1940): chỉ được giữ một món đồ, món nộp lại đổi $100. *Đại đúc lại tiền* (1696) làm phần tiền mặt trên $5000 chỉ còn một nửa.
+- **Dịch hạch** đánh vào gia đình. *Cái Chết Đen* (1348) lấy của người gần có Gia đình hạnh phúc nhất hôn nhân, một đứa con hoặc quán. *Vua Henry VIII bỏ vợ* (1533) hủy một cuộc hôn nhân. *Vua Edward bỏ ngai vì tình* (1936): người giàu nhất còn độc thân được cưới, đổi lại mất ô đất đắt nhất. *Lũ bia London* (1814) đóng cửa mọi quán. *Mùa hè Đại Hôi thối* (1858) làm dãy đất cạnh Máng Thames rớt còn nửa giá. *Trẻ em sơ tán* (1939) chuyển con của mỗi người sang nhà kế bên. *Bốc thăm đi dân quân* (1757) đòi $800 mỗi đứa con, không đủ tiền thì con đi lính luôn.
+- **Lạc đường** đánh vào nước đi: đi lùi, say rượu gin, sương khói, Đại Bão, thuốc súng rải đường. *Lịch mất 11 ngày* (1752) đẩy cả bàn tới 11 ô.
+- **Loạn luật** đổi luật thuê và chiếm đất từng vòng. *Thời Vô chủ* (1138): chiếm đất chỉ tốn một nửa giá thường. *Bốn mươi con heo thành Rochester* (1215): bộ đã đủ màu cũng bị chiếm được. *Quốc hội cấm Giáng sinh* (1647): không ai được dùng đồ. *Thuế thân* (1380): ai không đủ $500 thì vào ngục.
 
 Ván hết số vòng thì có 3 danh hiệu bí mật, như "Bao cát" hay "Khách quen nhà tù". Danh hiệu chỉ để vui, không có tiền, nên không làm đổi thứ hạng.
 

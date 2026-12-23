@@ -120,6 +120,22 @@ const SFX = {
   tw_draft: () => { for (let i = 0; i < 8; i++) thud(i * 0.14, i % 4 ? 0.3 : 0.6); notes([392, 392, 523], 0.16, { type: "square", v: 0.06, at: 0.6 }); },
   tw_jungle: () => { for (let i = 0; i < 5; i++) tone(180 + (i % 2) * 70, 0.16, { type: "sawtooth", v: 0.08, at: i * 0.17 }); },
   tw_breach: () => { thud(0, 0.7); thud(0.6, 0.8); thud(1.2, 1); hiss(1, { from: 900, to: 90, v: 0.5 }); },
+  tw_hastings: () => { SFX.era(); notes([392, 523, 659, 784], 0.14, { type: "square", v: 0.07, at: 1.4 }); },
+  tw_waterloo: () => { for (let i = 0; i < 5; i++) { thud(i * 0.3, 0.9); hiss(0.4, { from: 900, to: 80, v: 0.4, at: i * 0.3 }); } }, // đại bác
+  tw_monasteries: () => { for (let i = 0; i < 4; i++) tone(262, 1, { type: "sine", v: 0.13, at: i * 0.4 }); thud(1.7, 0.9); },
+  tw_blitz: () => { for (let i = 0; i < 2; i++) { tone(300, 0.8, { to: 620, type: "sawtooth", v: 0.06, at: i * 1.5 }); tone(620, 0.7, { to: 300, type: "sawtooth", v: 0.06, at: i * 1.5 + 0.8 }); } }, // còi báo động
+  tw_luddite: () => { for (let i = 0; i < 6; i++) { thud(i * 0.22, 0.6); tone(900 + i * 60, 0.05, { type: "square", v: 0.06, at: i * 0.22 }); } },
+  tw_magna: () => { hiss(0.9, { from: 2400, to: 3200, v: 0.12, kind: "bandpass" }); thud(1, 0.8); notes([392, 494, 587], 0.2, { type: "triangle", v: 0.14, at: 1.1 }); }, // bút viết rồi đóng dấu
+  tw_danegeld: () => { tone(98, 1.4, { to: 131, type: "sawtooth", v: 0.1, attack: 0.3 }); SFX.tax(); },
+  tw_ration: () => { for (let i = 0; i < 4; i++) thud(i * 0.25, 0.35); notes([440, 392], 0.2, { type: "triangle", v: 0.14, at: 1 }); },
+  tw_beeching: () => { notes([784, 932], 0.3, { type: "square", v: 0.06 }); thud(0.8, 1); }, // còi tàu rồi nhát rìu
+  tw_trainrob: () => { for (let i = 0; i < 8; i++) hiss(0.08, { from: 1200, v: 0.25, at: i * 0.16 }); notes([932, 784], 0.25, { type: "square", v: 0.06, at: 1.3 }); },
+  tw_abdicate: () => { notes([523, 659, 784, 1047], 0.2, { type: "sine", v: 0.14 }); thud(1.1, 0.7); },
+  tw_beerflood: () => { thud(0, 0.9); hiss(2, { from: 400, to: 1400, v: 0.4, kind: "bandpass", attack: 0.2 }); },
+  tw_stink: () => { tone(150, 1.1, { to: 70, type: "sawtooth", v: 0.1 }); for (let i = 0; i < 5; i++) tone(260 + (i % 2) * 90, 0.08, { to: 480, type: "sine", v: 0.1, at: 0.6 + i * 0.18 }); },
+  tw_calendar: () => { for (let i = 0; i < 11; i++) tone(i % 2 ? 1200 : 1500, 0.04, { type: "square", v: 0.07, at: i * 0.09 }); thud(1.1, 0.5); }, // mười một tiếng tích tắc
+  tw_puritan: () => { notes([659, 659, 659], 0.14, { type: "sine", v: 0.14 }); thud(0.6, 0.9); tone(147, 0.8, { type: "sawtooth", v: 0.08, at: 0.6 }); }, // chuông Giáng sinh bị chặn ngang
+  tw_polltax: () => { SFX.tax(); for (let i = 0; i < 3; i++) thud(0.6 + i * 0.2, 0.6); },
   tw_ghost: () => { tone(220, 1.6, { to: 330, type: "sine", v: 0.12, attack: 0.4 }); tone(233, 1.6, { to: 311, type: "sine", v: 0.1, attack: 0.4 }); thud(1.4, 0.6); }, // u u rồi sập
   tw_zoo: () => { for (let i = 0; i < 6; i++) thud(i * 0.2, 0.4); tone(300, 0.5, { to: 900, type: "sawtooth", v: 0.08, at: 0.3 }); },
   tw_itemrain: () => { for (let i = 0; i < 10; i++) tone(900 + (i * 5 % 7) * 110, 0.07, { type: "sine", v: 0.12, at: i * 0.1 }); },

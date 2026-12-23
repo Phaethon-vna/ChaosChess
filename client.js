@@ -2364,7 +2364,7 @@ function moveShots(dt) {
 const mineMarks = new THREE.Group(), litterMarks = new THREE.Group();
 board.add(mineMarks, litterMarks);
 /** Nhân vật khổng lồ của tình huống: vịt dẫm nhà, đĩa bay, nam châm. Hiện trên ô đang có chuyện lúc lật thẻ. */
-const GIANTS = { kaiju: ["duck", 7], ufo: ["ufo", 6], gather: ["magnet", 5] };
+const GIANTS = { kaiju: ["duck", 7], ufo: ["ufo", 6], gather: ["magnet", 5] }, CASTLE_GIANTS = { ...GIANTS, gather: ["crystal", 5] };
 let giant = null;
 function showGiant(s) {
   const key = s.phase === "show" && s.icon === "twist" && s.spot >= 0 && GIANTS[s.twist[0]] ? `${s.round},${s.twist[0]},${s.spot}` : "";
@@ -2372,7 +2372,7 @@ function showGiant(s) {
   if (giant) dispose(giant.m);
   giant = null;
   if (!key) return;
-  const [art, size] = GIANTS[s.twist[0]], [x, y, z] = spots[s.spot];
+  const [art, size] = (s.castle ? CASTLE_GIANTS : GIANTS)[s.twist[0]], [x, y, z] = spots[s.spot];
   giant = { key, m: prop(art, size, x, y, z, board), y, at: performance.now() / 1000, floats: art !== "duck" };
 }
 function moveGiant(now) {
@@ -2633,6 +2633,7 @@ function boom(x, z, r, y = 0) {
 }
 
 /* ---------- mạng ---------- */
+const bagShut = () => S.locked === S.you || S.twist?.[0] === "puritan"; // về bét mini game, hoặc Trung Cổ đang cấm Giáng sinh
 const itemOf = (key) => ITEMS[S?.castle ? 1 : 0][key]; // bàn Trung Cổ gọi tên món đồ kiểu khác
 let ITEMS = [{}, {}], MINIS = [], inviteUrl = "", S = null, stateAt = 0, ws, pngs = {}, avatars = [], entered = false;
 const send = (o) => ws?.readyState === 1 && ws.send(JSON.stringify(o));
@@ -2874,7 +2875,7 @@ let building = false; // đang mở danh sách ô xây được nhà
 let wishing = null; // ô đất đang chọn giá để hỏi mua
 function useSlot(i) {
   const key = S.players[S.you]?.items[i];
-  if (!canRoll() || S.used || S.locked === S.you || !key || key === "shield") {
+  if (!canRoll() || S.used || bagShut() || !key || key === "shield") {
     $("#bag").children[i]?.animate({ translate: ["0", "-5px", "5px", "-3px", "0"] }, 220); // lắc đầu: chưa dùng được
     return sfx("nope");
   }
@@ -2882,7 +2883,7 @@ function useSlot(i) {
   else send({ t: "item", slot: i });
 }
 function renderBag(show) {
-  const items = S.players[S.you]?.items ?? [], locked = S.locked === S.you, ready = canRoll() && !S.used && !locked;
+  const items = S.players[S.you]?.items ?? [], locked = bagShut(), ready = canRoll() && !S.used && !locked;
   const usable = ready && items.some((k) => k !== "shield");
   $("#bag").hidden = !show;
   $("#bag").classList.toggle("remind", usable && picked === null); // nhắc dùng đồ trước khi đổ xúc xắc
@@ -2893,7 +2894,7 @@ function renderBag(show) {
     const [name, text] = itemOf(key);
     b.ariaDisabled = !ready || key === "shield";
     b.ariaLabel = `${name}: ${text}`;
-    b.append(pic(key), el("kbd", { textContent: key === "shield" ? "tự động" : locked ? "khóa" : i + 1 }), el("span", { className: "tip" }, el("b", { textContent: name }), text + (locked && key !== "shield" ? `. Đang khóa vì về bét, mở lại ${S.castle ? "ở vòng sau" : "sau mini game tới"}.` : "")));
+    b.append(pic(key), el("kbd", { textContent: key === "shield" ? "tự động" : locked ? "khóa" : i + 1 }), el("span", { className: "tip" }, el("b", { textContent: name }), text + (locked && key !== "shield" ? `. Đang khóa vì ${S.twist?.[0] === "puritan" ? "cấm Giáng sinh" : "về bét"}, mở lại ${S.castle ? "ở vòng sau" : "sau mini game tới"}.` : "")));
     return b;
   }));
 }
@@ -3193,7 +3194,7 @@ function renderCard() {
   if (S.icon === "twist") {
     const [key, icon, title, text, , tier] = S.twist;
     c.style.setProperty("--c", "#ffb84d");
-    c.replaceChildren(el("div", { className: `who all heat${S.heat}` }, S.again ? "Thêm chuyện nữa" : ISLE_NAMES[tier] ?? "Cả bàn", el("b", { textContent: ` · ${pace()}` })), cardArt(icon, "chaos"), el("h2", { textContent: title }), el("p", { className: "hint", textContent: text }), el("b", { textContent: S.msg === text ? "" : S.msg }), S.tribute && !S.again ? el("p", { className: "bet" }, el("b", { textContent: "Thuế người giàu" }), `${S.players[S.tribute[0]].name} nộp $${S.tribute[2]} cho ${S.players[S.tribute[1]].name}`) : "", hide);
+    c.replaceChildren(el("div", { className: `who all heat${S.heat}` }, S.again ? "Thêm chuyện nữa" : ISLE_NAMES[tier] ?? "Cả bàn", el("b", { textContent: ` · ${pace()}` })), cardArt(icon, "chaos"), S.year ? el("span", { className: "year", textContent: `Nước Anh, năm ${S.year}` }) : "", el("h2", { textContent: title }), el("p", { className: "hint", textContent: text }), el("b", { textContent: S.msg === text ? "" : S.msg }), S.tribute && !S.again ? el("p", { className: "bet" }, el("b", { textContent: "Thuế người giàu" }), `${S.players[S.tribute[0]].name} nộp $${S.tribute[2]} cho ${S.players[S.tribute[1]].name}`) : "", hide);
     if (cardKey !== `twist${S.round}${S.again}`) { peek = false; c.classList.remove("flip"); void c.offsetWidth; c.classList.add("flip"); cardKey = `twist${S.round}${S.again}`; }
     c.hidden = peek;
     return true;

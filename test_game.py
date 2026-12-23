@@ -432,8 +432,10 @@ def test_castle_wreckers():
     b["money"], c["money"], g.pot = 900, 700, 0
     g.stir("draft")
     assert (b["kids"], b["money"], c["kids"], c["money"], g.pot) == (1, 100, 0, 700, 800)
-    for key in game.CASTLE_ONLY - {"jungle", "breach", "enclose", "partition"}:  # chưa ai có gì để mất thì không vỡ
+    for key in game.CASTLE_ONLY - {"jungle", "breach", "enclose", "partition", "danegeld", "magna", "polltax", "beerflood"}:  # chưa ai có gì để mất thì không vỡ
         g = castle_game()
+        for p in g.players:
+            p["items"] = []
         g.stir(key)
         assert g.msg and [p["money"] for p in g.players] == [5000] * 3
     for _ in range(12):  # thuốc súng rải nhiều lần, bàn hết chỗ thì thôi
@@ -449,6 +451,65 @@ def test_castle_wreckers():
         return g
     assert visit("jungle", (5,)).offer["cost"] == 200 and visit("jungle", (5, 7, 8)).offer is None
     assert visit("breach", (5, 7, 8)).offer["cost"] == 400 and visit(None, (5, 7, 8)).offer is None
+
+
+def test_castle_history():
+    """Mười sáu sự kiện lịch sử nước Anh làm đúng điều ghi trên thẻ; tình huống nào của bàn này cũng có năm."""
+    assert {k for era in game.ERAS.values() for k in era[3]} <= set(anhquoc.YEARS) <= set(game.TWISTS) and all(880 < y < 2027 for y in anhquoc.YEARS.values())
+    assert set(game.OPENING) & set(anhquoc.YEARS)
+
+    def play(key, own=(), level=(), money=(5000, 5000, 5000), seed=1, **who):
+        g = castle_game()
+        g.rng = random.Random(seed)
+        for i, k in own:
+            g.owner[i] = k
+        for i, n in level:
+            g.level[i] = n
+        for p, m in zip(g.players, money):
+            p.update(money=m, items=[])
+        g.players[0].update(who)
+        g.pot = 0
+        g.stir(key)
+        assert g.public()["year"] == anhquoc.YEARS[key] and g.twist == key
+        return g
+    cash = lambda g: [p["money"] for p in g.players]
+    lands = [(1, 0), (3, 0), (4, 1), (5, 1), (8, 2), (10, 2)]
+    for seed in range(8):
+        g = play("hastings", lands, seed=seed)
+        w = max(range(3), key=g.owner.count)
+        assert g.owner.count(w) == 4 and sorted(map(g.owner.count, range(3))) == [1, 1, 4]
+        g = play("waterloo", [(51, 0), (49, 1), (1, 2)], seed=seed)
+        assert g.owner[1] == 2 and g.owner[49] == g.owner[51] in (0, 1)
+    g = play("monasteries", [(1, 0), (3, 0), (4, 0), (5, 1), (7, 1), (8, 1)], [(1, 1), (3, 2), (4, 1), (5, 1)])
+    assert sum(g.level) == 3 and g.level[5] == 1 and cash(g) == [5000, 5300, 5300]
+    g = play("blitz", [(1, 0), (3, 0), (4, 0)], [(1, 3), (3, 3), (4, 3)])
+    assert sum(g.level) == 4 and g.owner[1] == 0
+    g = play("luddite", [(15, 0), (35, 1), (6, 2), (1, 0)])
+    assert (g.owner[15], g.owner[35], g.owner[6], g.owner[1]) == (-1, -1, 2, 0)
+    g = play("beeching", [(6, 0), (19, 1), (15, 1), (1, 0)])
+    assert (g.owner[6], g.owner[19], g.owner[15], g.owner[1]) == (-1, -1, 1, 0)
+    assert cash(play("magna", money=(9000, 100, 200))) == [7800, 700, 800]
+    g = play("danegeld", [(1, 0), (3, 0), (5, 1)], money=(5000, 50, 700))
+    assert cash(g) == [4800, 0, 700] and g.pot == 250
+    g = play("ration", items=["ice", "rocket", "magnet"])
+    assert g.players[0]["items"] == ["ice"] and cash(g) == [5200, 5000, 5000]
+    g = play("trainrob", [(6, 0), (19, 0), (32, 1)], money=(5000, 300, 900))
+    assert sum(cash(g)) == 6200 and sorted(cash(g)) in ([0, 900, 5300], [0, 2000, 4200], [900, 1100, 4200])
+    g = play("abdicate", [(1, 0), (51, 0)], money=(9000, 100, 100))
+    assert g.players[0]["married"] and g.owner[51] == -1 and g.owner[1] == 0
+    assert not play("abdicate").players[0]["married"]
+    g = play("beerflood", shop=100, money=(5000, 150, 200))
+    assert not g.players[0]["shop"] and cash(g) == [4800, 0, 0] and g.pot == 550
+    g = play("stink")
+    assert g.market[34] == g.market[35] == 0.5 and g.market[1] == g.market[45] == 1
+    assert [p["pos"] for p in play("calendar").players] == [11, 11, 11]
+    g = play("polltax", money=(5000, 499, 500))
+    assert cash(g) == [4500, 499, 0] and g.pot == 1000 and g.players[1]["skip"] == "jail" and not g.players[2]["skip"]
+    for ban in (True, False):
+        g = castle_game()
+        g.players[0]["items"], g.twist = ["magnet"], "puritan" if ban else None
+        g.use_item(0, 1)
+        assert bool(g.players[0]["items"]) == ban
 
 
 def test_castle_words():
