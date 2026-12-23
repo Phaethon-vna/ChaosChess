@@ -191,6 +191,11 @@ input[type=text], select { width: 100%; border: 2px solid var(--line); border-ra
 .setup { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 14px; }
 .rounds { display: flex; padding: 4px; gap: 3px; border-radius: 20px; background: var(--line); }
 .rounds button { box-shadow: none; background: none; padding: 6px 13px; border-radius: 16px; }
+.modes { width: fit-content; margin: 0 auto; }
+.pl .cups { display: inline-flex; align-items: center; gap: 1px; margin-left: 6px; font-weight: 800; color: #a86a00; }
+.pl .cups .pic { width: 20px; height: 20px; }
+#card .season { width: 100%; border-spacing: 0 4px; } #card .season td { text-align: left; } #card .season td:nth-child(n + 3) { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#card .season .face { width: 30px; height: 30px; border-width: 2px; } #card .season .pic { width: 24px; height: 24px; vertical-align: middle; }
 .rounds button[aria-pressed=true] { background: #fff; box-shadow: 0 2px 0 #5b463633; }
 .setup .main { padding: 10px 34px; font-size: 22px; }
 .drills { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 7px; }
@@ -448,6 +453,7 @@ td:last-child { text-align: right; }
 <div id="help" class="panel" role="dialog" aria-label="Luật chơi" hidden>
   <h2>Chơi thế nào?</h2>
   <p><b>Thắng</b> Giàu nhất khi hết vòng, hoặc là người duy nhất chưa phá sản.</p>
+  <p><b>Bàn Trung Cổ</b> Một vòng khép kín 40 ô quanh lâu đài, chơi 30, 40 hoặc 50 vòng. Ai nhiều Cúp nhất khi hết ván thì thắng, bằng Cúp thì so tài sản. Hết mỗi mùa 10 vòng, xếp hạng theo tiền lãi trong mùa: 3, 2, 1, 0 Cúp, mùa cuối nhân đôi. Thắng mini game cuối mùa được 1 Cúp. Gom đủ một bộ màu được 1 Cúp, mỗi người nhiều nhất hai lần. Luật nói về đảo, cáp treo và ngã rẽ không áp dụng ở bàn này.</p>
   <p><b>Chế độ Vô hạn</b> Không có vòng cuối, không tính ai giàu nhất. Thắng khi là người cuối cùng chưa phá sản, hoặc nhờ <b>Cuộc đời viên mãn</b>: cùng lúc đã kết hôn, có con, từng mở quán, có nhà (một ô đất có nhà) và có $5000 tiền mặt. Năm biểu tượng dưới tên cho biết bạn đạt mấy mốc. Ô Cuộc đời thường ra đúng mốc bạn còn thiếu.</p>
   <p><b>Nhịp ván</b> Đầu ván <b>Êm đềm</b>, toàn chuyện nhẹ. Giữa ván <b>Nóng dần</b>. Cuối ván <b>Hỗn loạn</b>: động đất, ma ám, bàn cờ đảo lộn, giá đất lên xuống mạnh hơn. Tên giai đoạn ghi trên thẻ tình huống đầu vòng, số vòng ở góc trên cũng đổi màu theo.</p>
   <p><b>Lượt đi</b> Đổ xúc xắc, dừng ở đất trống thì mua. Ai giẫm vào đất bạn phải trả tiền thuê, và tiền thuê tăng sau mỗi vòng. Nghèo hơn chủ đất thì được giảm, nhiều nhất một nửa.</p>

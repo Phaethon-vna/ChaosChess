@@ -15,12 +15,12 @@ game.MEET = 0  # chạm mặt là ngẫu nhiên, có bài kiểm tra riêng; cá
 RING_TILES = sum(n for _, n in RINGS)
 
 
-def play(seed, n, money):
+def play(seed, n, money, rounds=10, castle=False):
     rng = random.Random(seed)
     g = Game(rng)
     for i in range(n):
         g.add_player(f"P{i}")
-    g.start(10)
+    g.start(rounds, castle)
     for p in g.players:
         p["money"] = money
     now, minis = 0.0, 0
@@ -324,6 +324,91 @@ def test_shared_music_folder():
             assert "/nhac/ban-co/../../server.py" not in server.songs("board")
         finally:
             server.HERE, server.NHAC = old
+
+
+def test_full_castle_games():
+    for s in range(2):
+        play(s, 4 - s, START_MONEY, 30, True)
+
+
+def test_castle_board():
+    """Bàn Trung Cổ: một vòng vuông khép kín 40 ô, tám bộ ba ô đất; chơi lại ván thường thì về ba đảo."""
+    g, seen = Game(random.Random(4)), set()
+    for i in range(4):
+        g.add_player(f"P{i}", on=True)
+    for _ in range(50):
+        g.start(30, True)
+        seen.add(str(g.tiles))
+        assert g.public()["castle"] and len(g.tiles) == len(g.owner) == len(g.level) == len(g.market) == 40 and 0 < g.treasure < 40
+        assert [g.tiles[i]["type"] for i in (0, JAIL, ARENA, GOJAIL)] == ["go", "jail", "arena", "gojail"]
+        at = [(t["x"], t["z"]) for t in g.tiles]
+        assert len(set(at)) == 40 and all(max(map(abs, c)) == 5 for c in at)
+        for i, t in enumerate(g.tiles):
+            j, = t["next"]
+            assert j == (i + 1) % 40 and abs(at[i][0] - at[j][0]) + abs(at[i][1] - at[j][1]) == 1 and t["tier"] == 0
+        lands = [t for t in g.tiles if t["type"] == "land"]
+        assert [t["name"] for t in lands] == [name for names in game.CASTLE for name in names]
+        assert [t["price"] for t in lands] == sorted(t["price"] for t in lands)
+        assert not any(t["type"] in ("event", "tax", "job") for t in g.tiles[:10])
+        assert not any("Phi công" in p["pick"] for p in g.players)
+        for key in game.TWISTS:  # tình huống nói về đảo, tầng thì không bao giờ bốc trúng
+            g.deck = [key]
+            g.stir()
+            assert g.twist not in game.NOT_CASTLE
+    assert len(seen) == 50
+    g.reset()
+    assert not g.castle and len(g.tiles) == len(g.owner) > RING_TILES
+
+
+def test_castle_cups():
+    """Hết mỗi mùa 10 vòng trao Cúp theo lãi trong mùa, không theo ai giàu sẵn; mùa cuối nhân đôi."""
+    g = Game(random.Random(5))
+    for i in range(4):
+        g.add_player(f"P{i}")
+    g.start(30, True)
+    for p in g.players:
+        p["pick"] = None
+    cash = lambda *m: [p.update(money=k) for p, k in zip(g.players, m)]
+    def close(rounds, first):
+        g.round, g.fresh, g.ranking, g.queue = rounds + 1, True, first, [0, 1, 2, 3]
+        g.after_mini()
+    g.base = [9000, 1000, 2000, 3000]
+    cash(9500, 4000, 4000, 3000)
+    close(9, [])
+    assert g.cups == [0] * 4 and g.crowned is None  # chưa hết mùa
+    close(10, [3, 0, 1, 2])
+    assert g.cups == [1, 3, 2, 1] and g.crowned["times"] == 1 and g.icon == "season"  # lãi 500, 3000, 2000, 0; người thứ tư thắng mini game
+    assert g.base == [9500, 4000, 4000, 3000]
+    g.after_mini()  # xem xong thẻ thì vào vòng mới, không trao lần nữa
+    assert g.cups == [1, 3, 2, 1] and g.crowned is None and not g.fresh
+    g.players[1]["out"] = True
+    cash(9000, 0, 5000, 5000)
+    g.base = [9500, 4000, 4000, 3000]
+    close(30, [])
+    assert g.cups == [3, 3, 6, 7] and g.crowned["times"] == 2  # nhân đôi; người phá sản không có gì, Cúp cũ vẫn giữ
+    g.after_mini()
+    assert g.phase in ("show", "over") and g.icon == "award"
+
+
+def test_castle_set_cups():
+    """Đủ một bộ màu lần đầu được một Cúp, mỗi người nhiều nhất hai lần, mất bộ rồi gom lại không được thêm."""
+    g = Game(random.Random(6))
+    for i in range(2):
+        g.add_player(f"P{i}")
+    g.start(30, True)
+    group = lambda k: [i for i, t in enumerate(g.tiles) if t.get("group") == k]
+    give = lambda k, who: [g.owner.__setitem__(i, who) for i in group(k)]
+    give(0, 0)
+    g.end_turn()
+    assert g.cups == [1, 0] and g.icon == "season" and "Ruộng Lúa" in g.msg
+    assert g.pair_up() == ""
+    give(0, 1)
+    assert g.pair_up() and g.cups == [1, 1]
+    give(0, 0)
+    assert g.pair_up() == "" and g.cups == [1, 1]
+    give(1, 0)
+    give(2, 0)
+    assert g.pair_up() and g.cups == [2, 1] and g.pair_up() == ""
 
 
 def test_map_changes_every_game():

@@ -18,6 +18,20 @@ Chủ phòng chọn **Vô hạn** thay cho số vòng. Ván không có vòng cu�
 
 Ở chế độ này, dừng ở ô Cuộc đời thường ra đúng mốc bạn còn thiếu. Bảng người chơi hiện 5 biểu tượng mốc và số mốc đã đạt. Ai còn thiếu đúng một mốc thì bảng kinh tế ở góc trên bên phải nháy đỏ. Nhịp hỗn loạn, giá thuê và tiền Cuộc đời tăng dần tới vòng 30 rồi giữ nguyên. Thử bằng máy, một ván thường kết thúc ở khoảng vòng 24 tới 40.
 
+### Chế độ Trung Cổ
+
+Chủ phòng chọn **Trung Cổ** thay cho **Ba đảo**. Bàn cờ là một vòng khép kín 40 ô quanh lâu đài, chơi 30, 40 hoặc 50 vòng. Đất chia thành tám khu, mỗi khu ba ô, càng đi càng đắt: từ Ruộng Lúa $60 tới Hoàng Cung $500. Bốn góc là Cổng thành, Ngục tối, Đấu trường và Áp giải.
+
+**Ai nhiều Cúp nhất khi hết ván thì thắng.** Bằng Cúp thì so tài sản. Mỗi mùa dài 10 vòng, Cúp đã nhận thì không ai lấy lại được:
+
+| Cách lấy Cúp | Mùa thường | Mùa cuối |
+|---|---|---|
+| Lãi nhiều nhất trong mùa, hạng 1 / 2 / 3 / 4 | 3 / 2 / 1 / 0 | 6 / 4 / 2 / 0 |
+| Thắng mini game cuối mùa | 1 | 1 |
+| Gom đủ một bộ màu | 1, mỗi người nhiều nhất hai lần trong ván | 1 |
+
+Lãi là tài sản cuối mùa trừ tài sản đầu mùa, nên người nghèo hơn vẫn có thể ăn Cúp của mùa đó. Ai đang phá sản lúc hết mùa thì không có Cúp mùa đó, và lúc hết ván thì xếp sau người chưa phá sản. Chỉ còn một người chưa phá sản thì người đó thắng luôn. Các luật khác giống bàn ba đảo, trừ những gì nói về đảo, cáp treo, cầu trượt và ngã rẽ.
+
 Cuối ván có 3 danh hiệu bí mật, như "Bao cát" hay "Khách quen nhà tù". Danh hiệu chỉ để vui, không có tiền, nên không làm đổi thứ hạng.
 
 ## Mỗi lượt đi
