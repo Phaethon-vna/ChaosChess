@@ -39,7 +39,8 @@ Người duy nhất chưa phá sản cũng thắng. Ai chỉ còn thiếu một 
 | 15% | 30% | 70% | 200% | 480% | 630% | 780% |
 
 - **Thuê tăng theo vòng:** mỗi vòng, mọi tiền thuê (đất, bến xe, công xưởng) tăng thêm 5% so với vòng đầu. Vòng 11 gấp rưỡi, vòng 21 gấp đôi, vòng 31 gấp 2,5 lần.
-- **Chủ đất luôn nhận đủ:** ai bán tháo rồi vẫn thiếu tiền thuê thì nhà vua trả thay phần thiếu cho chủ đất. Người thiếu còn được cứu trợ (tới hết vòng 24) thì khoản đó cộng vào nợ, phá sản thì thôi.
+- **Chủ đất luôn nhận đủ:** ai bán tháo rồi vẫn thiếu tiền thuê thì nhà vua trả thay phần thiếu cho chủ đất. Người thiếu còn được cứu trợ thì khoản đó cộng vào nợ, phá sản thì thôi.
+- **Từ vòng 30:** hết cứu trợ, hết hồi sinh, vỡ nợ là bị loại hẳn. Trước đó thì vẫn được cứu trợ và hồi sinh một lần. Ai phá sản trước vòng 30 mà đang nghỉ thì vẫn được quay lại.
 - **Bến xe ngựa** ($400): thuê $75, $150, $300 hoặc $600 khi chủ có 1, 2, 3 hoặc 4 bến.
 - **Cối Xay Kent và Máng Thames** ($300): thuê bằng 12 lần số xúc xắc vừa đổ, chủ có cả hai thì 30 lần.
 - **Ngục Newgate:** tới lượt thì nộp $100 để đi như thường, hoặc đổ xúc xắc: ra đôi thì thoát và đi luôn. Hụt 3 lần thì được thả, lượt sau đi như thường.
@@ -164,8 +165,8 @@ Ai vừa bị đánh thì được miễn đòn tới hết lượt của mình.
 - **Bán tháo:** không đủ tiền trả mà còn đất thì phải bán tháo trước. Cả bàn đấu giá trọn gói, giá khởi điểm 150% giá trị đất, tiền về người bán. Không ai mua thì ngân hàng lấy từng ô với 30% giá trị, tới khi đủ trả. Ô rẻ nhất bán trước, chỉ bán vừa đủ.
 - **Vỡ nợ:** bán tháo rồi vẫn thiếu thì bạn được **cứu trợ $1000**, khoản này tính là nợ.
 - **Trả nợ:** bấm nút Trả nợ lúc tới lượt, trả từng $100 cũng được. Cứ 4 vòng chưa trả hết thì nợ tăng thêm $200. Mang nợ quá 1/3 ván thì phải bán tháo đất để trả, vẫn thiếu thì phá sản.
-- **1/3 cuối ván** (tối đa 6 vòng cuối): vỡ nợ là phá sản luôn, không còn cứu trợ.
-- **Hồi sinh:** người phá sản nghỉ 2 vòng rồi quay lại với $1000 tiền nợ. Mỗi người chỉ được hồi sinh một lần. Trong lúc nghỉ thì chỉ xem mini game chứ không chơi.
+- **1/3 cuối ván** (tối đa 6 vòng cuối; bàn Trung Cổ là từ vòng 30): vỡ nợ là phá sản luôn, không còn cứu trợ.
+- **Hồi sinh:** người phá sản nghỉ 2 vòng rồi quay lại với $1000 tiền nợ. Mỗi người chỉ được hồi sinh một lần, bàn Trung Cổ từ vòng 30 thì không còn. Trong lúc nghỉ thì chỉ xem mini game chứ không chơi.
 - **Còn đúng 2 người:** không cứu trợ, không hồi sinh. Ai vỡ nợ trước là thua.
 
 ## Mẹo để thắng

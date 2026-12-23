@@ -562,7 +562,7 @@ def test_castle_squat():
 
 
 def test_castle_owner_paid():
-    """Người dẫm vào vỡ nợ thì chủ đất vẫn nhận đủ tiền thuê: còn được cứu trợ thì phần thiếu ghi vào nợ, phá sản thì nhà vua chịu. Bàn khác thì chủ đất mất phần thiếu."""
+    """Người dẫm vào vỡ nợ thì chủ đất vẫn nhận đủ tiền thuê: trước vòng 30 thì được cứu trợ và phần thiếu ghi vào nợ, từ vòng 30 thì bị loại hẳn và nhà vua chịu. Bàn khác thì chủ đất mất phần thiếu."""
     for late, land in ((False, False), (False, True), (True, False), (True, True)):
         g = castle_game()
         p, boss, buyer = g.players
@@ -571,7 +571,7 @@ def test_castle_owner_paid():
         buyer["money"] = 0  # không ai mua nổi đất bán tháo
         if land:
             g.owner[1] = 0
-        g.round = 30 if late else 5
+        g.round = game.CASTLE_LATE - (not late)
         rent = g.rent(49)
         g.land()
         while g.sales or g.phase == "bid":  # chờ bán tháo xong
@@ -579,7 +579,14 @@ def test_castle_owner_paid():
         scrap = int(game.SCRAP * 120) if land else 0
         miss = rent - 1000 - scrap
         assert boss["money"] == 5000 + rent and miss > 0, (late, land)
-        assert p["out"] == late and p["debt"] == (0 if late else game.RESCUE + miss) and (late or p["money"] == game.RESCUE)
+        assert p["out"] == late == ("bị loại hẳn" in g.msg) and not p["back"] and p["debt"] == (0 if late else game.RESCUE + miss) and (late or p["money"] == game.RESCUE)
+    g = castle_game()
+    g.round = game.CASTLE_LATE - 1
+    g.bust(0)
+    assert g.players[0]["back"] == g.round + game.REST  # phá sản trước mốc thì vẫn được quay lại
+    g.queue = []
+    g.next_turn()
+    assert g.round == game.CASTLE_LATE and "hết hồi sinh" in g.msg
     g = castle_game()
     g.castle = False
     g.players[0]["money"] = 0

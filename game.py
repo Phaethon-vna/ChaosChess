@@ -287,6 +287,7 @@ SIDE = 13  # một cạnh bàn Trung Cổ, tính cả một góc; ngục tối �
 HOTEL, HOUSE_COST = 5, 100  # bốn căn nhà rồi tới khách sạn; giá một căn ở cạnh đầu, mỗi cạnh sau đắt thêm chừng này
 CASTLE_RENT = [0.15, 0.7, 2, 4.8, 6.3, 7.8]  # tiền thuê so với giá đất: đất trống, một tới bốn căn nhà, khách sạn; đất trống mà đủ bộ thì gấp đôi
 CASTLE_RISE = 0.05  # mỗi vòng mọi tiền thuê ở bàn Trung Cổ tăng thêm chừng này phần so với vòng đầu, để về sau dễ phá sản hơn
+CASTLE_LATE = 30  # bàn Trung Cổ từ vòng này hết cứu trợ, hết hồi sinh: vỡ nợ là bị loại hẳn
 COACH, COACH_RENT = 400, 75  # bến xe ngựa: giá mua; tiền thuê khi chủ có một bến, thêm mỗi bến lại gấp đôi
 WORKS, WORKS_RENT = 300, (12, 30)  # Cối Xay Kent và Máng Thames: giá mua; tiền thuê gấp mấy lần xúc xắc khi chủ có một, có cả hai
 MINI_EVERY = 3  # bàn Trung Cổ chừng này vòng mới có một mini game; các vòng khác giữ thứ tự đi cũ
@@ -2270,7 +2271,7 @@ class Game:
                 p["items"].remove("shield")
                 p["worn"] = 0
                 extra += f" · khiên của {p['name']} mục mất"
-        news = extra + self.levy()
+        news = (" · Từ vòng này hết cứu trợ, hết hồi sinh: vỡ nợ là bị loại hẳn!" if self.castle and self.round == CASTLE_LATE else "") + extra + self.levy()
         for p in self.players:
             if p["out"] and p["back"] and self.round >= p["back"] and (self.endless or self.round <= self.rounds) and not self.duel:
                 p.update(out=False, revived=True, skip="")
@@ -2678,11 +2679,11 @@ class Game:
                 self.msg += f" · nhà vua trả thay ${miss} cho {boss['name']}{'' if p['out'] else ', ghi vào nợ'}"
 
     def default(self, pid, late=False):
-        """Vỡ nợ: được cứu trợ; nợ quá lâu, trong 1/3 cuối ván hoặc chỉ còn hai người thì phá sản."""
+        """Vỡ nợ: được cứu trợ; nợ quá lâu, trong 1/3 cuối ván (Trung Cổ: từ vòng CASTLE_LATE) hoặc chỉ còn hai người thì phá sản."""
         p = self.players[pid]
-        if late or self.round > self.rounds - min(self.third, FINALE) or self.duel:
+        if late or (self.round >= CASTLE_LATE if self.castle else self.round > self.rounds - min(self.third, FINALE)) or self.duel:
             self.bust(pid)
-            self.msg += f" · {p['name']} PHÁ SẢN!"
+            self.msg += f" · {p['name']} PHÁ SẢN{', bị loại hẳn' if self.castle and not p['back'] else ''}!"
         else:  # còn sớm thì không bắt ai ngồi chờ
             self.lend(p)
             self.msg += f" · {p['name']} vỡ nợ, được cứu trợ ${RESCUE}"
@@ -2736,8 +2737,9 @@ class Game:
         return sum(not p["out"] for p in self.players) <= 2
 
     def bust(self, pid):
-        """Loại khỏi ván: tịch thu hết đất và tiền, xóa nợ. Lần đầu thì REST vòng sau được quay lại."""
-        self.players[pid].update(out=True, money=0, debt=0, back=0 if self.players[pid]["revived"] else self.round + REST)
+        """Loại khỏi ván: tịch thu hết đất và tiền, xóa nợ. Lần đầu thì REST vòng sau được quay lại, trừ Trung Cổ từ vòng CASTLE_LATE."""
+        last = self.players[pid]["revived"] or self.castle and self.round >= CASTLE_LATE
+        self.players[pid].update(out=True, money=0, debt=0, back=0 if last else self.round + REST)
         for i, o in enumerate(self.owner):
             if o == pid:
                 self.owner[i], self.level[i] = -1, 0
