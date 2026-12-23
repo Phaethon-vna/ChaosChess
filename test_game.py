@@ -372,6 +372,85 @@ def test_castle_board():
     assert not g.castle and g.jail == JAIL and len(g.tiles) == len(g.owner) > RING_TILES
 
 
+def test_castle_eras():
+    """Từ vòng 5, cứ 8 vòng một thời loạn, báo trước cho cả bàn và chỉ rút tình huống của thời đó; sau bốn thời thì Loạn luật tới hết ván."""
+    used = [k for era in game.ERAS.values() for k in era[3]]
+    assert len(used) == len(set(used)) and set(used) <= set(game.TWISTS) - game.NOT_CASTLE and game.CASTLE_ONLY <= set(used)
+    orders = set()
+    for seed in range(40):
+        g = Game(random.Random(seed))
+        for i in range(3):
+            g.add_player(f"P{i}")
+        g.start(0, True)
+        g.surprise()
+        orders.add(tuple(g.eras))
+        assert g.era is None and len(set(g.eras)) == game.ERA_MAX + 1 and g.eras[0] in ("war", "broke", "lost") and g.eras[-1] == "lawless"
+        for g.round in range(2, 60):
+            want = None if g.round < 5 else g.eras[min(4, (g.round - 5) // 8)]
+            assert g.era == want
+            g.queue, g.msg = [1, 2], "tin đầu vòng"
+            g.surprise()
+            fresh = g.round in (5, 13, 21, 29, 37)
+            assert (g.icon == "era") == fresh
+            if fresh:
+                assert g.public()["era"] == [*game.ERAS[want][:3]] and ("hết ván" if g.round == 37 else f"vòng {g.round + 7}") in g.msg
+                g.tick(g.deadline)
+            assert g.icon == "twist" and g.twist in (game.ERAS[want][3] if want else game.MILD)
+    assert len(orders) > 20  # ván nào cũng một kiểu khác
+    g = started(3)
+    for seed in range(200):
+        g.rng, g.round = random.Random(seed), 1 + seed % 20
+        g.stir()
+        assert g.twist not in game.CASTLE_ONLY and g.public()["era"] is None  # bàn ba đảo không có
+
+
+def test_castle_wreckers():
+    """Chín tình huống riêng của Trung Cổ phá đúng thứ chúng nói."""
+    g = castle_game()
+    a, b, c = g.players
+    for i in (1, 3, 4, 8):
+        g.owner[i] = 0
+    g.level[1] = 1
+    g.stir("enclose")
+    assert [i for i in (1, 3, 4, 8) if g.owner[i] < 0] == [8] and "Bị rào" in g.msg
+    g.owner[21] = 1
+    g.stir("partition")  # bộ gần xong nhất của P0 mất một ô về tay người ít đất nhất
+    assert sum(g.owner[i] == 0 for i in (1, 3, 4)) == 2 and [i for i in (1, 3, 4) if g.owner[i] == 2] and g.owner[21] == 1
+    a["money"], b["money"], c["money"] = 11000, 5000, 100
+    g.stir("recoin")
+    assert [p["money"] for p in g.players] == [8000, 5000, 100]
+    a.update(married=True, kids=1, shop=100)
+    b.update(kids=1)
+    left = lambda p: bool(p["married"]) + p["kids"] + bool(p["shop"])
+    g.stir("plague")
+    assert left(a) == 2 and left(b) == 1
+    a.update(married=True, kids=2, shop=100)
+    g.stir("annul")
+    assert not a["married"] and a["shop"] and a["kids"] == 2
+    g.stir("changeling")
+    assert [p["kids"] for p in g.players] == [0, 2, 1]
+    b["money"], c["money"], g.pot = 900, 700, 0
+    g.stir("draft")
+    assert (b["kids"], b["money"], c["kids"], c["money"], g.pot) == (1, 100, 0, 700, 800)
+    for key in game.CASTLE_ONLY - {"jungle", "breach", "enclose", "partition"}:  # chưa ai có gì để mất thì không vỡ
+        g = castle_game()
+        g.stir(key)
+        assert g.msg and [p["money"] for p in g.players] == [5000] * 3
+    for _ in range(12):  # thuốc súng rải nhiều lần, bàn hết chỗ thì thôi
+        g.stir("mines")
+    assert len(g.mines) >= 45
+
+    def visit(twist, own):
+        g = castle_game()
+        for i in own:
+            g.owner[i] = 1
+        g.players[0]["pos"], g.twist = 5, twist
+        g.land()
+        return g
+    assert visit("jungle", (5,)).offer["cost"] == 200 and visit("jungle", (5, 7, 8)).offer is None
+    assert visit("breach", (5, 7, 8)).offer["cost"] == 400 and visit(None, (5, 7, 8)).offer is None
+
+
 def test_castle_words():
     """Lời của bàn Trung Cổ: đủ khóa, đúng số tiền và đúng luật như bản gốc, chữ đổi rồi không đổi lần nữa."""
     import re
@@ -2591,7 +2670,7 @@ def test_land_earns():
 
 def test_heat():
     g = started(3)
-    g.rounds = 20
+    g.rounds, g.treasure = 20, 1  # Đua kho báu cần rương nằm trên bàn
     for r, want in ((1, 0), (6, 0), (7, 1), (14, 1), (15, 2), (20, 2)):
         g.round = r
         assert g.heat() == want

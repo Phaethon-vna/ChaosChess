@@ -49,7 +49,16 @@ Người duy nhất chưa phá sản cũng thắng. Ai chỉ còn thiếu một 
 - **Chiếm đất:** dừng ở đất người khác thì trả tiền thuê, rồi đưa thêm gấp đôi giá trị đất và nhà là lấy luôn, chủ không cản được và không có đấu giá. Tiền về hết cho chủ cũ. Bộ đã đủ màu (cả đủ bốn bến xe, đủ hai công xưởng) thì không ai chiếm được. Ô vừa bị chiếm được yên 2 vòng.
 - **Hỏi mua mảnh cuối** của một bộ đang gom: từ 2 lần giá trị đất, thay vì 8 lần, và không giới hạn số lần mua được trong ván.
 
-Bàn này không có thuế nhập cảnh, thuế nhà đất, giảm tiền thuê cho người nghèo và đất tự sinh tiền. Giá đất đứng yên, chỉ tình huống mới làm lệch. Ba nghề Phi công, Nông dân và Kế toán không có ở bàn này. Các nghề khác, vật phẩm và tình huống giống bàn ba đảo, chỉ khác tên gọi. Riêng Găng sắt đấm thẳng vào ngục.
+Bàn này không có thuế nhập cảnh, thuế nhà đất, giảm tiền thuê cho người nghèo và đất tự sinh tiền. Giá đất đứng yên, chỉ tình huống mới làm lệch. Ba nghề Phi công, Nông dân và Kế toán không có ở bàn này. Các nghề khác và vật phẩm giống bàn ba đảo, chỉ khác tên gọi. Riêng Găng sắt đấm thẳng vào ngục.
+
+**Thời loạn.** Bốn vòng đầu thái bình, chỉ có tình huống nhẹ. Từ vòng 5, cứ 8 vòng lại đổi một thời loạn, mỗi thời chỉ rút tình huống của nó và đánh vào một kiểu chơi. Mỗi ván bốc 4 trong 5 thời đầu, thứ tự ngẫu nhiên. Vòng đổi thời có thẻ báo cho cả bàn, tên thời loạn ghi trong bảng Kinh tế ở góc phải. Từ vòng 37 là Loạn luật tới hết ván.
+
+- **Nội chiến** đánh vào đất: sổ đất bay, đất đổi chủ. *Triều đình rào đất* lấy lại ô chưa có nhà đắt nhất của mỗi người. *Chia năm xẻ bảy* cắt một ô ở bộ gần xong nhất của mỗi người, đưa cho người ít đất nhất.
+- **Lửa và gạch vụn** đánh vào nhà cửa: động đất, cháy, ma ám, hóa đơn sửa nhà.
+- **Quốc khố cạn** đánh vào ví: thuế, cướp, chia đều. *Vua đổi tiền* làm phần tiền mặt trên $5000 chỉ còn một nửa.
+- **Dịch hạch** đánh vào gia đình. *Thần chết gõ cửa* lấy của người gần có Gia đình hạnh phúc nhất hôn nhân, một đứa con hoặc quán. *Vua Henry đòi ly hôn* hủy một cuộc hôn nhân. *Tiên tráo con* chuyển con của mỗi người sang nhà kế bên. *Vua bắt lính* đòi $800 mỗi đứa con, không đủ tiền thì con đi lính luôn.
+- **Lạc đường** đánh vào nước đi: đi lùi, say, sương mù, bão cuốn, thuốc súng rải đường.
+- **Loạn luật** đổi luật thuê và chiếm đất từng vòng. *Luật rừng*: chiếm đất chỉ tốn một nửa giá thường. *Phá cổng thành*: bộ đã đủ màu cũng bị chiếm được.
 
 Ván hết số vòng thì có 3 danh hiệu bí mật, như "Bao cát" hay "Khách quen nhà tù". Danh hiệu chỉ để vui, không có tiền, nên không làm đổi thứ hạng.
 

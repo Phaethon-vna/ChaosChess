@@ -92,7 +92,7 @@ TWISTS = {
     "speed": ("Ngựa ăn nhầm ớt", "Cả vòng này ai cũng đi gấp đôi số ô"),
     "reverse": ("Cầm ngược bản đồ", "Cả vòng này ai cũng đi lùi"),
     "boom": ("Lãnh chúa tăng tô", "Cả vòng này tiền thuê nhân đôi"),
-    "strike": ("Nông dân nổi dậy", "Cả vòng này không ai phải trả tiền thuê"),
+    "strike": ("Nông dân nổi dậy", "Cả vòng này không ai phải trả tiền thuê", "torch"),
     "chase": ("Lệnh truy nã của Sheriff", "Cả bàn đuổi theo người giàu nhất, đi ngang qua là cướp $700"),
     "storm": ("Bão biển Manche", "Tất cả bị thổi bay tới ô ngẫu nhiên"),
     "quake": ("Cầu London sập rồi!", "Mỗi người hỏng một ô đất: sập một căn nhà, chưa có nhà thì mất đất"),
@@ -134,7 +134,7 @@ TWISTS = {
     "wedding": ("Đám cưới hoàng gia", "Một người cưới, cả bàn mỗi người mừng $80"),
     "curse": ("Lời nguyền vua Richard", "Người giàu nhất đào trúng mộ vua dưới bãi đậu xe ngựa: đất của họ rớt còn 70% giá, đất người nghèo nhất lên gấp rưỡi", "tomb"),
     "poltergeist": ("Yêu tinh bê nhầm nhà", "Quên để bát sữa ngoài cửa, yêu tinh bê nhà của người này đặt sang đất người khác"),
-    "coup": ("Chiến tranh Hoa Hồng", "Người giàu nhất và người nghèo nhất đổi cho nhau ô đất đắt nhất"),
+    "coup": ("Chiến tranh Hoa Hồng", "Người giàu nhất và người nghèo nhất đổi cho nhau ô đất đắt nhất", "arms"),
     "aura": ("Lễ phong tước", "Nữ hoàng chấm phong thái từng người: cộng thì được tiền, trừ thì mất tiền"),
     "sixseven": ("Sáu bảy, thơ cổ có ghi!", "Thi sĩ Chaucer hô câu này trước cả thiên hạ. Cả vòng này ai đổ ra tổng 6 hoặc 7 thì cả bàn phải hô lên, người đó ẵm $670"),
     "npc": ("Lính gác hoàng cung", "Cả vòng này ai cũng đơ như lính gác, chọc cỡ nào cũng không cười: đổ gì thì đổ, chỉ đi đúng 7 ô", "crown"),
@@ -146,7 +146,7 @@ TWISTS = {
     "copy": ("Thầy tu chép y nguyên", "Túi đồ của ai cũng thành y hệt túi của người nhiều đồ nhất"),
     "donate": ("Thưởng cho kẻ hát rong", "Người nghèo nhất ngửa mũ giữa chợ, mỗi người còn lại cho $200 kèm lời nhắn"),
     "uturn": ("Vua đổi ý!", "Mỗi người đưa ô đất đắt nhất của mình cho người kế bên"),
-    "plot": ("Shakespeare viết lại đoạn kết", "Thứ hạng tiền mặt lộn ngược: người nhiều nhất lấy ví người ít nhất, cứ thế đổi hết"),
+    "plot": ("Shakespeare viết lại đoạn kết", "Thứ hạng tiền mặt lộn ngược: người nhiều nhất lấy ví người ít nhất, cứ thế đổi hết", "shelves"),
     "football": ("Hai làng đá bong bóng heo", "Cả bàn chia hai đội đá một trận: đội thắng mỗi người $150, đội thua góp $60 vào rương"),
 }
 

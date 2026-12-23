@@ -110,6 +110,16 @@ const SFX = {
   tw_slowmo: () => tone(400, 1.4, { to: 90, type: "triangle", v: 0.18 }),
   tw_elevator: () => { notes([523, 659, 784], 0.12, { type: "sine", v: 0.15 }); tone(700, 0.9, { to: 120, type: "sawtooth", v: 0.06, at: 0.4 }); thud(1.3, 0.5); }, // ting rồi rơi
   tw_bill: () => { SFX.tax(); for (let i = 0; i < 6; i++) tone(1500, 0.03, { type: "square", v: 0.05, at: 0.3 + i * 0.07 }); },
+  era: () => { for (let i = 0; i < 3; i++) thud(i * 0.45, 0.7); tone(110, 2.2, { to: 82, type: "sawtooth", v: 0.1, attack: 0.3 }); notes([196, 185, 147], 0.4, { type: "triangle", v: 0.14, at: 0.5 }); }, // ba tiếng trống và tù và
+  tw_enclose: () => { for (let i = 0; i < 6; i++) thud(i * 0.16, 0.4); },
+  tw_partition: () => { thud(0, 0.8); hiss(0.7, { from: 2600, to: 300, v: 0.35 }); },
+  tw_recoin: () => { for (let i = 0; i < 9; i++) tone(1500 - i * 110, 0.06, { type: "sine", v: 0.12, at: i * 0.08 }); },
+  tw_plague: () => { for (let i = 0; i < 3; i++) tone(196, 0.7, { type: "sine", v: 0.16, at: i * 0.6 }); }, // chuông báo tang
+  tw_annul: () => { notes([523, 494, 440, 349], 0.22, { type: "triangle", v: 0.15 }); thud(1, 0.6); },
+  tw_changeling: () => { notes([1047, 1319, 1175, 1568, 1397], 0.12, { type: "sine", v: 0.1 }); },
+  tw_draft: () => { for (let i = 0; i < 8; i++) thud(i * 0.14, i % 4 ? 0.3 : 0.6); notes([392, 392, 523], 0.16, { type: "square", v: 0.06, at: 0.6 }); },
+  tw_jungle: () => { for (let i = 0; i < 5; i++) tone(180 + (i % 2) * 70, 0.16, { type: "sawtooth", v: 0.08, at: i * 0.17 }); },
+  tw_breach: () => { thud(0, 0.7); thud(0.6, 0.8); thud(1.2, 1); hiss(1, { from: 900, to: 90, v: 0.5 }); },
   tw_ghost: () => { tone(220, 1.6, { to: 330, type: "sine", v: 0.12, attack: 0.4 }); tone(233, 1.6, { to: 311, type: "sine", v: 0.1, attack: 0.4 }); thud(1.4, 0.6); }, // u u rồi sập
   tw_zoo: () => { for (let i = 0; i < 6; i++) thud(i * 0.2, 0.4); tone(300, 0.5, { to: 900, type: "sawtooth", v: 0.08, at: 0.3 }); },
   tw_itemrain: () => { for (let i = 0; i < 10; i++) tone(900 + (i * 5 % 7) * 110, 0.07, { type: "sine", v: 0.12, at: i * 0.1 }); },
