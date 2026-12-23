@@ -110,6 +110,7 @@ const SFX = {
   tw_slowmo: () => tone(400, 1.4, { to: 90, type: "triangle", v: 0.18 }),
   tw_elevator: () => { notes([523, 659, 784], 0.12, { type: "sine", v: 0.15 }); tone(700, 0.9, { to: 120, type: "sawtooth", v: 0.06, at: 0.4 }); thud(1.3, 0.5); }, // ting rồi rơi
   tw_bill: () => { SFX.tax(); for (let i = 0; i < 6; i++) tone(1500, 0.03, { type: "square", v: 0.05, at: 0.3 + i * 0.07 }); },
+  verdict: () => { thud(0, 0.8); thud(0.35, 0.8); notes([220, 208, 165], 0.35, { type: "triangle", v: 0.14, at: 0.6 }); }, // hai tiếng búa tòa
   era: () => { for (let i = 0; i < 3; i++) thud(i * 0.45, 0.7); tone(110, 2.2, { to: 82, type: "sawtooth", v: 0.1, attack: 0.3 }); notes([196, 185, 147], 0.4, { type: "triangle", v: 0.14, at: 0.5 }); }, // ba tiếng trống và tù và
   tw_enclose: () => { for (let i = 0; i < 6; i++) thud(i * 0.16, 0.4); },
   tw_partition: () => { thud(0, 0.8); hiss(0.7, { from: 2600, to: 300, v: 0.35 }); },

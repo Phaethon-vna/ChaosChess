@@ -321,12 +321,19 @@ WORKS, WORKS_RENT = 300, (12, 30)  # Cối Xay Kent và Máng Thames: giá mua; 
 MINI_EVERY = 3  # bàn Trung Cổ chừng này vòng mới có một mini game; các vòng khác giữ thứ tự đi cũ
 ERA_FROM, ERA_LEN, ERA_MAX = 5, 8, 4  # bàn Trung Cổ từ vòng này, cứ chừng này vòng lại đổi một thời loạn, trước đó chỉ có chuyện nhẹ; qua chừng này thời thì Loạn luật tới hết ván cho mau xong
 # Mỗi thời loạn đánh vào một kiểu chơi và chỉ rút tình huống của nó, thứ tự mỗi ván một khác nên không kế hoạch nào dùng được cả ván: hình, tên, lời dặn, tình huống
+STEAM, WITCH_FINE, BARON_GAP = 0.15, 0.25, 4  # thời căng: tiền thuê cộng thêm mỗi vòng; phần tiền mặt người bị tố là phù thủy mất cuối vòng; mấy vòng nam tước tới một lần
+TENSE = ("steam", "witch", "pirates", "barons")
 ERAS = {
     "war": ("arms", "Nội chiến", "Đất đai không còn an toàn, kể cả bộ đã đủ màu", ("deeds", "uturn", "coup", "enclose", "partition", "hastings", "waterloo")),
     "fire": ("meteor", "Lửa và gạch vụn", "Nhà cửa dễ sập, xây nhiều thì mất nhiều", ("glitch", "quake", "kaiju", "headless", "ghost", "bill", "curse", "lightning", "monasteries", "blitz", "luddite")),
     "broke": ("tax", "Quốc khố cạn", "Vua, cướp và người hát rong đều nhắm vào ví. Ôm tiền mặt là dại", ("taxman", "stock", "wallets", "commune", "soulswap", "plot", "masquerade", "robbers", "recoin", "magna", "danegeld", "ration", "beeching", "trainrob")),
     "plague": ("tomb", "Dịch hạch", "Hôn nhân, con cái và quán xá đều khó giữ", ("plague", "annul", "changeling", "draft", "crash", "abdicate", "beerflood", "stink")),
     "lost": ("back", "Lạc đường", "Đổ xúc xắc xong chưa chắc tới được chỗ muốn tới", ("reverse", "drunk", "slowmo", "fog", "npc", "storm", "gather", "chase", "zoo", "calendar", "speed", "chairs", "mines")),
+    # bốn thời căng: ngoài tình huống còn có luật riêng chạy suốt cả thời, nên tình huống mượn của các thời khác
+    "steam": ("station", "Cách mạng công nghiệp", f"Từ năm 1760, máy hơi nước chạy là giá nhảy. Mỗi vòng của thời này tiền thuê cộng thêm {STEAM:.0%}, dồn tới vòng cuối", ("luddite", "beeching", "trainrob", "stink", "beerflood", "stock", "speed", "lightning", "recoin", "strike", "gather")),
+    "witch": ("cauldron", "Săn phù thủy", f"Năm 1645, một người bị tố là phù thủy. Người đang đi mà đi ngang hoặc dừng gần ai thì lời tố chuyển qua lại giữa hai người. Hết vòng ai còn bị tố thì mất {WITCH_FINE:.0%} tiền mặt vào rương kho báu", ("ghost", "curse", "fog", "drunk", "changeling", "soulswap", "storm", "annul", "plot", "monasteries")),
+    "pirates": ("arms", "Cướp biển của Nữ hoàng", f"Từ năm 1577, Nữ hoàng cấp phép cướp người giàu nhất. Đi ngang hoặc dừng gần người đó là cướp {STEAL:.0%} tiền mặt, dừng ở đất của họ chỉ trả nửa tiền thuê", ("robbers", "taxman", "masquerade", "wallets", "mines", "chase", "ration", "danegeld", "raid", "commune")),
+    "barons": ("banner", "Nam tước nổi loạn", f"Năm 1215, các nam tước kéo quân về London. Cứ hết {BARON_GAP} vòng, người giàu nhất phải giao ô đất đắt nhất cùng nhà trên đó cho người nghèo nhất, bộ đã đủ màu cũng không tha", ("magna", "deeds", "coup", "enclose", "partition", "hastings", "jungle", "breach", "polltax", "headless")),
     "lawless": ("thief", "Loạn luật", "Luật trả thuê và chiếm đất đổi từng vòng", ("boom", "strike", "mirror", "blackout", "jungle", "breach", "raid", "puritan", "polltax")),
 }
 HEROES = 5  # số vai để chọn ở bàn Trung Cổ, phải nhiều hơn số người chơi tối đa
@@ -731,6 +738,7 @@ class Game:
         self.mini, self.result, self.offer = None, None, None
         self.tales, self.tale = [], ""  # Trung Cổ: chồng bài Cuộc đời còn lại, tên lá vừa rút
         self.eras = []  # Trung Cổ: thứ tự các thời loạn của ván
+        self.accused, self.judged = None, 0  # người đang bị tố là phù thủy; vòng gần nhất đã phán quyết
         self.calm = {}  # ô vừa giữ được sau đấu giá -> vòng cuối cùng còn được yên
         self.paused = False
         self.demo, self.drill = None, False  # trận mẫu máy tự diễn lúc giới thiệu; đang tập mini game, không phải ván thật
@@ -859,9 +867,65 @@ class Game:
         """Trung Cổ: thời loạn của vòng này, None là còn thái bình."""
         return self.eras[min(len(self.eras) - 1, (self.round - ERA_FROM) // ERA_LEN)] if self.castle and self.eras and self.round >= ERA_FROM else None
 
+    def leader(self):
+        return max((k for k, p in enumerate(self.players) if not p["out"]), key=self.worth)
+
+    def age(self):
+        """Đang là vòng thứ mấy của thời loạn này, từ 1."""
+        return (self.round - ERA_FROM) % ERA_LEN + 1
+
+    def stake(self):
+        """Thời căng đang nhắm vào ai và chuyện gì sắp xảy ra: [người hoặc None, lời], để bảng Kinh tế luôn hiện."""
+        era = self.era
+        if era not in TENSE or self.judged == self.round:  # vừa phán quyết xong thì không báo nữa
+            return None
+        if era == "steam":
+            return [None, f"Tiền thuê đang +{round(STEAM * self.age() * 100)}%"]
+        k = self.accused if era == "witch" else self.leader()
+        if k is None:
+            return None
+        name, left = self.players[k]["name"], (-self.age()) % BARON_GAP
+        return [k, {"witch": f"{name} đang bị tố là phù thủy", "pirates": f"{name} đang bị cướp biển nhắm", "barons": f"{f'Còn {left} vòng' if left else 'Cuối vòng này'} nam tước tới, {name} đang giàu nhất"}[era]]
+
+    def brush(self, near):
+        """Người đang đi vừa đi ngang hoặc dừng gần những người này: lời tố phù thủy đổi chủ, người giàu nhất bị cướp."""
+        p, name = self.cur, self.cur["name"]
+        if self.era == "witch" and self.accused is not None and near:
+            if self.accused == self.turn:
+                self.accused = self.rng.choice(near)
+                self.msg += f" · {name} tố {self.players[self.accused]['name']} là phù thủy!"
+            elif self.accused in near:
+                self.msg += f" · {self.players[self.accused]['name']} chỉ tay: {name} mới là phù thủy!"
+                self.accused = self.turn
+        elif self.era == "pirates" and (k := self.leader()) in near:
+            got = self.steal(self.players[k], p, 200)
+            self.msg += f" · {name} có giấy phép của Nữ hoàng, cướp {self.players[k]['name']} ${got}"
+
+    def verdict(self):
+        """Cuối vòng của thời căng: người bị tố nộp phạt, nam tước tới lấy đất. Trả về lời kể, rỗng là không có gì."""
+        if self.era == "witch" and self.accused is not None and not self.players[self.accused]["out"]:
+            p = self.players[self.accused]
+            fine = int(p["money"] * WITCH_FINE)
+            p["money"] -= fine
+            self.pot += fine
+            return f"{p['name']} vẫn bị tố khi hết vòng, bị dìm xuống ao và mất ${fine} vào rương kho báu"
+        if self.era == "barons" and self.age() % BARON_GAP == 0:
+            rich = self.leader()
+            poor = min((k for k, p in enumerate(self.players) if not p["out"]), key=self.worth)
+            i = max((i for i, o in enumerate(self.owner) if o == rich), key=self.value, default=None)
+            if i is None or rich == poor:
+                return "Nam tước kéo tới nơi mà người giàu nhất không có mảnh đất nào, đành quay về"
+            self.owner[i] = poor
+            return f"Nam tước ép {self.players[rich]['name']} giao {self.tiles[i]['name']}{' cùng nhà trên đó' if self.level[i] else ''} cho {self.players[poor]['name']}"
+        return ""
+
     def surprise(self, told=False):
         """Đầu mỗi vòng có một chuyện bất ngờ, xong mới tới lượt người đi trước. Trung Cổ: vòng đổi thời loạn thì báo cho cả bàn trước."""
         news, self.order = self.msg, [self.turn, *self.queue]
+        if self.era != "witch":
+            self.accused = None
+        elif self.accused is None or self.players[self.accused]["out"]:
+            self.accused = self.leader()  # người giàu nhất bị ghen ghét trước
         if self.era and not told and (self.round - ERA_FROM) % ERA_LEN == 0 and self.round <= ERA_FROM + ERA_LEN * ERA_MAX:
             self.twist, self.icon, self.at, self.msg = None, "era", -1, f"Kéo dài tới hết {f'vòng {self.round + ERA_LEN - 1}' if self.round < ERA_FROM + ERA_LEN * ERA_MAX else 'ván'}"
 
@@ -878,7 +942,8 @@ class Game:
         self.drop("peel", round(LITTER * litter / 2))
         if self.round == 1:
             soon = self.rng.choice(["war", "broke", "lost"])  # chưa ai có nhà và gia đình thì hai thời kia chẳng phá được gì
-            self.eras = [soon, *self.rng.sample([k for k in ERAS if k not in (soon, "lawless")], ERA_MAX - 1), "lawless"]
+            calm, (hot, peak) = self.rng.choice([k for k in ERAS if k not in (soon, "lawless", *TENSE)]), self.rng.sample(TENSE, 2)
+            self.eras = [soon, hot, calm, peak, "lawless"]  # một thời phá, một thời căng, cứ thế dồn lên
             self.stir(self.rng.choice([k for k in OPENING if not self.castle or k in anhquoc.YEARS]))
         else:
             self.isle_event() if not self.castle and self.rng.random() < isle else self.stir()
@@ -1239,6 +1304,7 @@ class Game:
             j = self.tiles[j]["next"][0]
             close.add(j)
         seen = [j for j, q in enumerate(self.players) if j != self.turn and not q["out"] and q["pos"] in close]
+        self.brush([j for j in seen if not steps])
         if seen and self.meet is None and self.rng.random() < (1 if self.twist == "party" else MEET):
             self.meet = self.rng.choice(seen)
         p.update(pos=i, fly=False)
@@ -1444,12 +1510,12 @@ class Game:
         """Tiền thuê người đang đi phải trả ở ô i, sau khi giảm."""
         if self.vip == self.turn and self.twist != "mirror":
             return 0
-        return int(self.rent(i) * self.discount(self.turn, self.owner[i]) * (0.75 if self.cur["job"] == "Luật sư" else 1))
+        return int(self.rent(i) * self.discount(self.turn, self.owner[i]) * (0.5 if self.era == "pirates" and self.owner[i] == self.leader() else 1) * (0.75 if self.cur["job"] == "Luật sư" else 1))
 
     def pay_rent(self, i):
         p, o, full, rent = self.cur, self.owner[i], self.rent(i), self.owed(i)
         name, place = p["name"], self.tiles[i]["name"]
-        off = f" (giảm {100 - round(100 * rent / full)}% {'nhờ giỏi luật' if p['job'] == 'Luật sư' else 'vì nghèo hơn'})" if rent < full else ""
+        off = f" (giảm {100 - round(100 * rent / full)}% {'nhờ giỏi luật' if p['job'] == 'Luật sư' else 'nhờ giấy phép cướp biển' if self.castle else 'vì nghèo hơn'})" if rent < full else ""
         self.msg = f"{name} trả ${rent} tiền thuê {place} cho {self.players[o]['name']}{off}" if rent else f"{'Thắng mini game có khác' if self.vip == self.turn else 'Đình công'}! {name} ở {place} miễn phí"
         if self.twist == "mirror":  # gương thần: chủ đất trả ngược cho người dừng chân
             self.msg = f"Gương thần! {self.players[o]['name']} phải trả {name} ${rent} vì dám có đất ở {place}"
@@ -2880,7 +2946,12 @@ class Game:
         if len(alive) <= 1:
             return self.finish()
         self.queue = [i for i in self.queue if i in alive]
-        if not self.queue:  # hết vòng
+        if not self.queue and self.judged != self.round:  # hết vòng: thời căng phán quyết trước khi sang vòng mới
+            self.judged = self.round
+            if news := self.verdict():
+                self.icon, self.art, self.msg = "verdict", "", news
+                return self.wait("show", 5, lambda: self.next_turn(force_mini))
+        if not self.queue:
             self.round += 1
             self.twist, self.hunters, self.fresh = None, set(), True
             self.pot += POT_GROW
@@ -2967,7 +3038,7 @@ class Game:
     @property
     def rise(self):
         """Trung Cổ: tiền thuê vòng này gấp mấy lần vòng đầu."""
-        return 1 + CASTLE_RISE * (self.round - 1)
+        return (1 + CASTLE_RISE * (self.round - 1)) * (1 + STEAM * self.age() * (self.era == "steam"))
 
     @property
     def times(self):
@@ -3199,7 +3270,7 @@ class Game:
             "phase": self.phase, "turn": self.turn, "round": self.round if self.endless else min(self.round, self.rounds), "rounds": self.rounds, "endless": self.endless, "long": self.long, "castle": self.castle,
             "drill": self.drill, "paused": self.paused, "left": max(0, self.deadline - self.now) if self.deadline is not None else None, "total": self.total,
             "tiles": self.tiles, "dice": self.dice, "first": self.first, "msg": self.msg, "icon": self.icon, "art": self.art, "tale": self.tale, "meet": self.meet, "at": self.at, "path": self.path, "owner": self.owner, "level": self.level,
-            "treasure": [self.treasure, self.pot], "used": self.used, "heat": self.heat(), "era": self.era and [*ERAS[self.era][:3]], "year": anhquoc.YEARS.get(self.twist) if self.castle else None, "again": self.again, "tribute": self.tribute, "twist": self.twist and [self.twist, *self.story(self.twist), *(ISLES[self.twist][4:] if self.twist in ISLES else [])], "locked": self.locked, "bets": self.bets, "fx": self.fx, "offer": self.offer, "wish": self.wishes(), "sites": self.sites(), "result": self.result,
+            "treasure": [self.treasure, self.pot], "used": self.used, "heat": self.heat(), "era": self.era and [*ERAS[self.era][:3]], "stake": self.stake() if self.phase not in ("lobby", "over") else None, "year": anhquoc.YEARS.get(self.twist) if self.castle else None, "again": self.again, "tribute": self.tribute, "twist": self.twist and [self.twist, *self.story(self.twist), *(ISLES[self.twist][4:] if self.twist in ISLES else [])], "locked": self.locked, "bets": self.bets, "fx": self.fx, "offer": self.offer, "wish": self.wishes(), "sites": self.sites(), "result": self.result,
             "rent": [self.rent(i) if o >= 0 else 0 for i, o in enumerate(self.owner)], "times": self.times if self.castle else None, "litter": list(self.litter.items()), "spot": self.spot, "index": self.history + [self.index()], "champ": self.champ, "threats": self.alerts if self.phase not in ("lobby", "over") else [],
             "price": [self.price(i) if t["type"] == "land" else 0 for i, t in enumerate(self.tiles)], "trend": [self.trend(i) for i in range(len(self.tiles))],
             "mini": self.mini and {"id": self.mini.id, "name": self.mini.name, "desc": self.mini.desc, "act": self.mini.act, "dash": self.mini.dash, "fixed": self.mini.fixed, "taps": self.mini.taps,

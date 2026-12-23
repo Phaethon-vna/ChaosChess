@@ -2691,6 +2691,7 @@ function stateSounds(old, s) {
   else if (me && was && s.phase !== "lobby" && old.phase !== "lobby" && me.money !== was.money) sfx(me.money > was.money ? "coin" : "lose");
   if (changed && s.phase === "result") sfx(s.result.find((r) => r.i === s.you)?.place === 1 ? "win" : "end");
   if (changed && s.phase === "over") sfx("victory");
+  if (s.stake?.[0] === s.you && old.stake && old.stake[0] !== s.you) sfx("hit"); // lời tố hay nam tước vừa chuyển sang mình
   if (s.icon === "award" && s.icon === old.icon && s.msg !== old.msg) sfx("win");
   if (s.phase !== "lobby" && old.phase !== "lobby" && s.treasure[0] !== old.treasure[0]) sfx("treasure");
 }
@@ -3105,14 +3106,14 @@ function renderEcon(playing) {
   box.hidden = !on;
   if (!on) return;
   const idx = S.index, now = idx.at(-1), was = idx.at(-2) ?? 100, move = now - was, lasting = S.twist?.[4] ? S.twist[2] : "";
-  const key = JSON.stringify([econOpen, idx, S.trend, S.owner, S.players.map((p) => [p.worth, p.out]), S.treasure, lasting, S.threats, S.era]);
+  const key = JSON.stringify([econOpen, idx, S.trend, S.owner, S.players.map((p) => [p.worth, p.out]), S.treasure, lasting, S.threats, S.era, S.stake]);
   if (key === econKey) return;
   econKey = key;
   const mood = move >= 5 ? ["Sốt đất", "hot"] : move <= -5 ? ["Ảm đạm", "cold"] : ["Ổn định", ""];
   const head = el("button", { type: "button", className: "head", ariaExpanded: econOpen, onclick: () => { econOpen = !econOpen; localStorage.econ = econOpen ? "1" : "0"; renderHud(); } },
     el("span", { textContent: "Kinh tế" }), el("b", { textContent: `${now}` }), el("i", { className: move > 0 ? "up" : move < 0 ? "down" : "", textContent: move ? `${move > 0 ? "▲" : "▼"}${Math.abs(move)}` : "–" }), el("small", { textContent: econOpen ? "▾" : "▸" }));
   box.classList.toggle("alarm", S.threats.length > 0); // có người sắp viên mãn thì bảng nháy đỏ, kể cả khi thu gọn
-  const era = S.era ? el("div", { className: "law", title: S.era[2], textContent: S.era[1] }) : ""; // Trung Cổ: đang ở thời loạn nào, thu gọn bảng vẫn thấy
+  const era = S.era ? el("div", { className: `law${S.stake ? " hot" : ""}`, title: S.era[2] }, S.era[1], S.stake ? el("span", { textContent: S.stake[1] }) : "") : ""; // Trung Cổ: đang ở thời loạn nào, thu gọn bảng vẫn thấy
   if (!econOpen) return box.replaceChildren(head, era);
   const lo = Math.min(...idx, 90), hi = Math.max(...idx, 110), w = 200, h = 44, pts = idx.map((v, k) => `${idx.length > 1 ? (k * w) / (idx.length - 1) : w},${h - ((v - lo) / (hi - lo)) * h}`).join(" ");
   const line = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -3183,11 +3184,11 @@ function renderCard() {
   const on = !S.mini && (buy || sale || (S.phase === "show" && (S.icon || t)));
   if (!on) { cardKey = ""; peek = false; c.hidden = true; return false; }
   const hide = el("button", { type: "button", className: "peek", textContent: `Tạm ẩn (${keyName(settings.keys.peek)})`, onclick: togglePeek });
-  if (S.icon === "era") { // Trung Cổ đổi thời loạn: báo cho cả bàn biết sắp bị phá kiểu gì
+  if (S.icon === "era" || S.icon === "verdict") { // Trung Cổ đổi thời loạn: báo cho cả bàn biết sắp bị phá kiểu gì; cuối vòng của thời căng thì báo ai lãnh đủ
     const [art, title, text] = S.era;
     c.style.setProperty("--c", "#c9583f");
-    c.replaceChildren(el("div", { className: "who all heat2" }, "Thời loạn mới"), cardArt(art, "chaos"), el("h2", { textContent: title }), el("p", { textContent: text }), el("b", { textContent: S.msg }), hide);
-    if (cardKey !== `era${S.round}`) { peek = false; c.classList.remove("flip"); void c.offsetWidth; c.classList.add("flip"); cardKey = `era${S.round}`; }
+    c.replaceChildren(el("div", { className: "who all heat2" }, S.icon === "era" ? "Thời loạn mới" : "Phán quyết cuối vòng"), cardArt(art, "chaos"), el("h2", { textContent: title }), S.icon === "era" ? el("p", { textContent: text }) : "", el("b", { textContent: S.msg }), hide);
+    if (cardKey !== `${S.icon}${S.round}`) { peek = false; c.classList.remove("flip"); void c.offsetWidth; c.classList.add("flip"); cardKey = `${S.icon}${S.round}`; }
     c.hidden = peek;
     return true;
   }
@@ -3239,7 +3240,7 @@ function renderHud() {
   $("#players").hidden = !playing;
   if (playing) $("#players").replaceChildren(...S.players.map((p, i) => {
     const status = p.out ? (p.back && (S.endless || p.back <= S.rounds) && S.players.filter((q) => !q.out).length > 2 ? `Phá sản, trở lại vòng ${p.back}` : "Phá sản") : !p.on ? "Mất mạng" : p.skip === "jail" ? "Trong tù" : p.skip ? "Đóng băng" : "";
-    const info = el("div", { className: "info" }, el("div", { className: "row" }, el("b", {}, p.name, p.worth === best && S.round > 1 ? pic("crown") : "", !mini && p.immune && !p.out ? Object.assign(pic("shield"), { title: "Đang được miễn vật phẩm", alt: "Miễn vật phẩm" }) : "", S.castle && !mini && p.solid ? el("span", { className: `lord${p.solid > 1 ? " hot" : ""}`, title: "Số bộ màu đang đủ", textContent: `${p.solid}/2 bộ` }) : ""), el("span", { className: "money", id: `m${i}`, textContent: mini ? "" : "$" + p.money })));
+    const info = el("div", { className: "info" }, el("div", { className: "row" }, el("b", {}, p.name, p.worth === best && S.round > 1 ? pic("crown") : "", !mini && S.stake?.[0] === i ? Object.assign(pic(S.era[0]), { className: "pic mark", title: S.stake[1], alt: S.stake[1] }) : "", !mini && p.immune && !p.out ? Object.assign(pic("shield"), { title: "Đang được miễn vật phẩm", alt: "Miễn vật phẩm" }) : "", S.castle && !mini && p.solid ? el("span", { className: `lord${p.solid > 1 ? " hot" : ""}`, title: "Số bộ màu đang đủ", textContent: `${p.solid}/2 bộ` }) : ""), el("span", { className: "money", id: `m${i}`, textContent: mini ? "" : "$" + p.money })));
     const d = el("div", { className: `pl${!S.mini && i === S.turn ? " turn" : ""}${p.on && !p.out ? "" : " off"}`, }, faceOf(i), info);
     d.style.setProperty("--c", COLORS[i]);
     const sets = mini ? [] : landsOf(i);

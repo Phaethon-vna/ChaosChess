@@ -62,7 +62,14 @@ Trước vòng 25, ô Số phận có 50% ra lá đưa tới mốc còn thiếu,
 
 Bàn này không có thuế nhập cảnh, thuế nhà đất, giảm tiền thuê cho người nghèo và đất tự sinh tiền. Giá đất đứng yên, chỉ tình huống mới làm lệch. Ba nghề Phi công, Nông dân và Kế toán không có ở bàn này. Các nghề khác và vật phẩm giống bàn ba đảo, chỉ khác tên gọi. Riêng Găng sắt đấm thẳng vào ngục.
 
-**Thời loạn.** Bốn vòng đầu thái bình, chỉ có tình huống nhẹ. Từ vòng 5, cứ 8 vòng lại đổi một thời loạn, mỗi thời chỉ rút tình huống của nó và đánh vào một kiểu chơi. Mỗi ván bốc 4 trong 5 thời đầu, thứ tự ngẫu nhiên. Vòng đổi thời có thẻ báo cho cả bàn, tên thời loạn ghi trong bảng Kinh tế ở góc phải. Từ vòng 37 là Loạn luật tới hết ván.
+**Thời loạn.** Bốn vòng đầu thái bình, chỉ có tình huống nhẹ. Từ vòng 5, cứ 8 vòng lại đổi một thời loạn, mỗi thời chỉ rút tình huống của nó và đánh vào một kiểu chơi. Thời thứ nhất và thứ ba bốc trong năm thời phá, thời thứ hai và thứ tư bốc trong bốn thời căng. Vòng đổi thời có thẻ báo cho cả bàn, tên thời loạn ghi trong bảng Kinh tế ở góc phải. Từ vòng 37 là Loạn luật tới hết ván.
+
+**Thời căng** có thêm luật riêng chạy suốt tám vòng. Bảng Kinh tế luôn ghi ai đang bị nhắm và còn bao lâu, tên người đó có hình nhấp nháy:
+
+- **Cách mạng công nghiệp** (từ 1760): mỗi vòng của thời này tiền thuê cộng thêm 15%, tới vòng cuối là +120%.
+- **Săn phù thủy** (1645): người giàu nhất bị tố trước. Người đang đi mà đi ngang hoặc dừng cách ai không quá 3 ô thì lời tố chuyển qua lại giữa hai người. Hết vòng ai còn bị tố thì mất 25% tiền mặt vào rương kho báu.
+- **Cướp biển của Nữ hoàng** (từ 1577): đi ngang hoặc dừng cách người giàu nhất không quá 3 ô là cướp 20% tiền mặt của họ, ít nhất $200. Dừng ở đất của họ chỉ trả nửa tiền thuê.
+- **Nam tước nổi loạn** (1215): hết vòng thứ tư và thứ tám của thời này, người giàu nhất phải giao ô đất đắt nhất cùng nhà trên đó cho người nghèo nhất, bộ đã đủ màu cũng không tha.
 
 Mọi tình huống ở bàn này đều kể theo một chuyện có thật của nước Anh, từ năm 886 tới năm 2012, và thẻ ghi rõ năm.
 

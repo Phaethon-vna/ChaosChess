@@ -374,9 +374,10 @@ def test_castle_board():
 
 
 def test_castle_eras():
-    """Từ vòng 5, cứ 8 vòng một thời loạn, báo trước cho cả bàn và chỉ rút tình huống của thời đó; sau bốn thời thì Loạn luật tới hết ván."""
+    """Từ vòng 5, cứ 8 vòng một thời loạn, báo trước cho cả bàn và chỉ rút tình huống của thời đó; thời hai và thời bốn là thời căng; sau bốn thời thì Loạn luật tới hết ván."""
     used = [k for era in game.ERAS.values() for k in era[3]]
-    assert len(used) == len(set(used)) and set(used) <= set(game.TWISTS) - game.NOT_CASTLE and game.CASTLE_ONLY <= set(used)
+    own = [k for name, era in game.ERAS.items() if name not in game.TENSE for k in era[3]]  # thời căng mượn tình huống của các thời kia
+    assert len(own) == len(set(own)) and all(len(set(e[3])) == len(e[3]) for e in game.ERAS.values()) and game.CASTLE_ONLY <= set(own) and set(used) <= set(game.TWISTS) - game.NOT_CASTLE and game.CASTLE_ONLY <= set(used)
     orders = set()
     for seed in range(40):
         g = Game(random.Random(seed))
@@ -385,7 +386,7 @@ def test_castle_eras():
         g.start(0, True)
         g.surprise()
         orders.add(tuple(g.eras))
-        assert g.era is None and len(set(g.eras)) == game.ERA_MAX + 1 and g.eras[0] in ("war", "broke", "lost") and g.eras[-1] == "lawless"
+        assert g.era is None and len(set(g.eras)) == game.ERA_MAX + 1 and g.eras[0] in ("war", "broke", "lost") and g.eras[-1] == "lawless" and [k in game.TENSE for k in g.eras] == [False, True, False, True, False]
         for g.round in range(2, 60):
             want = None if g.round < 5 else g.eras[min(4, (g.round - 5) // 8)]
             assert g.era == want
@@ -403,6 +404,73 @@ def test_castle_eras():
         g.rng, g.round = random.Random(seed), 1 + seed % 20
         g.stir()
         assert g.twist not in game.CASTLE_ONLY and g.public()["era"] is None  # bàn ba đảo không có
+
+
+def test_castle_tense():
+    """Bốn thời căng: tiền thuê dồn lên, lời tố phù thủy nhảy qua lại, cướp biển nhắm người giàu nhất, nam tước lấy đất; hết thời là hết luật."""
+    def scene(era, at=1, money=(4000, 6000, 1000)):
+        g = castle_game(4000)
+        g.eras, g.round = [era, "war", "fire", "broke", "lawless"], 4 + at
+        for p, m in zip(g.players, money):
+            p.update(money=m, items=[], married=False, kids=0, job="Shipper")
+        g.players[0]["pos"], g.players[1]["pos"], g.players[2]["pos"] = 20, 24, 45
+        g.owner[1], g.meet = 1, None
+        g.rng.random = lambda: 0.99  # không chạm mặt
+        g.msg = ""
+        return g
+    g = scene("steam")
+    base = g.rent(1) / (1.15 * (1 + game.CASTLE_RISE * 4))
+    for at in range(1, 9):
+        g.round = 4 + at
+        assert abs(g.rent(1) - base * (1 + 0.15 * at) * (1 + game.CASTLE_RISE * (3 + at))) <= 2 and g.public()["stake"] == [None, f"Tiền thuê đang +{15 * at}%"]
+    g.round = 13
+    assert g.public()["stake"] is None and g.rise == 1 + game.CASTLE_RISE * 12
+
+    g = scene("witch")
+    g.surprise(True)
+    assert g.accused == 1 == g.public()["stake"][0]  # người giàu nhất bị tố trước
+    g.turn, g.twist, g.players[0]["pos"], g.players[1]["pos"] = 0, None, 20, 24
+    g.walk(6)
+    assert g.accused == 0 and "phù thủy" in g.msg  # đi ngang người bị tố thì dính
+    g.players[0]["pos"], g.players[1]["pos"] = 20, 24
+    g.walk(6)
+    assert g.accused == 1  # đang bị tố mà đi ngang ai thì đẩy sang người đó
+    g.players[0]["pos"], g.players[1]["pos"] = 20, 40
+    g.walk(6)
+    assert g.accused == 1  # xa quá thì thôi
+    cash, pot = g.players[1]["money"], g.pot
+    g.queue, g.sales, g.meet = [], [], None
+    g.next_turn()
+    assert g.public()["stake"] is None and g.icon == "verdict" and g.round == 5 and g.players[1]["money"] == cash - int(cash * 0.25) and g.pot == pot + int(cash * 0.25)
+    g.tick(g.deadline)
+    assert g.round == 6 and g.judged == 5  # phạt đúng một lần rồi mới sang vòng
+    g.round = 13
+    g.surprise(True)
+    assert g.accused is None and g.public()["stake"] is None
+
+    g = scene("pirates")
+    g.owner[3] = 2
+    assert g.leader() == 1 and g.owed(1) == g.rent(1) // 2 and g.owed(3) == g.rent(3)
+    g.walk(6)
+    assert g.players[1]["money"] == 4800 and g.players[0]["money"] == 5200 and "giấy phép" in g.msg
+    g = scene("pirates", money=(9000, 4000, 1000))
+    g.walk(6)
+    assert [p["money"] for p in g.players] == [9000, 4000, 1000]  # chính người giàu nhất đi thì không ai cướp ai
+
+    for at in range(1, 9):
+        g = scene("barons", at)
+        g.owner[3], g.level[3], g.owner[4] = 1, 2, 1  # đủ bộ vẫn bị lấy
+        best = max((1, 3, 4), key=g.value)
+        g.queue, text = [], g.public()["stake"]
+        assert text[0] == 1 and ("Cuối vòng này" if at % 4 == 0 else f"Còn {4 - at % 4} vòng") in text[1]
+        g.next_turn()
+        assert (g.owner[best] == 2) == (at % 4 == 0) == (g.icon == "verdict"), at
+    g = scene("barons", 4)
+    g.owner[1], g.queue = -1, []
+    g.next_turn()
+    assert g.icon == "verdict" and -1 == g.owner[1]  # người giàu nhất không có đất
+    g = scene("war")
+    assert g.public()["stake"] is None and g.verdict() == ""
 
 
 def test_castle_wreckers():
