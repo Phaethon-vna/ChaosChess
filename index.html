@@ -163,6 +163,17 @@ input[type=text], select { width: 100%; border: 2px solid var(--line); border-ra
 @keyframes alarm { to { box-shadow: 0 6px 0 #5b463626, 0 0 0 5px #ff7b6b66; } }
 #action .champ { margin-top: -4px; padding: 3px 12px; border-radius: 12px; background: #ffd34d; font-weight: 800; }
 #econ .law { padding: 1px 7px; border-radius: 9px; background: #7f66bd; color: #fff; font-weight: 700; font-size: 12px; }
+#econ .order { display: flex; align-items: center; gap: 6px; width: 100%; padding: 4px 7px; border-radius: 11px; background: #4b3566; color: #fff; box-shadow: none; font-size: 12px; font-weight: 700; line-height: 1.2; text-align: left; white-space: normal; }
+#econ { grid-template-columns: minmax(0, 1fr); }
+#econ .order .pic { width: 30px; height: 30px; flex: none; }
+#econ .order small { display: block; width: auto; font-size: 11px; font-weight: 600; color: #ffdf9a; }
+#orders { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(860px, 94vw); max-height: 92vh; overflow: auto; z-index: 9; display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 10px; box-shadow: 0 0 0 100vmax #5b463655; }
+#orders[hidden] { display: none; }
+#orders > :is(h2, p, .main) { grid-column: 1 / -1; margin: 0; }
+#orders section { display: grid; gap: 5px; align-content: start; padding: 8px 10px; border-radius: 14px; border-top: 5px solid var(--c); background: #fff6e3; }
+#orders section > :is(button, span) { padding: 6px 10px; border-radius: 10px; font-size: 13.5px; font-weight: 700; line-height: 1.25; text-align: left; white-space: normal; box-shadow: none; }
+#orders section > button { background: #ffe3a6; color: var(--ink); } #orders section > button:not(:disabled):hover { background: #ffb84d; } #orders section > button:disabled { opacity: 1; cursor: default; background: #f3e6cc; }
+#orders section > .no { text-decoration: line-through; opacity: 0.5 !important; } #orders section > .me { background: #4b3566; color: #fff; }
 #econ .law.hot { padding: 4px 8px; background: #b23a2c; }
 .roses { display: flex; gap: 10px; justify-content: center; }
 .roses button { display: grid; justify-items: center; gap: 4px; padding: 10px 14px; }
@@ -483,10 +494,11 @@ td:last-child { text-align: right; }
 <div id="help" class="panel" role="dialog" aria-label="Luật chơi" hidden>
   <h2>Chơi thế nào?</h2>
   <p><b>Thắng</b> Giàu nhất khi hết vòng, hoặc là người duy nhất chưa phá sản.</p>
-  <p><b>Tùy chỉnh ván</b> Ở phòng chờ, chủ phòng bấm <b>Tùy chỉnh ván</b> để chọn số vòng, vốn đầu ván, thời gian mỗi lượt, bao nhiêu vòng một mini game; bàn Trung Cổ còn chọn được số bộ màu để thắng và có thời loạn hay không. Các con số bên dưới là mức mặc định.</p>
+  <p><b>Tùy chỉnh ván</b> Ở phòng chờ, chủ phòng bấm <b>Tùy chỉnh ván</b> để chọn số vòng, vốn đầu ván, thời gian mỗi lượt, bao nhiêu vòng một mini game; bàn Trung Cổ còn chọn được số bộ màu để thắng, có thời loạn hay không, có mật lệnh hay không. Các con số bên dưới là mức mặc định.</p>
   <p><b>Bàn Trung Cổ</b> Cờ tỷ phú quanh lâu đài: một vòng 52 ô, mười bộ màu, mỗi bộ 3 ô, không giới hạn vòng. Thắng khi làm được một trong hai việc. <b>Hai bộ màu</b>: vừa nắm đủ hai bộ là thắng luôn, không cần xây nhà. <b>Gia đình hạnh phúc</b>: cùng lúc đã kết hôn, có hai con, quán đang mở, có một khách sạn và $10000 tiền mặt. Số phần trăm dưới tên là tiến độ gia đình, đủ 100% là thắng. <b>Ô Số phận</b> rút bộ bài Cuộc đời: có lá đẩy tiến độ lên, có lá kéo xuống, có lá giành vợ chồng, con hay quán của người đang dẫn đầu. Ai sắp thắng thì cả bàn được báo trước. Người duy nhất chưa phá sản cũng thắng.</p>
   <p><b>Chiếm đất ở Trung Cổ</b> Dừng ở đất người khác thì trả thuê, rồi đưa chủ thêm gấp đôi giá trị đất và nhà là lấy luôn, chủ không cản được. Bộ đã đủ màu thì không ai chiếm được. Ô vừa bị chiếm được yên 2 vòng.</p>
   <p><b>Tiền thuê ở Trung Cổ</b> Mỗi vòng mọi tiền thuê tăng thêm 5% so với vòng đầu, vòng 21 là gấp đôi. Chủ đất luôn nhận đủ: ai vỡ nợ thì nhà vua trả thay phần thiếu. Trước vòng 30 thì người đó được cứu trợ và khoản này cộng vào nợ. Từ vòng 30 hết cứu trợ, hết hồi sinh: vỡ nợ là bị loại hẳn.</p>
+  <p><b>Mật lệnh ở Trung Cổ</b> Mỗi người giữ một việc bí mật, chỉ mình thấy ở góc phải. Làm xong là có thưởng, rồi vòng sau nhận việc mới. Bấm vào đó để xem nghi vấn: mỗi người có năm dòng, một dòng là thật. Tới lượt bạn, trước khi đổ xúc xắc, bấm <b>Tố giác</b> để đoán, mỗi vòng một lần: đúng thì lấy luôn tiền thưởng của họ, sai thì đền tiền cho họ.</p>
   <p><b>Thời loạn ở Trung Cổ</b> Từ vòng 5, cứ 8 vòng đổi một thời loạn, thứ tự mỗi ván một khác. <b>Nội chiến</b> phá đất, <b>Lửa và gạch vụn</b> phá nhà, <b>Quốc khố cạn</b> phá ví, <b>Dịch hạch</b> phá gia đình, <b>Lạc đường</b> phá nước đi. Xen giữa là các <b>thời căng</b> có luật riêng suốt tám vòng: <b>Cách mạng công nghiệp</b> tiền thuê mỗi vòng +15%; <b>Săn phù thủy</b> đi ngang nhau là đổ lời tố qua lại, hết vòng ai còn bị tố mất 25% tiền mặt; <b>Cướp biển của Nữ hoàng</b> đi ngang người giàu nhất là cướp 20% tiền mặt; <b>Vườn Hồng Phản Bội</b> cứ 2 vòng cả bàn giấu tay chọn hồng đỏ hay hồng trắng, phe ít người hơn ăn tiền cược của phe đông, bằng nhau thì lần sau cược gấp đôi, cả bàn cùng phe thì tiền vào rương. Từ vòng 37 là <b>Loạn luật</b> tới hết ván: luật thuê và chiếm đất đổi từng vòng, có vòng bộ đã đủ màu cũng bị chiếm. Tên thời loạn ghi trong bảng Kinh tế ở góc phải. Tình huống nào cũng kể theo chuyện có thật của nước Anh, thẻ ghi rõ năm.</p>
   <p><b>Xây nhà ở Trung Cổ</b> Đủ cả bộ màu mới được xây. Tới lượt, trước khi đổ xúc xắc, bấm <b>Xây nhà</b> (B) để xây ở bất kỳ ô nào của bộ, không cần đứng ở đó. Phải xây đều tay, bốn nhà rồi tới khách sạn. Đất trống mà đủ bộ thì thuê gấp đôi.</p>
   <p><b>Bến xe, công xưởng, ngục</b> Có thêm mỗi bến xe ngựa thì thuê gấp đôi. Cối Xay Kent và Máng Thames thu theo số xúc xắc: 12 lần, có cả hai thì 30 lần. Vào ngục thì nộp $100 để đi luôn, hoặc đổ đôi mới ra, hụt 3 lần thì được thả. Quán trọ là chỗ nghỉ miễn phí. Bàn này không có thuế nhập cảnh, không giảm tiền thuê cho người nghèo, đất không tự sinh tiền.</p>
@@ -527,6 +539,7 @@ td:last-child { text-align: right; }
   <p><b>Rớt mạng</b> Mở lại trang và nhập đúng tên cũ là chơi tiếp.</p>
   <button class="main" type="button">Đã hiểu</button>
 </div>
+<div id="orders" class="panel" role="dialog" aria-label="Mật lệnh và tố giác" hidden></div>
 <div id="burn"></div>
 <div id="setup" class="panel" role="dialog" aria-label="Cài đặt" hidden><h2>Cài đặt</h2><div class="body"></div><button class="main" type="button">Xong</button></div>
 <div id="fps" hidden></div>

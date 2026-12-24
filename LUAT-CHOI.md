@@ -21,6 +21,7 @@ Có 2 cách thắng:
 | Mini game | không có, mỗi vòng, hoặc 2, 3, 4, 5 vòng một lần | Ba đảo mỗi vòng, Trung Cổ 3 vòng |
 | Bộ để thắng (Trung Cổ) | 1, 2, 3, 4 bộ | 2 bộ |
 | Thời loạn (Trung Cổ) | có, không có | có |
+| Mật lệnh | có, không có | Trung Cổ có, Ba đảo không có |
 
 Bàn Trung Cổ mà đặt số vòng thì vẫn thắng sớm được bằng bộ màu hoặc gia đình; hết vòng mà chưa ai thắng thì người giàu nhất thắng.
 
@@ -78,6 +79,10 @@ Trước vòng 25, ô Số phận có 50% ra lá đưa tới mốc còn thiếu,
 - **Hỏi mua mảnh cuối** của một bộ đang gom: từ 2 lần giá trị đất, thay vì 8 lần, và không giới hạn số lần mua được trong ván.
 
 Bàn này không có thuế nhập cảnh, thuế nhà đất, giảm tiền thuê cho người nghèo và đất tự sinh tiền. Giá đất đứng yên, chỉ tình huống mới làm lệch. Ba nghề Phi công, Nông dân và Kế toán không có ở bàn này. Các nghề khác và vật phẩm giống bàn ba đảo, chỉ khác tên gọi. Riêng Găng sắt đấm thẳng vào ngục.
+
+**Mật lệnh.** Mỗi người giữ một việc bí mật, chỉ mình thấy trong bảng Kinh tế ở góc phải: thu tiền thuê của An hai lần, làm Bình mất quán, dừng chân ở Tháp London, về bét một mini game… Có 29 loại việc. Làm xong thì cuối lượt đó cả bàn được báo, bạn nhận khoảng $300 tới $1800 tùy việc khó hay dễ và ván đang ở đâu, đầu vòng sau nhận việc mới. Quá 8 vòng chưa xong thì tự đổi việc khác, không bị phạt.
+
+**Tố giác.** Bấm vào mật lệnh của mình để xem nghi vấn: mỗi người có năm dòng, đúng một dòng là việc thật của họ. Tới lượt, trước khi đổ xúc xắc, bấm **Tố giác** rồi chọn dòng bạn nghi, mỗi vòng một lần. Đúng thì bạn lấy luôn tiền thưởng của họ và họ mất việc đó. Sai thì bạn đền họ $150 tới $400, và dòng ấy bị gạch cho cả bàn thấy.
 
 **Thời loạn.** Bốn vòng đầu thái bình, chỉ có tình huống nhẹ. Từ vòng 5, cứ 8 vòng lại đổi một thời loạn, mỗi thời chỉ rút tình huống của nó và đánh vào một kiểu chơi. Thời thứ nhất và thứ ba bốc trong năm thời phá, thời thứ hai và thứ tư bốc trong bốn thời căng. Vòng đổi thời có thẻ báo cho cả bàn, tên thời loạn ghi trong bảng Kinh tế ở góc phải. Từ vòng 37 là Loạn luật tới hết ván.
 

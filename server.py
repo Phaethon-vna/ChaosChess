@@ -109,7 +109,7 @@ def send_state():
     state["host"] = next((i for i, p in enumerate(game.players) if p["on"] and not p.get("bot")), 0)
     for c in list(conns):
         you = game.players.index(c.player) if c.player in game.players else -1
-        c.send({**state, "you": you, "mines": [i for i, o in game.mines.items() if o == you]})  # mìn chỉ chủ thấy
+        c.send({**state, "you": you, "mines": [i for i, o in game.mines.items() if o == you], "quest": game.secret(you)})  # mìn và mật lệnh chỉ chủ thấy
 
 
 def num(v):
@@ -244,6 +244,8 @@ def handle(conn, m):
         game.fold(game.players.index(p))
     elif t == "rose":
         game.pluck(game.players.index(p), m.get("k"))
+    elif t == "accuse" and mine:
+        game.accuse(m.get("who"), m.get("k"))
     elif t == "build" and mine:
         game.build(m.get("tile"))
     elif t == "repay" and mine:

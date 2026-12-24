@@ -2892,6 +2892,7 @@ const RULES = { // luật chủ phòng chỉnh được: tên và cách đọc g
   mini: ["Mini game", (v) => (v > 1 ? `${v} vòng một lần` : v ? "Mỗi vòng" : "Không có")],
   sets: ["Bộ để thắng", (v) => `${v} bộ`],
   eras: ["Thời loạn", (v) => (v ? "Có" : "Không có")],
+  quests: ["Mật lệnh", (v) => (v ? "Có" : "Không có")],
 };
 /** Cách thắng và các luật đang chọn, để cả phòng cùng thấy trước khi vào ván. */
 function rulesHint() {
@@ -3143,7 +3144,7 @@ function renderEcon(playing) {
   box.hidden = !on;
   if (!on) return;
   const idx = S.index, now = idx.at(-1), was = idx.at(-2) ?? 100, move = now - was, lasting = S.twist?.[4] ? S.twist[2] : "";
-  const key = JSON.stringify([econOpen, idx, S.trend, S.owner, S.players.map((p) => [p.worth, p.out]), S.treasure, lasting, S.threats, S.era, S.stake]);
+  const key = JSON.stringify([econOpen, idx, S.trend, S.owner, S.players.map((p) => [p.worth, p.out]), S.treasure, lasting, S.threats, S.era, S.stake, S.quest]);
   if (key === econKey) return;
   econKey = key;
   const mood = move >= 5 ? ["Sốt đất", "hot"] : move <= -5 ? ["Ảm đạm", "cold"] : ["Ổn định", ""];
@@ -3151,7 +3152,9 @@ function renderEcon(playing) {
     el("span", { textContent: "Kinh tế" }), el("b", { textContent: `${now}` }), el("i", { className: move > 0 ? "up" : move < 0 ? "down" : "", textContent: move ? `${move > 0 ? "▲" : "▼"}${Math.abs(move)}` : "–" }), el("small", { textContent: econOpen ? "▾" : "▸" }));
   box.classList.toggle("alarm", S.threats.length > 0); // có người sắp viên mãn thì bảng nháy đỏ, kể cả khi thu gọn
   const era = S.era ? el("div", { className: `law${S.stake ? " hot" : ""}`, title: S.era[2] }, S.era[1], S.stake ? el("span", { textContent: S.stake[1] }) : "") : ""; // Trung Cổ: đang ở thời loạn nào, thu gọn bảng vẫn thấy
-  if (!econOpen) return box.replaceChildren(head, era);
+  const q = S.quest, order = q ? el("button", { type: "button", className: "order", title: "Bấm để xem nghi vấn về mọi người", onclick: () => toggleOrders() }, // mật lệnh của mình, máy chủ không gửi cho ai khác
+    pic(q.art), el("span", {}, el("small", { textContent: "Mật lệnh" }), q.text, el("small", { textContent: `${q.have}/${q.need} · thưởng ${cash(q.prize)} · tới hết vòng ${q.till}` }))) : "";
+  if (!econOpen) return box.replaceChildren(head, era, order);
   const lo = Math.min(...idx, 90), hi = Math.max(...idx, 110), w = 200, h = 44, pts = idx.map((v, k) => `${idx.length > 1 ? (k * w) / (idx.length - 1) : w},${h - ((v - lo) / (hi - lo)) * h}`).join(" ");
   const line = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   line.setAttribute("viewBox", `-2 -4 ${w + 4} ${h + 8}`);
@@ -3161,7 +3164,7 @@ function renderEcon(playing) {
   const worth = S.players.map((p, i) => [i, p.out ? 0 : Math.max(0, p.worth)]), total = worth.reduce((s, [, v]) => s + v, 0) || 1;
   const bar = el("div", { className: "share" }, ...worth.filter(([, v]) => v).map(([i, v]) => { const seg = el("span", { title: `${S.players[i].name}: ${Math.round((100 * v) / total)}%` }); seg.style.cssText = `flex: ${v}; background: ${COLORS[i]}`; return seg; }));
   const top = worth.reduce((a, b) => (b[1] > a[1] ? b : a));
-  box.replaceChildren(head, era,
+  box.replaceChildren(head, era, order,
     el("div", { className: `mood ${mood[1]}` }, mood[0], el("span", { className: "hint", textContent: " · so với đầu ván" })),
     line,
     S.trend[best[0]] > 0 ? move1(best[0], "Tăng mạnh") : "", S.trend[best.at(-1)] < 0 ? move1(best.at(-1), "Giảm mạnh") : "",
@@ -3170,6 +3173,26 @@ function renderEcon(playing) {
     lasting ? el("div", { className: "law", textContent: lasting }) : "",
     ...S.threats.map(([i, text]) => { const d = el("div", { className: "threat" }, el("b", { textContent: S.players[i].name }), ` ${text}!`); d.style.setProperty("--c", COLORS[i]); return d; }),
     el("div", { className: "row" }, el("span", { textContent: "Tài sản" }), el("b", { textContent: `${S.players[top[0]].name} giữ ${Math.round((100 * top[1]) / total)}%` })), bar);
+}
+
+/** Trung Cổ: các dòng nghi vấn về từng người, đúng một dòng là mật lệnh thật. Tới lượt mình thì bấm vào một dòng để tố giác. */
+function toggleOrders(on = $("#orders").hidden) { $("#orders").hidden = !on; if (on) renderOrders(); }
+function renderOrders() {
+  const box = $("#orders");
+  if (box.hidden) return;
+  if (!S?.rules?.quests || ["lobby", "over"].includes(S.phase) || S.mini) return void (box.hidden = true);
+  const can = canRoll() && !S.told && S.players[S.you].money >= S.fine;
+  const why = can ? `Bấm vào dòng bạn nghi. Đúng thì lấy luôn tiền thưởng của họ, sai thì đền họ ${cash(S.fine)}.` : canRoll() ? (S.told ? "Vòng này bạn tố giác rồi, vòng sau mới được tố tiếp." : `Cần ${cash(S.fine)} để đền nếu tố sai.`) : `Mỗi người giữ một việc bí mật, là một trong các dòng dưới đây. Tới lượt bạn, trước khi đổ xúc xắc, thì tố giác được; tố sai đền ${cash(S.fine)}.`;
+  box.replaceChildren(el("h2", { textContent: "Ai đang giữ mật lệnh gì?" }), el("p", { className: "hint", textContent: why }),
+    ...S.players.map((p, i) => {
+      if (p.out) return "";
+      const d = el("section", {}, el("b", {}, faceOf(i), ` ${i === S.you ? "Người khác nghi bạn" : p.name}`, p.orders ? el("small", { textContent: ` · đã xong ${p.orders} lệnh` }) : ""),
+        ...(p.hints.length ? p.hints.map(([text, no], k) => i === S.you
+          ? el("span", { className: no ? "no" : text === S.quest?.text ? "me" : "", textContent: text })
+          : el("button", { type: "button", className: no ? "no" : "", textContent: text, disabled: no || !can, onclick: () => { send({ t: "accuse", who: i, k }); toggleOrders(false); } })) : [el("span", { className: "hint", textContent: "Đầu vòng sau nhận lệnh mới" })]));
+      d.style.setProperty("--c", COLORS[i]);
+      return d;
+    }), el("button", { type: "button", className: "main", textContent: "Đóng", onclick: () => toggleOrders(false) }));
 }
 
 /** Bảng tin sàn nhà đất chạy ngang lúc đầu vòng: những nơi lên xuống mạnh nhất. */
@@ -3232,6 +3255,13 @@ function renderCard() {
       el("h2", { textContent: S.era[1] }),
       el("p", { textContent: `Mỗi người cược ${cash(bet)}. Phe ít người hơn ăn hết, bằng nhau thì lần sau cược gấp đôi, cả bàn cùng phe thì tiền vào rương.` }),
       el("p", { className: "hint", textContent: wait.length ? `Đang chờ ${wait.join(", ")}` : "" }), bar(), hide);
+    c.hidden = peek;
+    return true;
+  }
+  if (S.icon === "quest" && S.phase === "show") { // có người xong mật lệnh, hoặc vừa có một vụ tố giác
+    c.style.setProperty("--c", "#6b4a8f");
+    c.replaceChildren(el("div", { className: "who all heat2" }, "Mật lệnh"), cardArt("scroll", "chaos"), el("h2", { textContent: "Lộ mật lệnh!" }), el("b", { textContent: S.msg }), hide);
+    if (cardKey !== `quest${S.msg}`) { peek = false; c.classList.remove("flip"); void c.offsetWidth; c.classList.add("flip"); cardKey = `quest${S.msg}`; }
     c.hidden = peek;
     return true;
   }
@@ -3331,6 +3361,7 @@ function renderHud() {
   const carded = renderCard();
   renderTicker(playing);
   renderEcon(playing);
+  renderOrders();
   banner(playing && !S.mini && !carded && !["jobs", "order", "count", "over"].includes(S.phase) ? S.msg : "");
 
   const a = $("#action"), kids = [];
@@ -3413,6 +3444,7 @@ function renderHud() {
     } else if (mine) {
       const pay = Math.min(cur.debt, Math.floor(cur.money / 100) * 100); // giống repay() của máy chủ
       kids.push(btns(btn("Đổ xúc xắc ⏎", { t: "roll" }, true), ...(pay > 0 ? [btn(`Trả nợ ${cash(pay)}`, { t: "repay" })] : []),
+        ...(S.rules.quests && !S.told && cur.money >= S.fine ? [el("button", { textContent: "Tố giác", title: "Đoán mật lệnh của một người", onclick: () => toggleOrders(true) })] : []),
         ...(S.sites.length ? [el("button", { textContent: "Xây nhà (B)", onclick: () => { building = true; renderHud(); } })] : []),
         ...S.wish.map(([i]) => el("button", { textContent: `Hỏi mua ${tiles[i].name}`, title: "Mảnh cuối của một bộ màu bạn đang gom", onclick: () => { wishing = i; renderHud(); } }))));
     }
@@ -3693,7 +3725,7 @@ addEventListener("keydown", (e) => {
   const code = sameKey(e.code), k = settings.keys;
   if (waiting) { e.preventDefault(); return void (e.repeat || rebind(code)); }
   if (e.target.matches("input[type=text]")) return;
-  if (e.code === "Escape") for (const [id, close] of [["#setup", toggleSetup], ["#help", toggleHelp]]) if (!$(id).hidden) return close(false);
+  if (e.code === "Escape") for (const [id, close] of [["#setup", toggleSetup], ["#help", toggleHelp], ["#orders", toggleOrders]]) if (!$(id).hidden) return close(false);
   if (!e.repeat && code === k.setup) return toggleSetup();
   if (!e.repeat && code === k.help) return toggleHelp();
   if (!e.repeat && code === k.mute) return toggleMute();

@@ -516,6 +516,119 @@ def test_castle_tense():
     assert g.public()["stake"] is None and g.verdict() == ""
 
 
+def test_castle_quests():
+    """Mật lệnh: ai cũng có một việc riêng và năm dòng nghi vấn, chỉ mình biết dòng nào thật; mọi loại việc đều làm được đúng như lời."""
+    g = castle_game()
+    for i, k in ((1, 0), (3, 0), (4, 1), (5, 1), (8, 2)):
+        g.owner[i] = k
+    a, b, c = g.players
+    b.update(married="Anne", kids=2, shop=50)
+    g.enlist()
+    for k, p in enumerate(g.players):
+        assert len(p["hints"]) == game.HINTS == len({t for t, _ in p["hints"]}) and [p["quest"]["text"], False] in p["hints"]
+        assert "quest" not in g.public()["players"][k] and g.secret(k)["text"] in [t for t, _ in g.public()["players"][k]["hints"]]
+    assert g.secret(-1) is None and str(g.public()).count("'till'") == 0
+
+    def scene(key, on=None):
+        """Người 0 giữ mật lệnh key, còn thiếu đúng một lần là xong; hai người kia không giữ gì."""
+        g = castle_game()
+        g.enlist()
+        a, b, c = g.players
+        for p in (b, c):
+            p["quest"] = None
+        for i, k in ((3, 0), (4, 1), (5, 1), (8, 2)):
+            g.owner[i] = k
+        g.level[4] = 1
+        b.update(married="Anne", kids=2, shop=50)
+        for p in g.players:
+            p.update(pos=0, items=["punch", "ice"])
+        on = g.tiles[on]["name"] if key in ("visit", "own", "hold") else on
+        a["quest"] = {"key": key, "on": on, "art": "", "text": "việc", "need": 1, "have": 0, "prize": 200, "till": 99}
+        g.watch()
+        g.counted, g.queue, a["quest"]["have"] = g.round, [1, 2], 0
+        return g, a, b, c
+
+    def visit(g, k, i, seize=False):
+        g.turn, g.cur["pos"] = k, i
+        g.land()
+        if g.phase == "buy":
+            g.decide(seize)
+    late = lambda g, *cash: ([p.update(money=m) for p, m in zip(g.players, cash)], setattr(g, "queue", []), setattr(g, "counted", 0))
+    mini = lambda g, *places: (g.introduce(MINIGAMES[0]), setattr(g.mini, "places", lambda: list(places)), g.end_mini())
+    jail = lambda g, k: (setattr(g, "turn", k), g.go_jail())
+    do = {
+        "rentfrom": (1, lambda g: visit(g, 1, 3)), "payto": (1, lambda g: visit(g, 0, 4)), "hit": (1, lambda g: g.use_item(1, 1)), "seize": (1, lambda g: visit(g, 0, 4, True)),
+        "beat": (1, lambda g: mini(g, 1, 2, 0)), "meet": (1, lambda g: (setattr(g, "meet", 1), g.greet())), "above": (1, lambda g: late(g, 500, 400, 900)), "block": (1, lambda g: (g.owner.__setitem__(1, 1), g.owner.__setitem__(4, 1), late(g, 1, 1, 1))),
+        "broke": (1, lambda g: g.lend(g.players[1])), "cell": (1, lambda g: jail(g, 1)), "mate": (1, lambda g: g.players[1].update(married=False)), "kid": (1, lambda g: g.players[1].update(kids=1)), "pub": (1, lambda g: g.players[1].update(shop=0)),
+        "land": (1, lambda g: g.owner.__setitem__(5, -1)), "wall": (1, lambda g: g.level.__setitem__(4, 0)),
+        "visit": (10, lambda g: visit(g, 0, 10)), "own": (10, lambda g: g.owner.__setitem__(10, 0)), "hold": (3, lambda g: late(g, 1, 1, 1)), "build": (None, lambda g: (g.owner.__setitem__(1, 0), g.owner.__setitem__(4, 0), g.level.__setitem__(4, 0), g.build(1))),
+        "refuse": (None, lambda g: (setattr(g, "turn", 0), g.players[0].update(pos=10), g.land(), g.decide(False))),
+        "chest": (None, lambda g: g.loot()), "jailed": (None, lambda g: jail(g, 0)), "double": (None, lambda g: (setattr(g.rng, "randint", lambda a, b: 2), g.roll())), "win": (None, lambda g: mini(g, 0, 1, 2)), "last": (None, lambda g: mini(g, 2, 1, 0)),
+        "poorest": (None, lambda g: late(g, 1, 5, 9)), "richest": (None, lambda g: late(g, 9, 5, 1)), "framed": (None, lambda g: (setattr(g, "turn", 1), g.accuse(0, next(k for k, h in enumerate(g.players[0]["hints"]) if h[0] != "việc")))),
+        "snitch": (None, lambda g: (g.players[1].update(quest=dict(g.players[0]["quest"], text="x", key="?"), hints=[["x", False]]), g.accuse(1, 0))),
+    }
+    assert list(do) == list(game.QUESTS)
+    for key, (on, act) in do.items():
+        g, a, b, c = scene(key, on)
+        g.watch()
+        assert not a["quest"]["have"], key  # chưa làm thì chưa tính
+        act(g)
+        g.watch()
+        assert a["quest"]["have"] >= 1, key
+        was, news = a["money"], g.report()
+        assert a["money"] == was + g.scaled(200) and a["quest"] is None and a["orders"] == 1 and "việc" in news and not g.report(), key
+    g = scene("broke", 1)[0]
+    g.players[0]["quest"]["have"] = 1
+    g.next_turn()
+    assert g.phase == "show" and g.icon == "quest" and g.queue == [1, 2]  # báo cho cả bàn rồi mới tới lượt sau
+    g.tick(g.deadline)
+    assert g.turn == 1 and g.players[0]["quest"] is None
+    g.enlist()
+    assert g.players[0]["quest"] and g.players[0]["quest"]["have"] == 0
+    first = [p["quest"] for p in g.players]
+    g.enlist()
+    assert [p["quest"] for p in g.players] == first  # chưa xong thì giữ nguyên
+    g.round += game.QUEST_LIFE
+    g.enlist()
+    assert all(p["quest"]["key"] != q["key"] for p, q in zip(g.players, first))  # để quá lâu thì đổi việc khác
+    g.players[1].update(quest={**g.players[1]["quest"], "key": "cell", "on": 2, "till": 99})
+    g.players[2]["out"] = True
+    g.enlist()
+    assert g.players[1]["quest"]["on"] != 2 and g.players[2]["quest"] is None
+
+
+def test_castle_accuse():
+    g = castle_game()
+    g.enlist()
+    a, b, c = g.players
+    b.update(quest={**b["quest"], "text": "thật", "prize": 300}, hints=[["giả", False], ["thật", False]])
+    fine = g.fine
+    for who, k in ((0, 0), (3, 0), (-1, 0), (True, 0), (1, 2), (1, -1), (1, True), (1, None), ("1", 0)):
+        g.accuse(who, k)
+    a["money"] = fine - 1
+    g.accuse(1, 0)  # không đủ tiền đền thì không được tố bừa
+    assert g.phase == "roll" and not a["told"] and not b["hints"][0][1]
+    a["money"] = 5000
+    g.accuse(1, 0)
+    assert (a["money"], b["money"]) == (5000 - fine, 5000 + fine) and b["hints"][0][1] and b["quest"] and g.icon == "quest" and "tố oan" in g.msg
+    g.tick(g.deadline)
+    assert g.phase == "roll" and g.turn == 0 and g.public()["told"]
+    g.accuse(1, 1)
+    assert g.phase == "roll" and b["quest"]  # mỗi vòng một lần
+    a["told"] = 0
+    g.accuse(1, 0)
+    assert g.phase == "roll"  # dòng đã loại thì thôi
+    g.accuse(1, 1)
+    assert a["money"] == 5000 - fine + g.scaled(300) and b["quest"] is None and not b["hints"] and "tố giác đúng" in g.msg
+    g = castle_game()
+    g.picked[True]["quests"] = 0
+    g.enlist()
+    assert not any(p["quest"] or p["hints"] for p in g.players)
+    g = started()
+    g.enlist()
+    assert not any(p["quest"] for p in g.players)  # Ba đảo không có mật lệnh
+
+
 def test_castle_wreckers():
     """Chín tình huống riêng của Trung Cổ phá đúng thứ chúng nói."""
     g = castle_game()
