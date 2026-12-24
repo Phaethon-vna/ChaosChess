@@ -101,7 +101,7 @@ TWISTS = {
     "stock": ("Bong bóng Biển Nam", "Tiền mặt của từng người tăng hoặc giảm bất ngờ"),
     "bags": ("Xe ngựa giao nhầm hành lý", "Túi đồ của mỗi người chuyển sang người kế bên"),
     "karma": ("Đại tiệc Bàn Tròn", "Người nhiều tiền mặt nhất phải khao mỗi người $150", "chef"),
-    "mines": ("Âm mưu thuốc súng", "Guy Fawkes vừa giấu 10 thùng thuốc súng khắp bàn, đạp trúng mất $400"),
+    "mines": ("Âm mưu thuốc súng", "Guy Fawkes vừa giấu 10 thùng thuốc súng khắp bàn, đạp trúng mất $400 trở lên"),
     "party": ("Hội chợ Scarborough", "Cả vòng này đi đâu cũng đụng mặt nhau, đứng xa cũng chạy lại hóng chuyện"),
     "jobswap": ("Phát nhầm sắc phong", "Nghề và lương của mỗi người chuyển sang người kế bên"),
     "wallets": ("Ngày đổi sang tiền thập phân", "Tiền mới chẳng ai biết tính, hai người cầm nhầm túi tiền của nhau"),
@@ -299,7 +299,7 @@ MEETS = [
 # khóa -> (tên, công dụng nếu khác bản gốc)
 ITEMS = {
     "rocket": ("Pháo thăng thiên", None),
-    "punch": ("Găng sắt", "Đấm một người bay thẳng vào ngục"),
+    "punch": ("Găng sắt", "Đấm một người bay thẳng vào ngục, nhặt tiền rơi ra từ túi họ"),
     "magnet": ("Đá nam châm", None),
     "ice": ("Bùa băng giá", None),
     "hammer": ("Búa công thành", None),

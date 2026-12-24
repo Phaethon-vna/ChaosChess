@@ -39,7 +39,8 @@ FIRE, SCRAP = 1.5, 0.3  # bán tháo khi vỡ nợ: giá khởi điểm đấu g
 AID = 0.1  # Vặt lông đại gia: mini game cuối vòng, người nghèo nhất xếp trên người giàu nhất thì lấy chừng này tiền mặt của họ; đủ 4 người thì hạng 3 vặt hạng 2 một nửa mức đó
 RICH_TAX = 0.05  # Thuế người giàu: đầu mỗi vòng, người giàu nhất đưa người nghèo nhất chừng này tiền mặt, không cần thắng gì
 LONG = 30  # ván từ chừng này vòng: AID và RICH_TAX chỉ tính trên phần tiền mặt chênh lệch, vì ví phình theo ván nên tính trên cả ví thì vài vòng là san bằng
-THIEF, MAGNET, STEAL = 400, 500, 0.2  # ô Trộm và Nam châm lấy ít nhất chừng này, hoặc STEAL số tiền mặt của nạn nhân nếu nhiều hơn
+THIEF, STEAL = 400, 0.2  # ô Trộm lấy ít nhất chừng này, hoặc STEAL số tiền mặt của nạn nhân nếu nhiều hơn
+MAGNET, PULL = 400, 0.12  # Nam châm cũng vậy nhưng nhẹ hơn, vì ném vào ai cũng được chứ không tùy vận may
 REWARDS = [300, 200, 100, 0]
 PRIZE = 1, 1.5, 2  # thưởng mini game nhân chừng này theo nhịp ván, để về nhất cuối ván còn bù nổi tiền thuê
 RINGS = [(0, 48), (48, 48), (96, 48)]  # (ô đầu, số ô) của từng tầng, từ dưới lên
@@ -169,7 +170,7 @@ TWISTS = {
     "bags": ("gift", "Lộn túi đồ", "Túi đồ của mỗi người chuyển sang người kế bên", False),
     "butler": ("ghost", "Quản gia ma gõ cửa", "Hồn ma quản gia bưng khay đồ tới, mỗi người một món, túi đầy thì nhận $100", False),
     "karma": ("salary", "Luật hoa quả", "Người nhiều tiền mặt nhất phải khao mỗi người $150", False),
-    "mines": ("mine", "Bãi mìn", "10 quả mìn vừa rải khắp bàn, đạp trúng mất $400", False),
+    "mines": ("mine", "Bãi mìn", "10 quả mìn vừa rải khắp bàn, đạp trúng mất $400 trở lên", False),
     "party": ("party", "Tiệc khu phố", "Cả vòng này đi đâu cũng đụng mặt nhau, đứng xa cũng chạy lại hóng chuyện", True),
     "customs": ("tax", "Hải quan nổi nóng", "Cả vòng này thuế nhập cảnh gấp 5", True),
     "jobswap": ("job", "Đi nhầm chỗ làm", "Nghề và lương của mỗi người chuyển sang người kế bên", False),
@@ -642,16 +643,17 @@ def make_map(rng):
 
 
 # Vật phẩm phá nhau: tên, công dụng, có cần chọn mục tiêu không
-SHIELD_LIFE = 3  # khiên nằm trong túi chừng này vòng mà không đỡ đòn nào thì mục mất
+ROCKET, BLAST, FENCE, WALLET, MINES = 400, 270, 200, 130, 3  # tên lửa; mìn; búa đập trúng đất chưa có nhà; rơi ví vì găng đấm (đều nhân hệ số life_k nên cuối ván nặng gấp gần ba); số quả mìn mỗi lần gài
+SHIELD_LIFE = 5  # khiên nằm trong túi chừng này vòng mà không đỡ đòn nào thì mục mất
 ITEMS = {
-    "rocket": ("Tên lửa", "Một người mất $400 và văng lùi 5 ô", True),
-    "punch": ("Găng đấm", "Đấm một người rơi xuống tầng dưới, ở tầng 1 thì vào tù", True),
+    "rocket": ("Tên lửa", "Một người mất $600, càng về cuối ván càng nhiều, và văng lùi 5 ô", True),
+    "punch": ("Găng đấm", "Đấm một người rơi xuống tầng dưới, ở tầng 1 thì vào tù. Họ còn rơi ví cho bạn nhặt", True),
     "magnet": ("Nam châm", f"Hút ít nhất ${MAGNET} tiền mặt của một người, càng giàu mất càng nhiều", True),
     "ice": ("Bom băng", "Một người mất lượt kế tiếp", True),
-    "hammer": ("Búa tạ", "Đập một căn nhà ở ô đắt nhất của một người, chưa có nhà thì mất đất", True),
-    "mine": ("Mìn", "Đặt ngay ô đang đứng, chỉ bạn thấy. Ai dừng ở đó trả bạn $400", False),
-    "boost": ("Xúc xắc đôi", "Lượt này đi gấp đôi số ô", False),
-    "shield": ("Khiên", f"Tự đỡ một đòn vật phẩm, không cần bấm. Để {SHIELD_LIFE} vòng không ai đụng thì mục", False),
+    "hammer": ("Búa tạ", "Đập hai căn nhà ở ô đắt nhất của một người, chưa có nhà thì đền tiền sửa rào", True),
+    "mine": ("Mìn", f"Gài {MINES} quả ở ô đang đứng và các ô ngay phía trước, chỉ bạn thấy. Ai dừng trúng trả bạn $400, càng về cuối ván càng nhiều", False),
+    "boost": ("Xúc xắc đôi", "Lượt này đi gấp đôi số ô và khỏi trả tiền thuê ở ô dừng lại", False),
+    "shield": ("Khiên", f"Tự đỡ một đòn và giữ luôn món vừa ném vào bạn. Để {SHIELD_LIFE} vòng không ai đụng thì mục", False),
 }
 BAG, START_ITEMS, SHIELD_ODDS = 5, 2, 0.35  # số ô đồ; số món lúc đầu ván; khiên ra ít hơn các món khác chừng này lần
 
@@ -843,6 +845,7 @@ class Game:
         self.pot = POT
         self.locked = None  # người về bét: khóa túi đồ tới mini game sau
         self.bets = []  # Vặt lông đại gia: từng cặp [người vặt, người bị vặt, phần tiền mặt, số tiền vặt được]
+        self.free = False  # đang đi bằng xúc xắc đôi: khỏi trả tiền thuê ở ô dừng lại
         self.first, self.vip = [], None  # xúc xắc chọn thứ tự đầu ván của từng người; người thắng mini game, lượt tới khỏi trả tiền thuê
         self.order = []  # thứ tự đi của vòng này
         self.queue, self.ranking = [], []  # những người còn lượt trong vòng; xếp hạng mini game vừa rồi
@@ -1435,26 +1438,28 @@ class Game:
         if bully:
             self.icon, self.msg = "shield", f"{name} định đánh hội đồng {q['name']}: mất trắng {ITEMS[key][0]}!"
         elif blocked:
-            q["items"].remove("shield")
+            q["items"][q["items"].index("shield")] = key  # đỡ xong thì giữ luôn món vừa bị ném
             q["worn"] = 0
-            self.icon, self.msg = "shield", f"{q['name']} giơ khiên đỡ {ITEMS[key][0]} của {name}!"
+            self.icon, self.msg = "shield", f"{q['name']} giơ khiên đỡ {ITEMS[key][0]} của {name}, giữ luôn món đó!"
         elif key == "rocket":
             q.update(pos=self.behind(q["pos"], 5), fly=True)
-            self.msg = f"{name} nã tên lửa vào {q['name']}: mất $400, văng 5 ô"
-            self.pay(target, 400)
+            self.msg = f"{name} nã tên lửa vào {q['name']}: mất ${self.scaled(ROCKET)}, văng 5 ô"
+            self.pay(target, self.scaled(ROCKET))
         elif key == "punch":
+            got = min(q["money"], self.scaled(WALLET))
+            q["money"], p["money"] = q["money"] - got, p["money"] + got
             if tier:
                 (off, n), (low, m), i = RINGS[tier], RINGS[tier - 1], q["pos"]
                 while i >= off + n:  # đang ở lối tắt: tính từ chỗ nó nhập lại
                     i = self.tiles[i]["next"][0]
                 q.update(pos=low + round((i - off) / n * m) % m, fly=True)
-                self.msg = f"{name} đấm {q['name']} rơi xuống tầng {tier}"
+                self.msg = f"{name} đấm {q['name']} rơi xuống tầng {tier}, nhặt được ${got} rơi ra"
             else:
                 q.update(pos=self.jail, fly=True, skip="jail")
                 q["stats"]["jail"] += 1
-                self.msg = f"{name} đấm {q['name']} bay thẳng vào tù"
+                self.msg = f"{name} đấm {q['name']} bay thẳng vào tù, nhặt được ${got} rơi ra"
         elif key == "magnet":
-            got = self.steal(q, p, MAGNET)
+            got = self.steal(q, p, MAGNET, PULL)
             self.msg = f"{name} hút ${got} của {q['name']}"
         elif key == "ice":
             q["skip"] = q["skip"] or "freeze"
@@ -1463,19 +1468,23 @@ class Game:
             lands = [i for i, o in enumerate(self.owner) if o == target]
             if lands:
                 i = max(lands, key=self.value)
-                if self.level[i]:
-                    self.level[i] -= 1
-                else:
-                    self.owner[i] = -1
                 self.msg = f"{name} nện búa vào {self.tiles[i]['name']} của {q['name']}"
+                if self.level[i]:
+                    self.level[i] = max(0, self.level[i] - 2)
+                else:  # không cướp đất: một món đồ mà phá được bộ màu thì quá mạnh
+                    self.msg += f", đền ${self.scaled(FENCE)} sửa rào"
+                    self.pay(target, self.scaled(FENCE))
             else:
                 self.msg = f"{name} nện búa hụt, {q['name']} chưa có đất"
         elif key == "mine":
-            self.mines[p["pos"]] = me
+            i = p["pos"]
+            for _ in range(MINES):
+                self.mines[i] = me
+                i = self.tiles[i]["next"][0]
             self.msg = f"{name} vừa gài mìn đâu đó…"
         else:
             p["boost"] = True
-            self.msg = f"{name} lắc xúc xắc đôi, đi gấp đôi!"
+            self.msg = f"{name} lắc xúc xắc đôi, đi gấp đôi, khỏi trả tiền thuê!"
         self.wait("show", 2.4, self.resume_roll)
 
     def resume_roll(self):
@@ -1522,7 +1531,7 @@ class Game:
                 self.msg += f", lạc trong sương {lost:+} ô" if lost else ", may mà không lạc"
             if self.twist == "slowmo":
                 steps = (steps + 1) // 2
-            times = 1 + p["boost"] + (self.twist == "speed")
+            times, self.free = 1 + p["boost"] + (self.twist == "speed"), p["boost"]
             if times > 1:
                 p["boost"], steps = False, steps * times
                 self.msg += f" x{times} = {steps}"
@@ -1674,9 +1683,9 @@ class Game:
             del self.mines[i]
             wild = boss < 0  # mìn của tình huống "Bãi mìn", không thuộc về ai
             if wild or not self.players[boss]["out"]:
-                self.icon, self.msg = "mine", f"BÙM! {name} đạp mìn{'' if wild else ' của ' + self.players[boss]['name']}, mất $400"
+                self.icon, self.msg = "mine", f"BÙM! {name} đạp mìn{'' if wild else ' của ' + self.players[boss]['name']}, mất ${self.scaled(BLAST)}"
                 self.fx = {"n": (self.fx or {"n": 0})["n"] + 1, "key": "mine", "from": self.turn, "to": self.turn, "blocked": False, "hit": True}
-                self.pay(self.turn, 400, None if wild else boss)
+                self.pay(self.turn, self.scaled(BLAST), None if wild else boss)
                 return self.wait("show", 2.6, self.end_turn if p["out"] else self.land)
         if self.litter.get(i) == "peel" and self.chain < 3:
             del self.litter[i]
@@ -1773,7 +1782,7 @@ class Game:
 
     def owed(self, i):
         """Tiền thuê người đang đi phải trả ở ô i, sau khi giảm."""
-        if self.vip == self.turn and self.twist != "mirror":
+        if (self.vip == self.turn or self.free) and self.twist != "mirror":
             return 0
         return int(self.rent(i) * self.discount(self.turn, self.owner[i]) * (0.5 if self.era == "pirates" and self.owner[i] == self.leader() else 1) * (0.75 if self.cur["job"] == "Luật sư" else 1))
 
@@ -1781,7 +1790,7 @@ class Game:
         p, o, full, rent = self.cur, self.owner[i], self.rent(i), self.owed(i)
         name, place = p["name"], self.tiles[i]["name"]
         off = f" (giảm {100 - round(100 * rent / full)}% {'nhờ giỏi luật' if p['job'] == 'Luật sư' else 'nhờ giấy phép cướp biển' if self.castle else 'vì nghèo hơn'})" if rent < full else ""
-        self.msg = f"{name} trả ${rent} tiền thuê {place} cho {self.players[o]['name']}{off}" if rent else f"{'Thắng mini game có khác' if self.vip == self.turn else 'Đình công'}! {name} ở {place} miễn phí"
+        self.msg = f"{name} trả ${rent} tiền thuê {place} cho {self.players[o]['name']}{off}" if rent else f"{'Thắng mini game có khác' if self.vip == self.turn else 'Phóng nhanh quá' if self.free else 'Đình công'}! {name} ở {place} miễn phí"
         if self.twist == "mirror":  # gương thần: chủ đất trả ngược cho người dừng chân
             self.msg = f"Gương thần! {self.players[o]['name']} phải trả {name} ${rent} vì dám có đất ở {place}"
             return self.pay(o, rent, self.turn)
@@ -3321,7 +3330,7 @@ class Game:
     def next_turn(self, force_mini=False):
         if self.sales:
             return self.sell_off(lambda: self.next_turn(force_mini))
-        self.doubles, self.at, self.vip = 0, -1, None
+        self.doubles, self.at, self.vip, self.free = 0, -1, None, False
         alive = [i for i, p in enumerate(self.players) if not p["out"]]
         if len(alive) <= 1:
             return self.finish()
@@ -3486,9 +3495,9 @@ class Game:
             self.msg += f" · {p['name']} vỡ nợ, được cứu trợ ${RESCUE}"
 
     @staticmethod
-    def steal(victim, thief, least):
+    def steal(victim, thief, least, part=STEAL):
         """Lấy tiền mặt của nạn nhân, người càng nhiều tiền mất càng nhiều. Trả về số lấy được."""
-        got = min(victim["money"], max(least, int(victim["money"] * STEAL)))
+        got = min(victim["money"], max(least, int(victim["money"] * part)))
         victim["money"] -= got
         thief["money"] += got
         return got
@@ -3496,7 +3505,7 @@ class Game:
     def toll(self, i):
         """Người đang đi trả thuế nhập cảnh ô i cho chủ đất, nhiều nhất là hết tiền mặt. Trả về số đã trả."""
         o, p = self.owner[i], self.cur
-        if self.castle or o < 0 or o == self.turn or self.players[o]["out"] or p["job"] == "Kế toán" or self.vip == self.turn:
+        if self.castle or o < 0 or o == self.turn or self.players[o]["out"] or p["job"] == "Kế toán" or self.vip == self.turn or self.free:
             return 0
         fee = min(p["money"], int(self.rent(i) * self.discount(self.turn, o) * TOLL * (5 if self.twist == "customs" else 1) * (0.75 if p["job"] == "Luật sư" else 1)))
         p["money"] -= fee

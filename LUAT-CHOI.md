@@ -216,14 +216,14 @@ Túi chứa tối đa 5 món, mỗi lượt dùng một món trước khi đổ.
 
 | Món | Tác dụng |
 |---|---|
-| Tên lửa | Một người mất $400 và bị đẩy lùi 5 ô |
-| Găng đấm | Đấm một người rơi xuống tầng dưới; nếu họ ở tầng 1 thì vào tù |
-| Nam châm | Hút tiền mặt của một người, người càng giàu mất càng nhiều |
+| Tên lửa | Một người mất $600 (tăng dần tới khoảng $1600 cuối ván) và bị đẩy lùi 5 ô |
+| Găng đấm | Đấm một người rơi xuống tầng dưới; nếu họ ở tầng 1 thì vào tù (bàn Trung Cổ luôn vào ngục). Bạn nhặt $200 tới $520 họ làm rơi |
+| Nam châm | Hút 12% tiền mặt của một người, ít nhất $400 |
 | Bom băng | Một người mất lượt kế tiếp |
-| Búa tạ | Đập một căn nhà ở ô đắt nhất của một người |
-| Mìn | Đặt ở ô đang đứng; ai dừng ở đó trả bạn $400 |
-| Xúc xắc đôi | Lượt này đi gấp đôi số ô |
-| Khiên | Tự đỡ một đòn, không cần bấm. Để 3 vòng không ai đụng thì khiên mục mất |
+| Búa tạ | Đập hai căn nhà ở ô đắt nhất của một người. Ô đó chưa có nhà thì họ đền $300 tới $800, không mất đất |
+| Mìn | Gài 3 quả ở ô đang đứng và hai ô phía trước, chỉ bạn thấy; ai dừng trúng trả bạn $400 (tăng dần tới khoảng $1080) |
+| Xúc xắc đôi | Lượt này đi gấp đôi số ô và khỏi trả tiền thuê ở ô dừng lại |
+| Khiên | Tự đỡ một đòn, không cần bấm, và giữ luôn món vừa ném vào bạn. Để 5 vòng không ai đụng thì khiên mục mất |
 
 Ai vừa bị đánh thì được miễn đòn tới hết lượt của mình. Cố đánh người đang được miễn đòn thì mất trắng món đồ.
 

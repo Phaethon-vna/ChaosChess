@@ -2621,21 +2621,29 @@ def test_items():
 
     b["items"] = []
     b["pos"] = 2
-    assert use("rocket") and b["pos"] == RINGS[0][1] - 3 and b["money"] == START_MONEY - 400
+    assert use("rocket") and b["pos"] == RINGS[0][1] - 3 and b["money"] == START_MONEY - g.scaled(game.ROCKET) == START_MONEY - 600
+    b["money"] = START_MONEY - 400
     assert g.phase == "show" and g.then == g.resume_roll
     b["pos"] = RINGS[1][0] + RINGS[1][1] // 2  # giữa tầng 2 rơi xuống giữa tầng 1
-    assert use("punch") and b["pos"] == RINGS[0][1] // 2 and not b["skip"]
-    assert use("punch") and b["pos"] == JAIL and b["skip"] == "jail"
+    assert use("punch") and b["pos"] == RINGS[0][1] // 2 and not b["skip"] and a["money"] - START_MONEY == START_MONEY - 400 - b["money"] == g.scaled(game.WALLET)
+    a["money"], b["money"] = START_MONEY, START_MONEY - 400
+    assert use("punch") and b["pos"] == JAIL and b["skip"] == "jail" and a["money"] == START_MONEY + g.scaled(game.WALLET)
+    a["money"], b["money"] = START_MONEY, START_MONEY - 400
     b["skip"] = ""
     assert use("ice") and b["skip"] == "freeze"
-    assert use("magnet") and a["money"] == START_MONEY + 520  # 20% của $2600 b đang có
+    assert use("magnet") and a["money"] == START_MONEY + 400  # ít nhất $400
+    b["money"] = 10000
+    assert use("magnet") and b["money"] == 8800  # giàu thì mất 12%
     x = next(i for i, t in enumerate(g.tiles) if t["type"] == "land")
-    g.owner[x], g.level[x] = 1, 1
+    g.owner[x], g.level[x] = 1, 3
+    assert use("hammer") and (g.owner[x], g.level[x]) == (1, 1)  # mỗi búa hai căn
     assert use("hammer") and (g.owner[x], g.level[x]) == (1, 0)
-    assert use("hammer") and g.owner[x] == -1
+    money = b["money"]
+    assert use("hammer") and g.owner[x] == 1 and b["money"] == money - g.scaled(game.FENCE)  # chưa có nhà thì đền tiền, không mất đất
+    g.owner[x] = -1
     assert use("hammer")  # hết đất: hụt, không lỗi
     b["items"], money = ["shield"], b["money"]
-    assert use("magnet") and b["money"] == money and b["items"] == []  # khiên đỡ một lần
+    assert use("magnet") and b["money"] == money and b["items"] == ["magnet"]  # khiên đỡ một lần rồi giữ luôn món đó
     for bad in (0, 9, -1, None, "1", True):  # tự bắn mình, sai mục tiêu
         assert bad is True or not use("rocket", bad)
     assert not use("shield")
@@ -2650,6 +2658,10 @@ def test_items():
     a["pos"], g.doubles = 0, 0
     g.roll()
     assert a["pos"] == 2 * sum(g.dice) and not a["boost"]
+    g.owner[x], g.vip = 1, None
+    assert g.free and g.owed(x) == 0 and g.toll(x) == 0  # đi bằng xúc xắc đôi thì khỏi trả tiền thuê
+    g.next_turn()
+    assert not g.free and g.owed(x) > 0
 
 
 def test_no_ganging_up():
@@ -2680,7 +2692,7 @@ def test_no_ganging_up():
     a["items"], a["immune"] = ["shield"], False
     g.turn, g.used, g.phase, c["items"] = 2, False, "roll", ["rocket"]
     g.use_item(0, 0)
-    assert a["items"] == [] and a["immune"]  # đỡ bằng khiên cũng tính
+    assert a["items"] == ["rocket"] and a["immune"]  # đỡ bằng khiên cũng tính
 
 
 def test_mine():
@@ -2689,10 +2701,10 @@ def test_mine():
     a["items"], a["pos"], g.phase = ["mine"], 0, "roll"
     g.use_item(0, None)
     g.land()
-    assert 0 in g.mines  # chủ đứng lên không nổ
+    assert set(g.mines) == {0, 1, 2}  # ô đang đứng và hai ô phía trước; chủ đứng lên không nổ
     g.turn, b["pos"] = 1, 0
     g.land()
-    assert b["money"] == START_MONEY - 400 and a["money"] == START_MONEY + 400 and not g.mines
+    assert b["money"] == START_MONEY - 400 and a["money"] == START_MONEY + 400 and set(g.mines) == {1, 2}
 
 
 def test_bag_limit():
