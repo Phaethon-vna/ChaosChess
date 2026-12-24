@@ -36,7 +36,7 @@ Chủ phòng chỉnh số vòng thành **Không giới hạn**. Ván không có 
 
 ### Chế độ Trung Cổ
 
-Chủ phòng chọn **Trung Cổ** thay cho **Ba đảo**, rồi mỗi người chọn một vai: Hiệp sĩ, Pháp sư, Chiến binh, Cung thủ hoặc Đạo tặc. Vai chỉ khác hình dáng, không ai được trùng ai. Trong ván Trung Cổ, vai này thay cho con thú và ảnh PNG, kể cả trong mini game. Bàn cờ là một vòng khép kín 52 ô quanh lâu đài, xếp theo kiểu cờ tỷ phú cổ điển, không giới hạn số vòng. Có 30 ô đất chia thành mười bộ màu, bộ nào cũng 3 ô, từ Đồng Suffolk $120 tới Windsor $1000, cùng 4 bến xe ngựa, Cối Xay Kent, Máng Thames, 4 ô Cáo thị (giống ô Cơ hội) và 4 ô Số phận (rút bộ bài Cuộc đời). Bốn góc là Cổng London, Ngục Newgate, Quán trọ Tabard và Sheriff Nottingham (bắt vào ngục). Tên đất, thẻ, nghề, vật phẩm và tình huống đều kể theo chuyện nước Anh ngày xưa.
+Chủ phòng chọn **Trung Cổ** thay cho **Ba đảo**, rồi mỗi người chọn một vai: Hiệp sĩ, Pháp sư, Chiến binh, Cung thủ hoặc Đạo tặc. Vai chỉ khác hình dáng, không ai được trùng ai. Trong ván Trung Cổ, vai này thay cho con thú và ảnh PNG, kể cả trong mini game. Bàn cờ là một vòng khép kín 52 ô quanh lâu đài, xếp theo kiểu cờ tỷ phú cổ điển, không giới hạn số vòng. Có 30 ô đất chia thành mười bộ màu, bộ nào cũng 3 ô, từ Suffolk $120 tới Windsor $1000, cùng 4 bến xe ngựa, Kent, Thames, 4 ô Cáo thị (giống ô Cơ hội) và 4 ô Số phận (rút bộ bài Cuộc đời). Bốn góc là Cổng London, Ngục Newgate, Southwark và Sheriff Nottingham (bắt vào ngục). Tên đất, thẻ, nghề, vật phẩm và tình huống đều kể theo chuyện nước Anh ngày xưa.
 
 **Làm được một trong hai việc sau là thắng ngay:**
 
@@ -75,9 +75,9 @@ Trước vòng 25, ô Số phận có 50% ra lá đưa tới mốc còn thiếu,
 - **Chủ đất luôn nhận đủ:** ai bán tháo rồi vẫn thiếu tiền thuê thì nhà vua trả thay phần thiếu cho chủ đất. Người thiếu còn được cứu trợ thì khoản đó cộng vào nợ, phá sản thì thôi.
 - **Từ vòng 30:** hết cứu trợ, hết hồi sinh, vỡ nợ là bị loại hẳn. Trước đó thì vẫn được cứu trợ và hồi sinh một lần. Ai phá sản trước vòng 30 mà đang nghỉ thì vẫn được quay lại.
 - **Bến xe ngựa** ($400): thuê $75, $150, $300 hoặc $600 khi chủ có 1, 2, 3 hoặc 4 bến.
-- **Cối Xay Kent và Máng Thames** ($300): thuê bằng 12 lần số xúc xắc vừa đổ, chủ có cả hai thì 30 lần.
+- **Kent và Thames**, cối xay và máng nước ($300): thuê bằng 12 lần số xúc xắc vừa đổ, chủ có cả hai thì 30 lần.
 - **Ngục Newgate:** tới lượt thì nộp $100 để đi như thường, hoặc đổ xúc xắc: ra đôi thì thoát và đi luôn. Hụt 3 lần thì được thả, lượt sau đi như thường.
-- **Quán trọ Tabard:** nghỉ chân, không mất gì. **Cổng London:** đi qua được $500.
+- **Southwark:** nghỉ chân, không mất gì. **Cổng London:** đi qua được $500.
 - **Mini game:** ba vòng mới có một trận. Hai vòng ở giữa giữ nguyên thứ tự đi, không ai bị khóa túi đồ. Nghề Thi sĩ hát rong được thưởng gấp bốn thay vì gấp đôi để bù số trận ít đi. Bàn này có bộ mini game riêng, không trò nào chung với Ba đảo:
 
 | Trò | Cách chơi |
@@ -96,7 +96,7 @@ Trước vòng 25, ô Số phận có 50% ra lá đưa tới mốc còn thiếu,
 
 Bàn này không có thuế nhập cảnh, thuế nhà đất, giảm tiền thuê cho người nghèo và đất tự sinh tiền. Giá đất đứng yên, chỉ tình huống mới làm lệch. Ba nghề Phi công, Nông dân và Kế toán không có ở bàn này. Các nghề khác và vật phẩm giống bàn ba đảo, chỉ khác tên gọi. Riêng Găng sắt đấm thẳng vào ngục.
 
-**Mật lệnh.** Mỗi người giữ một việc bí mật, chỉ mình thấy trong bảng Kinh tế ở góc phải: thu tiền thuê của An hai lần, làm Bình mất quán, dừng chân ở Tháp London, về bét một mini game… Có 29 loại việc. Làm xong thì cuối lượt đó cả bàn được báo, bạn nhận khoảng $300 tới $1800 tùy việc khó hay dễ và ván đang ở đâu, đầu vòng sau nhận việc mới. Quá 8 vòng chưa xong thì tự đổi việc khác, không bị phạt.
+**Mật lệnh.** Mỗi người giữ một việc bí mật, chỉ mình thấy trong bảng Kinh tế ở góc phải: thu tiền thuê của An hai lần, làm Bình mất quán, dừng chân ở Tower Hill, về bét một mini game… Có 29 loại việc. Làm xong thì cuối lượt đó cả bàn được báo, bạn nhận khoảng $300 tới $1800 tùy việc khó hay dễ và ván đang ở đâu, đầu vòng sau nhận việc mới. Quá 8 vòng chưa xong thì tự đổi việc khác, không bị phạt.
 
 **Tố giác.** Bấm vào mật lệnh của mình để xem nghi vấn: mỗi người có năm dòng, đúng một dòng là việc thật của họ. Tới lượt, trước khi đổ xúc xắc, bấm **Tố giác** rồi chọn dòng bạn nghi, mỗi vòng một lần. Đúng thì bạn lấy luôn tiền thưởng của họ và họ mất việc đó. Sai thì bạn đền họ $150 tới $400, và dòng ấy bị gạch cho cả bàn thấy.
 
@@ -112,9 +112,9 @@ Bàn này không có thuế nhập cảnh, thuế nhà đất, giảm tiền thu
 Mọi tình huống ở bàn này đều kể theo một chuyện có thật của nước Anh, từ năm 886 tới năm 2012, và thẻ ghi rõ năm.
 
 - **Nội chiến** đánh vào đất. *Trận Hastings* (1066): ai đổ xúc xắc cao nhất lấy ô đất rẻ nhất của từng người khác. *Trận Waterloo* (1815): hai người giàu nhất đấu, bên thua giao ô đất đắt nhất. *Luật Rào đất* (1773) lấy lại ô chưa có nhà đắt nhất của mỗi người. *Chia đất với người Viking* (886) cắt một ô ở bộ gần xong nhất của mỗi người, đưa cho người ít đất nhất.
-- **Lửa và gạch vụn** đánh vào nhà cửa. *Đại hỏa hoạn London* (1666) đốt bốn ô đất. *Vua giải tán tu viện* (1536) tháo hai căn của người nhiều nhà nhất. *Trận Blitz* (1940) làm sập năm căn bất kỳ. *Thợ dệt đập máy* (1811) làm Cối Xay Kent và Máng Thames mất chủ.
+- **Lửa và gạch vụn** đánh vào nhà cửa. *Đại hỏa hoạn London* (1666) đốt bốn ô đất. *Vua giải tán tu viện* (1536) tháo hai căn của người nhiều nhà nhất. *Trận Blitz* (1940) làm sập năm căn bất kỳ. *Thợ dệt đập máy* (1811) làm Kent và Thames mất chủ.
 - **Quốc khố cạn** đánh vào ví. *Đại Hiến chương* (1215): người giàu nhất nộp $600 cho mỗi người khác. *Cống nạp cho người Viking* (991): mỗi ô đất đang giữ tốn $100. *Đại cướp tàu hỏa* và *Nhát rìu Beeching* (1963) nhắm vào chủ bến xe. *Tem phiếu* (1940): chỉ được giữ một món đồ, món nộp lại đổi $100. *Đại đúc lại tiền* (1696) làm phần tiền mặt trên $5000 chỉ còn một nửa.
-- **Dịch hạch** đánh vào gia đình. *Cái Chết Đen* (1348) lấy của người gần có Gia đình hạnh phúc nhất hôn nhân, một đứa con hoặc quán. *Vua Henry VIII bỏ vợ* (1533) hủy một cuộc hôn nhân. *Vua Edward bỏ ngai vì tình* (1936): người giàu nhất còn độc thân được cưới, đổi lại mất ô đất đắt nhất. *Lũ bia London* (1814) đóng cửa mọi quán. *Mùa hè Đại Hôi thối* (1858) làm dãy đất cạnh Máng Thames rớt còn nửa giá. *Trẻ em sơ tán* (1939) chuyển con của mỗi người sang nhà kế bên. *Bốc thăm đi dân quân* (1757) đòi $800 mỗi đứa con, không đủ tiền thì con đi lính luôn.
+- **Dịch hạch** đánh vào gia đình. *Cái Chết Đen* (1348) lấy của người gần có Gia đình hạnh phúc nhất hôn nhân, một đứa con hoặc quán. *Vua Henry VIII bỏ vợ* (1533) hủy một cuộc hôn nhân. *Vua Edward bỏ ngai vì tình* (1936): người giàu nhất còn độc thân được cưới, đổi lại mất ô đất đắt nhất. *Lũ bia London* (1814) đóng cửa mọi quán. *Mùa hè Đại Hôi thối* (1858) làm dãy đất cạnh Thames rớt còn nửa giá. *Trẻ em sơ tán* (1939) chuyển con của mỗi người sang nhà kế bên. *Bốc thăm đi dân quân* (1757) đòi $800 mỗi đứa con, không đủ tiền thì con đi lính luôn.
 - **Lạc đường** đánh vào nước đi: đi lùi, say rượu gin, sương khói, Đại Bão, thuốc súng rải đường. *Lịch mất 11 ngày* (1752) đẩy cả bàn tới 11 ô.
 - **Loạn luật** đổi luật thuê và chiếm đất từng vòng. *Thời Vô chủ* (1138): chiếm đất chỉ tốn một nửa giá thường. *Bốn mươi con heo thành Rochester* (1215): bộ đã đủ màu cũng bị chiếm được. *Quốc hội cấm Giáng sinh* (1647): không ai được dùng đồ. *Thuế thân* (1380): ai không đủ $500 thì vào ngục.
 

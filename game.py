@@ -254,7 +254,7 @@ TWISTS = {
     "waterloo": ("arms", "Trận Waterloo", "Hai người giàu nhất đấu một trận, ai thua thì giao ô đất đắt nhất", False),
     "monasteries": ("abbey", "Vua giải tán tu viện", "Người nhiều nhà nhất bị tháo hai căn, bán gạch đá chia cho mỗi người khác $300", False),
     "blitz": ("rocket", "Trận Blitz", "Còi báo động hú suốt đêm: năm căn nhà bất kỳ trên bàn bị sập", False),
-    "luddite": ("hammer", "Thợ dệt đập máy", "Phe Luddite đập máy ban đêm: Cối Xay Kent và Máng Thames mất chủ", False),
+    "luddite": ("hammer", "Thợ dệt đập máy", "Phe Luddite đập máy ban đêm: Kent và Thames mất chủ", False),
     "magna": ("award", "Đại Hiến chương", "Vua cũng phải theo luật: người giàu nhất nộp $600 cho mỗi người khác", False),
     "danegeld": ("viking", "Cống nạp cho người Viking", "Trả tiền để họ khỏi đánh: mỗi ô đất đang giữ tốn $100, tiền vào rương kho báu", False),
     "ration": ("cheese", "Tem phiếu thời chiến", "Mỗi người chỉ được giữ một món đồ, món nào nộp lại thì được $100", False),
@@ -262,7 +262,7 @@ TWISTS = {
     "trainrob": ("thief", "Đại cướp tàu hỏa", "Chủ bến xe mất $400 cho mỗi bến, một người nhặt được cả bao tiền", False),
     "abdicate": ("heart", "Vua Edward bỏ ngai vì tình", "Người giàu nhất còn độc thân được cưới ngay, nhưng phải bỏ lại ô đất đắt nhất", False),
     "beerflood": ("bottle", "Lũ bia London", "Thùng bia khổng lồ vỡ, bia tràn ngập phố: mỗi người tốn $200 dọn nhà, tiền vào rương, mọi quán đang mở phải đóng cửa", False),
-    "stink": ("toilet", "Mùa hè Đại Hôi thối", "Sông Thames bốc mùi, Quốc hội cũng bịt mũi. Cả dãy đất cùng cạnh bàn với Máng Thames rớt còn nửa giá", False),
+    "stink": ("toilet", "Mùa hè Đại Hôi thối", "Sông Thames bốc mùi, Quốc hội cũng bịt mũi. Cả dãy đất cùng cạnh bàn với ô Thames rớt còn nửa giá", False),
     "calendar": ("clock", "Lịch mất 11 ngày", "Đi ngủ ngày 2, thức dậy đã là ngày 14: ai cũng bị đẩy tới 11 ô", False),
     "puritan": ("santa", "Quốc hội cấm Giáng sinh", "Cấm vui chơi, cấm quà cáp. Cả vòng này không ai được dùng đồ", True),
     "polltax": ("tax", "Thuế thân", "Giàu nghèo gì cũng nộp $500 vào rương, ai không đủ thì vào ngục", False),
@@ -315,11 +315,11 @@ PLACES = [
 
 
 CASTLE = [  # đất của bàn Trung Cổ theo mười bộ màu, bộ nào cũng ba ô: ((tên, giá), ...), từ ngoài đồng vào tới hoàng gia
-    (("Đồng Suffolk", 120), ("Chuồng Oxford", 120), ("Làng Dorset", 160)), (("Rừng Sherwood", 200), ("Mỏ Newcastle", 200), ("Chòi Robin", 240)),
-    (("Giếng Bath", 280), ("Quán Heo Say", 280), ("Phố Pudding", 320)), (("Lò Sheffield", 360), ("Lều Merlin", 360), ("Tiệm Savile", 400)),
-    (("Scarborough", 440), ("Kho Norfolk", 440), ("Kho Vua John", 480)), (("Canterbury", 520), ("Viện Whitby", 520), ("Cambridge", 560)),
-    (("Tường Hadrian", 600), ("Trại Hastings", 600), ("Camelot", 640)), (("Chợ Grimsby", 680), ("Cảng Dover", 680), ("Cornwall", 720)),
-    (("Nhà Hát Globe", 760), ("Big Ben", 760), ("Dinh Tudor", 800)), (("Tháp London", 880), ("Westminster", 880), ("Windsor", 1000)),
+    (("Suffolk", 120), ("Somerset", 120), ("Dorset", 160)), (("Sherwood", 200), ("Newcastle", 200), ("Nottingham", 240)),
+    (("Bath", 280), ("Birmingham", 280), ("Yorkshire", 320)), (("Sheffield", 360), ("Glastonbury", 360), ("Manchester", 400)),
+    (("Scarborough", 440), ("Norfolk", 440), ("Lincoln", 480)), (("Canterbury", 520), ("Whitby", 520), ("Cambridge", 560)),
+    (("Durham", 600), ("Hastings", 600), ("Winchester", 640)), (("Grimsby", 680), ("Dover", 680), ("Cornwall", 720)),
+    (("Stratford", 760), ("Greenwich", 760), ("Hampton", 800)), (("Tower Hill", 880), ("Westminster", 880), ("Windsor", 1000)),
 ]
 SIDE = 13  # một cạnh bàn Trung Cổ, tính cả một góc; ngục tối ở góc thứ hai
 HOTEL, HOUSE_COST = 5, 100  # bốn căn nhà rồi tới khách sạn; giá một căn ở cạnh đầu, mỗi cạnh sau đắt thêm chừng này
@@ -327,7 +327,7 @@ CASTLE_RENT = [0.15, 0.7, 2, 4.8, 6.3, 7.8]  # tiền thuê so với giá đất
 CASTLE_RISE = 0.05  # mỗi vòng mọi tiền thuê ở bàn Trung Cổ tăng thêm chừng này phần so với vòng đầu, để về sau dễ phá sản hơn
 CASTLE_LATE = 30  # bàn Trung Cổ từ vòng này hết cứu trợ, hết hồi sinh: vỡ nợ là bị loại hẳn
 COACH, COACH_RENT = 400, 75  # bến xe ngựa: giá mua; tiền thuê khi chủ có một bến, thêm mỗi bến lại gấp đôi
-WORKS, WORKS_RENT = 300, (12, 30)  # Cối Xay Kent và Máng Thames: giá mua; tiền thuê gấp mấy lần xúc xắc khi chủ có một, có cả hai
+WORKS, WORKS_RENT = 300, (12, 30)  # Kent và Thames, cối xay và máng nước: giá mua; tiền thuê gấp mấy lần xúc xắc khi chủ có một, có cả hai
 ERA_FROM, ERA_LEN, ERA_MAX = 5, 8, 4  # bàn Trung Cổ từ vòng này, cứ chừng này vòng lại đổi một thời loạn, trước đó chỉ có chuyện nhẹ; qua chừng này thời thì Loạn luật tới hết ván cho mau xong
 # Mỗi thời loạn đánh vào một kiểu chơi và chỉ rút tình huống của nó, thứ tự mỗi ván một khác nên không kế hoạch nào dùng được cả ván: hình, tên, lời dặn, tình huống
 STEAM, WITCH_FINE, ROSE_GAP, ROSE_BET = 0.15, 0.25, 2, 200  # thời căng: tiền thuê cộng thêm mỗi vòng; phần tiền mặt người bị tố là phù thủy mất cuối vòng; mấy vòng chọn hoa một lần, cược bao nhiêu (nhân hệ số life_k)
@@ -566,9 +566,9 @@ def make_castle():
     coach = lambda name: {"type": "land", "kind": "coach", "name": name, "price": COACH, "group": len(CASTLE)}
     works = lambda name: {"type": "land", "kind": "works", "name": name, "price": WORKS, "group": len(CASTLE) + 1, "times": WORKS_RENT}
     kinds = {"c": {"type": "chance", "name": "Cáo thị"}, "k": {"type": "life", "name": "Số phận"}, "g": {"type": "gift", "name": "Rương cổ"}, "m": {"type": "event", "name": "Mật đạo", "key": "tunnel"}}
-    corners = {"type": "go", "name": "Cổng London"}, {"type": "jail", "name": "Ngục Newgate"}, {"type": "park", "name": "Quán trọ Tabard"}, {"type": "gojail", "name": "Sheriff Nottingham"}
-    only = iter([coach("Bến York"), works("Cối Xay Kent"), coach("Bến Bristol"),
-                 coach("Bến 9¾"), works("Máng Thames"), coach("Bến Carlisle")])
+    corners = {"type": "go", "name": "Cổng London"}, {"type": "jail", "name": "Ngục Newgate"}, {"type": "park", "name": "Southwark"}, {"type": "gojail", "name": "Sheriff Nottingham"}
+    only = iter([coach("Bến York"), works("Kent"), coach("Bến Bristol"),
+                 coach("Bến King's Cross"), works("Thames"), coach("Bến Carlisle")])
     lands = iter([(g, *one) for g, group in enumerate(CASTLE) for one in group])
     tiles = []
     for side, row in enumerate((".k...x..c...", ".x..kxg.c.m.", ".c..gxk.x.m.", "..k..x..c...")):  # . là đất, x lấy lần lượt trong only
