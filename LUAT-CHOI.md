@@ -216,7 +216,7 @@ Túi chứa tối đa 5 món, mỗi lượt dùng một món trước khi đổ.
 
 | Món | Tác dụng |
 |---|---|
-| Tên lửa | Một người mất $600 (tăng dần tới khoảng $1600 cuối ván) và bị đẩy lùi 5 ô |
+| Tên lửa | Một người bị đẩy lùi 5 ô và làm rơi $500 cho bạn nhặt (tăng dần tới khoảng $1320 cuối ván) |
 | Găng đấm | Đấm một người rơi xuống tầng dưới; nếu họ ở tầng 1 thì vào tù (bàn Trung Cổ luôn vào ngục). Bạn nhặt $200 tới $520 họ làm rơi |
 | Nam châm | Hút 12% tiền mặt của một người, ít nhất $400 |
 | Bom băng | Một người mất lượt kế tiếp |

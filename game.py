@@ -643,10 +643,10 @@ def make_map(rng):
 
 
 # Vật phẩm phá nhau: tên, công dụng, có cần chọn mục tiêu không
-ROCKET, BLAST, FENCE, WALLET, MINES = 400, 270, 200, 130, 3  # tên lửa; mìn; búa đập trúng đất chưa có nhà; rơi ví vì găng đấm (đều nhân hệ số life_k nên cuối ván nặng gấp gần ba); số quả mìn mỗi lần gài
+ROCKET, BLAST, FENCE, WALLET, MINES = 330, 270, 200, 130, 3  # tên lửa; mìn; búa đập trúng đất chưa có nhà; rơi ví vì găng đấm (đều nhân hệ số life_k nên cuối ván nặng gấp gần ba); số quả mìn mỗi lần gài
 SHIELD_LIFE = 5  # khiên nằm trong túi chừng này vòng mà không đỡ đòn nào thì mục mất
 ITEMS = {
-    "rocket": ("Tên lửa", "Một người mất $600, càng về cuối ván càng nhiều, và văng lùi 5 ô", True),
+    "rocket": ("Tên lửa", "Một người văng lùi 5 ô và làm rơi $500 cho bạn nhặt, càng về cuối ván càng nhiều", True),
     "punch": ("Găng đấm", "Đấm một người rơi xuống tầng dưới, ở tầng 1 thì vào tù. Họ còn rơi ví cho bạn nhặt", True),
     "magnet": ("Nam châm", f"Hút ít nhất ${MAGNET} tiền mặt của một người, càng giàu mất càng nhiều", True),
     "ice": ("Bom băng", "Một người mất lượt kế tiếp", True),
@@ -1443,8 +1443,8 @@ class Game:
             self.icon, self.msg = "shield", f"{q['name']} giơ khiên đỡ {ITEMS[key][0]} của {name}, giữ luôn món đó!"
         elif key == "rocket":
             q.update(pos=self.behind(q["pos"], 5), fly=True)
-            self.msg = f"{name} nã tên lửa vào {q['name']}: mất ${self.scaled(ROCKET)}, văng 5 ô"
-            self.pay(target, self.scaled(ROCKET))
+            self.msg = f"{name} nã tên lửa vào {q['name']}: văng 5 ô, rơi ${self.scaled(ROCKET)} cho {name} nhặt"
+            self.pay(target, self.scaled(ROCKET), me)  # để tiền bay mất thì người bắn lỗ: nạn nhân nghèo đi nên góp quỹ chung (levy) ít đi
         elif key == "punch":
             got = min(q["money"], self.scaled(WALLET))
             q["money"], p["money"] = q["money"] - got, p["money"] + got

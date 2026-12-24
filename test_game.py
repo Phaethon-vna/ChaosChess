@@ -2621,8 +2621,8 @@ def test_items():
 
     b["items"] = []
     b["pos"] = 2
-    assert use("rocket") and b["pos"] == RINGS[0][1] - 3 and b["money"] == START_MONEY - g.scaled(game.ROCKET) == START_MONEY - 600
-    b["money"] = START_MONEY - 400
+    assert use("rocket") and b["pos"] == RINGS[0][1] - 3 and b["money"] == START_MONEY - g.scaled(game.ROCKET) == START_MONEY - 500 and a["money"] == START_MONEY + 500
+    a["money"], b["money"] = START_MONEY, START_MONEY - 400
     assert g.phase == "show" and g.then == g.resume_roll
     b["pos"] = RINGS[1][0] + RINGS[1][1] // 2  # giữa tầng 2 rơi xuống giữa tầng 1
     assert use("punch") and b["pos"] == RINGS[0][1] // 2 and not b["skip"] and a["money"] - START_MONEY == START_MONEY - 400 - b["money"] == g.scaled(game.WALLET)
