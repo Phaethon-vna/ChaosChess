@@ -319,7 +319,9 @@ async def loop():
             game.dirty = False
             send_state()
         if game.phase in ("intro", "mini"):
-            broadcast(game.snapshot())
+            frame = game.snapshot()
+            for c in list(conns):
+                c.send({**frame, "own": game.peek(game.players.index(c.player) if c.player in game.players else -1)})
 
 
 def lan_ip():

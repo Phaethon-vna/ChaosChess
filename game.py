@@ -862,7 +862,7 @@ class Game:
 
     def lay(self, castle):
         """Trải bàn cờ mới, mỗi ván một khác. castle: bàn Trung Cổ một vòng thay cho ba đảo."""
-        self.bag = []  # các mini game chưa chơi, mỗi bàn một bộ riêng
+        self.bag, self.lap = [], []  # các mini game chưa chơi, mỗi bàn một bộ riêng; thứ tự của cả bộ trong ván này
         self.castle, self.tiles = castle, make_castle() if castle else make_map(self.rng)
         self.rings, self.jail = ([(0, len(self.tiles))], SIDE) if castle else (RINGS, JAIL)
         self.owner, self.level = [-1] * len(self.tiles), [0] * len(self.tiles)
@@ -3578,12 +3578,15 @@ class Game:
             return self.after_mini()
         if not self.bag:
             pool = CASTLE_GAMES if self.castle else MINIGAMES  # hai bàn không chung trò nào
-            self.bag = self.rng.sample(pool, len(pool))
+            self.lap = self.lap or self.rng.sample(pool, len(pool))
+            self.bag = self.lap[:]  # hết bộ thì đi lại đúng thứ tự cũ, để hai lần gặp một trò luôn cách nhau trọn bộ
         self.introduce(self.bag.pop())
 
     def introduce(self, cls):
         absent = [i for i, p in enumerate(self.players) if p["out"]]  # người đã phá sản không chơi, để không phá được ai
         self.mini, self.demo = cls(len(self.players), self.rng, absent) if absent else cls(len(self.players), self.rng), None
+        if self.mini.stake:
+            self.mini.fund([max(0, p["money"]) for p in self.players], self.scaled(50))
         self.mini.level = 0.0 if self.drill else min(1.0, max(0, self.round - 2) / max(1, self.rounds - 1))  # vòng đầu nhẹ, vòng cuối căng nhất
         for p in self.players:
             p["ready"] = bool(p.get("bot"))
@@ -3609,6 +3612,11 @@ class Game:
         if self.phase == "intro" and self.demo:
             return {**self.demo.snapshot(), "keys": [[round(x), round(z), int(a), int(d)] for x, z, a, d in self.keys]}
         return self.mini.snapshot()
+
+    def peek(self, i):
+        """Phần khung hình mini game chỉ người i được thấy."""
+        m = self.demo if self.phase == "intro" and self.demo else self.mini
+        return m.secret(i) if 0 <= i < len(m.bodies) else None
 
     def ready(self, p):
         p["ready"] = True
@@ -3643,6 +3651,11 @@ class Game:
         for i, place in alive.items():
             p = self.players[i]
             gain = int(REWARDS[place] * PRIZE[self.heat()]) * (1 + self.rules["mini"] * (p["job"] == "Ca sĩ phòng trà"))
+            if self.mini.stake:  # điểm là tiền thật vừa lời hay lỗ
+                gain += self.mini.bodies[i].score
+                gain = max(-p["money"], gain)
+                for _ in range(self.mini.gifts.count(i)):
+                    self.give(i)
             p["money"] += gain
             lucky = place == 0 and any(alive.values())  # chỉ hạng nhất; cả bàn hòa thì thôi
             p["wins"] += lucky

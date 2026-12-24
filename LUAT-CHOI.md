@@ -90,6 +90,16 @@ Trước vòng 25, ô Số phận có 50% ra lá đưa tới mốc còn thiếu,
 | Hội bắn cung Sherwood | Bia gần 1, giữa 2, xa 4, táo vàng 6 điểm. Trúng ông Sheriff thì mất 3 |
 | Đua ngựa gỗ Ascot | Bấm Trái, Phải luân phiên để chạy, Space để nhảy rào, đủ 6 chặng thì về đích |
 | Bàn Tròn phản bội | Giấu tay chọn CHIA hay CƯỚP. Một kẻ cướp thì ôm trọn, từ hai kẻ cướp thì chúng trắng tay còn người chia được đền |
+| Đấu giá rương Sotheby | Đấu bằng tiền thật. Mỗi rương 4 món, mỗi người hé thấy một món. Space để trả giá, người trả cao nhất nhận cả rương, kể cả đồ bỏ tốn phí dọn. Lời hay lỗ cộng thẳng vào ví, có rương kèm món đồ dùng |
+| Chuông Big Ben | Đếm thầm đúng số giây được giao rồi bấm Space. Lệch trong 2% được 5 điểm, 5% được 3, 10% được 2, 18% được 1, sát nhất bàn thêm 2 |
+| Xây tháp Salisbury | Space thả phiến đá đang đung đưa. Lệch bao nhiêu bị gọt bấy nhiêu, trượt hẳn thì sập 2 tầng, thả khít thì đá rộng ra lại |
+| Vây thành Kenilworth | Phím hướng chỉnh lực, Space bắn. Gió đổi sau mỗi phát. Trúng giữa tháp 5 điểm, sát cạnh 2 điểm |
+| Tìm gia huy | Tìm tấm khiên giống hình trên đầu mình trong 30 tấm, đứng lên rồi bấm Space. Nhận nhầm thì choáng |
+| Đoàn hành hương Canterbury | Không dừng chân được. Gom người lạc đường nối đuôi theo, đâm vào đuôi đoàn khác thì mất nửa đoàn |
+| Nhảy thuyền sông Thames | Nhảy từ thuyền này sang thuyền kia, mỗi lần qua sông 1 điểm, rớt nước thì về bờ cũ |
+| Cháy nhà Pudding Lane | Múc nước ở giếng, chạy sát nhà cháy để dập. Lửa nhỏ 1 điểm, lửa lớn 2 điểm, để lâu thì nhà sập và lửa lan |
+
+Mười sáu trò xoay hết một lượt rồi mới gặp lại trò đầu, tức khoảng 48 vòng, và hai lần gặp cùng một trò luôn cách nhau đủ 16 trận.
 
 - **Chiếm đất:** dừng ở đất người khác thì trả tiền thuê, rồi đưa thêm gấp đôi giá trị đất và nhà là lấy luôn, chủ không cản được và không có đấu giá. Tiền về hết cho chủ cũ. Bộ đã đủ màu (cả đủ bốn bến xe, đủ hai công xưởng) thì không ai chiếm được. Ô vừa bị chiếm được yên 2 vòng.
 - **Hỏi mua mảnh cuối** của một bộ đang gom: từ 2 lần giá trị đất, thay vì 8 lần, và không giới hạn số lần mua được trong ván.

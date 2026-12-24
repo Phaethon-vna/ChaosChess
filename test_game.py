@@ -602,7 +602,7 @@ def test_castle_quests():
 
 def test_castle_minigames():
     """Bàn Trung Cổ có bộ mini game riêng, không trò nào chung với ba đảo; mỗi trò đúng luật đã ghi."""
-    assert len(CASTLE_GAMES) >= 8 and not {c.id for c in MINIGAMES} & {c.id for c in CASTLE_GAMES}
+    assert len(CASTLE_GAMES) >= 16 and not {c.id for c in MINIGAMES} & {c.id for c in CASTLE_GAMES}
     for castle, pool in ((True, CASTLE_GAMES), (False, MINIGAMES)):
         g, seen = started(4), set()
         g.lay(castle)
@@ -610,6 +610,11 @@ def test_castle_minigames():
             g.start_mini(forced=True)
             seen.add(type(g.mini))
         assert seen == set(pool)
+        line = []
+        for _ in range(2 * len(pool)):
+            g.start_mini(forced=True)
+            line.append(type(g.mini))
+        assert line[:len(pool)] == line[len(pool):]  # gặp lại một trò thì phải cách trọn một bộ
     still = [(0, 0, False)] * 4
     # Hang rồng: vàng đang ôm chỉ tính khi ra khỏi vòng, gặp lửa thì mất
     m = plain("dragon")
@@ -684,6 +689,116 @@ def test_castle_minigames():
             m.tap(i, k), m.tap(i, "l")  # chọn rồi thì không đổi được
         assert m.extra()[5] is None  # chưa ai được biết ai chọn gì
         assert m.share() == want, keys
+
+
+def test_castle_minigames_two():
+    """Tám trò thêm sau: đấu giá, đếm thầm, xếp tháp, bắn đá, gia huy, hành hương, nhảy thuyền, chữa cháy."""
+    still = [(0, 0, False)] * 4
+    press = lambda i: [(0, 0, k == i) for k in range(4)]
+    # Đấu giá: giá chỉ tăng, không tự nâng giá mình, không trả quá số tiền đang có; chỉ người đó biết món mình hé thấy
+    m = plain("auction")
+    assert m.secret(0) is None  # chưa vào trận thì rương còn trống, màn diễn mẫu không lộ gì
+    m.fund([1000, 1000, 250, 1000], 100)
+    m.goods, m.state, m.left = ["crown", "gift", "toilet", "tomb"], "bid", 5
+    assert [m.secret(i) for i in range(4)] == [["crown", 1200], ["gift", 0], ["toilet", -300], ["tomb", -200]] and m.extra()[6] is None
+    for i, want in ((0, (0, 200)), (0, (0, 200)), (1, (1, 300)), (2, (1, 300)), (0, (0, 400))):
+        m.step(1 / 30, still), m.step(1 / 30, press(i))
+        assert (m.leader, m.price) == want
+    m.left = 0.01
+    m.step(1 / 30, still)
+    assert m.state == "show" and m.bodies[0].score == 300 and m.gifts == [0] and m.secret(0) is None
+    m.wallet, m.leader, m.price, m.goods, m.state, m.left = [100] * 4, 3, 100, ["toilet"] * 4, "bid", 0.01
+    m.step(1 / 30, still)
+    assert m.bodies[3].score == -100  # lỗ nhiều nhất là hết tiền đang có
+    g = started(4)
+    g.lay(True)
+    g.introduce(type(m))
+    assert g.mini.wallet == [START_MONEY] * 4 and g.mini.unit == g.scaled(50)
+    g.phase, g.mini.bodies[0].score, g.mini.bodies[1].score, g.mini.gifts = "mini", 500, -99999, [2]
+    money, bag = [p["money"] for p in g.players], len(g.players[2]["items"])
+    g.end_mini()
+    gain = {r["i"]: r["gain"] for r in g.result}
+    assert g.players[0]["money"] == money[0] + gain[0] and gain[0] > 500 and g.players[1]["money"] == 0 and len(g.players[2]["items"]) == bag + 1
+    # Đếm thầm: càng sát càng nhiều điểm, sát nhất thêm 2, mỗi vòng một lần kéo, bấm sớm lúc đọc đề không tính
+    m = plain("bell")
+    m.step(1 / 30, press(0))
+    m.state, m.target = "count", 10
+    m.step(1 / 30, still)
+    assert m.pulls == [None] * 4
+    m.pulls = [10.1, 9.6, 12.5, None]
+    assert m.grade() == [7, 3, 0, 0]
+    m.pulls, m.clock = [None] * 4, 10.0
+    m.step(1 / 30, press(1))
+    first = m.pulls[1]
+    m.step(1 / 30, still), m.step(1 / 30, press(1))
+    assert first and m.pulls[1] == first and m.extra()[4] is None
+    # Xây tháp: lệch bao nhiêu gọt bấy nhiêu, trượt thì mất 2 tầng nhưng còn nguyên móng
+    m = plain("tower")
+    m.swing = lambda i: 0.8
+    m.drop(0)
+    assert m.floors[0][-1] == (0.4, m.W - 0.8) and m.told[0] == [1, "ok"]
+    m.swing = lambda i: 0.4
+    m.drop(0)
+    assert m.told[0][1] == "fit" and m.floors[0][-1][1] > m.W - 0.8
+    m.swing = lambda i: 9
+    m.drop(0), m.drop(0)
+    assert len(m.floors[0]) == 1 and m.bodies[0].stun
+    # Bắn đá: rơi ở nấc lực cộng gió; trúng giữa 5, sát cạnh 2, xa hơn thì không
+    for power, points in ((9, 5), (8, 2), (6, 0)):
+        m = plain("siege")
+        m.power[0], m.wind[0], m.keep[0] = 5, 3, 12
+        for _ in range(power - 5):
+            m.tap(0, "u")
+        for k in range(40):
+            m.step(1 / 30, press(0) if k == 0 else still)
+        assert m.bodies[0].score == points and (m.keep[0] == 12) == (points == 0), power
+    # Gia huy: đúng thì được điểm và đổi hình cần tìm, nhầm thì choáng
+    m = plain("crest")
+    a, b, *_ = m.bodies
+    a.x, a.z = m.spot(m.signs.index(m.want[0]))
+    old = m.want[0]
+    m.step(1 / 30, press(0))
+    assert a.score == 1 and m.want[0] != old and len(set(m.want)) == 4 and sorted(m.signs) == list(range(30))
+    b.x, b.z = m.spot(m.signs.index(m.want[2]))
+    m.step(1 / 30, press(1))
+    assert b.score == 0 and b.stun
+    # Hành hương: gom người thì đuôi dài ra, đâm vào đuôi người khác thì mất nửa đoàn
+    m = plain("pilgrims")
+    a, b, *_ = m.bodies
+    m.lost = [[99, a.x, a.z]]
+    m.step(1 / 30, still)
+    assert a.score == 1 and len(m.tail(0)) == 1
+    a.score, m.path[0] = 5, [(x * 0.5 - 8, 0.0) for x in range(20)]
+    b.score, b.x, b.z, a.x, a.z = 5, *m.tail(0)[3], 1.5, 0.0
+    m.step(1 / 30, still)
+    assert b.score == 2 and b.stun and a.score == 5
+    # Nhảy thuyền: đứng trên thuyền thì trôi theo, rớt nước thì về bờ cũ, tới bờ kia được 1 điểm rồi đổi bờ
+    m = plain("thames")
+    a, b, c, _ = m.bodies
+    boat = m.boats[1]
+    a.x, a.z, was = boat[1], m.ROWS[0], boat[1]
+    c.z = -9
+    b.x, b.z = 0, 3.55  # khe nước giữa hai hàng thuyền
+    for _ in range(30):
+        m.step(1 / 30, still)
+    assert a.y == 0 and abs((a.x - was) - (boat[1] - was)) < 0.3 and abs(a.x - was) > 0.5
+    assert m.falls[1] == 1 and b.z > m.BANK and c.score == 1 and m.side[2] == 1
+    # Chữa cháy: hết nước thì phải ra giếng, lửa lớn 2 điểm, cháy rụi thì nhà sập
+    m = plain("blaze")
+    a = m.bodies[0]
+    m.fire, m.spark = [0.0] * 12, 99
+    m.fire[0], m.water[0] = 1.2, 1
+    x, z = m.HOUSES[0]
+    a.x, a.z = x, z - 1.8
+    m.step(1 / 30, still)
+    assert a.score == 2 and m.fire[0] == 0 and m.water[0] == 0
+    m.fire[0] = 0.5
+    m.step(1 / 30, still)
+    assert a.score == 2 and m.fire[0] > 0.5
+    a.x, a.z = m.WELLS[0]
+    m.fire[0] = 1.999
+    m.step(1 / 30, still)
+    assert m.water[0] == m.PAIL and m.fire[0] < 0 and sum(f > 0 for f in m.fire) == 1
 
 
 def test_castle_accuse():
@@ -1752,7 +1867,7 @@ def test_poor_plucks_rich():
             g.payday()
             assert [p["money"] for p in g.players] == [500, 4000, 9000] and g.bets == [[0, 2, 0.1, 0]]
             assert len(a["items"]) == (BAG if full else 1) and len(b["items"]) == (BAG if full else 0)
-            g.mini = type("M", (), {"places": lambda self: places})()
+            g.mini = type("M", (), {"stake": False, "places": lambda self: places})()
             g.end_mini()
             prize = [game.REWARDS[k] for k in places]
             assert g.bets == [[0, 2, 0.1, take]] and [a["money"], c["money"]] == [500 + take + prize[0], 9000 - take + prize[2]]
@@ -1767,7 +1882,7 @@ def test_poor_plucks_rich():
             p.update(money=money, salary=0)
         g.payday()
         assert g.bets == [[2, 1, 0.1, 0], [3, 0, 0.05, 0]]
-        g.mini = type("M", (), {"places": lambda self: [3, 0, 2, 1]})()
+        g.mini = type("M", (), {"stake": False, "places": lambda self: [3, 0, 2, 1]})()
         g.end_mini()
         assert [b[3] for b in g.bets] == [0, 200] and [p["money"] for p in g.players] == [3800, 9300, 600, 2400]
         g.players[0]["money"] = g.players[3]["money"] = 2000
@@ -1811,7 +1926,7 @@ def test_long_game_takes_from_the_gap():
             cash(1000, 4000, 9000)
             g.payday()
             assert g.public()["long"] == ("chênh lệch" in g.msg) == (tax == 400)
-            g.mini = type("M", (), {"places": lambda self: [0, 2, 1]})()
+            g.mini = type("M", (), {"stake": False, "places": lambda self: [0, 2, 1]})()
             g.end_mini()
             assert g.bets == [[0, 2, 0.1, take]]
         g.endless = False
@@ -1853,7 +1968,7 @@ def test_mini_winner_perks():
         g.heat = lambda: pace
         for p in g.players:
             p.update(money=5000, items=[])
-        g.mini, g.queue = type("M", (), {"places": lambda self: [0, 1, 2]})(), [0, 1, 2]
+        g.mini, g.queue = type("M", (), {"stake": False, "places": lambda self: [0, 1, 2]})(), [0, 1, 2]
         g.end_mini()
         assert [p["money"] - 5000 for p in g.players] == [int(r * times) for r in game.REWARDS[:3]]
     g.fresh = False
@@ -2100,7 +2215,7 @@ def test_bots_play_every_minigame():
                     scored += sum(b.score for b in m.bodies)
                 else:
                     idle += total
-        duel = cls.id in ("sumo", "bomb", "toilet", "tug")  # đối kháng: không ai chơi thì chẳng ai bị loại; kéo co thì bên này được bên kia mất, cộng lại luôn bằng 0
+        duel = cls.id in ("sumo", "bomb", "toilet", "tug", "auction")  # đối kháng: không ai chơi thì chẳng ai bị loại; kéo co thì bên này được bên kia mất, cộng lại luôn bằng 0; đấu giá thì điểm là tiền lời lỗ
 
         if cls.id == "lights":  # chưa ai hết 3 mạng trong 14 giây: so số mạng còn lại
             assert scored > kept, (scored, kept)
@@ -2722,7 +2837,7 @@ def test_gifts_never_reward_losing():
     def gifts(places):
         for p in g.players:
             p["items"] = []
-        g.mini = type("M", (), {"places": lambda self: places})()
+        g.mini = type("M", (), {"stake": False, "places": lambda self: places})()
         g.end_mini()
         return [len(p["items"]) for p in g.players]
 
@@ -2737,7 +2852,7 @@ def test_gifts_never_reward_losing():
 
 def test_winner_rolls_first():
     def after(g, places):
-        g.mini = type("M", (), {"places": lambda self: places})()
+        g.mini = type("M", (), {"stake": False, "places": lambda self: places})()
         g.end_mini()
         g.after_mini()
         return g.turn, g.queue
@@ -2808,7 +2923,7 @@ def test_last_place_cannot_use_items():
     g.queue = [0, 1, 2]
 
     def finish(places):
-        g.mini = type("M", (), {"places": lambda self: places})()
+        g.mini = type("M", (), {"stake": False, "places": lambda self: places})()
         g.end_mini()
         g.after_mini()
         for p in g.players:

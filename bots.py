@@ -445,6 +445,82 @@ def table(m, i, b):
     return press(m, i, "r" if m.rng.random() < 0.35 else "l")
 
 
+def auction(m, i, b):
+    if m.state != "bid" or i == m.leader:
+        return IDLE
+    odds = sum(n * k for n, k in m.GOODS.values()) / sum(k for _, k in m.GOODS.values())
+    worth = m.secret(i)[1] / m.unit + 3 * odds + (m.chest * 7 + i * 5) % 5 - 3.5  # món đã thấy, ba món kia tính trung bình, mỗi người liều một kiểu
+    return 0, 0, m.ask <= worth * m.unit and m.rng.random() < 0.04, False
+
+
+def bell(m, i, b):
+    return 0, 0, m.state == "count" and m.pulls[i] is None and m.clock >= m.target * (1 + ((m.round * 5 + i * 7) % 11 - 5) / 45), False
+
+
+def tower(m, i, b):
+    mid, _ = m.floors[i][-1]
+    return 0, 0, b.cool == 0 and abs(m.swing(i) - mid) < 0.25 + 0.1 * i and m.rng.random() < 0.5, False
+
+
+def siege(m, i, b):
+    off = m.keep[i] - m.wind[i] + (m.told[i][0] + i) % 3 - 1 - m.power[i]  # cứ ba phát thì lệch hai
+    off = max(-m.power[i], min(m.FAR - m.power[i], off))
+    if m.shot[i] or m.rng.random() > 0.1:
+        return IDLE
+    return press(m, i, ("r" if off > 0 else "l") if abs(off) > 3 else "u" if off > 0 else "d") if off else (0, 0, True, False)
+
+
+def crest(m, i, b):
+    x, z = m.spot(m.signs.index(m.want[i]))
+    if (m.t * 0.5 + i * 0.6) % 3 < 0.9:  # còn đang ngó quanh tìm
+        return IDLE
+    return go(m, b, x, z, act=math.hypot(x - b.x, z - b.z) < 1 and m.rng.random() < 0.3)
+
+
+def pilgrims(m, i, b):
+    walls = [p for j, o in m.here if j != i for p in m.tail(j)]
+    spot = near(b, [(x, z) for _, x, z in m.lost])
+    dx, dz, _, _ = go(m, b, *spot, stop=0) if spot else (b.fx, b.fz, False, False)
+    for x, z in walls:
+        d = math.hypot(x - b.x, z - b.z)
+        if d < 2.6 and (x - b.x) * dx + (z - b.z) * dz > 0:  # sắp đâm vào đuôi đoàn khác: rẽ ngang
+            s = 1 if (x - b.x) * dz - (z - b.z) * dx > 0 else -1
+            return dz * -s, dx * s, False, False
+    return dx, dz, False, False
+
+
+def thames(m, i, b):
+    way, rows, pace = m.side[i], m.ROWS, m.heat ** 0.6
+    row = next((k for k, z in enumerate(rows) if abs(b.z - z) < m.DEEP), None) if abs(b.z) <= m.BANK else None
+    ahead = [z for z in rows if (z - b.z) * way > (1.5 if b.ground else 0.8 if b.vy > 1 else -1.2)]  # đang rơi thì nhắm hàng gần nhất
+    to = min(ahead, key=lambda z: abs(z - b.z)) if ahead else way * (m.BANK + 1.5)
+    if abs(to) > m.BANK:
+        return 0, way, b.ground, False
+    k = rows.index(to)
+    boats = [q[1] + q[4] * pace * (0.5 if b.ground else 0.2) for q in m.boats if q[2] == k]
+    x = min(boats, key=lambda v: abs(v - b.x))
+    if not b.ground:
+        return go(m, b, x, to, stop=0.2)
+    if abs(b.z) > m.BANK and abs(b.z) > m.BANK + 0.8:
+        return go(m, b, b.x, way * -(m.BANK + 0.5))
+    if abs(x - b.x) < 1.6 and abs(b.x) < 9.5:
+        return 0, way, True, False
+    if row is None:
+        return IDLE
+    mine = m.under(b.x, b.z)
+    return go(m, b, mine[1], rows[row]) if mine else IDLE
+
+
+def blaze(m, i, b):
+    hot = [p for p, f in zip(m.HOUSES, m.fire) if f > 0]
+    to = near(b, m.WELLS if not m.water[i] else hot)
+    if not to:
+        return IDLE
+    if abs(to[0] - b.x) > 2 and min(abs(b.z - z) for z in (-9, -3, 3, 9)) > 0.6 and max(abs(b.x), abs(b.z)) < 9:  # ra lối giữa hai dãy nhà rồi mới chạy ngang
+        return go(m, b, b.x, min((-9, -3, 3, 9), key=lambda z: abs(z - b.z) + abs(z - to[1]) * 0.5), stop=0.1)
+    return go(m, b, *to)
+
+
 def play(m, i, clumsy=False):
     """Bước đi của người thứ i. clumsy: phản xạ kém, để màn mẫu cho thấy cả lúc thua."""
     b = m.bodies[i]

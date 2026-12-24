@@ -126,6 +126,7 @@ class Mini:
     tiers = ()  # sân tròn nhiều tầng: (bán kính, độ cao), từ ngoài vào trong
     lucky, prize = True, 0  # có rơi hộp bí ẩn không; số điểm khi mở trúng điểm thưởng
     sudden, ring = False, None  # có vòng sinh tử khép lại cuối trận không; vòng thu tới bán kính ring, None là khép hẳn
+    stake = False  # chơi bằng tiền thật trên bàn cờ: điểm là tiền lời, lỗ; cần hàm fund và danh sách gifts
     level = 0.0  # 0 ở vòng đầu, 1 ở vòng cuối ván: vòng sau vào trận đã khó sẵn
     bomb_every, blast = 0, 13.0  # giây giữa hai quả bom rơi (0: không có), sức hất
 
@@ -172,6 +173,7 @@ class Mini:
     def touch(self, a, b): ...
     def tap(self, i, key): ...
     def extra(self): return None
+    def secret(self, i): return None  # phần chỉ người i được thấy
     def floor(self, x, z): return True
 
     @property
