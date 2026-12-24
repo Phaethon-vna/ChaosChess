@@ -361,6 +361,90 @@ def cook(m, i, b):
     return go(m, b, x, z, act=math.hypot(x - b.x, z - b.z) < 1.5 and m.rng.random() < 0.2)
 
 
+# ---- trò riêng của bàn Trung Cổ ----
+def dragon(m, i, b):
+    d = math.hypot(b.x, b.z)
+    brave = 9 + 5 * i  # mỗi người một độ liều
+    if m.state != "sleep" and not (m.state == "stir" and i == 1) or m.purse[i] > brave:
+        return go(m, b, b.x / (d or 1) * 8, b.z / (d or 1) * 8, act=d < m.R and b.cool == 0) if d < m.R + 1 else IDLE
+    return go(m, b, b.x / (d or 1) * 2, b.z / (d or 1) * 2)
+
+
+def maze(m, i, b):
+    here, way = m.cell(b.x, b.z), m.far(m.rose)
+    x, z = m.spot(here)
+    if here != m.rose:
+        n = m.CELLS
+        ahead = [c for d in (1, -1, n, -n) if (c := m.beside(here, d)) is not None and ((here, d) if d > 0 else (c, -d)) in m.open]
+        to = m.spot(min(ahead, key=way.__getitem__))
+        off = abs(b.z - z) if to[1] == z else abs(b.x - x)  # đi giữa lối rồi mới rẽ
+        x, z = to if off < 0.7 else (x, z)
+    dx, dz = x - b.x, z - b.z
+    d = math.hypot(dx, dz) or 1
+    return dx / d, dz / d, False, False
+
+
+def tarts(m, i, b):
+    for g in m.guards:
+        if math.hypot(b.x - g[0], b.z - g[1]) < m.SIGHT + 0.8 and not b.safe:
+            a = math.atan2(b.z - g[1], b.x - g[0])
+            turn = (a - g[2] + math.pi) % (2 * math.pi) - math.pi
+            if abs(turn) < m.CONE + 0.5:  # lách ngang ra khỏi vệt đèn
+                s = 1 if turn > 0 else -1
+                return go(m, b, b.x - math.sin(a) * s * 3, b.z + math.cos(a) * s * 3)
+    spot = near(b, [(t[1], t[2]) for t in m.tarts if not any(m.sees(g, t[1], t[2]) for g in m.guards)])
+    return go(m, b, *spot, stop=0.1) if spot else IDLE
+
+
+def volley(m, i, b):
+    dx, dz = m.DIRS[m.dir]
+    k = m.SIZE + 1.1
+    if m.state != "aim":
+        x, z = near(b, m.spots)
+        return go(m, b, x + (b.x - x) * 0.6 + 1.5, z + (b.z - z) * 0.6 + 1.5, stop=1.5)
+    x, z = near(b, [(x + dx * k, z + dz * k) for x, z in m.spots])
+    if (x - b.x) * dx + (z - b.z) * dz > 0.8 and abs((x - b.x) * dz - (z - b.z) * dx) < m.SIZE + 0.4:  # đang ở mặt trước ụ gỗ: vòng qua cạnh
+        side = 1 if (b.x - x) * dz - (b.z - z) * dx > 0 else -1
+        return go(m, b, b.x + dz * side * 3 + dx, b.z - dx * side * 3 + dz)
+    return go(m, b, x, z, stop=0.2)
+
+
+def plague(m, i, b):
+    if m.state != "run":
+        return wander(m, i, b)
+    others = [(o.x, o.z) for j, o in m.here if j != i and m.sick[j] != m.sick[i]]
+    if not others:
+        return wander(m, i, b)
+    foe = near(b, others)
+    d = math.hypot(foe[0] - b.x, foe[1] - b.z)
+    if m.sick[i]:
+        return go(m, b, *foe, act=d < 4 and m.rng.random() < 0.1, stop=0)
+    x, z, _, _ = away(m, b, *foe)
+    return x, z, d < 2.5 and m.rng.random() < 0.2, False
+
+
+def archery(m, i, b):
+    aim = [(k[1] + k[4] * m.heat ** 0.6 * (m.LINE - 0.8 - k[2]) / m.FLY, k[5], k[6]) for k in m.marks if k[5] > 0]
+    aim = [a for a in aim if abs(a[0]) < 10]
+    if not aim:
+        return IDLE
+    x, _, wide = max(aim, key=lambda a: a[1] - abs(a[0] - b.x) * 0.8)
+    return go(m, b, x, b.z, act=abs(x - b.x) < wide * 0.7 and m.rng.random() < 0.3, stop=0.2)
+
+
+def derby(m, i, b):
+    x, way = m.place(m.run[i])
+    gap = min((way * (h - x) for h in m.HEDGES if way * (h - x) > 0), default=99)
+    key = "lr"[int(m.t * (8 - i)) % 2]
+    return press(m, i, key, act=0 < gap < max(0.7, m.pace[i] * 0.3) and b.ground)
+
+
+def table(m, i, b):
+    if m.state != "pick" or m.picks[i] is not None or m.left > m.THINK - 0.8 - 0.7 * i:
+        return IDLE
+    return press(m, i, "r" if m.rng.random() < 0.35 else "l")
+
+
 def play(m, i, clumsy=False):
     """Bước đi của người thứ i. clumsy: phản xạ kém, để màn mẫu cho thấy cả lúc thua."""
     b = m.bodies[i]

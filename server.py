@@ -15,6 +15,7 @@ from urllib.parse import quote, unquote
 
 import anhquoc
 from game import ITEMS, Game
+from castlegames import CASTLE_GAMES
 from minigames import MINIGAMES
 
 HERE = Path(__file__).parent
@@ -214,7 +215,7 @@ def handle(conn, m):
     elif t == "hero":
         game.pick_hero(p, m.get("k"))
     elif t == "practice" and host and game.phase == "lobby":
-        cls = next((c for c in MINIGAMES if c.id == m.get("id")), None)
+        cls = next((c for c in (CASTLE_GAMES if game.castle else MINIGAMES) if c.id == m.get("id")), None)
         if cls:
             for k in range(1, MAX_PLAYERS - len(game.players) + 1):  # thiếu người thì máy vào thế, tập xong tự rời phòng
                 game.add_player(f"Máy {k}", bot=True, char=secrets.randbelow(CHARS), skin=secrets.randbelow(SKINS), hat=secrets.randbelow(HATS), gear=secrets.randbelow(GEARS), color=free_color(secrets.randbelow(COLORS)), png=None, av=secrets.token_hex(4),
@@ -271,7 +272,7 @@ async def client(reader, writer):
             writer.write(b"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
                          b"Sec-WebSocket-Accept: " + accept + b"\r\n\r\n")
             conns.add(conn)
-            conn.send({"t": "hello", "items": [ITEMS, {k: (name, text or ITEMS[k][1], ITEMS[k][2]) for k, (name, text) in anhquoc.ITEMS.items()}], "minis": [[c.id, c.name] for c in MINIGAMES],
+            conn.send({"t": "hello", "items": [ITEMS, {k: (name, text or ITEMS[k][1], ITEMS[k][2]) for k, (name, text) in anhquoc.ITEMS.items()}], "minis": [[[c.id, c.name] for c in pool] for pool in (MINIGAMES, CASTLE_GAMES)],
                        "songs": {kind: [quote(path) for path in songs(kind)] for kind in NHAC}, "tune": tune(),
                        "url": f"http://{lan_ip()}:{PORT}"})
             conn.send(avatar_msg())

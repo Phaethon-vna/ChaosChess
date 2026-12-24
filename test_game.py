@@ -9,7 +9,10 @@ import anhquoc
 import game
 
 from game import CITIES, LINKS, ARENA, AWARD_COUNT, BAG, CARDS, CHOICES, EVENTS, FATES, GOJAIL, ITEMS, JAIL, JOBLESS, JOBS, RINGS, START_MONEY, Game, make_loop
+from castlegames import CASTLE_GAMES
 from minigames import BUSH, MINIGAMES, Mini, MUTATORS, PAD, TERRAINS
+
+ALL_GAMES = MINIGAMES + CASTLE_GAMES  # ba đảo và Trung Cổ
 
 game.AID = game.RICH_TAX = 0  # vặt lông đại gia và thuế người giàu có bài riêng
 game.PROPERTY_TAX = 0, 0, 0
@@ -208,7 +211,7 @@ def test_revive_once():
 def test_bankrupt_only_watch():
     """Người phá sản không có mặt trong mini game: không ai thấy, chạm, hay bị họ phá; không phải bấm sẵn sàng; không ảnh hưởng thưởng."""
     import bots
-    for cls in MINIGAMES:
+    for cls in ALL_GAMES:
         for absent in ((0,), (3,)):
             m = cls(4, random.Random(2), absent)
             m.t, ghost = 0.0, absent[0]
@@ -595,6 +598,92 @@ def test_castle_quests():
     g.players[2]["out"] = True
     g.enlist()
     assert g.players[1]["quest"]["on"] != 2 and g.players[2]["quest"] is None
+
+
+def test_castle_minigames():
+    """Bàn Trung Cổ có bộ mini game riêng, không trò nào chung với ba đảo; mỗi trò đúng luật đã ghi."""
+    assert len(CASTLE_GAMES) >= 8 and not {c.id for c in MINIGAMES} & {c.id for c in CASTLE_GAMES}
+    for castle, pool in ((True, CASTLE_GAMES), (False, MINIGAMES)):
+        g, seen = started(4), set()
+        g.lay(castle)
+        for _ in pool:
+            g.start_mini(forced=True)
+            seen.add(type(g.mini))
+        assert seen == set(pool)
+    still = [(0, 0, False)] * 4
+    # Hang rồng: vàng đang ôm chỉ tính khi ra khỏi vòng, gặp lửa thì mất
+    m = plain("dragon")
+    a, b, *_ = m.bodies
+    m.left, m.purse[0], m.purse[1] = 9, 7.0, 7.0
+    a.x, a.z, b.x, b.z = 8, 0, -3, 0
+    m.step(1 / 30, still)
+    assert a.score == 7 and b.score == 0 and m.purse[1] > 7
+    m.state, m.left = "fire", 1
+    m.step(1 / 30, still)
+    assert m.purse[1] == 0 and b.score == 0 and b.stun and a.score == 7
+    # Mê cung: ô nào cũng tới được, tường không đi xuyên được, chạm hoa thì được 1 điểm và hoa đổi chỗ
+    for seed in range(30):
+        m = next(c for c in CASTLE_GAMES if c.id == "maze")(4, random.Random(seed))
+        assert len(m.far(0)) == m.CELLS ** 2
+    m = plain("maze")
+    was = m.rose
+    m.bodies[2].x, m.bodies[2].z = m.spot(was)
+    m.step(1 / 30, still)
+    assert [b.score for b in m.bodies] == [0, 0, 1, 0] and m.rose != was
+    # Trộm bánh: lính thấy thì mất 2 bánh và về góc, sau lưng lính thì không sao
+    m = plain("tarts")
+    m.tarts, m.next = [], 9
+    m.guards = [[0.0, 0.0, 0.0, 9.0, 0.0]]
+    a, b, *_ = m.bodies
+    for k, x in ((a, 3), (b, -3)):
+        k.x, k.z, k.score, k.safe = x, 0, 5, 0
+    m.step(1 / 30, still)
+    assert (a.score, b.score) == (3, 5) and abs(a.x) > 9 and b.x == -3
+    # Mưa tên: núp sau ụ gỗ thì sống, đứng trống thì mất một mạng; cùng trụ tới cuối thì ai nhiều mạng hơn thì hơn
+    m = plain("volley")
+    a, b, c, d = m.bodies
+    (sx, sz), m.dir, m.state, m.left = m.spots[0], 0, "aim", 0.01
+    a.x, a.z, b.x, b.z, c.x, c.z, d.x, d.z = sx + 2, sz, sx - 2, sz, -9, 0.5, 9, -9
+    m.step(1 / 30, still)
+    assert [k.score for k in m.bodies] == [3, 2, 2, 2] and m.places() == [0, 1, 1, 1]
+    # Dịch hạch: chạm là lây, người lây được 4 điểm; ai cũng bệnh thì chữa khỏi rồi tới lượt người khác
+    m = plain("plague")
+    m.state, m.left, m.sick = "run", 9, [True, False, False, False]
+    m.touch(m.bodies[0], m.bodies[1])
+    m.touch(m.bodies[2], m.bodies[3])
+    assert m.sick == [True, True, False, False] and m.given[0] == 1
+    m.touch(m.bodies[1], m.bodies[2])
+    assert not m.sick[2]  # vừa nhiễm còn choáng thì chưa lây được cho ai
+    m.bodies[1].stun = 0
+    m.touch(m.bodies[1], m.bodies[2]), m.touch(m.bodies[1], m.bodies[3])
+    m.step(1 / 30, still)
+    assert m.state == "rest" and not any(m.sick) and [b.score for b in m.bodies] == [4, 8, 0, 0]
+    # Bắn cung: trúng bia được điểm, trúng Sheriff bị trừ, không xuống dưới 0
+    m = plain("archery")
+    m.wait_for = dict.fromkeys(m.ROWS, 99)
+    for kind, points, want in (("far", 4, 4), ("sheriff", -3, 1), ("sheriff", -3, 0)):
+        a = m.bodies[0]
+        m.marks, a.cool = [[99, a.x, 1.5, kind, 0, points, 1.0]], 0
+        for k in range(20):
+            m.step(1 / 30, [(0, 0, k == 0)] + still[1:])
+        assert a.score == want and not m.marks, kind
+    # Đua ngựa: phải bấm luân phiên hai phím; không nhảy thì vấp rào
+    m = plain("derby")
+    for _ in range(9):
+        m.tap(0, "l")
+    m.tap(1, "l"), m.tap(1, "r"), m.tap(1, "l")
+    assert m.pace[1] > 2.9 * m.pace[0]
+    m.run[0], m.pace[0] = m.W + m.HEDGES[0] - 0.05, 9
+    m.step(1 / 30, still)
+    assert m.trips[0] == 1 and m.bodies[0].stun
+    # Bàn Tròn: chia đều, một kẻ cướp ôm trọn, hai kẻ cướp trắng tay còn người chia được đền
+    m = plain("table")
+    for keys, want in (("llll", [3, 3, 3, 3]), ("rlll", [12, 0, 0, 0]), ("rrll", [0, 0, 3, 3]), ("rrrl", [0, 0, 0, 6]), ("rrrr", [0, 0, 0, 0])):
+        m.state, m.picks, m.round = "pick", [None] * 4, 1
+        for i, k in enumerate(keys):
+            m.tap(i, k), m.tap(i, "l")  # chọn rồi thì không đổi được
+        assert m.extra()[5] is None  # chưa ai được biết ai chọn gì
+        assert m.share() == want, keys
 
 
 def test_castle_accuse():
@@ -1894,8 +1983,8 @@ def test_job_perks():
 
 def test_sudden_death():
     """Màn có vòng sinh tử thì câu giờ không được: luôn phân thắng bại trước khi hết giờ, kể cả khi ai cũng né giỏi."""
-    assert {c.id for c in MINIGAMES if c.sudden} == {"meteors", "bulls", "storm"}
-    for cls in MINIGAMES:
+    assert {c.id for c in ALL_GAMES if c.sudden} == {"meteors", "bulls", "storm"}
+    for cls in ALL_GAMES:
         m = cls(2, random.Random(1))
         assert m.zone is None
         m.t = m.dur * 0.75
@@ -1912,7 +2001,7 @@ def test_sudden_death():
 
 
 def test_mutators():
-    seen = {cls(4, random.Random(s)).mut for cls in MINIGAMES for s in range(200)}
+    seen = {cls(4, random.Random(s)).mut for cls in ALL_GAMES for s in range(200)}
     assert seen == {None, *MUTATORS}
     m = next(m for m in (MINIGAMES[5](2, random.Random(s)) for s in range(99)) if m.mut == "reverse")
     m.t, (a, b) = 0, m.bodies[:2]
@@ -1929,7 +2018,7 @@ def test_mutators():
 
 def plain(id, n=4):
     """Mini game đã bắt đầu, không biến tấu, trên địa hình đầu tiên (kim tự tháp, không xoay)."""
-    cls = next(c for c in MINIGAMES if c.id == id)
+    cls = next(c for c in ALL_GAMES if c.id == id)
     for s in range(999):
         m = cls(n, random.Random(s))
         if m.mut is None and (not cls.terrain or m.map is TERRAINS[0]):
@@ -1996,7 +2085,7 @@ def test_paint_bomb():
 def test_bots_play_every_minigame():
     """Máy diễn mẫu phải chơi cho ra trò: có điểm, hoặc trụ lâu hơn người đứng im."""
     import bots
-    for cls in MINIGAMES:
+    for cls in ALL_GAMES:
         scored, lived, idle, kept = 0, 0, 0, 0
         for seed in range(6):
             for smart in (True, False):
@@ -2248,8 +2337,8 @@ def test_early_press_counts():
 
 def test_relief():
     from minigames import STEP, make_relief
-    for kind in {k for cls in MINIGAMES for k in cls.relief}:
-        for n in {cls.N for cls in MINIGAMES if kind in cls.relief}:
+    for kind in {k for cls in ALL_GAMES for k in cls.relief}:
+        for n in {cls.N for cls in ALL_GAMES if kind in cls.relief}:
             for seed in range(4):
                 h = make_relief(kind, n, random.Random(seed))
                 assert max(h) >= 1 and min(h) == 0
@@ -3536,7 +3625,7 @@ def test_event_chain_stops():
 
 
 def test_idle_minigames_end():
-    for cls in MINIGAMES:
+    for cls in ALL_GAMES:
         for n in (2, 3, 4):
             m = cls(n, random.Random(n))
             while not m.done:

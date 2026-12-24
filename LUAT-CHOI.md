@@ -78,7 +78,19 @@ Trước vòng 25, ô Số phận có 50% ra lá đưa tới mốc còn thiếu,
 - **Cối Xay Kent và Máng Thames** ($300): thuê bằng 12 lần số xúc xắc vừa đổ, chủ có cả hai thì 30 lần.
 - **Ngục Newgate:** tới lượt thì nộp $100 để đi như thường, hoặc đổ xúc xắc: ra đôi thì thoát và đi luôn. Hụt 3 lần thì được thả, lượt sau đi như thường.
 - **Quán trọ Tabard:** nghỉ chân, không mất gì. **Cổng London:** đi qua được $500.
-- **Mini game:** ba vòng mới có một trận. Hai vòng ở giữa giữ nguyên thứ tự đi, không ai bị khóa túi đồ. Nghề Thi sĩ hát rong được thưởng gấp bốn thay vì gấp đôi để bù số trận ít đi.
+- **Mini game:** ba vòng mới có một trận. Hai vòng ở giữa giữ nguyên thứ tự đi, không ai bị khóa túi đồ. Nghề Thi sĩ hát rong được thưởng gấp bốn thay vì gấp đôi để bù số trận ít đi. Bàn này có bộ mini game riêng, không trò nào chung với Ba đảo:
+
+| Trò | Cách chơi |
+|---|---|
+| Hang rồng | Đứng trong vòng để nhặt vàng, ra khỏi vòng mới cất được. Rồng mở mắt là sắp phun lửa, có lúc chỉ dọa |
+| Mê cung Hampton Court | Chạy trong mê cung hàng rào, ai tới bông hồng vàng trước thì được 1 điểm |
+| Trộm bánh của Nữ hoàng | Nhặt bánh, lọt vào vệt đèn của lính gác thì mất 2 bánh và bị ném về góc |
+| Mưa tên Agincourt | Xem mũi tên đỏ rồi núp sau ụ gỗ. Mỗi người 3 mạng, ụ gỗ vỡ dần |
+| Dịch hạch | Còn khỏe thì mỗi giây 1 điểm, người bệnh lây được một người thì 4 điểm |
+| Hội bắn cung Sherwood | Bia gần 1, giữa 2, xa 4, táo vàng 6 điểm. Trúng ông Sheriff thì mất 3 |
+| Đua ngựa gỗ Ascot | Bấm Trái, Phải luân phiên để chạy, Space để nhảy rào, đủ 6 chặng thì về đích |
+| Bàn Tròn phản bội | Giấu tay chọn CHIA hay CƯỚP. Một kẻ cướp thì ôm trọn, từ hai kẻ cướp thì chúng trắng tay còn người chia được đền |
+
 - **Chiếm đất:** dừng ở đất người khác thì trả tiền thuê, rồi đưa thêm gấp đôi giá trị đất và nhà là lấy luôn, chủ không cản được và không có đấu giá. Tiền về hết cho chủ cũ. Bộ đã đủ màu (cả đủ bốn bến xe, đủ hai công xưởng) thì không ai chiếm được. Ô vừa bị chiếm được yên 2 vòng.
 - **Hỏi mua mảnh cuối** của một bộ đang gom: từ 2 lần giá trị đất, thay vì 8 lần, và không giới hạn số lần mua được trong ván.
 

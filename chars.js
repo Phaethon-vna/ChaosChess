@@ -71,13 +71,13 @@ function animate(out, body, animations, alias = {}) {
   };
   return out;
 }
-/** Người chơi trên bàn Trung Cổ; số vai phải khớp HEROES trong game.py. */
+/** Người chơi trên bàn Trung Cổ; số vai phải khớp HEROES trong game.py. buildHero còn nhận thẳng tên nhân vật phụ như "bones". */
 export const HEROES = [["knight", "Hiệp sĩ"], ["mage", "Pháp sư"], ["barbarian", "Chiến binh"], ["ranger", "Cung thủ"], ["rogue", "Đạo tặc"]];
 export function buildHero(k) {
-  const body = castBody(HEROES[k][0]), out = new THREE.Group();
+  const body = castBody(HEROES[k]?.[0] ?? k), out = new THREE.Group();
   body.scale.multiplyScalar(0.88);
   out.add(body);
-  return animate(out, body, moves, { idle: "Idle_A", run: "Running_A", dance: "Jump_Full_Short" });
+  return animate(out, body, moves, { idle: "Idle_A", run: "Running_A", dance: "Jump_Full_Short", "gesture-positive": "Interact" });
 }
 /** Một bản sao đứng trên mặt đất, mặt hướng +z. */
 export function buildAnimal(kind, { skin = 0, hat = 0, gear = 0 } = {}) {

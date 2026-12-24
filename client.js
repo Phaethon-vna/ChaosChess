@@ -1385,6 +1385,17 @@ const THEMES = {
   cook: { land: 0, sky: "#ffd9b0", ground: "#8a7f9f", floor: ["#e9dccb", "#cbb8a4", "check"], wall: "fence-straight", props: ["crowd", "crowd", "mushrooms", "tree-pine"] },
   ghosts: { land: 1, sky: "#4a4f7f", ground: "#5b5f8f", floor: ["#7f84b0", "#7378a5", "cracks"], wall: "fence-straight", props: ["rocks", "tree-pine", "tree-pine-small"] },
 };
+const STONES = ["#b9b2a6", "#a69e92"], TURF = ["#93a873", "#86996a"];
+Object.assign(THEMES, Object.fromEntries(Object.entries({ // trò riêng của bàn Trung Cổ: chung một vùng quê u ám, old đổi cả công trình lẫn khán giả
+  dragon: { floor: ["#8d8690", "#77707c", "cracks"], wall: "fence-straight" },
+  maze: { floor: [...TURF, "check"], wall: "hedge" },
+  tarts: { floor: [...STONES, "check"], wall: "hedge" },
+  volley: { floor: ["#a59a78", "#968b6b", "cracks"], wall: "fence-straight" },
+  plague: { floor: [...STONES, "cracks"], wall: "fence-straight" },
+  archery: { floor: [...TURF, "stripes"], wall: "fence-straight" },
+  derby: { floor: [...TURF, "check"], wall: "fence-straight" },
+  table: { floor: [...STONES, "rings"], wall: "fence-straight" },
+}).map(([id, look]) => [id, { land: 0, old: 1, sky: "#aab6c4", ground: "#7f8f63", props: ["crowd", "tree-pine", "rocks", "tree-pine-small"], ...look }])));
 let theme = THEMES.crumble;
 const pickOne = (list) => list[(Math.random() * list.length) | 0];
 
@@ -1459,9 +1470,10 @@ const SCENES = {
   farm: { big: ["mill", "hut", "hut", "Dublin"], pond: "#5cc8ea", small: ["grass", "grass", "flowers", "flowers-tall", "plant"] },
   desert: { big: ["pyramid", "cactus", "cactus", "Marrakesh"], pond: "#54c9d8", small: ["rocks", "grass", "plant"] },
   magic: { big: ["crystal", "toadstool", "Prague", "toadstool"], pond: "#f3a6e6", small: ["mushrooms", "flowers-tall", "grass", "plant"] },
+  old: { big: ["watch", "tents", "barn", "keep"], pond: "#4d6f78", small: ["rocks", "grass", "plant", "mushrooms"] },
   snow: { big: ["igloo", "snowman", "Zurich", "igloo"], pond: "#a9dcf5", small: ["rocks", "tree-pine-snow-small"] },
 };
-const sceneOf = () => SCENES[theme.land === 2 ? "snow" : theme.land ? "magic" : theme.ground === "#e79b66" ? "desert" : "farm"];
+const sceneOf = () => SCENES[theme.old ? "old" : theme.land === 2 ? "snow" : theme.land ? "magic" : theme.ground === "#e79b66" ? "desert" : "farm"];
 // chỗ đặt công trình với sân nửa cạnh 11: hai bên và hai góc sau, nơi máy quay nhìn thấy; [x, z, cỡ]
 const SITES = [[-16.5, -14, 4.6], [17, -13.5, 4.4], [-18.5, -5.5, 3.6], [18.5, -4.5, 3.8], [-23, -19, 5], [23.5, -19, 5], [-17.5, 3, 3], [18, 4, 3.2], [-8, -21.5, 4.4], [8.5, -22, 4.4]];
 /** Dựng bối cảnh. Trả về các quả khinh khí cầu cần cử động. */
@@ -1473,7 +1485,7 @@ function buildScene(g, half, base) {
       mesh(new THREE.CircleGeometry(3.1, 36), theme.land === 2 ? "#ffffff" : "#f3d9a4", at[0], base + 0.05, at[2], g).rotation.x = -Math.PI / 2;
       mesh(new THREE.CircleGeometry(2.6, 36), mat(pond, { roughness: 0.2 }), at[0], base + 0.09, at[2], g).rotation.x = -Math.PI / 2;
       if (theme.land !== 2) (items.sailboat ??= []).push([at[0], base + 0.05, at[2], 1.8]);
-    } else (items[n % 2 ? ["London", "phonebox", "lamp", "deadtree"][((n >> 1) + shift) % 4] : big[(n + shift) % big.length]] ??= []).push(at);
+    } else (items[n % 2 ? (theme.old ? ["deadtree", "tomb", "torch", "chapel"] : ["London", "phonebox", "lamp", "deadtree"])[((n >> 1) + shift) % 4] : big[(n + shift) % big.length]] ??= []).push(at);
   });
   for (const key in items) batch(propGeometry(key, true), propMat(), items[key], (o, [x, y, z, s]) => { o.position.set(x, y, z); o.rotation.y = Math.atan2(-x, 12 - z); o.scale.setScalar(s); }, g);
   if (theme.deep) placeKit((theme.land === 2 ? "block-snow" : "block-grass") + "-overhang-large-tall", Object.values(items).flat().map(([x, y, z, s]) => [x, y - s * 1.24 + 0.05, z, s * 0.62]), g, theme.land === 1); // sân lơ lửng: mỗi công trình trên một hòn đảo
@@ -1510,7 +1522,7 @@ const festive = ["wizard", "wizard", "halo"].map((key) => HATS.findIndex((h) => 
 const blockOf = () => (theme.land === 2 ? "block-snow-large" : "block-grass-large");
 function decorate(g, half) {
   const base = theme.deep ? -1.6 : 0.05 - THICK, spots = {}, violet = theme.land === 1, fans = [];
-  const fan = (x, y, z) => { const pet = buildAnimal((Math.random() * ANIMALS.length) | 0, { hat: Math.random() < 0.5 ? festive[(Math.random() * 3) | 0] : 0 }); pet.position.set(x, y, z); pet.rotation.y = Math.atan2(-x, -z); g.add(pet); fans.push(pet); };
+  const fan = (x, y, z) => { const pet = theme.old && castReady ? buildHero(pickOne(["bones", "bones", "minion", "lich"])) : buildAnimal((Math.random() * ANIMALS.length) | 0, { hat: Math.random() < 0.5 ? festive[(Math.random() * 3) | 0] : 0 }); pet.position.set(x, y, z); pet.rotation.y = Math.atan2(-x, -z); g.add(pet); fans.push(pet); };
   const land = mesh(new THREE.CircleGeometry(90, 48), groundMat(), 0, theme.deep ? -9 : 0.04 - THICK, 0, g);
   land.rotation.x = -Math.PI / 2;
   const balloons = buildScene(g, half, base), q = half / 11;
@@ -2343,9 +2355,216 @@ function square(g) {
     const at = (k + 0.5) * len - e - 0.2, out = e - off, turn = (q * Math.PI) / 2, c = Math.cos(turn), s = Math.sin(turn);
     spots.push([at * c + out * s, -0.1, out * c - at * s, [size, 1.9, size], turn]);
   }
-  placeKit(theme.wall, spots, g, theme.wall === "hedge" && theme.land === 0);
+  placeKit(theme.wall, spots, g, theme.wall === "hedge" && theme.land === 0 && !theme.old);
 }
 const kitOff = { hedge: 0.35, "fence-straight": 0.42 }; // món gốc nằm lệch tâm về phía trước
+/* ---- trò riêng của bàn Trung Cổ, luật ở castlegames.py ---- */
+const flatDisc = (g, geo, color, opacity, y = 0.05) => { const m = mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide }), 0, y, 0, g); m.rotation.x = -Math.PI / 2; m.castShadow = false; return m; };
+Object.assign(ARENAS, {
+  dragon(g) {
+    square(g);
+    const R = 5.6, zone = zoneMark(g, 0, 0, R, "#e0b03a"), beast = new THREE.Group(), told = [];
+    for (let k = 0; k < 7; k++) propAt("hoard", 1.5, Math.cos(k * 0.9) * 1.9, 0.05, Math.sin(k * 0.9) * 1.9, g).rotation.y = k;
+    g.add(beast);
+    let mixer = null, state = "";
+    if (castReady) {
+      const body = castBody("dragon");
+      body.scale.multiplyScalar(0.014);
+      beast.add(body);
+      mixer = new THREE.AnimationMixer(body);
+      mixer.clipAction(moves.find((c) => c.name === "fly")).play();
+    } else propAt("hoard", 3, 0, 0, 0, beast);
+    const fire = mesh(ball(1), new THREE.MeshBasicMaterial({ color: "#ff6a1f", transparent: true, opacity: 0.6, depthWrite: false }), 0, 0.2, 0, g);
+    fire.castShadow = false;
+    const bags = S.players.map(() => propAt("bag", 0.5, 0, 0, 0, g));
+    return ([now_, purse, says], dt, now) => {
+      if (now_ !== state && state) sfx(now_ === "stir" ? "red" : now_ === "fire" ? "fire" : "go");
+      state = now_;
+      const calm = state === "sleep";
+      mixer?.update(dt * (calm ? 0.12 : state === "stir" ? 1.2 : 2)); // ngủ thì cánh chỉ phập phồng
+      beast.position.y = THREE.MathUtils.lerp(beast.position.y, calm ? 0.7 : 2, Math.min(1, dt * 6));
+      beast.rotation.y = calm ? beast.rotation.y : beast.rotation.y + dt * (state === "fire" ? 7 : 0);
+      zone.material.color.set(calm ? "#e0b03a" : state === "stir" && now * 8 % 2 < 1 ? "#ffe14d" : "#e5341f");
+      fire.visible = state === "fire";
+      fire.scale.set(R, 1.6 + Math.sin(now * 40) * 0.3, R);
+      bags.forEach((m, i) => { const p = avatars[i]?.group.position; m.visible = purse[i] > 0 && !!p; if (p) { m.position.set(p.x, p.y + 2.6, p.z); m.scale.setScalar(0.45 + Math.min(1, purse[i] / 25) * 0.75); } });
+      says.forEach(([n, gold], i) => {
+        if (told[i] != null && n > told[i] && avatars[i]) { shout(avatars[i].group, gold > 0 ? `+${gold} vàng` : `Cháy ${-gold} vàng!`, gold > 0); if (gold < 0) sfx("bonk"); }
+        told[i] = n;
+      });
+      return state === "stir" ? "Rồng mở mắt, chạy ra!" : purse[S.you] ? `Đang ôm ${purse[S.you]} vàng, ra khỏi vòng mới tính` : "Vào vòng vàng để nhặt";
+    };
+  },
+  maze(g) {
+    square(g);
+    const N = 7, s = 3.2, at = (k) => (k - (N - 1) / 2) * s, H = 1.25; // vẽ thấp hơn thật để nhìn thấy người trong mê cung
+    const rose = propAt("roseGold", 1.7, 0, 0, 0, g), glow = flatDisc(g, new THREE.CircleGeometry(1.1, 28), "#ffd04d", 0.45);
+    let built = "", got = 0;
+    return ([open, x, z, count], dt, now) => {
+      if (open !== built) {
+        const walls = [];
+        [...open].forEach((d, c) => {
+          const cx = at(c % N), cz = at((c / N) | 0);
+          if (c % N < N - 1 && !(d & 1)) walls.push([cx + s / 2, cz, 0.4, s + 0.4]);
+          if (((c / N) | 0) < N - 1 && !(d & 2)) walls.push([cx, cz + s / 2, s + 0.4, 0.4]);
+        });
+        batch(box(1, 1, 1), "#ffffff", walls, (o, [a, b, w, d]) => { o.position.set(a, H / 2, b); o.scale.set(w, H, d); return "#3f6b3c"; }, g);
+        batch(box(1, 1, 1), "#ffffff", walls, (o, [a, b, w, d]) => { o.position.set(a, H + 0.04, b); o.scale.set(w + 0.1, 0.16, d + 0.1); return "#5f9150"; }, g);
+        built = open;
+      }
+      if (count > got) { sfx("pop"); got = count; }
+      rose.position.set(x, 0.1 + Math.abs(Math.sin(now * 3)) * 0.3, z);
+      rose.rotation.y = now;
+      glow.position.set(x, 0.05, z);
+      return "Chạy tới bông hồng vàng!";
+    };
+  },
+  tarts(g) {
+    square(g);
+    const SIGHT = 5.4, CONE = 0.5; // khớp lớp Tarts
+    const guards = row(g, () => {
+      const m = new THREE.Group(), body = castReady ? buildHero("lich") : propAt("sheriff", 1.6, 0, 0, 0);
+      m.userData.body = body;
+      m.userData.cone = flatDisc(m, new THREE.CircleGeometry(SIGHT, 24, -CONE, 2 * CONE), "#ffdf4d", 0.45, 0.06);
+      m.userData.tip = new THREE.Group();
+      m.add(m.userData.tip);
+      m.userData.tip.add(m.userData.cone, body);
+      body.rotation.y = Math.PI / 2; // hình gốc nhìn về +z, góc của máy chủ tính từ +x
+      return m;
+    });
+    const tarts = pool(g, (t) => propAt(t[3] ? "tartGold" : "tart", t[3] ? 1.15 : 0.95, 0, 0, 0)), was = [];
+    return ([list, watch, caught], dt, now) => {
+      tarts(list, (m, [id, x, z]) => { m.position.set(x, 0.1 + Math.abs(Math.sin(now * 2.5 + id)) * 0.18, z); m.rotation.y = now + id; });
+      guards(watch.length).forEach((m, k) => {
+        const [x, z, a] = watch[k], moving = Math.hypot(m.position.x - x, m.position.z - z) > 0.03;
+        m.position.lerp(new THREE.Vector3(x, 0, z), Math.min(1, dt * 14));
+        m.userData.tip.rotation.y = -a;
+        m.userData.body.userData.act?.(moving ? "Walking_A" : "idle", dt);
+      });
+      caught.forEach((n, i) => { if (was[i] != null && n > was[i] && avatars[i]) { shout(avatars[i].group, "Chém đầu nó!", false); if (i === S.you) sfx("bonk"); } was[i] = n; });
+      return "Nhặt bánh, tránh vệt đèn!";
+    };
+  },
+  volley(g) {
+    square(g);
+    const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]], half = S.mini.half, piles = pool(g, ([, x, z]) => {
+      const m = new THREE.Group();
+      fillBox("crate", [0, 0, 1.1, 1.1, 0, 2.2], m, true);
+      m.position.set(x, 0, z);
+      return m;
+    }, (m) => boom(m.position.x, m.position.z, 1.4));
+    const signs = Array.from({ length: 5 }, (_, k) => { // năm mũi tên đỏ ở mép sân phía tên bay tới
+      const m = new THREE.Group();
+      mesh(box(0.55, 0.06, 1.6), mat("#e5341f", { emissive: "#e5341f", emissiveIntensity: 0.5 }), 0, 0.1, 0, m);
+      mesh(new THREE.ConeGeometry(0.75, 1.1, 3), mat("#e5341f", { emissive: "#e5341f", emissiveIntensity: 0.5 }), 0, 0.1, 1.2, m).rotation.set(Math.PI / 2, 0, 0);
+      m.userData.k = k - 2;
+      g.add(m);
+      return m;
+    });
+    const seeds = Array.from({ length: 110 }, () => [Math.random() * 2 - 1, Math.random(), Math.random()]);
+    const rain = batch(propGeometry("dart", true), propMat(), seeds, () => {}, g);
+    rain.frustumCulled = false;
+    let state = "", fell = 0;
+    return ([now_, dir, spots_], dt, now) => {
+      if (now_ !== state) { if (now_ === "aim") sfx("red"); if (now_ === "rain") { sfx("boost"); fell = 0; } state = now_; }
+      piles(spots_.map(([x, z]) => [`${x}:${z}`, x, z]), () => {});
+      const [dx, dz] = DIRS[dir], turn = Math.atan2(dx, dz);
+      signs.forEach((m) => { m.visible = state === "aim"; const side = m.userData.k * half * 0.4, back = -half + 1 + (now * 5 % 2.4); m.position.set(dx * back + dz * side, 0, dz * back + dx * side); m.rotation.y = turn; });
+      rain.visible = state === "rain";
+      if (rain.visible) {
+        fell += dt;
+        seeds.forEach(([side, late, high], i) => {
+          const far = -half - 5 + (fell - late * 0.25) * 48;
+          _o.position.set(dx * far + dz * side * half, 0.5 + high * 1.5, dz * far + dx * side * half);
+          _o.rotation.set(0, turn + Math.PI, 0);
+          _o.scale.setScalar(1.5);
+          _o.updateMatrix();
+          rain.setMatrixAt(i, _o.matrix);
+        });
+        rain.instanceMatrix.needsUpdate = true;
+      }
+      return state === "aim" ? "Núp sau ụ gỗ, phía khuất tên!" : "";
+    };
+  },
+  plague(g) {
+    square(g);
+    const clouds = S.players.map(() => { const m = new THREE.Group(); for (let k = 0; k < 6; k++) mesh(ball(0.22), mat("#7fb53a", { transparent: true, opacity: 0.75, emissive: "#4d7a1a", emissiveIntensity: 0.5 }), Math.cos(k * 1.05) * 0.75, (k % 3) * 0.35, Math.sin(k * 1.05) * 0.75, m); flatDisc(m, new THREE.CircleGeometry(1.1, 24), "#7fb53a", 0.55, -0.45); g.add(m); return m; });
+    for (const [x, z] of [[-9.6, -9.6], [9.6, -9.6]]) propAt("tomb", 1.6, x, 0, z, g);
+    let was = [];
+    return ([state, sick, left], dt, now) => {
+      clouds.forEach((m, i) => { const p = avatars[i]?.group.position; m.visible = !!sick[i] && !!p; if (p) m.position.set(p.x, p.y + 0.5, p.z); m.rotation.y = now * 2.5; });
+      sick.forEach((s, i) => { if (s && !was[i] && avatars[i]) { shout(avatars[i].group, "Nhiễm bệnh!", false); sfx("splat"); } });
+      was = sick;
+      return state === "rest" ? "Thầy thuốc vừa ghé, sắp có người bệnh mới" : sick[S.you] ? `Chạm người khác để lây! ${left}s` : `Tránh xa người bệnh! ${left}s`;
+    };
+  },
+  archery(g) {
+    square(g);
+    const SIZE = { near: 2.15, mid: 1.87, far: 1.6, apple: 1.7, sheriff: 2.1 }, KEY = { apple: "apple", sheriff: "sheriff" }; // rộng đúng bằng vùng trúng của máy chủ
+    for (const z of [1.5, -3.2, -7.8]) mesh(box(22, 0.08, 0.3), "#7a5236", 0, 0.02, z, g);
+    mesh(box(22, 0.04, 0.14), "#ffffff", 0, 0.02, 7.7, g);
+    const marks = pool(g, ([, x, z, kind]) => { const m = propAt(KEY[kind] ?? "butt", SIZE[kind], x, 0.05, z); return m; }), darts = pool(g, ([, x, z]) => propAt("dart", 1.1, x, 0.9, z)), was = [];
+    return ([list, shots, hits], dt, now) => {
+      marks(list, (m, [id, x]) => { m.position.x = THREE.MathUtils.lerp(m.position.x, x, 0.4); m.rotation.z = Math.sin(now * 4 + id) * 0.06; });
+      darts(shots, (m, [, x, z]) => m.position.set(x, 0.9, Math.abs(m.position.z - z) > 3 ? z : THREE.MathUtils.lerp(m.position.z, z, 0.6)));
+      hits.forEach(([n, points], i) => { if (was[i] != null && n > was[i] && avatars[i]) { shout(avatars[i].group, points < 0 ? "Trúng Sheriff! -3" : `+${points}`, points > 0); if (points < 0 && i === S.you) sfx("nope"); } was[i] = n; });
+      return "← → ngắm, Space bắn";
+    };
+  },
+  derby(g) {
+    square(g);
+    const n = S.players.length, W = 9.6, lanes = S.players.map((_, i) => (i - (n - 1) / 2) * 4.2 + 1); // khớp lớp Derby
+    lanes.forEach((z, i) => {
+      mesh(box(2 * W + 1.6, 0.04, 2.6), mat(COLORS[i], { transparent: true, opacity: 0.4 }), 0, 0.01, z, g).castShadow = false;
+      for (let k = 0; k < 6; k++) mesh(box(0.35, 0.05, 0.42), k % 2 ? "#2b2140" : "#ffffff", -W, 0.03, z - 1.08 + k * 0.43, g);
+    });
+    const bushes = lanes.flatMap((z) => [-3.2, 3.2].map((x) => [x, z]));
+    batch(box(0.45, 0.55, 2.5), "#3f6b3c", bushes, (o, [x, z]) => { o.position.set(x, 0.28, z); }, g);
+    batch(box(0.55, 0.12, 2.6), "#6a9c58", bushes, (o, [x, z]) => { o.position.set(x, 0.58, z); }, g);
+    placeKit("race-flag", [[-W - 0.6, 0, lanes[0] - 2.2, 2.2]], g);
+    const horses = S.players.map(() => propAt("hobby", 1.75, 0, 0, 0, g)), was = [];
+    return ([pace, laps, trips, foot], dt, now) => {
+      horses.forEach((m, i) => {
+        const p = avatars[i]?.group.position, b = snap.b[i];
+        m.visible = !!p && !!b?.[3];
+        if (!m.visible) return;
+        m.position.set(p.x + b[6] * 0.35, p.y + 0.05 + Math.abs(Math.sin(now * 2 * (1 + pace[i]))) * 0.04 * pace[i], p.z);
+        m.rotation.y = Math.atan2(b[6], b[7]);
+      });
+      trips.forEach((k, i) => { if (was[i] != null && k > was[i] && avatars[i]) { shout(avatars[i].group, "Vấp rào!", false); if (i === S.you) sfx("bonk"); } was[i] = k; });
+      const me = S.you;
+      return snap.b[me]?.[4] > 99 ? "Về đích!" : `Chặng ${laps[me] ?? 1}/6 · ${foot[me] === "l" ? "Phải →" : "← Trái"}`;
+    };
+  },
+  table(g) {
+    square(g);
+    const top = canvasTexture(512, 512, (c) => { // Bàn Tròn ở Winchester: nan quạt xanh trắng, hoa hồng Tudor ở giữa
+      for (let k = 0; k < 24; k++) { c.fillStyle = k % 2 ? "#e9e2cc" : "#3f6b4a"; c.beginPath(); c.moveTo(256, 256); c.arc(256, 256, 256, (k * Math.PI) / 12, ((k + 1) * Math.PI) / 12); c.fill(); }
+      for (const [r, color] of [[84, "#e9e2cc"], [74, "#c8203c"], [38, "#fff4ea"], [14, "#ffd04d"]]) { c.fillStyle = color; c.beginPath(); c.arc(256, 256, r, 0, 7); c.fill(); }
+    });
+    mesh(cyl(3.2, 3.2, 0.3, 48), [mat("#7a5236"), mat("#ffffff", { map: top }), mat("#7a5236")], 0, 0.85, 0, g);
+    mesh(cyl(0.7, 1.2, 0.75), "#5b4636", 0, 0.37, 0, g);
+    const pile = propAt("hoard", 1, 0, 1, 0, g), sealed = S.players.map(() => propAt("scroll", 0.9, 0, 0, 0, g)), share = S.players.map(() => propAt("heart", 0.95, 0, 0, 0, g)), rob = S.players.map(() => propAt("thief", 1.1, 0, 0, 0, g));
+    let state = "";
+    return ([now_, left, pot, round, ready, picks, gain], dt, now) => {
+      if (now_ !== state) {
+        if (now_ === "show" && state) { sfx(picks.some(Boolean) ? "steal" : "coin"); gain.forEach((n, i) => { if (avatars[i] && snap.b[i][3]) shout(avatars[i].group, `${picks[i] ? "CƯỚP" : "CHIA"} +${n}`, n > 0); }); }
+        state = now_;
+      }
+      pile.scale.setScalar(0.9 + pot / 24);
+      pile.rotation.y = now * 0.4;
+      pile.visible = state === "pick";
+      S.players.forEach((_, i) => {
+        const p = avatars[i]?.group.position, here = !!snap.b[i]?.[3] && !!p;
+        sealed[i].visible = here && state === "pick" && !!ready[i];
+        share[i].visible = here && state === "show" && !picks[i];
+        rob[i].visible = here && state === "show" && !!picks[i];
+        if (p) for (const m of [sealed[i], share[i], rob[i]]) { m.position.set(p.x, p.y + 2.65 + Math.sin(now * 4 + i) * 0.08, p.z); m.rotation.y = Math.sin(now * 2) * 0.3; /* cao hơn bảng tên */ }
+      });
+      return state === "show" ? `Vòng ${round}/6` : ready[S.you] ? `Vòng ${round}/6 · ${pot} vàng · đã giấu tay` : `Vòng ${round}/6 · ${pot} vàng · ← CHIA · CƯỚP → · ${left}s`;
+    };
+  },
+});
 let arena = null, snap = null;
 const booms = [];
 /** Vật phẩm bay từ người dùng tới mục tiêu rồi nổ; món tự dùng thì hiện trên đầu. */
@@ -2672,7 +2891,7 @@ function connect() {
   ws.onclose = () => { banner("Mất kết nối, đang thử lại…"); setTimeout(connect, 1500); };
 }
 
-const SCORE_SOUND = { coins: "coin", snowball: "splat", balloon: "pump", moles: "bonk", simon: "coin", chicks: "chirp", redlight: "coin", shells: "coin", dizzy: "ready", gifts: "coin", glass: "ready", draw: "coin", pairs: "coin", ghosts: "coin" };
+const SCORE_SOUND = { coins: "coin", snowball: "splat", balloon: "pump", moles: "bonk", simon: "coin", chicks: "chirp", redlight: "coin", shells: "coin", dizzy: "ready", gifts: "coin", glass: "ready", draw: "coin", pairs: "coin", ghosts: "coin", dragon: "coin", maze: "coin", tarts: "coin", archery: "coin", table: "coin" };
 function miniSounds(old, m) {
   if (!old || S?.phase !== "mini") return;
   const me = m.b[S.you], was = old.b[S.you], id = S.mini.id;
@@ -3391,7 +3610,7 @@ function renderHud() {
       kids.push(el("div", { className: "rounds modes", role: "group", ariaLabel: "Bàn cờ" }, mode(false, "Ba đảo", "Ba tầng đảo nối nhau, giàu nhất thì thắng"), mode(true, "Trung Cổ", "Một vòng khép kín quanh lâu đài, thắng bằng bộ màu hoặc gia đình")));
       kids.push(tuning ? rulesPanel() : rulesHint(), btns(go, ...(tuning ? [el("button", { type: "button", textContent: "Về mặc định", disabled: Object.entries(S.rules).every(([k, v]) => v === S.levels[k][0]), onclick: () => send({ t: "rule" }) })] : [])));
       kids.push(btns(el("button", { type: "button", textContent: tuning ? "Đóng tùy chỉnh" : "Tùy chỉnh ván", ariaExpanded: tuning, onclick: () => { tuning = !tuning; renderHud(); } }), edit, el("button", { type: "button", textContent: drilling ? "Đóng danh sách" : "Tập mini game", ariaExpanded: drilling, onclick: () => { drilling = !drilling; renderHud(); } })));
-      if (drilling) kids.push(el("div", { className: "drills" }, ...MINIS.map(([id, title]) => { const b = btn(title, { t: "practice", id }); b.style.setProperty("--c", THEMES[id].floor[0]); return b; })));
+      if (drilling) kids.push(el("div", { className: "drills" }, ...(MINIS[S.castle ? 1 : 0] ?? []).map(([id, title]) => { const b = btn(title, { t: "practice", id }); b.style.setProperty("--c", THEMES[id].floor[0]); return b; })));
       if (go.disabled) kids.push(el("p", { className: "hint", textContent: "Cần ít nhất 2 người để bắt đầu" }));
     } else kids.push(rulesHint(), el("p", { textContent: `Chờ ${name(S.host)} bắt đầu…` }), btns(edit));
     if (S.players.length < 4) {
@@ -3957,7 +4176,7 @@ function frame() {
   }
   if (S?.phase === "mini" && snap) {
     banner(`${S.mini.name} · ${Math.max(0, Math.ceil(snap.dur - Math.max(0, snap.time)))}s${snap.zone != null ? " · Sinh tử!" : snap.time > snap.dur * 0.6 ? " · Tăng tốc!" : ""}${typeof arena?.hint === "string" && arena.hint ? ` · ${arena.hint}` : ""}`);
-    const unit = { coins: " xu", paint: " ô", hill: " điểm", crown: " điểm", redlight: "%", snowball: " điểm", goals: " mạng", balloon: " điểm", moles: " điểm", chicks: " gà", simon: " điểm", chop: " điểm", shells: " điểm", dizzy: " lần", snowroll: " cm", gifts: " quà", toilet: " mạng", lava: " mạng", lights: " mạng", tug: " sức", draw: " điểm", glass: " lần", spicy: " điểm", dance: " điểm", beat: " điểm", echo: " điểm", pairs: " điểm", ghosts: " điểm", cook: " điểm" }[S.mini.id];
+    const unit = { coins: " xu", paint: " ô", hill: " điểm", crown: " điểm", redlight: "%", snowball: " điểm", goals: " mạng", balloon: " điểm", moles: " điểm", chicks: " gà", simon: " điểm", chop: " điểm", shells: " điểm", dizzy: " lần", snowroll: " cm", gifts: " quà", toilet: " mạng", lava: " mạng", lights: " mạng", tug: " sức", draw: " điểm", glass: " lần", spicy: " điểm", dance: " điểm", beat: " điểm", echo: " điểm", pairs: " điểm", ghosts: " điểm", cook: " điểm", dragon: " vàng", maze: " hoa", tarts: " bánh", volley: " mạng", plague: " điểm", archery: " điểm", derby: "%", table: " vàng" }[S.mini.id];
     snap.b.forEach((b, i) => { const m = $(`#m${i}`); if (m) m.textContent = S.players[i]?.out ? "Phá sản" : unit ? (unit === "%" && b[4] > 99 ? "Về đích" : b[4] + unit) : b[3] ? "Còn sống" : "Bị loại"; });
   }
   $("#burn").style.opacity = (racing && snap.b[S.you]?.[3] && snap.b[S.you][12]) || 0; // càng sắp cháy viền màn hình càng đỏ

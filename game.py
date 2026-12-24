@@ -5,6 +5,7 @@ from copy import deepcopy
 
 import anhquoc
 import bots
+from castlegames import CASTLE_GAMES
 from minigames import MINIGAMES, MUTATORS
 
 START_MONEY, MAX_LEVEL = 3000, 3
@@ -858,6 +859,7 @@ class Game:
 
     def lay(self, castle):
         """Trải bàn cờ mới, mỗi ván một khác. castle: bàn Trung Cổ một vòng thay cho ba đảo."""
+        self.bag = []  # các mini game chưa chơi, mỗi bàn một bộ riêng
         self.castle, self.tiles = castle, make_castle() if castle else make_map(self.rng)
         self.rings, self.jail = ([(0, len(self.tiles))], SIDE) if castle else (RINGS, JAIL)
         self.owner, self.level = [-1] * len(self.tiles), [0] * len(self.tiles)
@@ -3566,7 +3568,8 @@ class Game:
             self.ranking, self.locked = [], None
             return self.after_mini()
         if not self.bag:
-            self.bag = self.rng.sample(MINIGAMES, len(MINIGAMES))
+            pool = CASTLE_GAMES if self.castle else MINIGAMES  # hai bàn không chung trò nào
+            self.bag = self.rng.sample(pool, len(pool))
         self.introduce(self.bag.pop())
 
     def introduce(self, cls):
