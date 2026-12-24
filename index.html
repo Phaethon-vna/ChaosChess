@@ -403,6 +403,7 @@ body.visiting #card { visibility: hidden; }
 @keyframes float { 0% { opacity: 0; translate: -14px 0; } 12%, 65% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 -12px; } }
 @media (prefers-reduced-motion: reduce) { @keyframes float { 0%, 90% { opacity: 1; } 100% { opacity: 0; } } }
 #bag { position: fixed; left: 12px; bottom: 18px; display: flex; gap: 8px; }
+#bag:is(:hover, :focus-within) { z-index: 7; } /* bảng giải thích món đồ nằm trên nút chat */
 #bag.remind::before { content: attr(data-hint); position: absolute; left: 0; bottom: 100%; margin-bottom: 8px; padding: 2px 14px; border-radius: 14px; background: var(--accent); color: #fff; font-weight: 800; font-size: 17px; white-space: nowrap; animation: nudge .7s ease-in-out infinite alternate; }
 #bag.remind .slot:not(:disabled, [aria-disabled=true]) { animation: glow .7s ease-in-out infinite alternate; }
 @keyframes nudge { to { translate: 0 -5px; } }
