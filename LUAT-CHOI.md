@@ -6,12 +6,27 @@ Bản ngắn gọn để đọc trước khi chơi. Trong game, bấm nút **?**
 
 Có 2 cách thắng:
 
-1. **Giàu nhất khi hết vòng.** Tài sản gồm tiền mặt, giá trị đất và nhà, gia đình (vợ chồng, con), trừ đi nợ. Chủ phòng chọn ván dài 10, 20, 30 hoặc 40 vòng.
+1. **Giàu nhất khi hết vòng.** Tài sản gồm tiền mặt, giá trị đất và nhà, gia đình (vợ chồng, con), trừ đi nợ. Chủ phòng chọn ván dài từ 10 tới 100 vòng.
 2. **Là người cuối cùng chưa phá sản.**
+
+### Tùy chỉnh ván
+
+Ở phòng chờ, chủ phòng bấm **Tùy chỉnh ván**, cả phòng đều thấy luật đang chọn. Mỗi bàn nhớ riêng luật của mình và giữ cho các ván sau, tới khi tắt máy chủ. Các con số trong những mục còn lại là mức mặc định.
+
+| Luật | Các mức | Mặc định |
+|---|---|---|
+| Số vòng | 10, 20, 30, 40, 50, 60, 70, 80, 100, không giới hạn | Ba đảo 20, Trung Cổ không giới hạn |
+| Vốn đầu ván | $1000, $1500, $2000, $3000, $4000, $5000, $7000, $10000 | $3000 |
+| Mỗi lượt | 10, 15, 25, 40, 60, 90 giây để đổ xúc xắc; lúc mua đất, ra giá, chọn nghề thì dài ngắn theo cùng tỉ lệ | 25 giây |
+| Mini game | không có, mỗi vòng, hoặc 2, 3, 4, 5 vòng một lần | Ba đảo mỗi vòng, Trung Cổ 3 vòng |
+| Bộ để thắng (Trung Cổ) | 1, 2, 3, 4 bộ | 2 bộ |
+| Thời loạn (Trung Cổ) | có, không có | có |
+
+Bàn Trung Cổ mà đặt số vòng thì vẫn thắng sớm được bằng bộ màu hoặc gia đình; hết vòng mà chưa ai thắng thì người giàu nhất thắng.
 
 ### Chế độ Vô hạn
 
-Chủ phòng chọn **Vô hạn** thay cho số vòng. Ván không có vòng cuối, không tính ai giàu nhất. Chỉ thắng bằng một trong 2 cách:
+Chủ phòng chỉnh số vòng thành **Không giới hạn**. Ván không có vòng cuối, không tính ai giàu nhất. Chỉ thắng bằng một trong 2 cách:
 
 1. **Là người cuối cùng chưa phá sản.**
 2. **Cuộc đời viên mãn:** cùng lúc có đủ 5 mốc **Kết hôn**, **Có con**, **Từng mở quán** (quán ế đóng cửa vẫn tính), **Có nhà** (một ô đất có ít nhất một căn nhà) và **Dư dả** (tiền mặt từ $5000).

@@ -208,7 +208,6 @@ input[type=text], select { width: 100%; border: 2px solid var(--line); border-ra
 .seat .hint { white-space: nowrap; }
 .seat .face { width: 42px; height: 42px; }
 .seat.empty { justify-content: center; border-style: dashed; background: none; padding: 4px; color: #8a7462; }
-.setup { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 14px; }
 .rounds { display: flex; padding: 4px; gap: 3px; border-radius: 20px; background: var(--line); }
 .rounds button { box-shadow: none; background: none; padding: 6px 13px; border-radius: 16px; }
 .modes { width: fit-content; margin: 0 auto; }
@@ -219,7 +218,13 @@ input[type=text], select { width: 100%; border: 2px solid var(--line); border-ra
 .heroes img { width: 68px; height: 68px; }
 .pl .lord { margin-left: 6px; padding: 0 7px; border-radius: 9px; background: #ffe7a6; font-size: 13px; font-weight: 800; color: #8a5600; } .pl .lord.hot { background: #ff7a4d; color: #fff; }
 .rounds button[aria-pressed=true] { background: #fff; box-shadow: 0 2px 0 #5b463633; }
-.setup .main { padding: 10px 34px; font-size: 22px; }
+#action.lobby .btns { align-items: center; }
+#action.lobby .main { padding: 10px 34px; font-size: 22px; }
+.rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 8px; }
+.rule { display: grid; grid-template-columns: minmax(0, 1fr) 34px 116px 34px; align-items: center; gap: 4px; padding: 5px 6px 5px 14px; border-radius: 20px; background: #fff; border: 3px solid var(--line); text-align: left; font-size: 15px; line-height: 1.15; }
+.rule b { text-align: center; }
+.rule button { padding: 2px 0; font-size: 20px; }
+.rule.new { border-color: #ffb300; background: #fff6dc; }
 .drills { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 7px; }
 .drills button { padding: 7px 6px; font-size: 14px; background: var(--c); overflow: hidden; text-overflow: ellipsis; }
 #action.over { left: auto; right: 24px; top: 50%; bottom: auto; transform: translateY(-50%); width: 400px; gap: 10px; padding: 18px; }
@@ -354,7 +359,6 @@ body.visiting #card { visibility: hidden; }
   body:is([data-phase=lobby], [data-phase=over], [data-phase=intro], [data-phase=jobs]) #chat { top: 130px; bottom: auto; }
   .seats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #action.lobby { max-height: 62vh; gap: 9px; padding: 10px 12px 14px; }
-  .setup { gap: 8px; }
   #action.over { left: 50%; right: auto; top: auto; bottom: 10px; transform: translateX(-50%); width: 94vw; max-width: 440px; padding: 12px; gap: 7px; max-height: 60vh; overflow-y: auto; }
   .keys { gap: 12px; padding: 0 0 4px; }
   .wasd { grid-template-columns: repeat(3, 32px); }
@@ -476,6 +480,7 @@ td:last-child { text-align: right; }
 <div id="help" class="panel" role="dialog" aria-label="Luật chơi" hidden>
   <h2>Chơi thế nào?</h2>
   <p><b>Thắng</b> Giàu nhất khi hết vòng, hoặc là người duy nhất chưa phá sản.</p>
+  <p><b>Tùy chỉnh ván</b> Ở phòng chờ, chủ phòng bấm <b>Tùy chỉnh ván</b> để chọn số vòng, vốn đầu ván, thời gian mỗi lượt, bao nhiêu vòng một mini game; bàn Trung Cổ còn chọn được số bộ màu để thắng và có thời loạn hay không. Các con số bên dưới là mức mặc định.</p>
   <p><b>Bàn Trung Cổ</b> Cờ tỷ phú quanh lâu đài: một vòng 52 ô, mười bộ màu, mỗi bộ 3 ô, không giới hạn vòng. Thắng khi làm được một trong hai việc. <b>Hai bộ màu</b>: vừa nắm đủ hai bộ là thắng luôn, không cần xây nhà. <b>Gia đình hạnh phúc</b>: cùng lúc đã kết hôn, có hai con, quán đang mở, có một khách sạn và $10000 tiền mặt. Số phần trăm dưới tên là tiến độ gia đình, đủ 100% là thắng. <b>Ô Số phận</b> rút bộ bài Cuộc đời: có lá đẩy tiến độ lên, có lá kéo xuống, có lá giành vợ chồng, con hay quán của người đang dẫn đầu. Ai sắp thắng thì cả bàn được báo trước. Người duy nhất chưa phá sản cũng thắng.</p>
   <p><b>Chiếm đất ở Trung Cổ</b> Dừng ở đất người khác thì trả thuê, rồi đưa chủ thêm gấp đôi giá trị đất và nhà là lấy luôn, chủ không cản được. Bộ đã đủ màu thì không ai chiếm được. Ô vừa bị chiếm được yên 2 vòng.</p>
   <p><b>Tiền thuê ở Trung Cổ</b> Mỗi vòng mọi tiền thuê tăng thêm 5% so với vòng đầu, vòng 21 là gấp đôi. Chủ đất luôn nhận đủ: ai vỡ nợ thì nhà vua trả thay phần thiếu. Trước vòng 30 thì người đó được cứu trợ và khoản này cộng vào nợ. Từ vòng 30 hết cứu trợ, hết hồi sinh: vỡ nợ là bị loại hẳn.</p>

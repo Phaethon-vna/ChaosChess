@@ -47,7 +47,15 @@ FORKS = [3, 3, 3]  # số ngã rẽ nhiều nhất ở mỗi tầng
 JAIL, ARENA, GOJAIL = 10, 20, 30  # ba ô cố định của tầng 1
 RIDE = {"ladder": 100, "slide": 50}  # phí đi cáp treo, cầu trượt; tiền vào rương kho báu chung
 LINKS = [(6, 2), (5, 2)]  # số cáp treo lên, cầu trượt xuống giữa tầng 1-2 và 2-3; lên nhiều hơn xuống để không ai kẹt ở tầng thấp
-SETS_WIN = 2  # Trung Cổ: đủ chừng này bộ màu là thắng ngay, không cần nhà
+RULES = {  # chủ phòng tự chỉnh ở phòng chờ: khóa -> (mặc định Ba đảo, mặc định Trung Cổ, các mức chọn được); mặc định None là bàn đó không có
+    "rounds": (20, 0, (10, 20, 30, 40, 50, 60, 70, 80, 100, 0)),  # 0 là không giới hạn vòng
+    "money": (START_MONEY, START_MONEY, (1000, 1500, 2000, 3000, 4000, 5000, 7000, 10000)),
+    "time": (25, 25, (10, 15, 25, 40, 60, 90)),  # số giây để đổ xúc xắc; các lúc chờ người khác quyết định co giãn theo
+    "mini": (1, 3, (0, 1, 2, 3, 4, 5)),  # chừng này vòng một mini game, 0 là không có; các vòng khác giữ thứ tự đi cũ
+    "sets": (None, 2, (1, 2, 3, 4)),  # đủ chừng này bộ màu là thắng ngay, không cần nhà
+    "eras": (None, 1, (0, 1)),  # có thời loạn hay không
+}
+THINK = {"jobs", "order", "roll", "buy", "fork", "ask", "price", "bid", "rose"}  # những lúc chờ người chơi quyết định
 CITIES = [6, 5, 7]  # số bộ màu ở mỗi tầng, mỗi bộ ba thành phố
 
 # Cuộc đời: nghề -> (lương mỗi vòng, tài riêng). Tài càng mạnh thì lương càng thấp
@@ -63,7 +71,7 @@ JOBS = {
     "Môi giới nhà đất": (280, "Mua đất rẻ hơn 25%"),
     "Nông dân": (280, "Đất sinh tiền gấp rưỡi"),
     "Shipper": (280, "Qua ô đầu tầng được thêm $300"),
-    "Ca sĩ phòng trà": (260, "Tiền thưởng mini game gấp đôi"),
+    "Ca sĩ phòng trà": (260, "Tiền thưởng mini game nhân {n}"),
     "Ảo thuật gia": (180, "Mỗi vòng 50% biến ra một món đồ"),
     "Bán trà đá": (280, "Chạm mặt ai cũng bán được trà, thu $150"),
     "Giáo viên": (240, "Thâm niên: mỗi vòng lương tăng thêm $15"),
@@ -318,7 +326,6 @@ CASTLE_RISE = 0.05  # mỗi vòng mọi tiền thuê ở bàn Trung Cổ tăng t
 CASTLE_LATE = 30  # bàn Trung Cổ từ vòng này hết cứu trợ, hết hồi sinh: vỡ nợ là bị loại hẳn
 COACH, COACH_RENT = 400, 75  # bến xe ngựa: giá mua; tiền thuê khi chủ có một bến, thêm mỗi bến lại gấp đôi
 WORKS, WORKS_RENT = 300, (12, 30)  # Cối Xay Kent và Máng Thames: giá mua; tiền thuê gấp mấy lần xúc xắc khi chủ có một, có cả hai
-MINI_EVERY = 3  # bàn Trung Cổ chừng này vòng mới có một mini game; các vòng khác giữ thứ tự đi cũ
 ERA_FROM, ERA_LEN, ERA_MAX = 5, 8, 4  # bàn Trung Cổ từ vòng này, cứ chừng này vòng lại đổi một thời loạn, trước đó chỉ có chuyện nhẹ; qua chừng này thời thì Loạn luật tới hết ván cho mau xong
 # Mỗi thời loạn đánh vào một kiểu chơi và chỉ rút tình huống của nó, thứ tự mỗi ván một khác nên không kế hoạch nào dùng được cả ván: hình, tên, lời dặn, tình huống
 STEAM, WITCH_FINE, ROSE_GAP, ROSE_BET = 0.15, 0.25, 2, 200  # thời căng: tiền thuê cộng thêm mỗi vòng; phần tiền mặt người bị tố là phù thủy mất cuối vòng; mấy vòng chọn hoa một lần, cược bao nhiêu (nhân hệ số life_k)
@@ -725,14 +732,34 @@ class Game:
         self.players = []
         self.dirty = True
         self.bag = []
+        self.picked = [{k: r[side] for k, r in RULES.items() if r[side] is not None} for side in (0, 1)]  # luật đang chỉnh của từng bàn, giữ qua các ván
         self.reset()
 
     castle = False
 
+    @property
+    def rules(self):
+        return self.picked[self.castle]
+
+    def tune(self, key, value):
+        """Phòng chờ: chủ phòng chỉnh một luật của bàn đang chọn; key None là về hết mặc định."""
+        if self.phase != "lobby":
+            return
+        if key is None:
+            self.rules.update({k: RULES[k][self.castle] for k in self.rules})
+        elif isinstance(key, str) and key in self.rules and type(value) is int and value in RULES[key][2]:
+            self.rules[key] = value
+        self.dirty = True
+
+    @property
+    def limit(self):
+        """Hết vòng này thì ai giàu nhất thắng, 0 là không giới hạn. Bàn Trung Cổ có giới hạn thì vẫn thắng sớm được."""
+        return self.cap if self.endless else self.rounds
+
     def reset(self):
         """Về phòng chờ; chỉ giữ người còn kết nối."""
         self.players = [p for p in self.players if p["on"] and not p.get("bot")]
-        self.phase, self.turn, self.round, self.rounds, self.endless = "lobby", 0, 1, 10, False
+        self.phase, self.turn, self.round, self.rounds, self.endless, self.cap = "lobby", 0, 1, 10, False, 0
         self.lay(self.castle)  # ván sau vẫn bàn đang chọn
         self.dice, self.doubles, self.msg, self.icon = [1, 1], 0, "", ""
         self.mini, self.result, self.offer = None, None, None
@@ -787,14 +814,16 @@ class Game:
     def job(self, j):
         """Nghề như người chơi thấy: [tên, lương, tài riêng]."""
         name, perk = anhquoc.JOBS[j] if self.castle else (j, JOBS[j][1])
+        if "{n}" in perk:
+            perk = perk.replace("{n}", str(1 + self.rules["mini"])) if self.rules["mini"] else "Ván này không có mini game nên không có tài lẻ"
         return [name, JOBS[j][0], perk]
 
     @property
     def mini_due(self):
-        return not self.castle or (self.round - 1) % MINI_EVERY == 0
+        return self.rules["mini"] > 0 and (self.round - 1) % self.rules["mini"] == 0
 
     def jobs(self):
-        """Các nghề của bàn này; bàn Trung Cổ không có cáp treo, đất không tự sinh tiền và ít loại thuế nên vắng ba nghề."""
+        """Các nghề của bàn này; bàn Trung Cổ không có cáp treo, đất không tự sinh tiền và ít loại thuế nên vắng ba nghề. Còn đúng 16 nghề, vừa đủ chia bốn người."""
         return [j for j in JOBS if not (self.castle and j in ("Phi công", "Nông dân", "Kế toán"))]
 
     def add_player(self, name, **extra):
@@ -814,19 +843,19 @@ class Game:
         for k, p in enumerate(self.players):
             pick = deal[k * PICKS:][:PICKS]
             self.employ(p, pick[0])
-            p.update(pick=pick, money=START_MONEY, pos=0, skip="", fly=False, out=False, ready=False,
+            p.update(pick=pick, money=self.rules["money"], pos=0, skip="", fly=False, out=False, ready=False,
                      married=False, kids=0, shop=0, opened=False, debt=0, since=0, due=0, revived=False, back=0, tries=0, immune=False,  # immune: vừa dính vật phẩm, chưa bị nhắm tiếp được; since: vòng bắt đầu mang nợ; due: vòng cuối cùng chưa bị phạt; revived: đã dùng lần hồi sinh chưa
                      items=[self.draw_item() for _ in range(START_ITEMS)], boost=False, bought=False, calls=0,  # đã mua được mảnh cuối chưa; từ vòng nào được trả giá tiếp
                      stats=dict.fromkeys(AWARDS, 0), titles=[], wins=0)  # tên giải bí mật đã nhận; số mini game về nhất
 
     def start(self, rounds, castle=False):
         """rounds = 0 là chế độ Vô hạn: không hết vòng, chỉ thắng bằng phá sản cả bàn hoặc Cuộc đời viên mãn.
-        castle: chế độ Trung Cổ, cũng không hết vòng, thắng bằng hai bộ màu hoặc Gia đình hạnh phúc."""
+        castle: chế độ Trung Cổ, thắng bằng đủ bộ màu hoặc Gia đình hạnh phúc; rounds khác 0 thì hết chừng đó vòng ai giàu nhất thắng."""
         if castle != self.castle:
             self.lay(castle)
         self.seat()
         self.endless = castle or not rounds
-        self.rounds = HORIZON if self.endless else rounds
+        self.rounds, self.cap = HORIZON if self.endless else rounds, rounds
         self.msg = "Chọn nghề trước khi khởi hành"
         self.wait("jobs", 30, self.open)
 
@@ -983,7 +1012,7 @@ class Game:
         if self.round == 1:
             soon = self.rng.choice(["war", "broke", "lost"])  # chưa ai có nhà và gia đình thì hai thời kia chẳng phá được gì
             calm, (hot, peak) = self.rng.choice([k for k in ERAS if k not in (soon, "lawless", *TENSE)]), self.rng.sample(TENSE, 2)
-            self.eras = [soon, hot, calm, peak, "lawless"]  # một thời phá, một thời căng, cứ thế dồn lên
+            self.eras = [soon, hot, calm, peak, "lawless"] if self.rules.get("eras") else []  # một thời phá, một thời căng, cứ thế dồn lên
             self.stir(self.rng.choice([k for k in OPENING if not self.castle or k in anhquoc.YEARS]))
         else:
             self.isle_event() if not self.castle and self.rng.random() < isle else self.stir()
@@ -1022,6 +1051,8 @@ class Game:
     def wait(self, phase, secs, then):
         if phase == "show":
             secs *= SHOW
+        elif phase in THINK and secs >= 5:  # máy và người vắng mặt chỉ được chờ một hai giây, giữ nguyên
+            secs *= self.rules["time"] / RULES["time"][0]
         self.phase, self.total, self.then = phase, secs, then
         self.deadline = self.now + secs
         self.dirty = True
@@ -1503,6 +1534,8 @@ class Game:
         elif kind == "gojail":
             self.msg = f"{name} bị bắt vào tù!"
             self.go_jail()
+        elif kind == "arena" and not self.rules["mini"]:
+            self.msg = f"{name} tới Đấu trường, nhưng ván này không có mini game"
         elif kind == "arena":
             self.msg = f"{name} mở Đấu trường! Tất cả vào mini game"
             return self.wait("show", 2.5, lambda: self.next_turn(force_mini=True))
@@ -2728,7 +2761,7 @@ class Game:
                 extra += f" · khiên của {p['name']} mục mất"
         news = (" · Từ vòng này hết cứu trợ, hết hồi sinh: vỡ nợ là bị loại hẳn!" if self.castle and self.round == CASTLE_LATE else "") + extra + self.levy()
         for p in self.players:
-            if p["out"] and p["back"] and self.round >= p["back"] and (self.endless or self.round <= self.rounds) and not self.duel:
+            if p["out"] and p["back"] and self.round >= p["back"] and (not self.limit or self.round <= self.limit) and not self.duel:
                 p.update(out=False, revived=True, skip="")
                 self.lend(p)
                 news += f" · {p['name']} HỒI SINH với ${RESCUE} tiền nợ!"
@@ -2816,7 +2849,8 @@ class Game:
         o["top"], o["need"] = [k, amount], amount + max(10, o["ask"] // 10)
         o["bids"].append(o["top"])
         self.msg = f"{self.players[k]['name']} ra giá ${amount}"
-        self.wait("bid", max(5, self.deadline - self.now), self.hammer)  # ra giá phút chót thì người khác vẫn kịp trả lời
+        self.deadline = max(self.deadline, self.now + 5)  # ra giá phút chót thì người khác vẫn kịp trả lời
+        self.total, self.dirty = self.deadline - self.now, True
         self.call()
 
     def fold(self, k):
@@ -2946,8 +2980,8 @@ class Game:
         if not self.endless or len(alive) < 2:
             return None
         for k in alive:
-            if self.castle and self.solid(k) >= SETS_WIN:
-                return [k, f"Lãnh chúa: nắm trong tay {SETS_WIN} bộ màu"]
+            if self.castle and self.solid(k) >= self.rules["sets"]:
+                return [k, f"Lãnh chúa: nắm trong tay {self.rules['sets']} bộ màu"]
             if self.round >= WIN_FROM and all(self.goals(k)):
                 return [k, "Gia đình hạnh phúc: có đôi có cặp, con đàn cháu đống, quán đông, khách sạn và tiền đầy két" if self.castle else "Cuộc đời viên mãn: có gia đình, con, quán, nhà và tiền tiết kiệm"]
         return None
@@ -2960,9 +2994,9 @@ class Game:
                 continue
             got = self.goals(k) if self.endless else []
             names = ["kết hôn", f"{KIDS_WIN} con", "quán đang mở", "khách sạn", f"${CASTLE_SAVINGS} tiền mặt"] if self.castle else [n.lower() for n in LIFE_GOALS]
-            lack = [js[0] for gr, js in self.sets(k)[1].items() if gr < len(CASTLE)] if self.castle and self.solid(k) == SETS_WIN - 1 else []
+            lack = [js[0] for gr, js in self.sets(k)[1].items() if gr < len(CASTLE)] if self.castle and self.solid(k) == self.rules["sets"] - 1 else []
             if lack:
-                out.append([k, f"thêm {' hoặc '.join(self.tiles[j]['name'] for j in lack)} là đủ {SETS_WIN} bộ màu, thắng"])
+                out.append([k, f"thêm {' hoặc '.join(self.tiles[j]['name'] for j in lack)} là đủ {self.rules['sets']} bộ màu, thắng"])
             if sum(got) == len(names) - 1:
                 out.append([k, f"thiếu {names[got.index(False)]} là {'thắng' if self.castle else 'viên mãn'}"])
         return out
@@ -3011,9 +3045,9 @@ class Game:
             self.trade()
             self.payday()
             self.queue = sorted((i for i, p in enumerate(self.players) if not p["out"]), key=lambda i: self.order.index(i) if i in self.order else len(self.players))  # người vừa hồi sinh đi sau
-            self.wait("show", 3, self.start_mini if len(self.queue) > 1 else self.finish)
+            self.wait("show", 3, self.finish if len(self.queue) < 2 else (lambda: self.start_mini(True)) if force_mini else self.start_mini)
         elif force_mini:
-            self.start_mini()
+            self.start_mini(True)
         else:
             self.turn = self.queue.pop(0)
             self.begin_roll()
@@ -3230,8 +3264,8 @@ class Game:
         self.dirty = True
 
     # ---- mini game ----
-    def start_mini(self):
-        if not self.mini_due:
+    def start_mini(self, forced=False):
+        if not (forced or self.mini_due):
             self.ranking, self.locked = [], None
             return self.after_mini()
         if not self.bag:
@@ -3292,7 +3326,7 @@ class Game:
                 self.players[poor]["money"] += bet[3]
         for i, place in alive.items():
             p = self.players[i]
-            gain = int(REWARDS[place] * PRIZE[self.heat()]) * (1 + (MINI_EVERY if self.castle else 1) * (p["job"] == "Ca sĩ phòng trà"))
+            gain = int(REWARDS[place] * PRIZE[self.heat()]) * (1 + self.rules["mini"] * (p["job"] == "Ca sĩ phòng trà"))
             p["money"] += gain
             lucky = place == 0 and any(alive.values())  # chỉ hạng nhất; cả bàn hòa thì thôi
             p["wins"] += lucky
@@ -3305,7 +3339,7 @@ class Game:
         if self.drill:
             return self.reset()
         self.msg = ""
-        if self.round > self.rounds and not self.endless:
+        if self.limit and self.round > self.limit:
             return self.finish()
         if self.ranking:  # đi theo xếp hạng; người thắng đã đi trong vòng này rồi thì được thêm một lượt
             w = self.vip = self.ranking[0]
@@ -3320,7 +3354,8 @@ class Game:
     def public(self):
         keys = ("name", "char", "hero", "skin", "hat", "gear", "color", "av", "money", "pos", "skip", "fly", "out", "on", "ready", "job", "salary", "married", "kids", "shop", "debt", "due", "revived", "back", "immune", "items", "boost", "titles", "wins")
         out = {
-            "phase": self.phase, "turn": self.turn, "round": self.round if self.endless else min(self.round, self.rounds), "rounds": self.rounds, "endless": self.endless, "long": self.long, "castle": self.castle,
+            "phase": self.phase, "turn": self.turn, "round": min(self.round, self.limit or self.round), "rounds": self.rounds, "limit": self.limit, "rules": self.rules,
+            "levels": {k: [RULES[k][self.castle], *RULES[k][2]] for k in self.rules} if self.phase == "lobby" else None, "endless": self.endless, "long": self.long, "castle": self.castle,
             "drill": self.drill, "paused": self.paused, "left": max(0, self.deadline - self.now) if self.deadline is not None else None, "total": self.total,
             "tiles": self.tiles, "dice": self.dice, "first": self.first, "msg": self.msg, "icon": self.icon, "art": self.art, "tale": self.tale, "meet": self.meet, "at": self.at, "path": self.path, "owner": self.owner, "level": self.level,
             "treasure": [self.treasure, self.pot], "used": self.used, "heat": self.heat(), "era": self.era and [*ERAS[self.era][:3]], "rose": self.rose and {"bet": self.rose["bet"], "done": list(self.rose["picks"]), "shown": [self.rose["picks"].get(i) for i in range(len(self.players))] if self.rose["shown"] else None}, "stake": self.stake() if self.phase not in ("lobby", "over") else None, "year": anhquoc.YEARS.get(self.twist) if self.castle else None, "again": self.again, "tribute": self.tribute, "twist": self.twist and [self.twist, *self.story(self.twist), *(ISLES[self.twist][4:] if self.twist in ISLES else [])], "locked": self.locked, "bets": self.bets, "fx": self.fx, "offer": self.offer, "wish": self.wishes(), "sites": self.sites(), "result": self.result,

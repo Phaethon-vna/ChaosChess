@@ -11,7 +11,7 @@ JOBS = {
     "Thầy bói": ("Phù thủy xứ Wales", "Rút Cáo thị nào cũng được thêm $200"),
     "Môi giới nhà đất": ("Nam tước", "Mua đất rẻ hơn 25%"),
     "Shipper": ("Phu xe ngựa", "Qua Cổng London được thêm $300"),
-    "Ca sĩ phòng trà": ("Thi sĩ hát rong", "Tiền thưởng mini game gấp bốn"),
+    "Ca sĩ phòng trà": ("Thi sĩ hát rong", "Tiền thưởng mini game nhân {n}"),
     "Ảo thuật gia": ("Học trò Merlin", "Mỗi vòng 50% biến ra một món đồ"),
     "Bán trà đá": ("Chủ quán rượu", "Chạm mặt ai cũng bán được rượu, thu $150"),
     "Giáo viên": ("Thầy tu chép sách", "Thâm niên: mỗi vòng lương tăng thêm $15"),

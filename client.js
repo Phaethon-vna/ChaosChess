@@ -36,7 +36,7 @@ function chooseMusic(now) {
     return setMusic(["grass", "dusk", "ice"][theme.land], { quiet, speed: snap.dur - snap.time < 10 ? 1.15 : 1 }); // mười giây cuối nhanh hẳn lên
   }
   const place = tiles[(S.players[S.you] ?? S.players[S.turn])?.pos]?.tier ?? 0; // mỗi đảo một bài, theo chỗ mình đang đứng
-  const last = S.round >= S.rounds && !S.endless;
+  const last = S.limit && S.round >= S.limit;
   setMusic(["jungle", "sea", "snow"][place], { quiet, place, theme: last, speed: last ? 1.12 : 1 });
 }
 /** Playlist SoundCloud của phòng: thanh phát chính thức của SoundCloud, mỗi máy tự phát, chạy suốt cả ván; không phát được thì nhạc của game chạy như thường. */
@@ -2884,7 +2884,30 @@ document.addEventListener("pointerdown", (e) => {
 });
 for (const t of ["pointerup", "pointercancel", "blur"]) addEventListener(t, () => holding && release());
 
-let rounds = 20, drilling = false; // số vòng đang chọn; danh sách mini game để tập có đang mở không
+let tuning = false, drilling = false; // bảng tùy chỉnh ván, danh sách mini game để tập có đang mở không
+const RULES = { // luật chủ phòng chỉnh được: tên và cách đọc giá trị; các mức nằm ở RULES trong game.py
+  rounds: ["Số vòng", (v) => (v ? `${v} vòng` : "Không giới hạn")],
+  money: ["Vốn đầu ván", (v) => `$${v}`],
+  time: ["Mỗi lượt", (v) => `${v} giây`],
+  mini: ["Mini game", (v) => (v > 1 ? `${v} vòng một lần` : v ? "Mỗi vòng" : "Không có")],
+  sets: ["Bộ để thắng", (v) => `${v} bộ`],
+  eras: ["Thời loạn", (v) => (v ? "Có" : "Không có")],
+};
+/** Cách thắng và các luật đang chọn, để cả phòng cùng thấy trước khi vào ván. */
+function rulesHint() {
+  const n = S.rules.rounds;
+  const goal = S.castle ? `Thắng bằng ${S.rules.sets} bộ màu hoặc Gia đình hạnh phúc${n ? `, hết ${n} vòng thì ai giàu nhất thắng` : ""}` : n ? `Ai giàu nhất sau ${n} vòng thì thắng` : "Không giới hạn vòng: thắng bằng phá sản cả bàn hoặc Cuộc đời viên mãn";
+  return el("p", { className: "hint" }, goal, el("br"), Object.entries(S.rules).filter(([k]) => k !== "rounds" && k !== "sets").map(([k, v]) => `${RULES[k][0]}: ${RULES[k][1](v).toLowerCase()}`).join(" · "));
+}
+/** Bảng chỉnh luật của chủ phòng: mỗi luật một hàng, hai nút lùi và tiến một mức; mức khác mặc định thì tô vàng. */
+function rulesPanel() {
+  const rows = Object.entries(S.rules).map(([k, v]) => {
+    const [base, ...levels] = S.levels[k], [name, read] = RULES[k], at = levels.indexOf(v);
+    const step = (d, sign, word) => el("button", { type: "button", textContent: sign, ariaLabel: `${name}: ${word}`, disabled: !(at + d in levels), onclick: () => send({ t: "rule", k, v: levels[at + d] }) });
+    return el("div", { className: `rule${v === base ? "" : " new"}` }, el("span", { textContent: name }), step(-1, "‹", "giảm"), el("b", { textContent: read(v) }), step(1, "›", "tăng"));
+  });
+  return el("div", { className: "rules" }, ...rows);
+}
 let picked = null; // ô đồ đang chờ chọn mục tiêu
 let building = false; // đang mở danh sách ô xây được nhà
 let wishing = null; // ô đất đang chọn giá để hỏi mua
@@ -3270,7 +3293,7 @@ function renderHud() {
   const best = Math.max(...S.players.map((p) => (p.out ? -1 : p.worth))); // vương miện: người giàu nhất
   $("#players").hidden = !playing;
   if (playing) $("#players").replaceChildren(...S.players.map((p, i) => {
-    const status = p.out ? (p.back && (S.endless || p.back <= S.rounds) && S.players.filter((q) => !q.out).length > 2 ? `Phá sản, trở lại vòng ${p.back}` : "Phá sản") : !p.on ? "Mất mạng" : p.skip === "jail" ? "Trong tù" : p.skip ? "Đóng băng" : "";
+    const status = p.out ? (p.back && (!S.limit || p.back <= S.limit) && S.players.filter((q) => !q.out).length > 2 ? `Phá sản, trở lại vòng ${p.back}` : "Phá sản") : !p.on ? "Mất mạng" : p.skip === "jail" ? "Trong tù" : p.skip ? "Đóng băng" : "";
     const info = el("div", { className: "info" }, el("div", { className: "row" }, el("b", {}, ...nameTag(p), p.worth === best && S.round > 1 ? pic("crown") : "", !mini && S.stake?.[0] === i ? Object.assign(pic(S.era[0]), { className: "pic mark", title: S.stake[1], alt: S.stake[1] }) : "", !mini && p.immune && !p.out ? Object.assign(pic("shield"), { title: "Đang được miễn vật phẩm", alt: "Miễn vật phẩm" }) : ""), el("span", { className: "money", id: `m${i}`, textContent: mini ? "" : "$" + p.money })));
     const d = el("div", { className: `pl${!S.mini && i === S.turn ? " turn" : ""}${p.on && !p.out ? "" : " off"}`, }, faceOf(i), info);
     d.style.setProperty("--c", COLORS[i]);
@@ -3280,7 +3303,7 @@ function renderHud() {
       s.style.setProperty("--g", GROUPS[tiles[set[0]].group]);
       return s;
     })));
-    if (!mini && p.goals) info.append(el("div", { className: "goals", title: S.castle ? "Gia đình hạnh phúc" : "Cuộc đời viên mãn" }, ...(S.castle ? HOME_GOALS : LIFE_GOALS).map(([icon, what], k) => Object.assign(pic(icon), { className: `pic${p.goals[k] ? " on" : ""}`, title: `${what}${p.goals[k] ? " ✓" : ""}`, alt: what })), el("span", { textContent: S.castle ? `${p.life}%` : `${p.goals.filter(Boolean).length}/5` }), S.castle && !mini && p.solid ? el("span", { className: `lord${p.solid > 1 ? " hot" : ""}`, title: "Số bộ màu đang đủ", textContent: `${p.solid}/2 bộ` }) : ""));
+    if (!mini && p.goals) info.append(el("div", { className: "goals", title: S.castle ? "Gia đình hạnh phúc" : "Cuộc đời viên mãn" }, ...(S.castle ? HOME_GOALS : LIFE_GOALS).map(([icon, what], k) => Object.assign(pic(icon), { className: `pic${p.goals[k] ? " on" : ""}`, title: `${what}${p.goals[k] ? " ✓" : ""}`, alt: what })), el("span", { textContent: S.castle ? `${p.life}%` : `${p.goals.filter(Boolean).length}/5` }), S.castle && !mini && p.solid ? el("span", { className: `lord${p.solid >= S.rules.sets ? " hot" : ""}`, title: "Số bộ màu đang đủ", textContent: `${p.solid}/${S.rules.sets} bộ` }) : ""));
     if (!mini) info.append(el("div", { className: "row hint" },
       el("span", { textContent: status || `Tổng ${cash(p.worth)}` }),
       el("span", {}, ...p.items.map(pic))));
@@ -3292,7 +3315,7 @@ function renderHud() {
   }));
   const me = S.players[S.you], [gold, pot] = S.treasure, on = playing && me;
   const far = !on ? "" : tiles[gold].tier !== tiles[me.pos].tier ? ` ở tầng ${tiles[gold].tier + 1}` : ` cách ${dist(me.pos, gold)} ô`;
-  $("#round").textContent = !playing ? "" : S.drill ? "Đang tập" : S.castle ? `Vòng ${S.round}` : S.endless ? `Vòng ${S.round} · Vô hạn` : S.round === S.rounds ? "Vòng cuối!" : `Vòng ${S.round}/${S.rounds}`;
+  $("#round").textContent = !playing ? "" : S.drill ? "Đang tập" : !S.limit ? `Vòng ${S.round}${S.castle ? "" : " · Vô hạn"}` : S.round === S.limit ? "Vòng cuối!" : `Vòng ${S.round}/${S.limit}`;
   $("#round").title = playing ? (S.era ? `${S.era[1]}: ${S.era[2]}` : `Nhịp ván: ${pace()}`) : "";
   $("#round").className = playing ? `heat${S.heat}` : "";
   const lasting = playing && !S.mini && S.phase !== "over" && S.twist?.[4];
@@ -3322,22 +3345,21 @@ function renderHud() {
       return s;
     })));
     const edit = el("button", { type: "button", textContent: S.castle ? "Đổi tên, màu đội" : "Đổi nhân vật", onclick: () => showJoin(true) });
-    if (S.castle) kids.push(el("div", { className: "heroes", role: "group", ariaLabel: "Chọn nhân vật" }, ...HEROES.map(([, title], k) => {
+    if (S.castle && !(host && tuning)) kids.push(el("div", { className: "heroes", role: "group", ariaLabel: "Chọn nhân vật" }, ...HEROES.map(([, title], k) => {
       const owner = S.players.findIndex((p) => p.hero === k), b = el("button", { type: "button", ariaPressed: owner === S.you, disabled: owner >= 0 && owner !== S.you, title: owner >= 0 && owner !== S.you ? `${name(owner)} đã chọn` : title, onclick: () => send({ t: "hero", k }) }, castReady ? heroPic(k) : "", title);
       if (owner >= 0) b.style.setProperty("--c", COLORS[owner]);
       return b;
     })));
     if (host) {
-      const go = btn("Bắt đầu", () => ({ t: "start", rounds }), true);
+      const go = btn("Bắt đầu", { t: "start" }, true);
       const mode = (on, name, title) => el("button", { type: "button", textContent: name, title, ariaPressed: S.castle === on, onclick: () => send({ t: "mode", castle: on }) });
       go.disabled = S.players.length < 2;
-      kids.push(el("div", { className: "rounds modes", role: "group", ariaLabel: "Bàn cờ" }, mode(false, "Ba đảo", "Ba tầng đảo nối nhau, giàu nhất thì thắng"), mode(true, "Trung Cổ", "Một vòng khép kín quanh lâu đài, không giới hạn vòng")));
-      kids.push(el("div", { className: "setup" },
-        S.castle ? el("p", { className: "hint", textContent: "Thắng bằng 2 bộ màu, hoặc Gia đình hạnh phúc" }) : el("div", { className: "rounds", role: "group", ariaLabel: "Số vòng" }, ...[10, 20, 30, 40, 0].map((n) => el("button", { type: "button", textContent: n ? `${n} vòng` : "Vô hạn", title: n ? "" : "Không giới hạn vòng: thắng bằng phá sản cả bàn hoặc Cuộc đời viên mãn", ariaPressed: n === rounds, onclick: () => { rounds = n; renderHud(); } }))), go));
-      kids.push(btns(edit, el("button", { type: "button", textContent: drilling ? "Đóng danh sách" : "Tập mini game", ariaExpanded: drilling, onclick: () => { drilling = !drilling; renderHud(); } })));
+      kids.push(el("div", { className: "rounds modes", role: "group", ariaLabel: "Bàn cờ" }, mode(false, "Ba đảo", "Ba tầng đảo nối nhau, giàu nhất thì thắng"), mode(true, "Trung Cổ", "Một vòng khép kín quanh lâu đài, thắng bằng bộ màu hoặc gia đình")));
+      kids.push(tuning ? rulesPanel() : rulesHint(), btns(go, ...(tuning ? [el("button", { type: "button", textContent: "Về mặc định", disabled: Object.entries(S.rules).every(([k, v]) => v === S.levels[k][0]), onclick: () => send({ t: "rule" }) })] : [])));
+      kids.push(btns(el("button", { type: "button", textContent: tuning ? "Đóng tùy chỉnh" : "Tùy chỉnh ván", ariaExpanded: tuning, onclick: () => { tuning = !tuning; renderHud(); } }), edit, el("button", { type: "button", textContent: drilling ? "Đóng danh sách" : "Tập mini game", ariaExpanded: drilling, onclick: () => { drilling = !drilling; renderHud(); } })));
       if (drilling) kids.push(el("div", { className: "drills" }, ...MINIS.map(([id, title]) => { const b = btn(title, { t: "practice", id }); b.style.setProperty("--c", THEMES[id].floor[0]); return b; })));
       if (go.disabled) kids.push(el("p", { className: "hint", textContent: "Cần ít nhất 2 người để bắt đầu" }));
-    } else kids.push(el("p", { textContent: `Chờ ${name(S.host)} bắt đầu…` }), btns(edit));
+    } else kids.push(rulesHint(), el("p", { textContent: `Chờ ${name(S.host)} bắt đầu…` }), btns(edit));
     if (S.players.length < 4) {
       const box = el("input", { type: "text", readOnly: true, value: inviteUrl, ariaLabel: "Địa chỉ mời bạn bè", onfocus: () => box.select() });
       const copy = el("button", { type: "button", textContent: "Chép" });

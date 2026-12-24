@@ -18,11 +18,12 @@ game.MEET = 0  # chạm mặt là ngẫu nhiên, có bài kiểm tra riêng; cá
 RING_TILES = sum(n for _, n in RINGS)
 
 
-def play(seed, n, money, rounds=10, castle=False):
+def play(seed, n, money, rounds=10, castle=False, rules=()):
     rng = random.Random(seed)
     g = Game(rng)
     for i in range(n):
         g.add_player(f"P{i}")
+    g.picked[castle].update(rules)
     g.start(rounds, castle)
     for p in g.players:
         p["money"] = money
@@ -58,7 +59,7 @@ def play(seed, n, money, rounds=10, castle=False):
         assert all(p["money"] >= 0 for p in g.players), "tiền âm"
         assert all(not g.players[o]["out"] for o in g.owner if o >= 0), "người phá sản còn đất"
     assert g.phase == "over", f"ván không kết thúc, kẹt ở {g.phase}"
-    assert minis or money < START_MONEY  # vốn thấp có thể phá sản ngay vòng đầu
+    assert minis or money < START_MONEY or rules  # vốn thấp có thể phá sản ngay vòng đầu
     return any(p["out"] for p in g.players)
 
 
@@ -970,6 +971,91 @@ def test_castle_two_sets():
     assert g.champ[0] == 0 and "2 bộ màu" in g.msg
     g.tick(g.deadline)
     assert g.phase == "over"
+
+
+def test_custom_rules():
+    """Chủ phòng chỉnh luật ở phòng chờ: chỉ nhận mức có sẵn, mỗi bàn nhớ riêng, giữ qua ván sau, vào ván rồi thì khóa."""
+    import server
+    class Conn:
+        player = writer = None
+        def send(self, _): ...
+    a, b = Conn(), Conn()
+    g = server.game = Game(random.Random(3))
+    for c, name in ((a, "A"), (b, "B")):
+        server.handle(c, {"t": "join", "name": name})
+    rule = lambda c, k, v: server.handle(c, {"t": "rule", "k": k, "v": v})
+    base = dict(g.rules)
+    assert all(v in g.public()["levels"][k][1:] for k, v in base.items()) and "sets" not in base
+    rule(b, "money", 5000)  # không phải chủ phòng
+    for k, v in (("money", 1), ("money", True), ("money", "5000"), ("money", None), ("sets", 1), ("x", 1), ([], 1)):
+        rule(a, k, v)
+    assert g.rules == base
+    rule(a, "money", 5000)
+    server.handle(a, {"t": "mode", "castle": True})
+    assert g.rules["money"] == START_MONEY and g.rules["sets"] == 2
+    for k, v in (("rounds", 30), ("money", 1000), ("time", 60), ("mini", 0), ("sets", 3), ("eras", 0)):
+        rule(a, k, v)
+    server.handle(a, {"t": "start"})
+    rule(a, "money", 7000)
+    assert g.endless and g.limit == 30 and g.rules["money"] == 1000 == g.players[0]["money"] and g.public()["levels"] is None
+    assert g.total == 72 and "không có mini game" in g.job("Ca sĩ phòng trà")[2]
+    g.wait("roll", 25, None)
+    assert g.total == 60
+    g.wait("roll", 1.5, None)  # máy và người vắng mặt không bị kéo dài
+    assert g.total == 1.5
+    g.wait("intro", 25, None)
+    assert g.total == 25
+    g.reset()
+    assert g.rules["sets"] == 3
+    server.handle(a, {"t": "rule"})
+    assert g.rules == {k: r[1] for k, r in game.RULES.items()}
+    server.handle(a, {"t": "mode", "castle": False})
+    assert g.rules["money"] == 5000
+    server.game = Game()
+
+
+def test_custom_rules_in_play():
+    """Trung Cổ có giới hạn vòng thì hết vòng là xong, thắng theo số bộ đã chọn, tắt được thời loạn và mini game; Đấu trường vẫn mở trận khi mini game thưa."""
+    g = castle_game()
+    g.cap, g.rules["sets"], g.rules["eras"] = 12, 3, 0
+    group = lambda k: [i for i, t in enumerate(g.tiles) if t.get("group") == k]
+    for i in group(0) + group(1):
+        g.owner[i] = 0
+    assert g.victor() is None and g.public()["limit"] == 12
+    for i in group(2):
+        g.owner[i] = 0
+    assert "3 bộ màu" in g.victor()[1]
+    g.owner, g.round = [-1] * len(g.tiles), 1
+    g.surprise()
+    assert g.eras == [] and g.era is None
+    g.round = 13
+    g.after_mini()
+    assert g.icon == "award" and g.champ is None and g.public()["round"] == 12  # quá vòng cuối thì trao giải rồi chốt hạng
+    g = started()
+    seen = []
+    g.introduce = lambda cls: seen.append(g.round)
+    for forced in (False, True):
+        g.rules["mini"], g.round, g.queue = 3, 2, [1, 2]
+        g.next_turn(force_mini=forced)
+    assert seen == [2]
+    g.rules["mini"], g.queue, g.order = 3, [], [0, 1, 2]  # Đấu trường ở lượt cuối vòng: vòng mới bắt đầu bằng mini game
+    g.next_turn(force_mini=True)
+    g.tick(g.deadline)
+    assert seen == [2, 3]
+    g.rules["mini"], g.cur["pos"] = 0, ARENA  # tắt mini game thì Đấu trường chỉ là ô nghỉ
+    g.land()
+    assert "không có mini game" in g.msg and g.then == g.end_turn
+
+
+def test_custom_full_castle_games():
+    """Ván chỉnh luật tới mức gắt vẫn chơi được tới hết."""
+    for rules in (dict(rounds=20, money=1000, mini=0, sets=1, eras=0), dict(rounds=20, money=10000, mini=5, sets=4)):
+        play(5, 4, rules["money"], rules["rounds"], True, rules)
+
+
+def test_custom_full_island_games():
+    for rules in (dict(rounds=10, money=1000, mini=0), dict(rounds=10, money=10000, mini=3)):
+        play(5, 4, rules["money"], rules["rounds"], False, rules)
 
 
 def test_castle_heroes():
@@ -2480,7 +2566,8 @@ def test_looks_match_client():
     city = set(re.findall(r'"([^"]+)": \[', props))
     assert {c[3] for c in CARDS} <= made and {c[3] for c in anhquoc.CARDS + anhquoc.MEETS} | {t[2] for t in anhquoc.TWISTS.values() if len(t) > 2} <= made | city | {"London"}
     client = (server.HERE / "client.js").read_text("utf8")
-    assert f"/{game.SETS_WIN} bộ`" in client and f"Thắng bằng {game.SETS_WIN} bộ màu" in client  # số bộ để thắng ghi thẳng trong client
+    shown = re.search(r"const RULES = \{.*?\n(.*?)\r?\n\};", client, re.S)[1]
+    assert re.findall(r"^  (\w+): \[", shown, re.M) == list(game.RULES)  # luật nào chỉnh được thì client phải có tên
     assert {t["name"] for t in game.make_castle() if t["type"] == "land"} <= city  # đổi tên đất thì phải đổi cả tên hình
     heroes = re.findall(r'\["(\w+)", ', re.search(r"export const HEROES = (.*?);", chars)[1])
     assert len(heroes) == game.HEROES > server.MAX_PLAYERS and all((server.HERE / "kit" / "cast" / f"{h}.glb").exists() for h in heroes)
