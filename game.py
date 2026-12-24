@@ -348,7 +348,7 @@ HEROES = 5  # số vai để chọn ở bàn Trung Cổ, phải nhiều hơn s�
 KIDS_WIN, CASTLE_SAVINGS = 2, 10000  # Gia đình hạnh phúc: số con và tiền mặt phải có
 TALE = 0.6  # Trung Cổ: ô Số phận không ra lá tiến (xem FATE_PUSH) thì khả năng này rút một lá Cuộc đời bất kỳ, còn lại là chuyện thường
 GAINS = {"match", "foundling", "twins", "pub", "elope", "nanny", "takeover", "widow"}  # lá đưa thẳng tới mốc kết hôn, con hoặc quán
-# Bộ bài Cuộc đời, lá nào cũng làm đổi tiến độ Gia đình hạnh phúc. Hình, tên, lời; {a} là người rút, {b} là người bị nhắm tới. Có thêm chữ thứ tư là lá cho chọn, đó là chữ trên nút
+# Bộ bài Cuộc đời, lá nào cũng làm đổi tiến độ Gia đình hạnh phúc. Hình, tên, lời; {a} là người rút, {b} là người bị nhắm tới, {s} và {t} là bạn đời của họ. Có thêm chữ thứ tư là lá cho chọn, đó là chữ trên nút; chữ thứ năm là nút từ chối, khi từ chối cũng có cái giá
 LIFE_DECK = {
     # tiến
     "match": ("heart", "Bà mối mát tay", "{a} được bà mối dắt thẳng tới nhà thờ cưới {s}, cả bàn mừng ${n}"),
@@ -375,7 +375,31 @@ LIFE_DECK = {
     "sellpub": ("tavern", "Có người hỏi mua quán", "Bán quán lấy ${n}. Quán đóng cửa thì mất mốc quán", "Bán quán"),
     "indenture": ("cap", "Gửi con đi học việc?", "Một đứa con dọn sang nhà thợ cả, bạn nhận ${n}", "Gửi đi"),
     "widow": ("heart", "Cưới người đã có con?", "Vừa có bạn đời, vừa có thêm một đứa con", "Cưới"),
+    # chuyện buồn
+    "fever": ("tomb", "Đêm sốt phát ban", "Cơn sốt đi qua phố, tới sáng nhà {a} vắng đi một tiếng cười. {a} mất một đứa con"),
+    "mother": ("cottage", "Người mẹ ruột trở lại", "Người phụ nữ ngoài cửa nhận ra vết bớt của đứa bé. {a} gói áo ấm cho con, đứng nhìn theo tới khi xe khuất hẳn"),
+    "debtors": ("jail", "Ngục Con Nợ", "Năm 1824, {a} vào ngục vì một món nợ nhỏ. Đứa con phải dán nhãn xi đánh giày kiếm sống, không về nhà nữa"),
+    "evac": ("station", "Chuyến tàu sơ tán", "Năm 1939, {a} đeo thẻ tên cho con rồi tiễn lên tàu về quê lánh bom. {n} vòng nữa con mới về"),
+    "sea": ("ship", "Con tàu không về", "Hải đội báo tàu đã chìm. {s} không về nữa, {a} nhận ${n} tiền tử tuất"),
+    "letter": ("shelves", "Lá thư trên bàn ăn", "{s} để lại chiếc nhẫn và một lá thư, mang theo ${n}. {a} đọc tới dòng thứ ba thì gấp lại"),
+    "forget": ("abbey", "Người không nhớ tên", "{s} nhìn {a} và hỏi đây là ai. Các xơ đón {s} về tu viện chăm sóc, chủ nhật nào {a} cũng tới thăm"),
+    "somme": ("rose", "Điện báo từ sông Somme", "Năm 1916, điện báo ghi {s} mất tích. {a} vẫn thắp đèn trước hiên, biết đâu {n} vòng nữa có người gõ cửa"),
+    "pudding": ("meteor", "Lửa ở ngõ Pudding", "Năm 1666, lửa lan từ một lò bánh. Quán của {a} cháy rụi, chạy được ra ngoài thì mất thêm ${n}"),
+    "eloped": ("coach", "Hai căn nhà cùng vắng", "{s} của {a} và {t} của {b} bỏ đi cùng nhau trong một đêm, chỉ để lại hai chiếc nhẫn"),
+    # buồn mà phải chọn
+    "doctor": ("potions", "Con sốt giữa đêm", "Đứa con út của bạn sốt mê man. Mời thầy thuốc thì con qua khỏi. Chờ trời sáng thì chỉ còn một nửa hy vọng", "Mời thầy thuốc", "Chờ trời sáng"),
+    "ransom": ("ship", "Thư đòi chuộc từ Barbary", "Cướp biển Barbary bắt {s} giữa đường ra khơi. Không nộp tiền chuộc thì không còn gặp lại", "Nộp tiền chuộc", "Không nộp"),
+    # số phận nhà {a} nằm trong tay {b}
+    "physic": ("potions", "Gõ cửa lúc nửa đêm", "Con của {a} sốt nặng, cả phố chỉ nhà {b} còn thuốc. {b} đưa thuốc thì tốn ${n}, 3 vòng nữa {a} trả gấp đôi. {b} đóng cửa thì đứa bé không qua khỏi", "Đưa thuốc", "Đóng cửa"),
+    "romeo": ("heart", "Hai nhà không nhìn mặt nhau", "Con của {a} thương con của {b}. {b} gật đầu thì mỗi nhà nhận ${n} tiền mừng. {b} lắc đầu thì con của {a} bỏ nhà đi, không ngoảnh lại", "Gật đầu", "Lắc đầu"),
+    "solomon": ("pacifier", "Đứa trẻ hai nhà cùng nhận", "{a} tin đứa bé nhà {b} là con thất lạc của mình. {b} trả con thì được nhà thờ thưởng ${n}. {b} giữ lại thì {a} ra về một mình", "Trả con", "Giữ lại"),
+    "lifeboat": ("sailboat", "Chỗ cuối cùng trên thuyền", "Năm 1912, tàu Titanic đang chìm, thuyền cứu sinh còn đúng một chỗ: {s} của {a} hoặc {t} của {b}. {b} nhường thì mất {t} nhưng được vinh danh ${n}, không nhường thì {a} mất {s}", "Nhường chỗ", "Giữ chỗ"),
 }
+SORROWS = {"fever", "mother", "debtors", "evac", "sea", "letter", "forget", "somme", "pudding", "eloped", "doctor", "ransom", "physic", "romeo", "lifeboat"}  # tin buồn, còn tới qua ô Cáo thị
+GRIEF = 0.5  # khả năng ô Cáo thị mang tin buồn tới người đã có gia đình hoặc quán
+PLEAS = {"physic", "romeo", "solomon", "lifeboat"}  # lá do người bị nhắm tới quyết định
+FATE_SUM = {"sellpub": 800, "indenture": 800, "widow": 200, "doctor": 250, "ransom": 300, "physic": 200, "romeo": 200, "solomon": 700, "lifeboat": 700}  # tiền trên các lá cho chọn, nhân hệ số life_k
+AWAY = {"evac": 3, "somme": 4, "physic": 3}  # bao nhiêu vòng nữa thì chuyện này có hồi kết
 # Mật lệnh: việc riêng của từng người, chỉ người đó biết. Hình, nội dung, số lần phải làm, thưởng (nhân hệ số life_k); {b} là người bị nhắm tới, {t} là ô đất
 QUESTS = {
     # tự tay làm với một người
@@ -803,6 +827,7 @@ class Game:
         self.dice, self.doubles, self.msg, self.icon = [1, 1], 0, "", ""
         self.mini, self.result, self.offer = None, None, None
         self.tales, self.tale = [], ""  # Trung Cổ: chồng bài Cuộc đời còn lại, tên lá vừa rút
+        self.later = []  # Trung Cổ: chuyện nhà chờ hồi kết: [vòng, lá, người, số con hoặc tên bạn đời hoặc tiền, chủ nợ]
         self.eras = []  # Trung Cổ: thứ tự các thời loạn của ván
         self.rose, self.thorn = None, 1  # Vườn Hồng Phản Bội: lượt chọn hoa đang mở {bet, picks, shown}; tiền cược đang nhân mấy
         self.accused, self.judged = None, 0  # người đang bị tố là phù thủy; vòng gần nhất đã phán quyết
@@ -1342,6 +1367,8 @@ class Game:
         """Chủ đất bán hay giữ; giữ thì không mất gì. Xong thì người hỏi đổ xúc xắc như thường."""
         if self.phase != "ask" or k != self.offer["host"]:
             return
+        if "plea" in self.offer:
+            return self.answer(k, yes)
         o, self.offer = self.offer, None
         p, boss, name = self.cur, self.players[k], self.tiles[o["tile"]]["name"]
         if yes:
@@ -1763,6 +1790,8 @@ class Game:
         self.pay(self.turn, rent, o)
 
     def card(self):
+        if self.castle and (self.cur["married"] or self.cur["kids"] or self.cur["shop"]) and self.rng.random() < GRIEF:
+            return self.tell(sad=True)
         text, kind, v, self.art = self.rng.choice(anhquoc.CARDS if self.castle else CARDS)
         me = self.turn
         self.msg = f"Cơ hội của {self.cur['name']}: {text}"
@@ -2583,8 +2612,8 @@ class Game:
     def mate(p):
         return p["married"] if type(p["married"]) is str else "bạn đời"
 
-    def tell(self, push=False):
-        """Trung Cổ: rút một lá Cuộc đời, push: lá đưa tới mốc còn thiếu. Chỉ ra lá làm được việc, hết bộ mới lặp; lá giành giật nhắm vào người có tiến độ cao nhất."""
+    def tell(self, push=False, sad=False):
+        """Trung Cổ: rút một lá Cuộc đời, push: lá đưa tới mốc còn thiếu; sad: chỉ lá buồn, cần có gia đình hoặc quán. Chỉ ra lá làm được việc, hết bộ mới lặp; lá giành giật nhắm vào người có tiến độ cao nhất."""
         p, me, rng = self.cur, self.turn, self.rng
         rivals = sorted((i for i, q in enumerate(self.players) if i != me and not q["out"]), key=self.progress, reverse=True)
         kin = lambda q: bool(q["married"]) + min(q["kids"], KIDS_WIN) + bool(q["shop"])
@@ -2594,24 +2623,39 @@ class Game:
         gap = CASTLE_SAVINGS - p["money"]
         prey = {"elope": None if p["married"] else foe(lambda q: q["married"]), "nanny": foe(lambda q: q["kids"]), "takeover": None if p["shop"] else foe(lambda q: q["shop"]),
                 "inspector": next((i for i in rivals if tall(i) is not None), None), "chest": max((i for i in rivals if self.players[i]["money"] >= 500), key=lambda i: self.players[i]["money"], default=None),
-                "register": foe(lambda q: kin(q) > kin(p)), "rumor": foe(kin)}
+                "register": foe(lambda q: kin(q) > kin(p)), "rumor": foe(kin),
+                "eloped": foe(lambda q: q["married"]) if p["married"] else None, "lifeboat": foe(lambda q: q["married"]) if p["married"] else None, "romeo": foe(lambda q: q["kids"]) if p["kids"] else None,
+                "physic": foe(lambda q: q["money"] >= self.scaled(FATE_SUM["physic"])) if p["kids"] else None, "solomon": foe(lambda q: q["kids"]) if p["kids"] < KIDS_WIN else None}
         can = {"match": not p["married"], "foundling": p["kids"] < KIDS_WIN, "twins": p["married"] and p["kids"] < KIDS_WIN, "pub": not p["shop"], "mason": grow is not None, "hoard": gap > 0,
                "kin": p["married"], "school": p["kids"], "rats": p["shop"], "beam": tall(me) is not None, "debt": p["money"] >= 1000,
-               "sellpub": p["shop"] and gap > 0, "indenture": p["kids"] and gap > 0, "widow": not p["married"] and p["money"] >= self.scaled(200), **{k: i is not None for k, i in prey.items()}}
+               "sellpub": p["shop"] and gap > 0, "indenture": p["kids"] and gap > 0, "widow": not p["married"] and p["money"] >= self.scaled(200),
+               **dict.fromkeys(("fever", "mother", "debtors", "evac"), p["kids"]), **dict.fromkeys(("sea", "letter", "forget", "somme"), p["married"]), "pudding": p["shop"],
+               "doctor": p["kids"] and p["money"] >= self.scaled(FATE_SUM["doctor"]), "ransom": p["married"] and p["money"] >= self.scaled(FATE_SUM["ransom"]), **{k: i is not None for k, i in prey.items()}}
         if push:  # thiếu mốc nào thì ra lá của mốc đó; đủ vợ chồng, con, quán rồi thì tới khách sạn và tiền
             gain = {k for k in GAINS if can[k] and (k != "nanny" or can["foundling"])} or {k for k in ("mason", "hoard") if can[k]}
             can = {k: k in gain for k in can} if gain else can
+        if sad:
+            can = {k: can[k] and k in SORROWS for k in can}
         if not any(can[k] for k in self.tales):
             self.tales = rng.sample(list(LIFE_DECK), len(LIFE_DECK))
         key = next(k for k in self.tales if can[k])
         self.tales.remove(key)
         self.art, self.tale, text, *yes = LIFE_DECK[key]
-        if yes:
-            cost = self.scaled(200) if key == "widow" else 0
-            self.offer = {"life": key, "cost": cost, "title": self.tale, "text": text.format(n=self.scaled(800)), "yes": yes[0] + (f" ${cost}" if cost else ""), "land": None}
-            return self.wait("buy", 20 if p["on"] else 1, lambda: self.decide(False))
-        was, n, place, b = self.lives(), 0, None, prey.get(key)
+        b = prey.get(key)
         q, s = self.players[b] if b is not None else None, self.mate(p)
+        t = q and self.mate(q)
+        if yes:
+            n = self.scaled(FATE_SUM[key])
+            cost = n if key in ("widow", "doctor", "ransom") else 0
+            self.offer = {"life": key, "cost": cost, "title": self.tale, "text": text.format(n=n, a=p["name"], b=q and q["name"], s=s, t=t), "yes": yes[0] + (f" ${cost}" if cost else ""), "land": None}
+            if len(yes) > 1:
+                self.offer["no"] = yes[1]
+            if key in PLEAS:
+                self.offer.update(host=b, plea=n)
+                self.msg = f"{p['name']} chờ {q['name']} quyết định"
+                return self.wait("ask", 20 if q["on"] else 1, lambda: self.reply(b, False))
+            return self.wait("buy", 20 if p["on"] else 1, lambda: self.decide(False))
+        was, n, place = self.lives(), 0, None
         if key in ("match", "elope"):
             n = self.collect(self.scaled(100)) if key == "match" else 0
             p.update(money=p["money"] + n, married=q["married"] if q else self.bride())
@@ -2649,10 +2693,79 @@ class Game:
             lost, s = rng.choice([f for f in ("married", "kids", "shop") if q[f]]), self.mate(q)
             q[lost] = q[lost] - 1 if lost == "kids" else 0 if lost == "shop" else False
             n = {"married": f"bị {s} bỏ", "kids": "có một đứa con dọn đi", "shop": "phải đóng cửa quán"}[lost]
+        elif key in ("fever", "mother", "debtors"):
+            p["kids"] -= 1
+            if key == "debtors":
+                p.update(pos=self.jail, fly=True, skip="jail")
+                p["stats"]["jail"] += 1
+        elif key in ("evac", "somme"):
+            n = AWAY[key]
+            self.later.append([self.round + n, key, me, p["kids"] if key == "evac" else p["married"], None])
+            p.update({"evac": {"kids": 0}, "somme": {"married": False}}[key])
+        elif key in ("sea", "letter", "forget", "eloped"):
+            n = self.scaled(150) if key == "sea" else p["money"] // 5
+            p.update(married=False, money=p["money"] + {"sea": n, "letter": -n}.get(key, 0))
+            if q:
+                q["married"] = False
+        elif key == "pudding":
+            n = p["money"] // 10
+            p.update(shop=0, money=p["money"] - n)
         else:
             p.update({"kin": {"married": False}, "school": {"kids": p["kids"] - 1}, "rats": {"shop": 0}}[key])
-        self.msg = text.format(a=p["name"], b=q and q["name"], s=s, n=n, place=place is not None and self.tiles[place]["name"]) + self.shift(was)
+        self.msg = text.format(a=p["name"], b=q and q["name"], s=s, t=t, n=n, place=place is not None and self.tiles[place]["name"]) + self.shift(was)
         self.wait("show", 4, self.end_turn)
+
+    def answer(self, k, yes):
+        """Người k vừa quyết số phận nhà của người đang đi, theo lá đang mở."""
+        o, self.offer = self.offer, None
+        p, q, n, was = self.cur, self.players[k], o["plea"], self.lives()
+        a, b, s, t = p["name"], q["name"], self.mate(p), self.mate(q)
+        if o["life"] == "physic":
+            if yes:
+                q["money"] -= min(n, q["money"])
+                self.later.append([self.round + AWAY["physic"], "physic", self.turn, 2 * n, k])
+            else:
+                p["kids"] -= 1
+            self.msg = f"{b} đưa thuốc, con của {a} qua khỏi. {AWAY['physic']} vòng nữa {a} trả {b} ${2 * n}" if yes else f"{b} đóng cửa. Trời chưa sáng, {a} đã mất con"
+        elif o["life"] == "romeo":
+            if yes:
+                p["money"], q["money"] = p["money"] + n, q["money"] + n
+            else:
+                p["kids"] -= 1
+            self.msg = f"{b} gật đầu, hai nhà mở tiệc, mỗi nhà nhận ${n}" if yes else f"{b} lắc đầu. Con của {a} bỏ nhà đi trong đêm"
+        elif o["life"] == "solomon":
+            if yes:
+                p["kids"], q["kids"], q["money"] = p["kids"] + 1, q["kids"] - 1, q["money"] + n
+            self.msg = f"{b} để đứa bé về với {a}, nhận ${n}. Căn phòng nhỏ nhà {b} từ nay để trống" if yes else f"{b} ôm chặt đứa bé. {a} quay về, trên tay vẫn cầm món đồ chơi"
+        else:
+            (q if yes else p)["married"] = False
+            q["money"] += n * yes
+            self.msg = f"{b} nhường chỗ: {s} sống sót, {t} đứng lại trên boong. {b} được vinh danh ${n}" if yes else f"{b} giữ chỗ cho {t}. {a} không còn gặp lại {s}"
+        self.msg += self.shift(was)
+        self.wait("show", 5, self.end_turn)
+
+    def comeback(self):
+        """Sang vòng mới: những chuyện nhà tới lúc có hồi kết. Trả về lời kể."""
+        due, self.later, news = [x for x in self.later if x[0] <= self.round], [x for x in self.later if x[0] > self.round], ""
+        for _, key, k, what, to in due:
+            p = self.players[k]
+            if p["out"] or to is not None and self.players[to]["out"]:
+                continue
+            if key == "evac":
+                p["kids"] += what
+                news += f" · tàu về ga, {what} đứa con của {p['name']} chạy ùa ra"
+            elif key == "physic":
+                paid = min(what, p["money"])
+                p["money"], self.players[to]["money"] = p["money"] - paid, self.players[to]["money"] + paid
+                news += f" · {p['name']} trả ơn {self.players[to]['name']} ${paid} tiền thuốc năm nào"
+            elif self.rng.random() < 0.5:
+                news += f" · đèn trước hiên tắt, {what} không về nữa"
+            elif p["married"]:
+                news += f" · {what} trở về từ sông Somme, thấy {p['name']} đã có {self.mate(p)} nên lặng lẽ quay đi"
+            else:
+                p["married"] = what
+                news += f" · có người gõ cửa nhà {p['name']}: {what} đã trở về!"
+        return news
 
     def progress(self, k):
         """Tiến độ Gia đình hạnh phúc của người k, 0 tới 100. Năm mốc chia đều, mốc làm dở vẫn được tính một phần; 100 là vừa đủ năm mốc."""
@@ -2851,6 +2964,10 @@ class Game:
         elif key == "widow":
             p.update(married=self.bride(), kids=p["kids"] + 1)
             self.msg = f"{name} cưới {self.mate(p)}, một lần được cả bạn đời lẫn con"
+        elif key == "doctor":
+            self.msg = f"{name} mời được thầy thuốc giỏi, tới sáng thì con hạ sốt"
+        elif key == "ransom":
+            self.msg = f"{name} nộp đủ tiền chuộc, {self.mate(p)} xuống tàu, gầy đi nhiều nhưng còn sống"
         elif key == "house":
             self.owner[land] = self.turn
             self.msg = f"{name} mua được {self.tiles[land]['name']} qua người quen"
@@ -2866,7 +2983,7 @@ class Game:
 
     def payday(self):
         """Cuối mỗi vòng: lĩnh lương trừ tiền nuôi con; người thất nghiệp có thể xin được việc."""
-        extra = ""
+        extra = self.comeback()
         for k, p in enumerate(self.players):
             if p["out"]:
                 continue
@@ -2964,9 +3081,17 @@ class Game:
             return self.pick_job(self.rng.randrange(len(self.offer["jobs"])))
         o, self.offer = self.offer, None
         if "life" in o:
-            self.msg = f"{self.cur['name']} nghĩ lại rồi thôi"
+            self.msg, was = f"{self.cur['name']} nghĩ lại rồi thôi", self.lives()
+            if not yes and o["life"] == "ransom":
+                self.msg = f"Không ai nộp tiền chuộc. {self.cur['name']} không còn gặp lại {self.mate(self.cur)}"
+                self.cur["married"] = False
+                self.msg += self.shift(was)
+            elif not yes and o["life"] == "doctor":
+                lost = self.rng.random() < 0.5
+                self.cur["kids"] -= lost
+                self.msg = f"Trời sáng thì đã muộn, {self.cur['name']} mất đứa con út" if lost else f"{self.cur['name']} thức trắng đêm, may mà con tự hạ sốt"
+                self.msg += self.shift(was)
             if yes:
-                was = self.lives()
                 self.choose(o["life"], o["cost"], o.get("land"))
                 self.msg += self.shift(was) if self.castle else ""
             return self.wait("show", 3, self.end_turn)

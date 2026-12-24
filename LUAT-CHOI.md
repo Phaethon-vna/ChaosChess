@@ -49,14 +49,18 @@ Cưới xong thì tên người chơi kèm tên bạn đời, như "An - Matilda
 
 **Tiến độ gia đình** hiện bằng phần trăm dưới tên mỗi người. Năm mốc, mỗi mốc 20%, làm dở vẫn được tính: một con là 10%, mỗi tầng nhà ở ô cao nhất là 4%, mỗi $500 tiền mặt là 1%. Đủ 100% là thắng.
 
-**Bộ bài Cuộc đời** có 21 lá, rút ở ô Số phận, lá nào cũng làm đổi tiến độ của bạn hoặc người khác. Không bao giờ ra lá vô ích, hết bộ mới lặp:
+**Bộ bài Cuộc đời** có 37 lá, rút ở ô Số phận, lá nào cũng làm đổi tiến độ của bạn hoặc người khác. Không bao giờ ra lá vô ích, hết bộ mới lặp:
 
 - **Tiến:** Bà mối mát tay (cưới), Cái nôi trước cửa (một con), Sinh đôi (hai con, phải có bạn đời), Chìa khóa quán rượu (mở quán), Thợ nhà thờ ghé giúp (xây miễn phí 2 tầng ở bộ đủ màu), Hũ bạc sau vườn (một phần tư số còn thiếu tới $10000).
 - **Lùi:** Hóa ra là họ hàng (hủy hôn), Con lớn đi xa (mất một con), Chuột trong bếp (đóng quán), Mọt ăn xà nhà (mất một tầng), Nợ của ông nội (mất 15% tiền mặt).
 - **Giành của người khác**, nhắm vào người có tiến độ cao nhất: Trốn tới Gretna Green (lấy bạn đời), Nhà bên có bánh ngon (lấy một con), Ván bài đêm khuya (lấy quán), Quan khám nhà (phá một tầng), Nhầm chìa khóa két (lấy 10% tiền của người nhiều tiền nhất), Ghi nhầm sổ nhà thờ (đổi hết bạn đời, con, quán), Lời đồn ác ý (làm mất một mốc bất kỳ).
 - **Cho chọn:** bán quán lấy tiền, gửi con đi học việc lấy tiền, hoặc cưới người đã có con (được cả bạn đời lẫn con).
 
-Trước vòng 25, ô Số phận có 50% ra lá đưa tới mốc còn thiếu, 30% ra một lá bất kỳ, 20% là chuyện thường. Từ vòng 25 thì luôn ra lá đưa tới mốc còn thiếu.
+- **Chuyện buồn:** mất con vì sốt phát ban, mẹ ruột tới đón con, Ngục Con Nợ, tàu chìm, lá thư trên bàn ăn, người không nhớ tên, lửa ở ngõ Pudding, hai người bạn đời bỏ trốn cùng nhau. Có chuyện chưa kết thúc ngay: con lên **tàu sơ tán** thì 3 vòng sau về; bạn đời **mất tích ở sông Somme** thì 4 vòng sau có một nửa cơ hội trở về, nhưng nếu lúc đó bạn đã cưới người khác thì họ lặng lẽ quay đi.
+- **Phải chọn:** con sốt cao thì mời thầy thuốc, hoặc chờ trời sáng và có một nửa khả năng mất con; cướp biển bắt bạn đời thì nộp tiền chuộc, hoặc mất luôn.
+- **Người khác quyết giùm:** bốn lá đặt số phận nhà bạn vào tay một đối thủ, họ có 20 giây. Đưa thuốc cho con bạn (3 vòng sau bạn trả gấp đôi) hay đóng cửa; gật đầu cho hai đứa trẻ yêu nhau (mỗi nhà có tiền mừng) hay để con bạn bỏ đi; trả lại đứa con thất lạc để lấy thưởng hay giữ; nhường chỗ cuối cùng trên thuyền cứu sinh Titanic (mất bạn đời, được thưởng lớn) hay để bạn mất.
+
+Trước vòng 25, ô Số phận có 50% ra lá đưa tới mốc còn thiếu, 30% ra một lá bất kỳ, 20% là chuyện thường. Từ vòng 25 thì luôn ra lá đưa tới mốc còn thiếu. Ngược lại, ai đã có bạn đời, con hoặc quán mà dừng ở ô Cáo thị thì một nửa số lần nhận tin buồn trong nhà.
 
 **Đất và nhà theo luật cờ tỷ phú:**
 

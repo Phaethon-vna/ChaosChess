@@ -760,22 +760,77 @@ def test_castle_life_deck():
     hands = {"match": ({}, (True, 0, False)), "foundling": ({}, (False, 1, False)), "twins": ({"married": True}, (True, 2, False)), "pub": ({}, (False, 0, True)), "mason": ({}, (False, 0, False)), "hoard": ({}, (False, 0, False)),
              "kin": (full, (False, 1, True)), "school": (full, (True, 0, True)), "rats": (full, (True, 1, False)), "beam": (full, (True, 1, True)), "debt": (full, (True, 1, True)),
              "elope": ({}, (True, 0, False)), "nanny": ({}, (False, 1, False)), "takeover": ({}, (False, 0, True)), "inspector": ({}, (False, 0, False)), "chest": ({}, (False, 0, False)), "register": ({}, (True, 1, True)), "rumor": ({}, (False, 0, False)),
-             "sellpub": (full, (True, 1, False)), "indenture": (full, (True, 0, True)), "widow": ({}, (True, 1, False))}
+             "sellpub": (full, (True, 1, False)), "indenture": (full, (True, 0, True)), "widow": ({}, (True, 1, False)),
+             **{k: (full, (True, 0, True)) for k in ("fever", "mother", "debtors", "evac")}, **{k: (full, (False, 1, True)) for k in ("sea", "letter", "forget", "somme", "eloped")}, "pudding": (full, (True, 1, False)),
+             **{k: (full, (True, 1, True)) for k in ("doctor", "ransom", "physic", "romeo", "lifeboat")}, "solomon": (full, (True, 2, True))}
     assert set(hands) == set(game.LIFE_DECK) and game.GAINS < set(hands)
-    steal, down = {"elope", "nanny", "takeover", "inspector", "chest", "register", "rumor"}, {"kin", "school", "rats", "beam", "debt"}
+    steal, down = {"elope", "nanny", "takeover", "inspector", "chest", "register", "rumor", "eloped", "physic", "solomon", "lifeboat"}, {"kin", "school", "rats", "beam", "debt", "fever", "mother", "debtors", "evac", "sea", "letter", "forget", "somme", "pudding", "eloped", "doctor", "ransom"}
     for key, (me, want) in hands.items():
         g, was, now = scene(key, **me)
         a, b, c = g.players
         assert g.tale == game.LIFE_DECK[key][1] == g.public()["tale"] and key not in g.tales, key
         if g.offer:
-            assert g.offer["life"] == key and was == now and "{" not in g.offer["text"]
-            g.decide(True)
+            assert g.offer["life"] == key and was == now and "{" not in g.offer["text"] and "None" not in g.offer["text"]
+            assert g.phase == ("ask" if key in game.PLEAS else "buy") and (key not in game.PLEAS or g.offer["host"] == 1 and g.public()["offer"]["plea"])
+            g.reply(1, True) if key in game.PLEAS else g.decide(True)
             now = g.lives()
         assert home(a) == want, (key, home(a))
         assert (now[1] < was[1]) == (key in steal | {"match"}), (key, was, now)  # bà mối: cả bàn góp tiền mừng
         assert (now[0] < was[0]) == (key in down) or key in ("sellpub", "indenture"), (key, was, now)
         assert now[0] == was[0] or f"P0 {was[0]}% → {now[0]}%" in g.msg, (key, g.msg)
         assert "{" not in g.msg and "None" not in g.msg and "False" not in g.msg and all(p["money"] >= 0 and p["kids"] >= 0 for p in g.players), (key, g.msg)
+    def no(key, seed=1):
+        """Từ chối lá key; trả về ván, người rút, người quyết."""
+        g, _, _ = scene(key, **full)
+        g.rng = random.Random(seed)
+        g.reply(0, False), g.reply(2, False)  # chỉ người bị hỏi mới quyết được
+        assert g.phase == ("ask" if key in game.PLEAS else "buy")
+        g.reply(1, False) if key in game.PLEAS else g.decide(False)
+        assert g.phase == "show" and "None" not in g.msg
+        return g, *g.players[:2]
+    assert {home(no("doctor", s)[1])[1] for s in range(9)} == {0, 1}  # chờ trời sáng thì may rủi
+    assert home(no("ransom")[1]) == (False, 1, True)
+    for key, a_want, b_want in (("physic", (True, 0, True), (True, 1, True)), ("romeo", (True, 0, True), (True, 1, True)), ("solomon", (True, 1, True), (True, 1, True)), ("lifeboat", (False, 1, True), (True, 1, True))):
+        g, a, b = no(key)
+        assert (home(a), home(b)) == (a_want, b_want) and a["money"] == b["money"] == 4000, key
+    g, _, _ = scene("lifeboat", **full)
+    g.reply(1, True)
+    assert not g.players[1]["married"] and g.players[1]["money"] == 4000 + g.scaled(700)
+
+    def wait(key, seed=0, **me):
+        """Rút lá có hồi kết rồi tua tới đúng vòng đó."""
+        g, _, _ = scene(key, **full)
+        if g.offer:
+            g.reply(1, True)
+        g.players[0].update(me)
+        g.rng, held = random.Random(seed), copy.deepcopy(g.players)
+        g.round += game.AWAY[key] - 1
+        assert g.comeback() == "" and g.players == held
+        g.round += 1
+        news = g.comeback()
+        assert not g.later and g.comeback() == ""
+        return g, news
+    g, news = wait("evac")
+    assert g.players[0]["kids"] == 1 and "tàu về ga" in news
+    assert wait("evac", out=True)[1] == ""
+    g, news = wait("physic")
+    n = scene("physic", **full)[0].offer["plea"]
+    assert [p["money"] for p in g.players[:2]] == [4000 - 2 * n, 4000 + n]
+    assert [p["money"] for p in wait("physic", money=70)[0].players[:2]] == [0, 4000 - n + 70]  # thiếu thì trả được bao nhiêu hay bấy nhiêu
+    ends = {(bool(g.players[0]["married"]), "trở về!" in news) for g, news in (wait("somme", s) for s in range(9))}
+    assert ends == {(True, True), (False, False)}
+    assert {wait("somme", s, married="Jane")[0].players[0]["married"] for s in range(9)} == {"Jane"}  # đã đi bước nữa thì người cũ lặng lẽ quay đi
+    for me in (dict(married=True), dict(kids=1), dict(shop=80), {}):  # ô Cáo thị: chỉ ai có gì để mất mới nhận tin buồn
+        seen = set()
+        for seed in range(30):
+            g = copy.deepcopy(fresh)
+            g.rng = random.Random(seed)
+            g.players[0].update({"married": False, "kids": 0, "shop": 0, **me})
+            g.card()
+            seen.add(g.tale)
+        assert seen <= {"", *(game.LIFE_DECK[k][1] for k in game.SORROWS)} and (len(seen) > 1) == bool(me), (me, seen)
+    g, _, _ = scene("debtors", **full)
+    assert g.players[0]["skip"] == "jail" and g.players[0]["pos"] == g.jail
     g, _, _ = scene("mason")
     assert g.level[1] == 4
     g, _, _ = scene("hoard")
