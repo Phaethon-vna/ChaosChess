@@ -159,7 +159,9 @@ def join(conn, m):
         return attach(conn, gone)
     if game.phase != "lobby" or len(game.players) >= MAX_PLAYERS:
         return conn.send({"t": "error", "text": "Ván đang chơi. Nếu bạn vừa rớt mạng, nhập đúng tên cũ để vào lại" if game.phase != "lobby" else "Phòng đã đủ 4 người"})
-    attach(conn, game.add_player(name, **looks(m), token=secrets.token_hex(16), conn=None))
+    p = game.add_player(name, **looks(m), token=secrets.token_hex(16), conn=None)
+    game.pick_hero(p, m.get("hero"))
+    attach(conn, p)
 
 
 def handle(conn, m):
@@ -199,6 +201,7 @@ def handle(conn, m):
         game.mini.tap(game.players.index(p), m["k"])
     elif t == "look" and game.phase == "lobby":  # đổi nhân vật khi đang chờ
         p.update(looks(m, p), name=clean_name(m, game.players.index(p) + 1))
+        game.pick_hero(p, m.get("hero"))
         broadcast(avatar_msg())
         game.dirty = True
     elif t == "start" and host and game.phase == "lobby" and len(game.players) >= 2:

@@ -1990,6 +1990,13 @@ def test_change_look_in_lobby():
     assert a.player["av"] != old
     server.handle(a, {"t": "look", "name": "Mới", "color": 1})
     assert a.player["color"] == 2 and b.player["color"] == 1
+    for want, got in ((3, 3), (1, 3), (None, 3), (9, 3), (True, 3)):  # vai Trung Cổ: b đang giữ vai 1, giá trị lạ thì giữ vai cũ
+        server.handle(a, {"t": "look", "name": "Mới", "color": 2, "hero": want})
+        assert a.player["hero"] == got and b.player["hero"] == 1
+    c = Conn()
+    c.writer = None
+    server.handle(c, {"t": "join", "name": "C", "hero": 4})  # vào phòng là có ngay vai đã chọn
+    assert c.player["hero"] == 4
     server.game.start(10)
     server.handle(a, {"t": "look", "name": "Khác", "char": 7})
     assert a.player["name"] == "Mới"

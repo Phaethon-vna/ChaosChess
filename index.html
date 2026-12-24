@@ -55,6 +55,8 @@ input[type=text], select { width: 100%; border: 2px solid var(--line); border-ra
 .wear button { flex: none; width: 41px; height: 41px; padding: 0; border-radius: 14px; background: linear-gradient(#fff, #fbeed6); box-shadow: 0 2px 0 #5b463626; color: #b8a48f; }
 .wear .pic { width: 36px; height: 36px; vertical-align: middle; }
 .wear button[aria-pressed=true] { background: #ffd48a; box-shadow: 0 0 0 3px var(--accent); }
+#join.castle :is(#chars, .pet), #join:not(.castle) #cast { display: none; } /* bàn Trung Cổ chọn vai thay cho con vật */
+#cast button[aria-pressed=true] { --c: var(--accent); }
 #looks .go { display: flex; gap: 10px; }
 #looks .go .main { flex: 1; }
 .pic { width: 1.5em; height: 1.5em; object-fit: contain; vertical-align: -.42em; }
@@ -461,12 +463,13 @@ td:last-child { text-align: right; }
     <h1>Cờ Tỷ Phú Đại Chiến</h1>
     <div id="room" class="hint"></div>
     <div id="chars" role="group" aria-label="Chọn nhân vật"></div>
+    <div id="cast" class="heroes" role="group" aria-label="Chọn nhân vật"></div>
   </div>
   <div id="looks" class="panel">
-    <div class="name"><button type="button" id="prevPet" aria-label="Con trước">‹</button><div><h2 id="who"></h2><span id="look" class="hint"></span></div><button type="button" id="nextPet" aria-label="Con sau">›</button></div>
-    <div class="line"><b>Lông</b><div id="skins" class="swatches" role="group" aria-label="Kiểu lông"></div><b>Đội</b><div id="colors" class="swatches" role="group" aria-label="Màu đội"></div></div>
-    <div class="line"><b>Mũ</b><div id="hats" class="wear" role="group" aria-label="Mũ"></div></div>
-    <div class="line"><b>Đeo</b><div id="gears" class="wear" role="group" aria-label="Đồ đeo"></div></div>
+    <div class="name"><button type="button" id="prevPet" aria-label="Nhân vật trước">‹</button><div><h2 id="who"></h2><span id="look" class="hint"></span></div><button type="button" id="nextPet" aria-label="Nhân vật sau">›</button></div>
+    <div class="line"><b class="pet">Lông</b><div id="skins" class="swatches pet" role="group" aria-label="Kiểu lông"></div><b>Đội</b><div id="colors" class="swatches" role="group" aria-label="Màu đội"></div></div>
+    <div class="line pet"><b>Mũ</b><div id="hats" class="wear" role="group" aria-label="Mũ"></div></div>
+    <div class="line pet"><b>Đeo</b><div id="gears" class="wear" role="group" aria-label="Đồ đeo"></div></div>
     <div class="line"><b><label for="name">Tên</label></b><input type="text" id="name" maxlength="14" autocomplete="off" placeholder="Tên của bạn"></div>
     <div class="go"><button type="button" id="luck">Ngẫu nhiên</button><button class="main" id="enter">Vào phòng</button></div>
     <p id="error" role="alert"></p>
