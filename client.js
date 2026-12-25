@@ -2596,12 +2596,13 @@ Object.assign(ARENAS, {
   },
   tower(g) {
     square(g);
+    const BRICKS = ["#d9533f", "#f2a93b", "#3f9d6b", "#3c7fc0", "#8a5bb8", "#f08bb0", "#35b5ad"]; // mỗi tầng một màu cho nổi trên sàn đá xám
     const n = S.players.length, H = 0.75, lanes = S.players.map((_, i) => {
       const m = new THREE.Group();
       m.position.set((i - (n - 1) / 2) * 5.6, 0, 0);
       g.add(m);
       mesh(box(2.7, 0.12, 2.1), COLORS[i], 0, 0.06, 0, m);
-      const walls = Array.from({ length: 7 }, (_, k) => mesh(box(1, H, 1.7), mat("#ffffff"), 0, 0, 0, m)), next = mesh(box(1, H, 1.7), mat("#fff1c9"), 0, 0, 0, m);
+      const walls = Array.from({ length: 7 }, (_, k) => mesh(box(1, H, 1.7), mat("#ffffff"), 0, 0, 0, m)), next = mesh(box(1, H, 1.7), mat("#ffffff"), 0, 0, 0, m);
       const rope = mesh(cyl(0.04, 0.04, 6), "#5b4636", 0, 0, 0, m);
       return { m, walls, next, rope, tag: placard(m, 2, 0, 0.7, 1.7) };
     }), was = [];
@@ -2615,12 +2616,13 @@ Object.assign(ARENAS, {
           const level = tall - tail.length + k, y = top - (tail.length - 1 - k);
           w.position.set(tail[k][0], y * H + H / 2 + 0.12, 0);
           w.scale.x = tail[k][1];
-          w.material.color.set(["#d8cdb8", "#c2b59d", "#cbbfa8"][level % 3]);
+          w.material.color.set(BRICKS[level % BRICKS.length]);
           if (y < 0) w.visible = false;
         });
         const y = (top + 1) * H + H / 2 + 0.75;
         next.position.set(THREE.MathUtils.lerp(next.position.x, swing[i], 0.6), y, 0);
         next.scale.x = tail.at(-1)[1];
+        next.material.color.set(BRICKS[tall % BRICKS.length]);
         rope.position.set(next.position.x, y + 3.3, 0);
         tag(`${tall - 1} tầng`);
         const [k, word] = told[i];
