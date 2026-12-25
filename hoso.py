@@ -1,15 +1,16 @@
 """Hồ sơ người chơi: tên và mật mã, ngoại hình, xúc xắc, danh hiệu, thành tích.
-Nằm trong ho-so.json trên máy chủ phòng (git bỏ qua). Mật mã và phiên đăng nhập chỉ lưu bản băm."""
+Nằm trong cơ sở dữ liệu SQLite ho-so.db trên máy chủ phòng (git bỏ qua). Mật mã và phiên đăng nhập chỉ lưu bản băm."""
 import hashlib
 import hmac
 import json
 import os
 import re
 import secrets
+import sqlite3
 import time
 from pathlib import Path
 
-FILE = Path(os.environ.get("HOSO", Path(__file__).parent / "ho-so.json"))
+FILE = Path(os.environ.get("HOSO", Path(__file__).parent / "ho-so.db"))
 MAX, DEVICES = 200, 6  # số hồ sơ nhiều nhất; mỗi hồ sơ nhớ đăng nhập trên chừng này máy
 WORD = 4, 64  # độ dài mật mã
 TRIES, LOCK = 5, 60  # sai chừng này lần liền thì tên đó phải chờ chừng này giây
@@ -25,23 +26,50 @@ PHOTO_MAX = 30_000  # số ký tự; client đã thu ảnh còn 160 x 160
 fails = {}
 
 
+COLS = "name", "salt", "hash", "title", "admin", "motto", "photo", "look", *STATS  # look là JSON
+TABLES = """
+CREATE TABLE IF NOT EXISTS players (
+    key TEXT PRIMARY KEY, name TEXT NOT NULL, salt TEXT NOT NULL, hash TEXT NOT NULL,
+    title INTEGER NOT NULL, admin INTEGER NOT NULL, motto TEXT NOT NULL, photo TEXT, look TEXT NOT NULL,
+    games INTEGER NOT NULL, wins INTEGER NOT NULL, solo INTEGER NOT NULL, minis INTEGER NOT NULL, orders INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS devices (token TEXT PRIMARY KEY, player TEXT NOT NULL REFERENCES players(key));
+"""
+db = None
+
+
 def load():
+    """Mở cơ sở dữ liệu và đọc hết vào bộ nhớ: game hỏi hồ sơ liên tục nên chỉ đọc bảng một lần lúc bật máy chủ."""
+    global db
+    if db:
+        db.close()
+    db = sqlite3.connect(FILE)
     try:
-        return json.loads(FILE.read_text("utf8"))
-    except FileNotFoundError:
-        return {}
-    except ValueError:  # file hỏng: cất sang bên, không ghi đè lên thứ còn cứu được
+        db.executescript(TABLES)
+        people = {key: {**dict(zip(COLS, row)), "tokens": []} for key, *row in db.execute(f"SELECT key, {', '.join(COLS)} FROM players")}
+        for player, token in db.execute("SELECT player, token FROM devices ORDER BY rowid"):
+            people[player]["tokens"].append(token)
+    except sqlite3.OperationalError:  # đang bị chương trình khác khóa, hết chỗ: không phải file hỏng
+        raise
+    except sqlite3.DatabaseError:  # file hỏng: cất sang bên, không ghi đè lên thứ còn cứu được
+        db.close()
         FILE.replace(FILE.with_suffix(f".hong-{int(time.time())}"))
-        return {}
+        return load()
+    for me in people.values():
+        me["look"] = json.loads(me["look"])
+    return people
 
 
 book = load()
 
 
-def save():
-    tmp = FILE.with_suffix(".tmp")
-    tmp.write_text(json.dumps(book, indent=1), "utf8")
-    os.replace(tmp, FILE)
+def save(*keys):
+    """Ghi các hồ sơ này xuống bảng, cùng một giao dịch: hoặc xong hết, hoặc như chưa có gì."""
+    with db:
+        for key in keys:
+            me = book[key]
+            db.execute(f"INSERT OR REPLACE INTO players (key, {', '.join(COLS)}) VALUES (?{', ?' * len(COLS)})", [key, *(json.dumps(me[c]) if c == "look" else me[c] for c in COLS)])
+            db.execute("DELETE FROM devices WHERE player = ?", [key])
+            db.executemany("INSERT INTO devices (token, player) VALUES (?, ?)", [(token, key) for token in me["tokens"]])
 
 
 def digest(word, salt):  # shortcut: băm ngay trong vòng lặp game, khựng khoảng một khung hình; đông người đăng nhập thì đưa sang luồng khác
@@ -62,8 +90,8 @@ def sign_up(name, word):
     if len(book) >= MAX:
         return "", "Máy chủ đã đầy hồ sơ"
     salt = secrets.token_hex(16)
-    book[key] = {"name": name, "salt": salt, "hash": digest(word, salt), "tokens": [], "look": {}, "title": 0, **dict.fromkeys(STATS, 0)}
-    save()
+    book[key] = {"name": name, "salt": salt, "hash": digest(word, salt), "tokens": [], "look": {}, "title": 0, "admin": 0, "motto": "", "photo": None, **dict.fromkeys(STATS, 0)}
+    save(key)
     return key, ""
 
 
@@ -87,7 +115,7 @@ def remember(key):
     """Cấp mã nhớ đăng nhập cho một máy."""
     token = secrets.token_hex(24)
     book[key]["tokens"] = [*book[key]["tokens"], seal(token)][-DEVICES:]
-    save()
+    save(key)
     return token
 
 
@@ -103,20 +131,20 @@ def reset(name, word):
         return False
     salt = secrets.token_hex(16)
     book[key].update(salt=salt, hash=digest(word, salt), tokens=[])
-    save()
+    save(key)
     return True
 
 
 def forget(key, token):
     if isinstance(token, str) and len(token) < 100 and seal(token) in book[key]["tokens"]:
         book[key]["tokens"].remove(seal(token))
-        save()
+        save(key)
 
 
 def dress(key, look):
     if book[key]["look"] != look:
         book[key]["look"] = look
-        save()
+        save(key)
 
 
 def earned(key, k):
@@ -127,16 +155,17 @@ def wear(key, k):
     """Chọn danh hiệu, chỉ nhận cái đã đạt."""
     if type(k) is int and 0 <= k < len(TITLES) and earned(key, k):
         book[key]["title"] = k
-        save()
+        save(key)
 
 
 def crown(key):
     """Trao danh hiệu chủ máy cho một hồ sơ, hồ sơ đang giữ thì mất. Cả máy chủ chỉ có một."""
     for me in book.values():
-        if me.pop("admin", 0) and me["title"] == len(TITLES) - 1:
+        if me["admin"] and me["title"] == len(TITLES) - 1:
             me["title"] = 0
+        me["admin"] = 0
     book[key].update(admin=1, title=len(TITLES) - 1)
-    save()
+    save(*book)
 
 
 def claim(key):
@@ -168,14 +197,14 @@ def set_photo(key, data):
     if data is not None and not (isinstance(data, str) and len(data) <= PHOTO_MAX and PHOTO.fullmatch(data)):
         return False
     book[key]["photo"] = data
-    save()
+    save(key)
     return True
 
 
 def set_motto(key, text):
     if isinstance(text, str):
         book[key]["motto"] = " ".join(text.encode("utf8", "ignore").decode().split())[:MOTTO]
-        save()
+        save(key)
 
 
 def show(key):
@@ -192,7 +221,7 @@ def add(key, **more):
     had = [earned(key, k) for k in range(len(TITLES))]
     for stat, n in more.items():
         book[key][stat] += n
-    save()
+    save(key)
     return [TITLES[k][0] for k, old in enumerate(had) if not old and earned(key, k)]
 
 

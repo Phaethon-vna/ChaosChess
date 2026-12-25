@@ -7,7 +7,7 @@ import random
 import tempfile
 from pathlib import Path
 
-os.environ["HOSO"] = os.path.join(tempfile.mkdtemp(), "ho-so.json")  # kiểm tra không được đụng vào hồ sơ thật
+os.environ["HOSO"] = os.path.join(tempfile.mkdtemp(), "ho-so.db")  # kiểm tra không được đụng vào hồ sơ thật
 
 import anhquoc
 import game
@@ -2554,7 +2554,7 @@ def test_accounts():
         assert a.got.pop()["t"] == "denied" and not hoso.book
     say(a, "signup", name=" An ", word="thu-mot-hai")
     token, me = a.last("me")["token"], a.last("me")["me"]
-    raw = hoso.FILE.read_text("utf8")
+    raw = "\n".join(hoso.db.iterdump())
     assert me["name"] == "An" and "thu-mot-hai" not in raw and token not in raw and not {"hash", "salt", "tokens"} & set(me)
     say(b, "signup", name="AN", word="khac-han")
     assert b.last("denied")
@@ -2643,7 +2643,16 @@ def test_accounts():
     token = hoso.remember("an")
     assert not hoso.reset("Lạ", "moi-tinh") and not hoso.reset("An", "x") and hoso.reset("An", "moi-tinh")
     assert hoso.resume(token) == "" and hoso.sign_in("An", "thu-mot-hai")[0] == "" and hoso.sign_in("an", "moi-tinh")[0] == "an"
-    hoso.FILE.write_text("{hỏng", "utf8")
+    assert hoso.load() == hoso.book and len(hoso.book) > 1  # bảng khớp hệt bộ nhớ sau cả loạt thay đổi
+    hoso.book["an"].update(name="Dở dang", games=99)
+    hoso.book["sau"]["name"] = None  # hồ sơ thứ hai ghi lỗi thì hồ sơ đầu cũng không được đổi
+    try:
+        hoso.save("an", "sau")
+        raise SystemExit("phải báo lỗi")
+    except hoso.sqlite3.IntegrityError:
+        assert hoso.load()["an"]["name"] == "An"
+    hoso.db.close()
+    hoso.FILE.write_text("{hỏng" * 300, "utf8")
     assert hoso.load() == {} and list(hoso.FILE.parent.glob("ho-so.hong-*"))  # file hỏng được cất lại
     server.game, hoso.book = was, {}
 
