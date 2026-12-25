@@ -12,6 +12,7 @@ START_MONEY, MAX_LEVEL = 3000, 3
 RENT = [4.5, 10.5, 20, 33]  # tiền thuê = giá đất x hệ số theo cấp nhà 0..3
 PEAK = 2.0  # tới vòng cuối tiền thuê tăng thêm 200% mức gốc, chia đều cho các vòng nên ván dài tăng chậm
 SHOW = 1.5  # thẻ và thông báo hiện lâu hơn chừng này lần so với số giây ghi ở từng chỗ; người tới lượt bấm Enter để qua nhanh
+QUICK = 2 / 3  # riêng thẻ thường ngày (mua đất, trả thuê, dùng đồ, lãnh lương) chỉ hiện chừng này phần thời gian đó, vì bảng Vừa xong còn ghi lại
 RESCUE = 1000  # vỡ nợ trước 1/3 cuối ván thì được cứu trợ để chơi tiếp, khoản này tính là nợ
 REST = 2  # phá sản thì nghỉ chừng này vòng rồi được quay lại, mỗi người một lần cả ván
 HORIZON = 30  # chế độ Vô hạn: nhịp ván, giá thuê và tiền Cuộc đời tăng dần tới vòng này rồi giữ nguyên; ván chỉ hết khi có người thắng
@@ -1241,6 +1242,10 @@ class Game:
         self.deadline = self.now + secs
         self.dirty = True
 
+    def quick(self, secs, then):
+        """Thẻ thường ngày: hiện nhanh hơn thẻ tình huống, cơ hội, cuộc đời."""
+        self.wait("show", secs * QUICK, then)
+
     def pause(self):
         self.paused, self.dirty = not self.paused, True
 
@@ -1292,7 +1297,7 @@ class Game:
         if p["skip"]:
             self.msg = f"{p['name']} {'ngồi tù' if p['skip'] == 'jail' else 'bị đóng băng'}, mất lượt này"
             self.icon, p["skip"] = p["skip"], ""
-            self.wait("show", 2.2, self.next_turn)
+            self.quick(2.2, self.next_turn)
         else:
             self.used = False
             self.wait("roll", 25 if p["on"] else 1.5, self.roll)
@@ -1316,7 +1321,7 @@ class Game:
         if p["tries"] >= JAIL_TURNS:
             p.update(skip="", tries=0)
             self.msg = f"{p['name']} đổ hụt {JAIL_TURNS} lần, được thả. Lượt sau đi như thường"
-        self.wait("show", 2.5, self.next_turn)
+        self.quick(2.5, self.next_turn)
 
     # ---- xây nhà từ xa ở bàn Trung Cổ ----
     def full(self, i):
@@ -1485,7 +1490,7 @@ class Game:
         else:
             p["boost"] = True
             self.msg = f"{name} lắc xúc xắc đôi, đi gấp đôi, khỏi trả tiền thuê!"
-        self.wait("show", 2.4, self.resume_roll)
+        self.quick(2.4, self.resume_roll)
 
     def resume_roll(self):
         if sum(not p["out"] for p in self.players) <= 1:
@@ -1727,7 +1732,7 @@ class Game:
                 self.pay_rent(i)
                 if calm:
                     self.msg += " · đất vừa giữ được, chưa ai đòi mua tiếp được"
-                return self.wait("show", 4, self.end_turn)
+                return self.quick(4, self.end_turn)
         elif kind == "tax":
             free = p["job"] == "Kế toán"
             self.msg = f"{name} làm sổ sách khéo, khỏi nộp thuế" if free else f"{name} nộp thuế ${t['price']}"
@@ -1753,7 +1758,7 @@ class Game:
             return self.event(t.get("key", kind))
         else:
             self.msg = f"{name} {'nghỉ chân miễn phí' if kind == 'park' else 'dừng'} ở {t['name']}"
-        self.wait("show", 2.5, self.end_turn)
+        self.quick(2.5, self.end_turn)
 
     def squat(self, i, rent, calm):
         """Trung Cổ: dừng ở đất người khác thì trả thuê, rồi được chiếm luôn với giá gấp đôi, chủ không cản được. Bộ đã đủ màu và ô vừa đổi chủ thì không ai chiếm được."""
@@ -1764,7 +1769,7 @@ class Game:
         if why or p["money"] < cost + (0 if earns else rent):
             self.pay_rent(i)
             self.msg += f" · {why}, không chiếm được" if why else ""
-            return self.wait("show", 4, self.end_turn)
+            return self.quick(4, self.end_turn)
         self.offer = {"tile": i, "cost": cost, "up": False, "rent": rent, "title": f"{t['name']} của {owner}", "yes": f"Chiếm đất ${cost}", "no": f"Chỉ nhận ${rent}" if earns else f"Chỉ trả thuê ${rent}" if rent else "Ở miễn phí",
                       "text": f"{f'Nhận ${rent}' if earns else f'Trả thuê ${rent}' if rent else 'Ở miễn phí'} xong, đưa thêm ${cost} cho {owner} là lấy luôn đất{' cả nhà' if self.level[i] else ''}. {owner} không cản được."}
         self.wait("buy", 24 if p["on"] else 4, lambda: self.decide(False))
@@ -3109,7 +3114,7 @@ class Game:
         t, p = self.tiles[o["tile"]], self.cur
         if "rent" in o and not yes:
             self.pay_rent(o["tile"])
-            return self.wait("show", 3.2, self.end_turn)
+            return self.quick(3.2, self.end_turn)
         if "rent" in o:
             host = self.owner[o["tile"]]
             boss = self.players[host]
@@ -3120,7 +3125,7 @@ class Game:
                 self.pay_rent(o["tile"])
                 self.owner[o["tile"]], self.calm[o["tile"]] = self.turn, self.round + CALM
                 self.msg = f"{p['name']} {'nhận' if self.twist == 'mirror' else 'trả'} ${o['rent']} tiền thuê, rồi chiếm {t['name']} của {boss['name']} với giá ${o['cost']}!"
-                return self.wait("show", 4, self.end_turn)
+                return self.quick(4, self.end_turn)
             self.offer = {**o, "host": host, "ask": None, "top": None, "bids": [], "fold": [], "marks": [[m, o["cost"] * (100 + m) // 100] for m in MARKUPS]}
             self.msg = f"{p['name']} đòi mua {t['name']}! {boss['name']} đang ra giá"
             return self.wait("price", 8 if boss["on"] else 1, lambda: self.mark(host, 25))
@@ -3129,11 +3134,11 @@ class Game:
             if o["up"]:
                 self.level[o["tile"]] += 1
             self.owner[o["tile"]] = self.turn
-            self.msg = f"{p['name']} {'nâng cấp' if o['up'] else 'mua'} {t['name']}"
+            self.msg = f"{p['name']} {'nâng cấp' if o['up'] else 'mua'} {t['name']} với giá ${o['cost']}"
         else:
             self.deed("refuse", self.turn)
             self.msg = f"{p['name']} bỏ qua {t['name']}"
-        self.wait("show", 1.5, self.end_turn)
+        self.quick(1.5, self.end_turn)
 
     # ---- đấu giá đất đang có chủ ----
     def mark(self, k, percent):
@@ -3353,7 +3358,7 @@ class Game:
             self.trade()
             self.payday()
             self.queue = sorted((i for i, p in enumerate(self.players) if not p["out"]), key=lambda i: self.order.index(i) if i in self.order else len(self.players))  # người vừa hồi sinh đi sau
-            self.wait("show", 3, self.finish if len(self.queue) < 2 else (lambda: self.start_mini(True)) if force_mini else self.start_mini)
+            self.quick(3, self.finish if len(self.queue) < 2 else (lambda: self.start_mini(True)) if force_mini else self.start_mini)
         elif force_mini:
             self.start_mini(True)
         else:

@@ -2403,6 +2403,10 @@ def test_pause_and_skip():
     g.at = -1  # lĩnh lương, trao giải: cả bàn cùng xem, không ai được bỏ qua
     g.skip()
     assert g.deadline == g.now + 15
+    g.quick(3, g.end_turn)  # thẻ thường ngày nhanh hơn thẻ đặc biệt một phần ba
+    assert abs(g.total - 3) < 1e-9
+    g.wait("show", 3, g.end_turn)
+    assert g.total == 4.5
 
 
 def test_quick_chat():

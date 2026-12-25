@@ -60,7 +60,7 @@ input[type=text], select { width: 100%; border: 2px solid var(--line); border-ra
 #looks .go { display: flex; gap: 10px; }
 #looks .go .main { flex: 1; }
 .pic { width: 1.5em; height: 1.5em; object-fit: contain; vertical-align: -.42em; }
-#join:not([hidden]) ~ :is(#chatBtn, #chat, .say, #twistNow, #flip, #ticker, #econ, #players, #deeds, #top, #bag, #card, #visit, #action, #count, #log, #pause) { display: none !important; } /* ván đang chơi dở thì không đè lên màn vào phòng */
+#join:not([hidden]) ~ :is(#chatBtn, #chat, .say, #twistNow, #flip, #ticker, #econ, #recent, #players, #deeds, #top, #bag, #card, #visit, #action, #count, #log, #pause) { display: none !important; } /* ván đang chơi dở thì không đè lên màn vào phòng */
 .hint { font-size: 14px; color: #7d6756; font-weight: 500; }
 #error:empty { display: none; }
 #error { color: #b3261e; font-weight: 700; }
@@ -187,6 +187,18 @@ input[type=text], select { width: 100%; border: 2px solid var(--line); border-ra
 @keyframes mark { to { transform: scale(1.25) rotate(8deg); } }
 @media (prefers-reduced-motion: reduce) { .pl .pic.mark { animation: none; } }
 #econ .share { display: flex; height: 7px; border-radius: 4px; overflow: hidden; background: var(--line); }
+#recent { position: fixed; left: 12px; bottom: 216px; width: 282px; max-height: calc(100vh - 575px); overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; z-index: 3; pointer-events: none; }
+#recent[hidden], #recent.none, #log:not([hidden]) ~ #recent { display: none; }
+#recent ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+#recent li { display: flex; align-items: center; gap: 7px; padding: 3px 10px 3px 4px; border-radius: 17px; border-left: 5px solid var(--c); background: var(--paper); font-size: 13px; line-height: 1.25; font-weight: 600; opacity: .72; }
+#recent li:last-child { opacity: 1; font-weight: 800; box-shadow: 0 4px 0 #5b463633; animation: said .3s ease-out; }
+#recent li span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+#recent li:last-child span { -webkit-line-clamp: 3; }
+#recent .face { flex: none; width: 28px; height: 28px; border-width: 2px; }
+@keyframes said { from { transform: translateX(-24px); opacity: 0; } }
+@media (max-height: 800px) { #recent li:nth-last-child(n+4) { display: none; } }
+@media (max-width: 800px), (max-height: 700px) { #recent { display: none; } } /* hết chỗ thì xem Nhật ký */
+@media (prefers-reduced-motion: reduce) { #recent li:last-child { animation: none; } }
 #log ol { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 5px; }
 #pause { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; background: #5b463655; }
 #pause .panel { display: grid; gap: 10px; justify-items: center; padding: 22px 34px; }
@@ -545,6 +557,7 @@ td:last-child { text-align: right; }
 <div id="setup" class="panel" role="dialog" aria-label="Cài đặt" hidden><h2>Cài đặt</h2><div class="body"></div><button class="main" type="button">Xong</button></div>
 <div id="fps" hidden></div>
 <div id="log" class="panel" hidden><b>Nhật ký</b><ol></ol></div>
+<div id="recent" role="log" aria-label="Vừa xong" hidden><ol></ol></div>
 <div id="econ" class="panel" aria-label="Tình hình kinh tế" hidden></div>
 <div id="pause" role="alert" hidden><div class="panel"><h2>Tạm dừng</h2><p></p><button class="main" type="button">Chơi tiếp</button></div></div>
 <div id="bag" hidden></div>

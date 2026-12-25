@@ -270,7 +270,7 @@ Theo thống kê từ hàng trăm ván chơi thử:
 | 1–5 | Dùng đồ |
 | C | Tạm ẩn thẻ để nhìn bàn |
 | V | Đổi góc nhìn: gần, cả đảo, cả bàn |
-| L | Nhật ký |
+| L | Nhật ký (năm việc mới nhất luôn hiện ở góc trái) |
 | T | Chat nhanh |
 | P | Tạm dừng (chủ phòng) |
 | H | Luật chơi |

@@ -3575,14 +3575,14 @@ function onState(s) {
   stateSounds(prev, s);
   if (prev && entered && s.phase !== "lobby") watchVisit(prev, s);
   if (s.phase === "lobby") diary.length = 0;
-  else if (s.msg && s.msg !== prev?.msg) { diary.push([s.turn, s.msg]); if (diary.length > 30) diary.shift(); renderDiary(); }
+  else if (s.msg && s.msg !== prev?.msg) { diary.push([s.turn, s.msg, s.icon === "twist"]); if (diary.length > 30) diary.shift(); renderDiary(); }
   const call = s.you >= 0 && !s.paused && (["roll", "buy", "fork"].includes(s.phase) && s.turn === s.you ? "Đến lượt bạn!" : dealing(s) ? (s.offer.plea ? "Có người cần bạn quyết!" : "Mua bán đất!") : s.phase === "intro" && !s.players[s.you].ready ? "Sắp vào mini game!" : "");
   document.title = call ? `● ${call}` : TITLE; // đang ở tab khác vẫn biết
   renderHud();
   if (prev && prev.phase !== "lobby" && s.phase !== "lobby") s.players.forEach((p, i) => floatMoney(i, p.money - (prev.players[i]?.money ?? p.money)));
 }
 
-const TITLE = document.title, diary = []; // diary: những chuyện vừa xảy ra, [lượt của ai, nội dung]
+const TITLE = document.title, diary = []; // diary: những chuyện vừa xảy ra, [lượt của ai, nội dung, có phải thẻ tình huống không]
 /* ---------- HUD ---------- */
 function el(tag, props = {}, ...kids) {
   const e = Object.assign(document.createElement(tag), props);
@@ -3682,6 +3682,20 @@ function renderBag(show) {
   }));
 }
 
+let recentKey = "";
+/** Bảng Vừa xong: năm việc mới nhất của người chơi. Bỏ tình huống, câu lặp và câu chỉ báo số vừa đổ, vì đã thấy trên bàn. */
+function renderRecent() {
+  const doer = ([i, msg]) => (S.players[i] && msg.includes(S.players[i].name) ? i : S.players.findIndex((p) => msg.includes(p.name)));
+  const last = diary.filter((d, k) => doer(d) >= 0 && !d[2] && !/ đổ được \d+$/.test(d[1]) && !diary.slice(k + 1, k + 4).some((e) => e[1] === d[1])).slice(-5), key = last.map((d) => d[1]).join();
+  if (key === recentKey) return; // không có gì mới thì đừng chạy lại hiệu ứng
+  recentKey = key;
+  $("#recent").classList.toggle("none", !last.length);
+  $("#recent ol").replaceChildren(...last.map((d) => {
+    const i = doer(d), li = el("li", {}, faceOf(i), el("span", { textContent: d[1] }));
+    li.style.setProperty("--c", COLORS[i]);
+    return li;
+  }));
+}
 function renderDiary() {
   if ($("#log").hidden) return;
   $("#log ol").replaceChildren(...diary.slice(-14).map(([i, msg]) => el("li", {}, S.players[i] ? dot(i) : "", msg)));
@@ -4248,6 +4262,8 @@ function renderHud() {
   $("#chatBtn").hidden = S.you < 0 || !settings.chat;
   if ($("#chatBtn").hidden) toggleChat(false); else refreshFaces();
   if (!playing) $("#log").hidden = true;
+  renderRecent();
+  $("#recent").hidden = !playing || S.phase === "over" || !!S.mini;
   for (const name of ["intro", "lobby", "over"]) a.classList.toggle(name, S.phase === name);
   a.classList.toggle("career", S.phase === "jobs");
   document.body.dataset.phase = S.phase;
