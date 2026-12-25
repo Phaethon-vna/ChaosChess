@@ -313,7 +313,7 @@ def test_every_event_has_its_sound():
     assert len(tunes) == 7 and all(len(t.replace(" ", "")) == 64 and not set(t) - set("xyz1234567abcdefg. ") for t in tunes)
     songs, lists = re.findall(r"^  (\w+): \{ bpm", (server.HERE / "sound.js").read_text("utf8"), re.M), re.search(r"PLAYLIST = (\{.*?\});", (server.HERE / "sound.js").read_text("utf8"), re.S)[1]
     files = dict(re.findall(r'(\w+): "(music/[\w.-]+)"', (server.HERE / "sound.js").read_text("utf8")))
-    assert len(files) == 8 and all(f"/{f}" in server.FILES for f in files.values())  # bài thu sẵn có thật và server gửi được
+    assert len(files) == 17 and all(f"/{f}" in server.FILES for f in files.values())  # bài thu sẵn có thật và server gửi được
     assert set(re.findall(r'"(\w+)"', lists)) <= set(songs) | set(files) and all(set(b) <= set("13568.") for b in re.findall(r'bass: "(.*?)"', (server.HERE / "sound.js").read_text("utf8")))
 
 
@@ -327,7 +327,7 @@ def test_shared_music_folder():
     with tempfile.TemporaryDirectory() as d:
         try:
             server.HERE = Path(d)
-            server.NHAC = {"board": server.HERE / "nhac" / "ban-co", "mini": server.HERE / "nhac" / "mini-game", "theme": server.HERE / "nhac" / "chu-de"}
+            server.NHAC = {"board": server.HERE / "nhac" / "ban-co", "castle": server.HERE / "nhac" / "trung-co", "mini": server.HERE / "nhac" / "mini-game", "theme": server.HERE / "nhac" / "chu-de"}
             assert server.songs("board") == {}  # chưa có thư mục cũng không lỗi
             server.NHAC["board"].mkdir(parents=True)
             for name in ("Tiệc 100% vui.MP3", "ghi chú.txt"):

@@ -31,8 +31,8 @@ const DUSKY = "#7f8cb8"; // màu trời chiều đầy sương, dùng cho cả g
 function chooseMusic(now) {
   const phase = entered ? S?.phase : "lobby", quiet = !!S?.paused;
   runCloud(!!tune && entered && !own.board.length, quiet);
-  if (!phase || phase === "lobby") return setMusic("lobby", { theme: true });
-  if (phase === "over") return setMusic("over", { theme: true });
+  if (!phase || phase === "lobby") return setMusic(S?.castle ? "gate" : "lobby", { theme: true });
+  if (phase === "over") return setMusic(S.castle ? "feast" : "over", { theme: true });
   if (phase === "intro") return setMusic("prep", { quiet });
   if (phase === "mini") {
     if (!snap || snap.keys || snap.time < 0) return setMusic("prep", { quiet: true });
@@ -40,7 +40,7 @@ function chooseMusic(now) {
   }
   const place = tiles[(S.players[S.you] ?? S.players[S.turn])?.pos]?.tier ?? 0; // mỗi đảo một bài, theo chỗ mình đang đứng
   const last = S.limit && S.round >= S.limit;
-  setMusic(["jungle", "sea", "snow"][place], { quiet, place, theme: last, speed: last ? 1.12 : 1 });
+  setMusic(S.castle ? S.threats.length ? "tense" : S.era ? "unrest" : "calm" : ["jungle", "sea", "snow"][place], { quiet, place, theme: last, speed: last ? 1.12 : 1 });
 }
 /** Playlist SoundCloud của phòng: thanh phát chính thức của SoundCloud, mỗi máy tự phát, chạy suốt cả ván; không phát được thì nhạc của game chạy như thường. */
 let tune = "", tuneNote = "", cloud = null;

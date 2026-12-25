@@ -325,9 +325,13 @@ export const SONGS = {
 };
 /** Bài thu sẵn trong thư mục music, đều CC0 từ OpenGameArt (nguồn ghi ở music/NGUON.txt). */
 export const TRACKS = { august: "music/another-august.mp3", vaporware: "music/vaporware.mp3", lifewave: "music/lifewave.mp3", snowfall: "music/snowfall.ogg",
-  jrpg: "music/jrpg-piano.mp3", jrpg2: "music/jrpg2-piano.mp3", island: "music/feel-good-island.ogg", lofi: "music/chill-lofi.mp3" };
+  jrpg: "music/jrpg-piano.mp3", jrpg2: "music/jrpg2-piano.mp3", island: "music/feel-good-island.ogg", lofi: "music/chill-lofi.mp3",
+  inn: "music/tower-inn.mp3", market: "music/market-day.mp3", bard: "music/bards-tale.mp3", minstrel: "music/minstrel-dance.mp3", feast: "music/kings-feast.mp3",
+  explore: "music/exploration.mp3", moon: "music/rising-moon.mp3", lament: "music/lament.mp3", battle: "music/battle.mp3" };
 /** Mỗi khung cảnh một danh sách bài, phát luân phiên: vào lại khung cảnh hoặc hết một lượt bài thì sang bài kế. */
 export const PLAYLIST = { lobby: ["dusk", "jrpg", "lofi"], jungle: ["august", "jrpg2"], sea: ["island", "vaporware"], snow: ["snowfall", "lifewave"],
+  gate: ["explore", "bard"], calm: ["market", "inn", "bard", "minstrel", "feast"], // bàn Trung Cổ: phòng chờ, rồi mấy vòng thái bình
+  unrest: ["moon", "inn", "lament", "market", "explore", "bard", "minstrel", "feast"], tense: ["battle", "moon", "minstrel", "lament", "explore"], // thời loạn dài tới hết ván, báo động sắp thắng dài chừng 14 vòng: xen bài tối với bài vui cho đỡ lặp
   grass: ["grass", "rock2"], dusk: ["dusk", "rock1"], ice: ["ice", "rock2"] };
 for (const s of Object.values(SONGS)) for (const k of ["tune", "arp"]) s[k] = s[k].replaceAll(" ", "");
 const DEGREE = "xyz1234567abcdefg"; // vị trí 3 là bậc 1
@@ -357,7 +361,8 @@ export function schedule(state, until) {
 let playing = null, wanted = null, calm = 0;
 /** Nhạc người chơi tự chọn từ máy mình, chỉ phát trên máy này, không gửi đi đâu: {name, url}. board: bàn cờ và phòng chờ; mini: mini game. Có bài thì thay hẳn nhạc của game. */
 export const own = { board: [], mini: [] };
-const shared = { board: [], mini: [], theme: [] }; // theme: phòng chờ, vòng cuối và màn kết thúc. Nhạc chủ phòng thả vào thư mục nhac của máy chủ, cả phòng cùng nghe; ai có nhạc tự chọn thì nghe nhạc của mình
+const CASTLE = ["gate", "calm", "unrest", "tense", "feast"]; // khung cảnh của bàn Trung Cổ
+const shared = { board: [], castle: [], mini: [], theme: [] }; // theme: phòng chờ, vòng cuối và màn kết thúc. Nhạc chủ phòng thả vào thư mục nhac của máy chủ, cả phòng cùng nghe: mini và theme thay nhạc của game, board và castle thêm vào nhạc của game; ai có nhạc tự chọn thì nghe nhạc của mình
 export function setShared(songs) {
   for (const kind in shared) shared[kind] = (songs?.[kind] ?? []).map((url) => ({ url }));
 }
@@ -396,11 +401,12 @@ function tick() {
   if (ctx.state !== "running" || document.hidden || !wanted) return;
   const t = ctx.currentTime;
   const kind = ["prep", "grass", "dusk", "ice"].includes(wanted.name) ? "mini" : "board", theme = wanted.theme && !own.board.length && shared.theme.length;
-  const mine = (theme ? shared.theme : (own[kind].length ? own : shared)[kind]).map((f) => f.url);
-  const scene = theme ? "theme" : mine.length ? kind : wanted.name, list = mine.length ? mine : PLAYLIST[scene] ?? [scene]; // nhạc thêm vào phát liền mạch qua các khung cảnh cùng loại
+  const urls = (files) => files.map((f) => f.url), mine = urls(theme ? shared.theme : own[kind].length ? own[kind] : kind === "mini" ? shared.mini : []);
+  const scene = theme ? "theme" : mine.length ? kind : wanted.name; // nhạc thay hẳn thì phát liền mạch qua các khung cảnh cùng loại
+  const extra = kind === "mini" ? [] : urls(shared[CASTLE.includes(scene) ? "castle" : "board"]), list = mine.length ? mine : [...(PLAYLIST[scene] ?? [scene]), ...extra];
   const over = playing && (playing.file ? t - playing.start >= Math.max(playing.file.el.duration || 0, 90) : playing.beat >= 192); // bài tổng hợp: 192 nốt là đủ ba lượt; bài thu sẵn: hết bài và ít nhất 90 giây
   if (playing?.scene !== scene || (list.length > 1 && over)) {
-    const name = list[(turn[scene] = turn[scene] === undefined ? 0 : (turn[scene] + 1) % list.length)], url = mine.length ? name : TRACKS[name];
+    const name = list[(turn[scene] = turn[scene] === undefined ? 0 : (turn[scene] + 1) % list.length)], url = TRACKS[name] ?? (SONGS[name] ? null : name);
     if (playing) {
       const { bus: old, file } = playing;
       old.gain.setTargetAtTime(0, t, file ? 0.4 : 0.12);
