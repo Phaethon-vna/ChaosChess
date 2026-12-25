@@ -2,6 +2,7 @@
 import asyncio
 import base64
 import ctypes
+import gzip
 import hashlib
 import json
 import math
@@ -21,8 +22,7 @@ from minigames import MINIGAMES
 
 HERE = Path(__file__).parent
 MIME = {".png": "image/png", ".glb": "model/gltf-binary", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".opus": "audio/ogg", ".m4a": "audio/mp4", ".wav": "audio/wav", ".flac": "audio/flac"}
-FILES = {"/": ("index.html", "text/html"), "/client.js": ("client.js", "text/javascript"), "/props.js": ("props.js", "text/javascript"),
-         "/chars.js": ("chars.js", "text/javascript"), "/sound.js": ("sound.js", "text/javascript"), "/dice.js": ("dice.js", "text/javascript"), "/frames.js": ("frames.js", "text/javascript"), "/boo.js": ("boo.js", "text/javascript"), "/stickers.js": ("stickers.js", "text/javascript"),
+FILES = {"/": ("index.html", "text/html"), **{f"/{js}.js": (f"{js}.js", "text/javascript") for js in ("client", "props", "chars", "sound", "dice", "frames", "boo", "stickers")},
          **{"/" + p.relative_to(HERE).as_posix(): (p.relative_to(HERE), MIME[p.suffix])
             for d in ("pets", "kit", "music", "bangboo") for p in (HERE / d).rglob("*.*") if p.suffix in MIME}}
 NHAC = {"board": HERE / "nhac" / "ban-co", "mini": HERE / "nhac" / "mini-game", "theme": HERE / "nhac" / "chu-de"}  # nhạc chủ phòng tự thả vào cho cả phòng nghe; git bỏ qua thư mục này
@@ -86,6 +86,23 @@ def songs(kind):
     """Các bài chủ phòng thả vào thư mục nhac: {đường dẫn trên web: (file, kiểu)}. Đọc lại mỗi lần nên thêm bài khỏi khởi động lại."""
     return {"/" + p.relative_to(HERE).as_posix(): (p.relative_to(HERE), MIME[p.suffix.lower()])
             for p in sorted(NHAC[kind].glob("*.*")) if MIME.get(p.suffix.lower(), "").startswith("audio/")}
+
+
+packed = {}  # {file: (dấu phiên bản, bản nén)}
+
+
+def fetch(name, mime, seen="", zips=True):
+    """(dấu phiên bản, nội dung, đã nén chưa) của một file. Nội dung là None khi trình duyệt đã có đúng bản này (seen)."""
+    path = HERE / name
+    s = path.stat()
+    tag = f'"{s.st_mtime_ns:x}-{s.st_size:x}"'
+    if tag in seen:
+        return tag, None, False
+    if not zips or mime.startswith("audio"):  # nhạc vốn đã nén
+        return tag, path.read_bytes(), False
+    if packed.get(name, ("",))[0] != tag:
+        packed[name] = tag, gzip.compress(path.read_bytes(), 6)
+    return *packed[name], True
 
 
 def soundcloud(text):
@@ -386,9 +403,16 @@ async def client(reader, writer):
                     handle(conn, m)
         else:
             name, mime = FILES.get(path) or next((s[unquote(path)] for s in map(songs, NHAC) if unquote(path) in s), None) or (None, "text/plain")
-            body = (HERE / name).read_bytes() if name else b"404"
-            writer.write(f"HTTP/1.1 {'200 OK' if name else '404 Not Found'}\r\nContent-Type: {mime}; charset=utf-8\r\n"
-                         f"Content-Length: {len(body)}\r\nCache-Control: no-cache\r\nConnection: close\r\n\r\n".encode() + body)
+            asked = dict(re.findall(r"^(if-none-match|accept-encoding):\s*(.*?)\r?$", head.lower(), re.M))
+            tag, body, zipped = "", b"404", False
+            if name:  # luồng riêng: nén file lớn không làm khựng ván đang chơi
+                tag, body, zipped = await asyncio.to_thread(fetch, name, mime, asked.get("if-none-match", ""), "gzip" in asked.get("accept-encoding", ""))
+            status = "404 Not Found" if not name else "304 Not Modified" if body is None else "200 OK"
+            lines = [f"HTTP/1.1 {status}", f"Content-Type: {mime}; charset=utf-8", "Cache-Control: no-cache", "Vary: Accept-Encoding", "Connection: close"]
+            lines += [f"ETag: {tag}"] * bool(tag) + ["Content-Encoding: gzip"] * zipped
+            if body is not None:
+                lines.append(f"Content-Length: {len(body)}")
+            writer.write("\r\n".join(lines).encode() + b"\r\n\r\n" + (body or b""))
             await writer.drain()
     except (asyncio.IncompleteReadError, asyncio.LimitOverrunError, TimeoutError, OSError, ValueError, IndexError):
         pass  # kết nối đứt hoặc gửi dữ liệu hỏng

@@ -446,7 +446,6 @@ export function propGeometry(key, low = false) {
   cache.set(id, share(out));
   return out;
 }
-export const PROP_KEYS = [...Object.keys(CITY), "go", "chance", "tax", "jail", "arena", "gojail", "ladder", "slide", "life", "job", "station", "gift", "hole", "bag", "thief", "swap", "freeze", "meteor", "back", "landswap", "rich", "revolution", "salary", "award", "crown", "rocket", "punch", "magnet", "ice", "hammer", "mine", "boost", "shield"];
 
 /* ---- cảnh vật: bộ Platformer Kit và cờ caro của Racing Kit (race-flag) của Kenney (kenney.nl, CC0) trong thư mục kit/ ---- */
 const KIT = ["block-grass-overhang-large", "block-grass-overhang-large-tall", "block-snow-overhang-large-tall", "tree", "tree-pine", "tree-pine-small", "tree-snow", "tree-pine-snow", "tree-pine-snow-small",

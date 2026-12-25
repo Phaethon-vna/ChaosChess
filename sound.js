@@ -271,7 +271,6 @@ const SFX = {
   end: () => notes([523, 440, 392], 0.14),
   victory: () => { notes([523, 523, 523, 698, 880, 1047], 0.15, { type: "square", v: 0.1 }); notes([262, 262, 262, 349, 440, 523], 0.15, { type: "sawtooth", v: 0.06 }); cheer(3, 0.22); },
 };
-export const SOUNDS = Object.keys(SFX);
 /** Món nào chưa có tiếng riêng thì dùng tiếng dự phòng. */
 export function sfx(name, arg) {
   if (audio.ctx?.state !== "running" || audio.settings.mute) return;

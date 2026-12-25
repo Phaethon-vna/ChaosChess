@@ -2542,6 +2542,48 @@ def test_bots_in_lobby():
     server.game = was
 
 
+def test_files_cached_and_packed():
+    """Trang gửi bản nén, lần sau chưa đổi thì chỉ báo 304, sửa file là có bản mới ngay."""
+    import asyncio
+    import gzip
+    import server
+
+    async def ask(port, path, *headers):
+        r, w = await asyncio.open_connection("127.0.0.1", port)
+        w.write("\r\n".join([f"GET {path} HTTP/1.1", "Host: x", *headers, "", ""]).encode())
+        head, _, body = (await r.read()).partition(b"\r\n\r\n")
+        w.close()
+        first, *rest = head.decode().split("\r\n")
+        return int(first.split()[1]), dict(x.split(": ", 1) for x in rest), body
+
+    async def run():
+        s = await asyncio.start_server(server.client, "127.0.0.1", 0)
+        port, zips = s.sockets[0].getsockname()[1], "Accept-Encoding: gzip, br"
+        async with s:
+            for path in ("/", "/client.js", "/pets/animal-cat.glb"):
+                raw = (server.HERE / server.FILES[path][0]).read_bytes()
+                code, h, body = await ask(port, path, zips)
+                assert code == 200 and h["Content-Encoding"] == "gzip" and gzip.decompress(body) == raw and int(h["Content-Length"]) == len(body) < len(raw) / 1.4
+                assert (await ask(port, path))[2] == raw  # nơi không biết giải nén vẫn nhận bản thường
+                code, again, body = await ask(port, path, zips, f"If-None-Match: {h['ETag']}")
+                assert code == 304 and body == b"" and again["ETag"] == h["ETag"]
+                assert (await ask(port, path, zips, 'If-None-Match: "cu"'))[0] == 200
+            song = next(p for p in server.FILES if p.startswith("/music/"))
+            code, h, body = await ask(port, song, zips)
+            assert code == 200 and "Content-Encoding" not in h and body == (server.HERE / server.FILES[song][0]).read_bytes()
+            for path in ("/server.py", "/ho-so.db", "/../server.py", "/khong-co"):
+                assert (await ask(port, path, zips))[0] == 404
+
+    asyncio.run(run())
+    with tempfile.TemporaryDirectory() as d:
+        page = Path(d) / "a.js"  # đường dẫn đầy đủ thắng HERE khi ghép
+        page.write_text("một", "utf8")
+        old, body, _ = server.fetch(page, "text/javascript")
+        page.write_text("hai hai", "utf8")
+        new, fresh, _ = server.fetch(page, "text/javascript", old)
+        assert new != old and gzip.decompress(body).decode() == "một" and gzip.decompress(fresh).decode() == "hai hai"
+
+
 def test_admin_ticket():
     """Hồ sơ Admin không có mật mã: chỉ vào bằng vé, một lần, còn hạn, ngay trên máy chủ."""
     import hoso
