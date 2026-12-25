@@ -2542,6 +2542,46 @@ def test_bots_in_lobby():
     server.game = was
 
 
+def test_admin_ticket():
+    """Hồ sơ Admin không có mật mã: chỉ vào bằng vé, một lần, còn hạn, ngay trên máy chủ."""
+    import hoso
+    import server
+    was, hoso.book = server.game, {}
+    server.game = Game(random.Random(1))
+    try:
+        def use(token, home=True):
+            c = Guest()
+            c.home = home
+            server.handle(c, {"t": "ticket", "token": token})
+            return c
+        assert not use("x" * 48).user and not hoso.book  # chưa ai phát vé
+        old, token = hoso.ticket(), hoso.ticket()
+        assert token not in hoso.TICKET.read_text("utf8")
+        for bad in (old, "", None, 5, "x" * 500, token[:-1]):
+            assert not use(bad).user
+        assert not use(token, home=False).user and not hoso.book  # máy khác có vé cũng không vào được
+        a = use(token)
+        assert a.user == "admin" and hoso.book["admin"]["admin"] and a.last("me")["token"] and a.last("me")["me"]["title"] == len(hoso.TITLES) - 1
+        assert not use(token).user and not hoso.TICKET.exists()  # vé dùng một lần
+        assert all(t[3] for t in a.last("me")["me"]["titles"]) and all(hoso.has_boo("admin", k) for k in hoso.BOO)  # mở sẵn mọi khung, mọi Bangboo
+        server.handle(a, {"t": "title", "k": 5})
+        assert hoso.badge("admin")["frame"] == 5 and hoso.add("admin", games=1) == []
+        for word in ("", "abcd", None):
+            assert hoso.sign_in("ADMIN", word)[0] == ""
+        assert hoso.sign_up("admin", "abcd")[1]
+        late = hoso.ticket()
+        hoso.TICKET.write_text(hoso.TICKET.read_text("utf8").split()[0] + " 1", "utf8")
+        assert not use(late).user  # hết hạn
+        assert use(hoso.ticket()).user == "admin" and len(hoso.book) == 1  # lần sau vào đúng hồ sơ cũ
+        b = Guest()
+        b.home = True
+        server.handle(b, {"t": "signup", "name": "An", "word": "thu-mot-hai"})
+        assert b.user == "an" and not hoso.book["an"]["admin"] and not hoso.earned("an", 5) and not hoso.has_boo("an", "gloom")  # có Admin rồi thì hồ sơ khác không được trao quyền
+    finally:
+        server.game, hoso.book = was, {}
+        hoso.TICKET.unlink(missing_ok=True)
+
+
 def test_accounts():
     """Hồ sơ: mật mã chỉ lưu bản băm, tên có chủ thì khách không mượn được, nhớ máy, thành tích, danh hiệu."""
     import hoso

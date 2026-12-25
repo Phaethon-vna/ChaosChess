@@ -15,6 +15,7 @@ from pathlib import Path
 FILE = Path(os.environ.get("HOSO", Path(__file__).parent / "ho-so.db"))
 WHERE = FILE.with_name("ho-so-sao-luu.txt")  # một dòng: thư mục chứa bản sao; không có thì để cạnh thư mục game
 SPARE = Path(WHERE.read_text("utf-8-sig").strip()) if WHERE.exists() else FILE.parent.with_name(FILE.parent.name + "-sao-luu")
+TICKET, ADMIN = FILE.with_name("ho-so-ve.txt"), "Admin"  # vé vào hồ sơ Admin: bản băm và hạn dùng
 KEEP = 7  # mỗi ngày một file, giữ chừng này ngày gần nhất
 MAX, DEVICES = 200, 6  # số hồ sơ nhiều nhất; mỗi hồ sơ nhớ đăng nhập trên chừng này máy
 WORD = 4, 64  # độ dài mật mã
@@ -119,6 +120,37 @@ def seal(token):
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+def fresh(name, salt="", hash=""):
+    key = name.casefold()
+    book[key] = {"name": name, "salt": salt, "hash": hash, "tokens": [], "look": {}, "title": 0, "admin": 0, "motto": "", "photo": None, **dict.fromkeys(STATS, 0)}
+    save(key)
+    backup()
+    return key
+
+
+def ticket():
+    """Phát vé vào hồ sơ Admin, dùng một lần trong hai phút. Hồ sơ này không có mật mã nên vé là cách duy nhất."""
+    token = secrets.token_hex(24)
+    TICKET.write_text(f"{seal(token)} {time.time() + 120}", "utf8")
+    return token
+
+
+def use_ticket(token):
+    """Trả về khóa hồ sơ Admin nếu vé đúng và còn hạn, chưa có hồ sơ thì tạo. Vé dùng xong là hủy."""
+    try:
+        mark, until = TICKET.read_text("utf8").split()
+        if not isinstance(token, str) or len(token) > 100 or time.time() > float(until) or not hmac.compare_digest(seal(token), mark):
+            return ""
+        TICKET.unlink()
+    except (OSError, ValueError):
+        return ""
+    key = next((k for k, me in book.items() if not me["hash"]), "")
+    if not key and ADMIN.casefold() not in book:
+        key = fresh(ADMIN)
+        crown(key)
+    return key
+
+
 def sign_up(name, word):
     """Tạo hồ sơ. Trả về (khóa, lỗi), một trong hai là rỗng."""
     key = name.casefold()
@@ -129,10 +161,7 @@ def sign_up(name, word):
     if len(book) >= MAX:
         return "", "Máy chủ đã đầy hồ sơ"
     salt = secrets.token_hex(16)
-    book[key] = {"name": name, "salt": salt, "hash": digest(word, salt), "tokens": [], "look": {}, "title": 0, "admin": 0, "motto": "", "photo": None, **dict.fromkeys(STATS, 0)}
-    save(key)
-    backup()
-    return key, ""
+    return fresh(name, salt, digest(word, salt)), ""
 
 
 def sign_in(name, word):
@@ -143,6 +172,8 @@ def sign_in(name, word):
     if now < until:
         return "", f"Sai nhiều lần quá, chờ {int(until - now) + 1} giây"
     me = book[key]
+    if not me["hash"]:
+        return "", "Hồ sơ này không vào bằng mật mã"
     if not isinstance(word, str) or len(word) > WORD[1] or not hmac.compare_digest(digest(word, me["salt"]), me["hash"]):
         count += 1
         fails[key] = (0, now + LOCK) if count >= TRIES else (count, 0)
@@ -188,6 +219,8 @@ def dress(key, look):
 
 
 def earned(key, k):
+    if not book[key]["hash"]:  # hồ sơ Admin mở sẵn mọi danh hiệu và khung
+        return True
     return book[key].get(TITLES[k][1], 0) >= TITLES[k][2]
 
 
@@ -215,7 +248,7 @@ def claim(key):
 
 
 def has_boo(key, k):
-    return earned(key, len(TITLES) - 1) if BOO[k] is None else book[key].get("games", 0) >= BOO[k]
+    return earned(key, len(TITLES) - 1) if BOO[k] is None else not book[key]["hash"] or book[key].get("games", 0) >= BOO[k]
 
 
 def boo(key, k):

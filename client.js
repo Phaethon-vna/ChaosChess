@@ -3412,7 +3412,9 @@ function connect() {
   ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
   ws.onopen = () => {
     const token = sessionStorage.token;
-    if (localStorage.pass) send({ t: "resume", token: localStorage.pass });
+    const ticket = location.hash.match(/^#ve=(\w+)$/)?.[1]; // vé vào hồ sơ Admin, xem ticket trong hoso.py
+    if (ticket) { history.replaceState(null, "", location.pathname); delete localStorage.pass; send({ t: "ticket", token: ticket }); }
+    else if (localStorage.pass) send({ t: "resume", token: localStorage.pass });
     if (token) send({ t: "rejoin", token });
     else showJoin(true);
   };

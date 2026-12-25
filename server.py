@@ -177,6 +177,11 @@ def account(conn, m):
         conn.user = hoso.resume(m.get("token"))
         if not conn.user:
             return conn.send({"t": "me", "me": None})
+    elif t == "ticket":
+        user = hoso.use_ticket(m.get("token")) if conn.home else ""  # chỉ trên máy chạy máy chủ
+        if not user:
+            return conn.send({"t": "denied", "text": "Vé này sai, đã dùng hoặc hết hạn"})
+        conn.user, token = user, hoso.remember(user)
     elif t == "signout":
         if conn.user:
             hoso.forget(conn.user, m.get("token"))
@@ -240,7 +245,7 @@ def join(conn, m):
 
 def handle(conn, m):
     t, p = m.get("t"), conn.player
-    if t in ("signin", "signup", "resume", "signout"):
+    if t in ("signin", "signup", "resume", "signout", "ticket"):
         return None if p else account(conn, m)
     if t == "title" and conn.user:
         hoso.wear(conn.user, m.get("k"))
