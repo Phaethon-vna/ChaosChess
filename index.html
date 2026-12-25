@@ -56,6 +56,10 @@ input[type=text], select { width: 100%; border: 2px solid var(--line); border-ra
 .wear .pic { width: 36px; height: 36px; vertical-align: middle; }
 .wear button[aria-pressed=true] { background: #ffd48a; box-shadow: 0 0 0 3px var(--accent); }
 #join.castle :is(#chars, .pet), #join:not(.castle) #cast { display: none; } /* bàn Trung Cổ chọn vai thay cho con vật */
+.boos { width: 100%; } .boos > div { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 58px); gap: 5px; } .boos .hint { margin: 3px 0 0; font-size: 13px; }
+#me .boos button { padding: 0; aspect-ratio: 1; min-width: 0; border-radius: 14px; background: linear-gradient(#fff, #e6ecff); box-shadow: 0 2px 0 #5b463626; font-size: 22px; font-weight: 800; color: #9aa3c7; overflow: hidden; }
+#me .boos button[aria-pressed=true] { box-shadow: 0 0 0 3px var(--accent); } #me .boos button[aria-disabled=true] { background: var(--line); }
+.boos img { display: block; width: 100%; }
 #cast button[aria-pressed=true] { --c: var(--accent); }
 #looks .go { display: flex; gap: 10px; }
 #join.gated > * { visibility: hidden; }
@@ -572,6 +576,7 @@ td:last-child { text-align: right; }
   <h2>Chơi thế nào?</h2>
   <p><b>Thắng</b> Giàu nhất khi hết vòng, hoặc là người duy nhất chưa phá sản.</p>
   <p><b>Chơi một mình</b> Ở phòng chờ, bấm <b>+ Thêm máy</b> vào ghế trống. Khi chỉ có bạn với máy, Enter qua luôn thẻ của máy.</p>
+  <p><b>Bangboo</b> Đăng nhập rồi thì chọn được hình Bangboo trong hồ sơ, dùng ở cả hai bàn. Mỗi con mở theo một danh hiệu, bấm con còn khóa để xem còn thiếu gì. Chỉ đổi hình, không đổi luật.</p>
   <p><b>Hồ sơ</b> Đăng nhập bằng tên và mật mã thì giữ được nhân vật, xúc xắc, danh hiệu và số lần thắng. Thắng máy và thắng bạn bè đếm riêng. Bấm vào ảnh trong hồ sơ để đổi ảnh đại diện. Mỗi danh hiệu mở được có một khung ảnh, cả bàn đều thấy. Ở phòng chờ, bấm vào ghế để xem hồ sơ của người đó; bấm ghế của mình để viết châm ngôn.</p>
   <p><b>Tùy chỉnh ván</b> Ở phòng chờ, chủ phòng bấm <b>Tùy chỉnh ván</b> để chọn số vòng, vốn đầu ván, thời gian mỗi lượt, bao nhiêu vòng một mini game; bàn Trung Cổ còn chọn được số bộ màu để thắng, có thời loạn hay không, có mật lệnh hay không. Các con số bên dưới là mức mặc định.</p>
   <p><b>Bàn Trung Cổ</b> Cờ tỷ phú quanh lâu đài: một vòng 52 ô, mười bộ màu, mỗi bộ 3 ô, không giới hạn vòng. Thắng khi làm được một trong hai việc. <b>Hai bộ màu</b>: vừa nắm đủ hai bộ là thắng luôn, không cần xây nhà. <b>Gia đình hạnh phúc</b>: cùng lúc đã kết hôn, có hai con, quán đang mở, có một khách sạn và $10000 tiền mặt. Số phần trăm dưới tên là tiến độ gia đình, đủ 100% là thắng. <b>Ô Số phận</b> rút bộ bài Cuộc đời: có lá đẩy tiến độ lên, có lá kéo xuống, có lá giành vợ chồng, con hay quán của người đang dẫn đầu, có lá để một đối thủ quyết số phận nhà bạn. Ai sắp thắng thì cả bàn được báo trước. Người duy nhất chưa phá sản cũng thắng.</p>

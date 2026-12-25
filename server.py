@@ -22,9 +22,9 @@ from minigames import MINIGAMES
 HERE = Path(__file__).parent
 MIME = {".png": "image/png", ".glb": "model/gltf-binary", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".opus": "audio/ogg", ".m4a": "audio/mp4", ".wav": "audio/wav", ".flac": "audio/flac"}
 FILES = {"/": ("index.html", "text/html"), "/client.js": ("client.js", "text/javascript"), "/props.js": ("props.js", "text/javascript"),
-         "/chars.js": ("chars.js", "text/javascript"), "/sound.js": ("sound.js", "text/javascript"), "/dice.js": ("dice.js", "text/javascript"), "/frames.js": ("frames.js", "text/javascript"), "/stickers.js": ("stickers.js", "text/javascript"),
+         "/chars.js": ("chars.js", "text/javascript"), "/sound.js": ("sound.js", "text/javascript"), "/dice.js": ("dice.js", "text/javascript"), "/frames.js": ("frames.js", "text/javascript"), "/boo.js": ("boo.js", "text/javascript"), "/stickers.js": ("stickers.js", "text/javascript"),
          **{"/" + p.relative_to(HERE).as_posix(): (p.relative_to(HERE), MIME[p.suffix])
-            for d in ("pets", "kit", "music") for p in (HERE / d).rglob("*.*") if p.suffix in MIME}}
+            for d in ("pets", "kit", "music", "bangboo") for p in (HERE / d).rglob("*.*") if p.suffix in MIME}}
 NHAC = {"board": HERE / "nhac" / "ban-co", "mini": HERE / "nhac" / "mini-game", "theme": HERE / "nhac" / "chu-de"}  # nhạc chủ phòng tự thả vào cho cả phòng nghe; git bỏ qua thư mục này
 TUNE = HERE / "nhac" / "soundcloud.txt"  # link SoundCloud chủ phòng dán lần cuối
 PORT = int(os.environ.get("PORT", 8000))
@@ -149,13 +149,13 @@ def clean_name(m, n):
     return " ".join(str(m.get("name", "")).encode("utf8", "ignore").decode().split())[:14] or f"Người chơi {n}"
 
 
-def looks(m, me=None):
+def looks(m, me=None, user=""):
     """Ngoại hình đã kiểm tra từ tin của client. av mới để mọi máy dựng lại hình."""
     png = m.get("png")
     if not (isinstance(png, str) and len(png) < 40_000 and PNG.fullmatch(png)):
         png = None
     return dict(char=option(m.get("char"), CHARS), skin=option(m.get("skin"), SKINS), hat=option(m.get("hat"), HATS), gear=option(m.get("gear"), GEARS), dice=option(m.get("dice"), DICE),
-                color=free_color(option(m.get("color"), COLORS), me), png=png, av=secrets.token_hex(4))
+                color=free_color(option(m.get("color"), COLORS), me), png=png, boo=hoso.boo(user, m.get("boo")), av=secrets.token_hex(4))
 
 
 def add_bot(**extra):
@@ -195,7 +195,7 @@ def account(conn, m):
 
 def keep_look(p):
     if p.get("user"):
-        hoso.dress(p["user"], {k: p[k] for k in ("char", "skin", "hat", "gear", "color", "dice", "hero", "png")})
+        hoso.dress(p["user"], {k: p[k] for k in ("char", "skin", "hat", "gear", "color", "dice", "hero", "png", "boo")})
 
 
 def score():
@@ -231,7 +231,7 @@ def join(conn, m):
         return attach(conn, gone)
     if game.phase != "lobby" or len(game.players) >= MAX_PLAYERS:
         return conn.send({"t": "error", "text": "Ván đang chơi. Nếu bạn vừa rớt mạng, nhập đúng tên cũ để vào lại" if game.phase != "lobby" else "Phòng đã đủ 4 người"})
-    p = game.add_player(name, **looks(m), token=secrets.token_hex(16), conn=None, user=user, **hoso.badge(user))
+    p = game.add_player(name, **looks(m, user=user), token=secrets.token_hex(16), conn=None, user=user, **hoso.badge(user))
     game.pick_hero(p, m.get("hero"))
     keep_look(p)
     attach(conn, p)
@@ -292,7 +292,7 @@ def handle(conn, m):
         game.mini.tap(game.players.index(p), m["k"])
     elif t == "look" and game.phase == "lobby":  # đổi nhân vật khi đang chờ
         name = clean_name(m, game.players.index(p) + 1)
-        p.update(looks(m, p), name=p["name"] if p.get("user") or name.casefold() in hoso.book else name)  # có hồ sơ thì tên đi theo hồ sơ
+        p.update(looks(m, p, p.get("user")), name=p["name"] if p.get("user") or name.casefold() in hoso.book else name)  # có hồ sơ thì tên đi theo hồ sơ
         game.pick_hero(p, m.get("hero"))
         keep_look(p)
         broadcast(avatar_msg())
@@ -306,6 +306,7 @@ def handle(conn, m):
         game.dirty = True
     elif t == "hero":
         game.pick_hero(p, m.get("k"))
+        p["boo"] = None  # chọn vai thì thôi hình Bangboo
         keep_look(p)
     elif t == "bot" and host and game.phase == "lobby":
         if "kick" in m:

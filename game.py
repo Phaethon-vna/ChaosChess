@@ -3699,7 +3699,7 @@ class Game:
         self.surprise()
 
     def public(self):
-        keys = ("name", "char", "hero", "skin", "hat", "gear", "color", "dice", "title", "frame", "av", "money", "pos", "skip", "fly", "out", "on", "bot", "ready", "job", "salary", "married", "kids", "shop", "debt", "due", "revived", "back", "immune", "items", "boost", "titles", "wins", "hints", "orders")
+        keys = ("name", "char", "hero", "skin", "hat", "gear", "color", "dice", "title", "frame", "boo", "av", "money", "pos", "skip", "fly", "out", "on", "bot", "ready", "job", "salary", "married", "kids", "shop", "debt", "due", "revived", "back", "immune", "items", "boost", "titles", "wins", "hints", "orders")
         out = {
             "phase": self.phase, "turn": self.turn, "round": min(self.round, self.limit or self.round), "rounds": self.rounds, "limit": self.limit, "rules": self.rules,
             "levels": {k: [RULES[k][self.castle], *RULES[k][2]] for k in self.rules} if self.phase == "lobby" else None, "endless": self.endless, "long": self.long, "castle": self.castle,
