@@ -1241,10 +1241,11 @@ view.addEventListener("pointercancel", () => { shaking = false; pan = null; });
 let zoom = 1, wideZoom = 5.3; // wideZoom: mức lùi vừa đủ thấy cả ba đảo
 let eye = "auto", autoZoom = 1; // auto: theo người tới lượt; free: người chơi tự kéo, tự lăn chuột; isle: cả đảo; all: cả bàn
 const moved = new THREE.Vector3(), aimed = new THREE.Vector3(); // moved: quãng đã kéo; aimed: chỗ máy quay tự động đang ngắm
+const WHOLE = ["over", "jobs", "order", "count"]; // các bước tự lùi ra cho thấy cả bàn, sau đó người chơi vẫn kéo và lăn chuột được
 const resetView = (to = "auto") => { eye = to; zoom = 1; moved.set(0, 0, 0); };
 /** Bắt đầu tự kéo hoặc lăn chuột: giữ nguyên khung đang thấy rồi chỉnh từ đó. */
 const keepView = () => { if (eye !== "free") { zoom = autoZoom; moved.set(0, 0, 0); eye = "free"; } };
-view.addEventListener("wheel", (e) => { if (!entered || !board.visible) return; keepView(); zoom = Math.min(wideZoom + 0.3, Math.max(0.7, zoom * (e.deltaY > 0 ? 1.12 : 0.89))); }, { passive: true });
+view.addEventListener("wheel", (e) => { if (!entered || !board.visible) return; keepView(); zoom = Math.min(wideZoom + 0.3, Math.max(0.4, zoom * (e.deltaY > 0 ? 1.12 : 0.89))); }, { passive: true });
 
 let rolledKey = "";
 /** Bảng nhỏ trên khay: ai đổ, hai mặt, tổng, có ra đôi không. */
@@ -3480,6 +3481,7 @@ function onState(s) {
   if (!entered && s.you >= 0 && s.phase !== "lobby") showJoin(false); // đang đổi nhân vật thì chủ phòng bắt đầu
   if (!entered) renderRoom();
   if (prev && s.phase !== "lobby" && (s.turn !== prev.turn || (s.phase !== prev.phase && [s.phase, prev.phase].includes("roll")))) resetView(); // sang lượt ai thì về nhìn người đó
+  else if (eye === "free" && ((WHOLE.includes(s.phase) && s.phase !== prev?.phase) || (s.icon === "twist" && prev?.icon !== "twist"))) resetView();
   updateBoard();
   markFork();
   if (prev && s.path && s.path.n !== prev.path?.n) {
@@ -4845,13 +4847,13 @@ function frame() {
   }
   else {
     const p = avatars[S.turn]?.group.position ?? wantLook.set(0, 0, 0);
-    const twisting = S.phase === "show" && S.icon === "twist", wide = Math.min(far, 1.5), all = ["over", "jobs", "order", "count"].includes(S.phase) || twisting || eye === "all";
-    const isle = twisting ? S.twist[5] : eye === "isle" && !all ? tiles[S.players[S.turn].pos].tier : null;
+    const twisting = S.phase === "show" && S.icon === "twist", wide = Math.min(far, 1.5), free = eye === "free", all = !free && (WHOLE.includes(S.phase) || twisting || eye === "all");
+    const isle = free ? null : twisting ? S.twist[5] : eye === "isle" && !all ? tiles[S.players[S.turn].pos].tier : null;
     const aim = (x, y, z, q) => { autoZoom = q; aimed.set(x, y, z); };
     if (isle != null) { // nhìn gọn vào một đảo
       const { cx, cz, w, d } = isleArea(isle);
       aim(cx + (twisting ? w * 0.15 : 0), isle * RISE, cz + 0.8, Math.max(w / 7.4, d / 5.6, 1.6) * 0.95); // lệch chút vì thẻ nằm bên phải
-    } else if (all) aim(-0.5, 0, 0.8, wideZoom);
+    } else if (all) aim(-0.5, 0, 0.8, wideZoom * (heroic() ? 0.9 : 1)); // bàn vuông của Trung Cổ còn dư chỗ nên đứng gần hơn
     else if (eye === "auto") {
       // trong lượt thì giữ nguyên khung, không sà lại sát từng ô; chỉ dời khi người đi sắp ra khỏi khung hoặc bị thẻ che
       const goal = S.phase === "fork" ? S.offer.ways.flatMap((w) => [w.to, w.end]).filter((i) => i >= 0) : S.phase === "roll" ? reachable() : [];
@@ -4865,9 +4867,9 @@ function frame() {
       const w = broad * q, d = deep * q;
       aim(THREE.MathUtils.clamp(x, p.x + w * (card ? 0.08 : -0.36), p.x + w * 0.36), p.y, THREE.MathUtils.clamp(z, p.z - d * 0.22, p.z + d * 0.3), q);
     }
-    const z = eye === "free" && !all ? zoom : autoZoom;
+    const z = free ? zoom : autoZoom;
     wantLook.copy(aimed);
-    if (eye === "free" && !all) wantLook.add(moved);
+    if (free) wantLook.add(moved);
     wantPos.set(wantLook.x, wantLook.y + 13.5 * z * wide, wantLook.z + 9.5 * z * wide);
     if (twisting && S.twist[0] === "quake") { const d = Math.max(0, 2.5 - (now - stateAt)) * 2; wantPos.x += Math.sin(now * 47) * d; wantPos.z += Math.cos(now * 41) * d; } // rung màn hình
   }
