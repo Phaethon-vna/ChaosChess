@@ -59,6 +59,7 @@ RULES = {  # chủ phòng tự chỉnh ở phòng chờ: khóa -> (mặc định
     "eras": (None, 1, (0, 1)),  # có thời loạn hay không
     "quests": (None, 1, (0, 1)),  # có Mật lệnh hay không
 }
+SHIFT = 3  # ván không mini game: chừng này vòng thì đổi người đi đầu một lần
 THINK = {"jobs", "order", "roll", "buy", "fork", "ask", "price", "bid", "rose"}  # những lúc chờ người chơi quyết định
 CITIES = [6, 5, 7]  # số bộ màu ở mỗi tầng, mỗi bộ ba thành phố
 
@@ -3386,6 +3387,8 @@ class Game:
             self.trade()
             self.payday()
             self.queue = sorted((i for i, p in enumerate(self.players) if not p["out"]), key=lambda i: self.order.index(i) if i in self.order else len(self.players))  # người vừa hồi sinh đi sau
+            if not self.rules["mini"] and self.round % SHIFT == 1:  # không có mini game để đổi thứ tự thì người đi đầu xuống chót, khỏi ai được lợi mãi
+                self.queue.append(self.queue.pop(0))
             self.quick(3, self.finish if len(self.queue) < 2 else (lambda: self.start_mini(True)) if force_mini else self.start_mini)
         elif force_mini:
             self.start_mini(True)

@@ -5,7 +5,7 @@ Bàn cờ tỷ phú 3D cho 1–4 người (thiếu người thì thêm máy chơ
 **Mới chơi? Đọc [Luật chơi và cách thắng](LUAT-CHOI.md)** (5 phút).
 
 ## Cài và chơi với bạn bè
-**Chỉ một người (chủ phòng) phải cài.** Những người còn lại chỉ cần máy tính có trình duyệt và bàn phím. Điện thoại mở được trang nhưng không chơi được mini game vì chưa có nút cảm ứng.
+**Chỉ một người (chủ phòng) phải cài.** Những người còn lại chỉ cần máy tính có trình duyệt và bàn phím. Điện thoại chơi được chế độ **Trung Cổ thong thả** (không có mini game); các chế độ khác cần bàn phím.
 
 ### Chủ phòng
 1. Cài [Python](https://www.python.org/downloads/) 3.11 trở lên, nhớ tick **Add python.exe to PATH** ở màn hình đầu.
@@ -15,7 +15,7 @@ Bàn cờ tỷ phú 3D cho 1–4 người (thiếu người thì thêm máy chơ
 5. Vào phòng, gửi cho bạn bè địa chỉ ở dòng **Mời bạn bè**. Đừng đóng cửa sổ đen trong lúc chơi, đóng là cả phòng mất kết nối.
 
 ### Bạn bè
-- **Chung Wi-Fi:** mở địa chỉ chủ phòng gửi, dạng `http://192.168.x.x:8000`.
+- **Chung Wi-Fi:** mở địa chỉ chủ phòng gửi, dạng `http://192.168.x.x:8000`. Điện thoại vào bằng cách này: ở phòng chờ, chủ phòng thấy dòng **Điện thoại cùng Wi-Fi**. Radmin VPN chỉ có bản Windows nên điện thoại ở nhà khác chưa vào được.
 - **Khác nhà:** mọi người, kể cả chủ phòng, cài [Radmin VPN](https://www.radmin-vpn.com/) và vào chung một mạng. Sau đó mở `http://<IP Radmin của chủ phòng>:8000`, IP dạng `26.x.x.x` hiện cạnh tên chủ phòng trong Radmin.
 
 ### Không vào được?

@@ -1499,9 +1499,27 @@ def test_custom_rules():
     assert g.rules["sets"] == 3
     server.handle(a, {"t": "rule"})
     assert g.rules == {k: r[1] for k, r in game.RULES.items()}
-    server.handle(a, {"t": "mode", "castle": False})
-    assert g.rules["money"] == 5000
+    server.handle(a, {"t": "mode", "castle": True, "mini": False})  # Trung Cổ thong thả
+    assert g.castle and g.rules["mini"] == 0
+    server.handle(a, {"t": "mode", "castle": True, "mini": True})
+    assert g.castle and g.rules["mini"] == game.RULES["mini"][1]
+    rule(a, "mini", 5)
+    server.handle(a, {"t": "mode", "castle": True, "mini": True})
+    assert g.rules["mini"] == 5  # bấm lại nút đang chọn không xóa số đã chỉnh
+    server.handle(a, {"t": "mode", "castle": True, "mini": False})
+    server.handle(a, {"t": "mode", "castle": False, "mini": True})
+    assert g.rules["money"] == 5000 and g.rules["mini"] and not g.castle
     server.game = Game()
+
+
+def test_calm_order():
+    """Ván không mini game: cứ SHIFT vòng thì người đi đầu xuống chót; ván có mini game thì không đụng tới."""
+    for mini, want in ((0, [1, 2, 0]), (3, [0, 1, 2])):
+        g = castle_game()
+        g.rules["mini"], g.rules["eras"] = mini, 0
+        g.round, g.queue, g.order = game.SHIFT, [], [0, 1, 2]
+        g.next_turn()
+        assert g.round == game.SHIFT + 1 and [*g.queue] == want
 
 
 def test_custom_rules_in_play():
@@ -2592,8 +2610,9 @@ def test_invite_address():
     import server
     for found, want in ((["192.168.1.5", "26.1.2.3"], "26.1.2.3"), (["192.168.1.26"], None), (OSError(), None)):
         with patch("socket.gethostbyname_ex", **({"side_effect": found} if isinstance(found, OSError) else {"return_value": ("may", [], found)})):
-            ip = server.lan_ip()
-        assert ip == want if want else ip and not ip.startswith("26.")
+            ips = server.lan_ips()
+        assert ips[0] == want if want else ips[0] and not ips[0].startswith("26.")
+        assert len(ips) == len(set(ips)) and all(not ip.startswith("26.") for ip in ips[1:])  # sau Radmin là địa chỉ mạng nhà cho điện thoại
 
 
 def test_admin_ticket():

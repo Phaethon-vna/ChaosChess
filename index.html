@@ -413,7 +413,7 @@ body.visiting #card { visibility: hidden; }
 @keyframes vsad { to { transform: translateY(5px) scale(1.06, .84); } }
 @keyframes vfly { 0% { transform: translateX(-190px) scale(.5); opacity: 0; } 20% { opacity: 1; } 50% { transform: translate(0, -70px) scale(1.15) rotate(12deg); } 85% { opacity: 1; } 100% { transform: translateX(190px) scale(.5); opacity: 0; } }
 @keyframes vstamp { 0% { transform: translateX(-50%) scale(2.6) rotate(-20deg); opacity: 0; } 100% { transform: translateX(-50%) rotate(-6deg); opacity: 1; } }
-@media (max-width: 800px) {
+@media (max-width: 800px) and (min-height: 501px) {
   #visit .scene { height: 230px; }
   #visit .city { width: 150px; margin-left: -75px; } #visit .city .pic { width: 150px; height: 150px; }
   #visit .sign { max-width: 120px; padding: 2px 10px; font-size: 14px; }
@@ -438,9 +438,69 @@ body.prizing::after { content: ""; position: fixed; inset: 0; z-index: 3; backgr
 @keyframes turn { from { transform: perspective(700px) rotateY(180deg) scale(.85); } to { transform: perspective(700px) rotateY(0) scale(1); } }
 @keyframes flip { from { transform: perspective(900px) translateY(40px) rotateY(90deg); } }
 @keyframes pop { from { transform: scale(0) rotate(-30deg); } }
-@media (max-width: 800px) {
-  #card { left: 50%; }
-  #players { top: 98px; right: 12px; width: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* màn cảm ứng */
+@media (pointer: coarse) {
+  html, body { overscroll-behavior: none; touch-action: pan-x pan-y; -webkit-touch-callout: none; }
+  input[type], select { font-size: 16px; } /* chữ nhỏ hơn thì iPhone tự phóng cả trang khi gõ */
+  body .slot:is(:hover, :focus-visible):not(.picked) .tip { visibility: hidden; }
+  body .slot.picked .tip { visibility: visible; }
+  .slot kbd:empty { display: none; }
+}
+/* thẻ dài hơn màn thì cuộn trong thẻ */
+@media (max-width: 800px), (max-height: 500px) {
+  #card { left: 50%; top: 0; bottom: 0; height: max-content; max-height: calc(100dvh - 16px); margin: auto 0 auto -145px; overflow: hidden auto; }
+  body.prizing #card { scale: 1; }
+  body:has(#card:not([hidden])) :is(#rolled, #chatBtn), body[data-phase=jobs] #chatBtn { display: none; }
+  #gate { max-height: calc(100dvh - 16px); overflow-x: hidden; }
+  .pl .goals { flex-wrap: wrap; } .pl .goals .lord { white-space: nowrap; font-size: 12px; padding: 0 5px; }
+  #hats, #gears { flex-wrap: nowrap; }
+  #action.lobby > .btns:has(> .main:not(:disabled)) { position: sticky; bottom: 0; z-index: 1; } /* phải cuộn thì nút Bắt đầu vẫn ở đó */
+}
+/* điện thoại cầm ngang */
+@media (max-height: 500px) {
+  #gate { left: 12px; }
+  #menu { top: 6px; right: 6px; max-width: none; flex-wrap: nowrap; padding: 2px 4px 2px 12px; font-size: 14px; }
+  #players, #players:has(.goals) { left: 6px; top: 6px; width: 196px; gap: 4px; }
+  .pl { gap: 5px; padding: 1px 8px 1px 2px; border-width: 2px; font-size: 13px; line-height: 1.15; }
+  .pl.turn { translate: 4px 0; }
+  .pl .face { width: 32px; height: 32px; border-width: 2px; }
+  .pl .goals .pic { width: 16px; height: 16px; }
+  .pl > .info > .hint { display: none; }
+  #top { top: 46px; max-width: 46vw; font-size: 14px; }
+  #econ, #menu:has(#twist:not([hidden])) ~ #econ { top: 46px; right: 6px; width: 172px; font-size: 12px; }
+  #log { top: 46px; right: 6px; max-height: calc(100dvh - 54px); }
+  body #bag { left: 6px; bottom: 10px; gap: 4px; }
+  body .slot { width: 44px; height: 44px; border-radius: 14px; border-width: 2px; }
+  body .slot .pic { width: 36px; height: 36px; }
+  body .slot .tip { bottom: 52px; }
+  body .slot kbd { font-size: 12px; }
+  body #bag.remind::before { font-size: 14px; left: 48px; }
+  #chat, body:is([data-phase=lobby], [data-phase=over]) #chat { left: 56px; top: 6px; bottom: auto; max-height: calc(100dvh - 12px); overflow-y: auto; }
+  #chatBtn { left: 6px; bottom: 66px; width: 42px; height: 42px; }
+  #ticker { display: none; }
+  #action { bottom: 6px; padding: 8px 12px; gap: 6px; max-width: 48vw; max-height: calc(100dvh - 12px); overflow-y: auto; }
+  #action.lobby { width: min(720px, 94vw); max-height: 62dvh; gap: 8px; padding: 8px 12px 10px; }
+  #action.lobby > .btns:has(> .main:not(:disabled)) { justify-content: flex-end; pointer-events: none; } #action.lobby .main { pointer-events: auto; }
+  #rolled { right: 132px; bottom: 8px; transform: none; }
+  #looks .swatches { flex: 1 0 calc(100% - 56px); }
+  #action.over { right: 6px; width: 52vw; max-height: calc(100dvh - 12px); max-width: none; }
+  body[data-phase=lobby] #chatBtn { left: auto; right: 6px; top: 48px; bottom: auto; }
+  .heroes img { width: 48px; height: 48px; }
+  /* thẻ nằm ngang: hình bên trái, chữ bên phải */
+  #card { width: 460px; margin-left: -230px; min-height: 236px; padding: 10px 14px 12px 172px; gap: 5px; align-content: center; background: linear-gradient(90deg, var(--c) 0 158px, var(--paper) 158px); }
+  #card .art, #card .art.tcard { position: absolute; left: 13px; top: 50%; margin: -92px 0 0; }
+  #card .art:not(.tcard) { margin-top: -75px; left: 4px; }
+  #join { padding: 48px 8px 8px; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #roster { overflow-y: auto; } #roster h1, #gate h1 { display: none; }
+  #looks { max-height: 100%; overflow-y: auto; padding: 8px 12px; gap: 6px; align-self: start; }
+  #looks .go { position: sticky; bottom: 0; z-index: 1; }
+  #gate { gap: 4px; padding-top: 8px; padding-bottom: 10px; }
+  #visit { padding-bottom: 0; } #visit .scene { height: 200px; } #visit .who, #visit .who .face { width: 124px; } #visit .who .face { height: 124px; margin-bottom: -10px; } #visit .bubble { font-size: 15px; }
+}
+@media (max-width: 800px) and (min-height: 501px) {
+  #gate { left: 50%; transform: translate(-50%, -50%); }
+  .invite { flex-wrap: wrap; gap: 2px 8px; } .invite span { flex-basis: 100%; text-align: left; } .invite input { flex: 1; }
+  #players { top: calc(var(--menu, 48px) + 18px); right: 12px; width: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #join { padding: 10px; gap: 8px; grid-template-columns: minmax(0, 1fr); align-content: end; }
   #roster { display: block; padding: 8px; }
   #roster h1 { display: none; }
@@ -461,31 +521,36 @@ body.prizing::after { content: ""; position: fixed; inset: 0; z-index: 3; backgr
   .pl.turn { translate: none; }
   .pl .row { flex-wrap: wrap; column-gap: 6px; row-gap: 0; }
   .face { width: 36px; height: 36px; }
-  #menu { left: 12px; max-width: none; justify-content: space-between; }
+  #menu { left: 12px; max-width: none; justify-content: space-between; flex-wrap: nowrap; gap: 4px; padding-left: 14px; }
+  #menu:has(#twist:not([hidden])) { flex-wrap: wrap; } #twist { order: 9; text-align: left; }
   #menu span { font-size: 14px; }
-  #menu button { padding: 3px 7px; min-width: 30px; }
+  #menu button { padding: 3px 7px; min-width: 32px; height: 34px; }
+  .pl .goals { gap: 0; } .pl .goals .pic { width: 18px; height: 18px; }
+  #action:not(.lobby, .over, .intro, .career) { bottom: 10px; width: max-content; max-width: 94vw; padding: 10px 14px; max-height: 60dvh; overflow-y: auto; }
+  #rolled { right: 88px; bottom: calc(var(--bar, 90px) + 92px + 19vh); }
+  .heroes button { padding: 4px 0; min-width: 0; border-width: 2px; font-size: 12px; } .heroes img { width: 100%; height: auto; }
   #action.intro { left: 50%; right: auto; top: auto; bottom: 12px; transform: translateX(-50%); width: 94vw; gap: 5px; padding: 10px 12px; font-size: 15px; }
   body[data-phase=intro] #players { display: none; }
   body[data-phase=intro] #top { top: 96px; }
-  body #bag { bottom: 138px; gap: 6px; }
-  body .slot { width: 56px; height: 56px; border-radius: 18px; }
-  body .slot .pic { width: 46px; height: 46px; }
-  body .slot .tip { bottom: 64px; }
-  #chatBtn { left: auto; right: 12px; bottom: 206px; }
-  #chat { left: 12px; bottom: 268px; }
-  #econ { top: auto; right: auto; left: 12px; bottom: 228px; width: 176px; padding: 5px 9px; } #econ svg { height: 26px; }
+  body #bag { bottom: calc(var(--bar, 90px) + 24px); gap: 5px; }
+  body .slot { width: 50px; height: 50px; border-radius: 16px; }
+  body .slot .pic { width: 42px; height: 42px; }
+  body .slot .tip { bottom: 58px; }
+  #chatBtn { left: auto; right: 12px; bottom: calc(var(--bar, 90px) + 24px); width: 50px; height: 50px; }
+  #chat { left: 12px; bottom: calc(var(--bar, 90px) + 84px); }
+  #econ { top: auto; right: auto; left: 12px; bottom: calc(var(--bar, 90px) + 116px); width: 176px; padding: 5px 9px; } #econ svg { height: 26px; }
   body #ticker { left: 10px; right: 10px; bottom: 12px; font-size: 14px; }
   body #twistNow { top: 280px; font-size: 32px; padding: 3px 20px 6px; max-width: 94vw; }
   #flip { gap: 6px; } #flip div { padding: 5px 10px 5px 6px; font-size: 15px; gap: 6px; } #flip kbd { min-width: 34px; height: 34px; font-size: 18px; } #flip b { font-size: 24px; }
   body:is([data-phase=lobby], [data-phase=over], [data-phase=intro], [data-phase=jobs]) #chatBtn { top: 70px; bottom: auto; }
   body:is([data-phase=lobby], [data-phase=over], [data-phase=intro], [data-phase=jobs]) #chat { top: 130px; bottom: auto; }
   .seats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  #action.lobby { max-height: 62vh; gap: 9px; padding: 10px 12px 14px; }
+  #action.lobby { max-height: 62vh; overflow-x: hidden; gap: 9px; padding: 10px 12px 14px; }
   #action.over { left: 50%; right: auto; top: auto; bottom: 10px; transform: translateX(-50%); width: 94vw; max-width: 440px; padding: 12px; gap: 7px; max-height: 60vh; overflow-y: auto; }
   .keys { gap: 12px; padding: 0 0 4px; }
   .wasd { grid-template-columns: repeat(3, 32px); }
   .keys kbd { min-width: 32px; height: 32px; padding: 0 8px; font-size: 14px; }
-  #top { top: 234px; width: 92vw; max-width: none; }
+  #top { top: calc(var(--menu, 48px) + var(--players, 134px) + 26px); width: 92vw; max-width: none; }
   .pl .hint { display: none; }
 }
 @media (min-width: 801px) and (max-width: 1180px) { body .slot { width: 60px; height: 60px; } body .slot .pic { width: 50px; height: 50px; } }
@@ -621,6 +686,8 @@ td:last-child { text-align: right; }
   <p><b>Bangboo</b> Đăng nhập rồi thì chọn được hình Bangboo trong hồ sơ, dùng ở cả hai bàn. Cứ chơi 10 ván thì mở thêm một con; bấm con còn khóa để xem còn thiếu mấy ván. Chỉ đổi hình, không đổi luật.</p>
   <p><b>Hồ sơ</b> Đăng nhập bằng tên và mật mã thì giữ được nhân vật, xúc xắc, danh hiệu và số lần thắng. Danh hiệu cuối ván được cất vào tủ, đạt lại thì cộng thêm số lần; loại hiếm chỉ có khi đủ điều kiện, rê chuột vào từng cái để xem. Bấm vào danh hiệu đã đạt hoặc một tag để đeo cạnh tên; gom càng nhiều danh hiệu thì mở càng nhiều tag. Thắng máy và thắng bạn bè đếm riêng. Bấm vào ảnh trong hồ sơ để đổi ảnh đại diện. Mỗi danh hiệu mở được có một khung ảnh, cả bàn đều thấy. Ở phòng chờ, bấm vào ghế để xem hồ sơ của người đó; bấm ghế của mình để viết châm ngôn.</p>
   <p><b>Tùy chỉnh ván</b> Ở phòng chờ, chủ phòng bấm <b>Tùy chỉnh ván</b> để chọn số vòng, vốn đầu ván, thời gian mỗi lượt, bao nhiêu vòng một mini game; bàn Trung Cổ còn chọn được số bộ màu để thắng, có thời loạn hay không, có mật lệnh hay không. Các con số bên dưới là mức mặc định.</p>
+  <p><b>Trung Cổ thong thả</b> Bàn Trung Cổ không có mini game, chỉ đổ xúc xắc và tính toán, nên chơi được bằng điện thoại. Cứ 3 vòng thì người đi đầu xuống đi cuối.</p>
+  <p><b>Màn cảm ứng</b> Chụm hai ngón để phóng, kéo một ngón để xem chỗ khác. Chạm vào ô đất hoặc tên người chơi để xem, chạm món đồ một lần để đọc rồi chạm lần nữa để dùng. Giữ xúc xắc để lắc, thả ra để ném.</p>
   <p><b>Bàn Trung Cổ</b> Cờ tỷ phú quanh lâu đài: một vòng 52 ô, mười bộ màu, mỗi bộ 3 ô, không giới hạn vòng. Thắng khi làm được một trong hai việc. <b>Hai bộ màu</b>: vừa nắm đủ hai bộ là thắng luôn, không cần xây nhà. <b>Gia đình hạnh phúc</b>: cùng lúc đã kết hôn, có hai con, quán đang mở, có một khách sạn và $10000 tiền mặt. Số phần trăm dưới tên là tiến độ gia đình, đủ 100% là thắng. <b>Ô Số phận</b> rút bộ bài Cuộc đời: có lá đẩy tiến độ lên, có lá kéo xuống, có lá giành vợ chồng, con hay quán của người đang dẫn đầu, có lá để một đối thủ quyết số phận nhà bạn. Ai sắp thắng thì cả bàn được báo trước. Người duy nhất chưa phá sản cũng thắng.</p>
   <p><b>Chiếm đất ở Trung Cổ</b> Dừng ở đất người khác thì trả thuê, rồi đưa chủ thêm gấp đôi giá trị đất và nhà là lấy luôn, chủ không cản được. Bộ đã đủ màu thì không ai chiếm được. Ô vừa bị chiếm được yên 2 vòng.</p>
   <p><b>Tiền thuê ở Trung Cổ</b> Mỗi vòng mọi tiền thuê tăng thêm 5% so với vòng đầu, vòng 21 là gấp đôi. Chủ đất luôn nhận đủ: ai vỡ nợ thì nhà vua trả thay phần thiếu. Trước vòng 30 thì người đó được cứu trợ và khoản này cộng vào nợ. Từ vòng 30 hết cứu trợ, hết hồi sinh: vỡ nợ là bị loại hẳn.</p>
@@ -655,7 +722,7 @@ td:last-child { text-align: right; }
   <p><b>Phá sản</b> Do nợ quá lâu, hoặc vỡ nợ trong 1/3 cuối ván. Nghỉ 2 vòng rồi được hồi sinh với $1000 tiền nợ, mỗi người một lần. Trong lúc đó chỉ xem mini game chứ không chơi.</p>
   <p><b>Còn 2 người</b> Không cứu trợ, không hồi sinh. Ai vỡ nợ trước là thua.</p>
   <p><b>Túi đồ</b> Dùng trước khi đổ xúc xắc, phím 1 tới 5, mỗi lần đổ một món. Ai vừa bị đánh thì hiện khiên cạnh tên, được miễn đòn cho tới khi đi xong lượt của mình; cố đánh thì mất trắng món đồ.</p>
-  <p><b>Thứ tự đi</b> Đầu ván ai cũng đổ xúc xắc, tổng cao nhất đi trước. Các vòng sau đi theo hạng mini game; vòng không có mini game thì giữ thứ tự cũ.</p>
+  <p><b>Thứ tự đi</b> Đầu ván ai cũng đổ xúc xắc, tổng cao nhất đi trước. Các vòng sau đi theo hạng mini game; vòng không có mini game thì giữ thứ tự cũ. Ván không có mini game thì cứ 3 vòng người đi đầu xuống đi cuối.</p>
   <p><b>Tình huống</b> Đầu mỗi vòng có một chuyện bất ngờ xảy ra với cả bàn: bão, động đất, truy nã, đi lùi... Thỉnh thoảng là chuyện riêng của một đảo, chỉ ai đang đứng ở đó mới dính.</p>
   <p><b>Mini game</b> Sau mỗi vòng (bàn Trung Cổ thì ba vòng một lần, với hai mươi ba trò riêng, chơi hết lượt mới lặp lại), càng về cuối càng khó. Hộp bí ẩn mở ra có thể hên hoặc xui. Ba màn Tận thế, Bò tót và Bão trên băng có vòng lửa khép lại cuối trận, đứng ngoài là cháy. Đa số trận có một biến tấu như Say xỉn, Gió lùa hay Mưa bom. Nhất được thưởng, đi trước và khỏi trả tiền thuê ở lượt đó; giữa ván thưởng gấp rưỡi, cuối ván gấp đôi. Bét bị khóa túi đồ tới mini game sau.</p>
   <p><b>Phím</b> Enter: nút chính, cũng để qua thẻ nhanh. Các phím khác xem và đổi trong Cài đặt ⚙&#xFE0E;.</p>

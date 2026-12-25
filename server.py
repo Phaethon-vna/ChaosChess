@@ -16,7 +16,7 @@ from urllib.parse import quote, unquote
 
 import anhquoc
 import hoso
-from game import ITEMS, MEDALS, Game
+from game import ITEMS, MEDALS, RULES, Game
 from castlegames import CASTLE_GAMES
 from minigames import MINIGAMES
 
@@ -319,8 +319,12 @@ def handle(conn, m):
         game.start(game.rules["rounds"], game.castle)
     elif t == "rule" and host:
         game.tune(m.get("k"), m.get("v"))
-    elif t == "mode" and host and game.phase == "lobby" and m.get("castle") is not game.castle:  # chọn bàn từ phòng chờ để cả phòng thấy
-        game.lay(m.get("castle") is True)
+    elif t == "mode" and host and game.phase == "lobby":  # chọn bàn từ phòng chờ để cả phòng thấy; mini: False là chế độ Trung Cổ không mini game
+        castle = m.get("castle") is True
+        if castle is not game.castle:
+            game.lay(castle)
+        if castle and (m.get("mini") is False or not game.rules["mini"]):
+            game.tune("mini", 0 if m.get("mini") is False else RULES["mini"][1])
         game.dirty = True
     elif t == "hero":
         game.pick_hero(p, m.get("k"))
@@ -388,9 +392,10 @@ async def client(reader, writer):
             writer.write(b"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
                          b"Sec-WebSocket-Accept: " + accept + b"\r\n\r\n")
             conns.add(conn)
+            ips = lan_ips()
             conn.send({"t": "hello", "items": [ITEMS, {k: (name, text or ITEMS[k][1], ITEMS[k][2]) for k, (name, text) in anhquoc.ITEMS.items()}], "minis": [[[c.id, c.name] for c in pool] for pool in (MINIGAMES, CASTLE_GAMES)],
                        "medals": [[k, *v] for k, v in MEDALS.items()], "tags": {**hoso.TAGS, hoso.TITLES[-1][0]: None}, "songs": {kind: [quote(path) for path in songs(kind)] for kind in NHAC}, "tune": tune(),
-                       "url": f"http://{lan_ip()}:{PORT}"})
+                       "url": f"http://{ips[0]}:{PORT}", "wifi": f"http://{ips[1]}:{PORT}" if conn.home and ips[1:] else None})  # wifi: Radmin không có trên điện thoại nên điện thoại vào bằng mạng nhà
             conn.send(avatar_msg())
             game.dirty = True
             async for m in conn.messages():
@@ -450,20 +455,19 @@ async def loop():
                 c.send({**frame, "own": game.peek(game.players.index(c.player) if c.player in game.players else -1)})
 
 
-def lan_ip():
-    """Địa chỉ để mời bạn bè: của Radmin VPN (luôn là 26.x.x.x) nếu đang bật, không thì của mạng nhà."""
+def lan_ips():
+    """Địa chỉ để mời bạn bè: của Radmin VPN (luôn là 26.x.x.x) nếu đang bật, rồi của mạng nhà."""
     try:
         radmin = [ip for ip in socket.gethostbyname_ex(socket.gethostname())[2] if ip.startswith("26.")]
     except OSError:
         radmin = []
-    if radmin:
-        return radmin[0]
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
         try:
             s.connect(("192.0.2.1", 9))  # UDP: không gửi gói nào, chỉ hỏi card mạng
-            return s.getsockname()[0]
+            home = [s.getsockname()[0]]
         except OSError:
-            return "localhost"
+            home = []
+    return [*radmin[:1], *(ip for ip in home if ip not in radmin)] or ["localhost"]
 
 
 async def main():
@@ -471,7 +475,7 @@ async def main():
         folder.mkdir(parents=True, exist_ok=True)
     hoso.backup()
     server = await asyncio.start_server(client, "0.0.0.0", PORT)
-    print(f"Máy này:          http://localhost:{PORT}\nBạn bè cùng mạng: http://{lan_ip()}:{PORT}\nCtrl+C để tắt.", flush=True)
+    print(f"Máy này:          http://localhost:{PORT}\nBạn bè cùng mạng: {' hoặc '.join(f'http://{ip}:{PORT}' for ip in lan_ips())}\nCtrl+C để tắt.", flush=True)
     async with server:
         await loop()
 

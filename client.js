@@ -16,7 +16,9 @@ const GROUPS = ["#d3a679", "#9bd5f0", "#f7adc9", "#ffc07a", "#f58f80", "#fbe07a"
 
 /* ---------- cài đặt ---------- */
 const KEYS = { up: "KeyW", left: "KeyA", down: "KeyS", right: "KeyD", act: "Space", dash: "ShiftLeft", view: "KeyV", log: "KeyL", pause: "KeyP", help: "KeyH", mute: "KeyM", full: "KeyF", setup: "KeyO", chat: "KeyT", peek: "KeyC" }; // phím mặc định
-const DEFAULTS = { master: 80, music: 80, sfx: 100, ambient: 70, mute: false, fps: 0, light: false, meter: false, escFull: false, chat: true };
+const TOUCH = matchMedia("(pointer: coarse)").matches; // điện thoại, máy tính bảng
+const slim = () => innerWidth <= 800 && innerHeight > 500; // màn hẹp cầm dọc; cầm ngang thì dùng bố cục máy tính thu gọn
+const DEFAULTS = { master: 80, music: 80, sfx: 100, ambient: 70, mute: false, fps: 0, light: TOUCH, meter: false, escFull: false, chat: true };
 const settings = (() => {
   let saved = {};
   try { saved = JSON.parse(localStorage.settings ?? "{}"); } catch { /* dữ liệu hỏng thì dùng mặc định */ }
@@ -1189,7 +1191,7 @@ function showTip(i, x, y) {
   const box = set.length ? el("div", { className: "set" }, ...setRows(set, -2)) : "";
   if (box) box.style.setProperty("--g", GROUPS[t.group]);
   tip.replaceChildren(el("b", { textContent: t.name }), tileText(i), box); // cả bộ màu của ô này và chủ từng ô
-  tip.style.transform = `translate(${Math.min(x + 16, innerWidth - 240)}px, ${Math.max(8, y - 62)}px)`;
+  tip.style.transform = `translate(${Math.max(8, Math.min(x + 16, innerWidth - tip.offsetWidth - 8))}px, ${Math.max(8, y - 62)}px)`;
 }
 
 const dicer = new Tray(camera), tray = dicer.group; // khay xúc xắc gắn vào camera, luôn ở góc phải dưới màn hình
@@ -1223,10 +1225,19 @@ view.addEventListener("click", (e) => { // bấm nhân vật ở phòng chờ đ
   const who = avatarAt(e);
   if (who >= 0) { sfx("click"); return showProfile(S.players[who].av); }
   const way = S?.phase === "fork" && S.turn === S.you && !panned ? S.offer.ways.findIndex((w) => [w.to, w.end].includes(tileAt(e)?.instanceId)) : -1;
-  if (way >= 0) { sfx("click"); send({ t: "fork", way }); }
+  if (way >= 0) { sfx("click"); return send({ t: "fork", way }); }
+  const hit = e.pointerType === "touch" && !panned && tileAt(e); // không rê chuột được thì chạm vào ô để xem
+  if (hit) showTip(hit.instanceId, e.clientX, e.clientY);
 });
 view.style.touchAction = "none";
+const fingers = new Map(); // ngón tay đang chạm: hai ngón thì chụm, mở để phóng to thu nhỏ
+const spread = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
+for (const t of ["pointerup", "pointercancel"]) view.addEventListener(t, (e) => fingers.delete(e.pointerId));
 view.addEventListener("pointerdown", (e) => {
+  if (reading !== null) { reading = null; renderHud(); }
+  if (TOUCH) { watch(-1); $("#tip").hidden = true; }
+  fingers.set(e.pointerId, [e.clientX, e.clientY]);
+  if (fingers.size > 1) { pan = null; shaking = false; panned = true; return view.setPointerCapture(e.pointerId); }
   panned = false;
   if (onDice(e)) shaking = true;
   else if (entered && board.visible && e.button === 0) pan = [e.clientX, e.clientY];
@@ -1234,6 +1245,11 @@ view.addEventListener("pointerdown", (e) => {
   view.setPointerCapture(e.pointerId);
 });
 view.addEventListener("pointermove", (e) => {
+  if (fingers.has(e.pointerId)) {
+    const was = fingers.size > 1 && spread();
+    fingers.set(e.pointerId, [e.clientX, e.clientY]);
+    if (was) return zoomBy(was / Math.max(1, spread()));
+  }
   if (pan) {
     const dx = e.clientX - pan[0], dy = e.clientY - pan[1];
     if (!panned && Math.hypot(dx, dy) < 6) return; // rung tay lúc bấm thì chưa phải kéo
@@ -1264,7 +1280,12 @@ const WHOLE = ["over", "jobs", "order", "count"]; // các bước tự lùi ra c
 const resetView = (to = "auto") => { eye = to; zoom = 1; moved.set(0, 0, 0); };
 /** Bắt đầu tự kéo hoặc lăn chuột: giữ nguyên khung đang thấy rồi chỉnh từ đó. */
 const keepView = () => { if (eye !== "free") { zoom = autoZoom; moved.set(0, 0, 0); eye = "free"; } };
-view.addEventListener("wheel", (e) => { if (!entered || !board.visible) return; keepView(); zoom = Math.min(wideZoom + 0.3, Math.max(0.4, zoom * (e.deltaY > 0 ? 1.12 : 0.89))); }, { passive: true });
+const zoomBy = (k) => { if (!entered || !board.visible) return; keepView(); zoom = Math.min(wideZoom + 0.3, Math.max(0.4, zoom * k)); };
+view.addEventListener("wheel", (e) => zoomBy(e.deltaY > 0 ? 1.12 : 0.89), { passive: true });
+
+let barHeight = 0; // bảng nút ở đáy cao bao nhiêu: màn dọc xếp túi đồ và khay xúc xắc lên trên nó
+new ResizeObserver(() => { barHeight = $("#action").offsetHeight; document.body.style.setProperty("--bar", `${barHeight}px`); }).observe($("#action"));
+for (const id of ["players", "menu"]) new ResizeObserver(() => document.body.style.setProperty(`--${id}`, `${$(`#${id}`).offsetHeight}px`)).observe($(`#${id}`));
 
 let rolledKey = "";
 /** Bảng nhỏ trên khay: ai đổ, hai mặt, tổng, có ra đôi không. */
@@ -3335,7 +3356,7 @@ function boom(x, z, r, y = 0) {
 /* ---------- mạng ---------- */
 const bagShut = () => S.locked === S.you || S.twist?.[0] === "puritan"; // về bét mini game, hoặc Trung Cổ đang cấm Giáng sinh
 const itemOf = (key) => ITEMS[S?.castle ? 1 : 0][key]; // bàn Trung Cổ gọi tên món đồ kiểu khác
-let ITEMS = [{}, {}], MINIS = [], MEDALS = {}, TAGS = {}, inviteUrl = "", S = null, stateAt = 0, ws, portraits = {}, cards = {}, avatars = [], entered = false;
+let ITEMS = [{}, {}], MINIS = [], MEDALS = {}, TAGS = {}, inviteUrl = "", phoneUrl = "", S = null, stateAt = 0, ws, portraits = {}, cards = {}, avatars = [], entered = false;
 const send = (o) => ws?.readyState === 1 && ws.send(JSON.stringify(o));
 function connect() {
   ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
@@ -3350,7 +3371,7 @@ function connect() {
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
     if (m.t === "mini") { miniSounds(snap, m); m.was = snap?.b; m.at = performance.now() / 1000; snap = m; }
-    else if (m.t === "hello") { ITEMS = m.items; MINIS = m.minis; MEDALS = Object.fromEntries((m.medals ?? []).map(([k, ...v]) => [k, v])); TAGS = m.tags ?? {}; setShared(m.songs); setTune(m.tune); inviteUrl = ["localhost", "127.0.0.1"].includes(location.hostname) ? m.url : location.origin; }
+    else if (m.t === "hello") { ITEMS = m.items; MINIS = m.minis; MEDALS = Object.fromEntries((m.medals ?? []).map(([k, ...v]) => [k, v])); TAGS = m.tags ?? {}; setShared(m.songs); setTune(m.tune); inviteUrl = ["localhost", "127.0.0.1"].includes(location.hostname) ? m.url : location.origin; phoneUrl = m.wifi ?? ""; }
     else if (m.t === "state") onState(m);
     else if (m.t === "avatars") { portraits = m.photo; cards = m.card; renderProfile(); if (S?.phase === "over") renderHud(); }
     else if (m.t === "joined") { sessionStorage.token = m.token; showJoin(false); }
@@ -3540,6 +3561,7 @@ const TITLE = document.title, diary = []; // diary: những chuyện vừa xảy
 /* ---------- HUD ---------- */
 function el(tag, props = {}, ...kids) {
   const e = Object.assign(document.createElement(tag), props);
+  if (TOUCH && tag === "button" && props.textContent) e.textContent = props.textContent.replace(/ ⏎$| \([A-Z]\)$/, ""); // không có bàn phím thì khỏi nhắc phím tắt
   e.append(...kids);
   return e;
 }
@@ -3612,11 +3634,14 @@ function rulesPanel() {
   });
   return el("div", { className: "rules" }, ...rows);
 }
+let reading = null; // ô đồ đang mở lời giải thích trên màn cảm ứng
 let picked = null; // ô đồ đang chờ chọn mục tiêu
 let building = false; // đang mở danh sách ô xây được nhà
 let wishing = null; // ô đất đang chọn giá để hỏi mua
 function useSlot(i) {
-  const key = S.players[S.you]?.items[i];
+  const key = S.players[S.you]?.items[i], usable = canRoll() && !S.used && !bagShut() && key !== "shield";
+  if (TOUCH && key && reading !== i && !(usable && itemOf(key)[2])) { reading = i; picked = null; return renderHud(); } // chạm lần đầu để đọc, chạm nữa mới dùng
+  reading = null;
   if (!canRoll() || S.used || bagShut() || !key || key === "shield") {
     $("#bag").children[i]?.animate({ translate: ["0", "-5px", "5px", "-3px", "0"] }, 220); // lắc đầu: chưa dùng được
     return sfx("nope");
@@ -3631,12 +3656,12 @@ function renderBag(show) {
   $("#bag").classList.toggle("remind", usable && picked === null); // nhắc dùng đồ trước khi đổ xúc xắc
   $("#bag").dataset.hint = "Dùng đồ trước khi đổ nhé!";
   $("#bag").replaceChildren(...[0, 1, 2, 3, 4].map((i) => {
-    const key = items[i], b = el("button", { className: `slot${picked === i ? " picked" : ""}`, onclick: () => useSlot(i) });
+    const key = items[i], b = el("button", { className: `slot${picked === i || (key && reading === i) ? " picked" : ""}`, onclick: () => useSlot(i) });
     if (!key) { b.disabled = true; b.ariaLabel = "Ô trống"; return b; }
     const [name, text] = itemOf(key);
     b.ariaDisabled = !ready || key === "shield";
     b.ariaLabel = `${name}: ${text}`;
-    b.append(pic(key), el("kbd", { textContent: key === "shield" ? "tự động" : locked ? "khóa" : i + 1 }), el("span", { className: "tip" }, el("b", { textContent: name }), text + (locked && key !== "shield" ? `. Đang khóa vì ${S.twist?.[0] === "puritan" ? "cấm Giáng sinh" : "về bét"}, mở lại ${S.castle ? "ở vòng sau" : "sau mini game tới"}.` : "")));
+    b.append(pic(key), el("kbd", { textContent: key === "shield" ? "tự động" : locked ? "khóa" : !TOUCH ? i + 1 : ready && reading === i ? "dùng" : "" }), el("span", { className: "tip" }, el("b", { textContent: name }), text + (locked && key !== "shield" ? `. Đang khóa vì ${S.twist?.[0] === "puritan" ? "cấm Giáng sinh" : "về bét"}, mở lại ${S.castle ? "ở vòng sau" : "sau mini game tới"}.` : "")));
     return b;
   }));
 }
@@ -3689,8 +3714,8 @@ function watch(i) {
       d.style.setProperty("--g", GROUPS[tiles[set[0]].group]);
       return d;
     })) : el("p", { className: "hint", textContent: "Chưa có ô đất nào" }));
-  const r = $("#players").children[i].getBoundingClientRect(), slim = innerWidth <= 800, [w, h] = [box.offsetWidth, box.offsetHeight];
-  const x = slim ? r.left : r.right + 14, y = slim ? r.bottom + 8 : r.top;
+  const r = $("#players").children[i].getBoundingClientRect(), thin = slim(), [w, h] = [box.offsetWidth, box.offsetHeight];
+  const x = thin ? r.left : r.right + 14, y = thin ? r.bottom + 8 : r.top;
   box.style.transform = `translate(${Math.max(8, Math.min(x, innerWidth - w - 8))}px, ${Math.max(8, Math.min(y, innerHeight - h - 8))}px)`;
 }
 /** Từng ô của một bộ màu: ô vuông (số trong ô là số nhà), tên thành phố, ai đang giữ. me: người đang xem, ô của họ không ghi tên chủ. */
@@ -3855,7 +3880,7 @@ const HOME_GOALS = [["heart", "Kết hôn"], ["pacifier", "Hai con"], ["chef", "
 const HEAT_NAMES = ["Êm đềm", "Nóng dần", "Hỗn loạn!"], pace = () => (S.castle ? S.era?.[1] ?? "Thái bình" : HEAT_NAMES[S.heat]);
 const CARD_TITLE = { champ: "Chiến thắng!", sale: "Bán tháo!", jail: "Ngồi tù", freeze: "Đóng băng", gojail: "Vào tù", salary: "Lĩnh lương", crown: "Sắp thắng!", award: "Lễ trao danh hiệu", meet: "Chạm mặt" };
 /** Bảng kinh tế ở góc màn hình: chỉ số giá đất qua các vòng, nơi lên xuống mạnh nhất, luật đang có hiệu lực, ai đang giữ bao nhiêu phần tài sản. */
-let econOpen = localStorage.econ ? localStorage.econ === "1" : innerWidth > 800, econKey = "";
+let econOpen = localStorage.econ ? localStorage.econ === "1" : innerWidth > 800 && innerHeight > 500, econKey = "";
 function renderEcon(playing) {
   const box = $("#econ"), on = playing && !S.mini && !["jobs", "over"].includes(S.phase) && S.you >= 0;
   box.hidden = !on;
@@ -4114,24 +4139,27 @@ function renderHud() {
     })));
     if (host) {
       const go = btn("Bắt đầu", { t: "start" }, true);
-      const mode = (on, name, title) => el("button", { type: "button", textContent: name, title, ariaPressed: S.castle === on, onclick: () => send({ t: "mode", castle: on }) });
+      const calm = S.castle && !S.rules.mini;
+      const mode = (castle, mini, name, title) => el("button", { type: "button", textContent: name, title, ariaPressed: S.castle === castle && calm === !mini, onclick: () => send({ t: "mode", castle, mini }) });
       go.disabled = S.players.length < 2;
-      kids.push(el("div", { className: "rounds modes", role: "group", ariaLabel: "Bàn cờ" }, mode(false, "Ba đảo", "Ba tầng đảo nối nhau, giàu nhất thì thắng"), mode(true, "Trung Cổ", "Một vòng khép kín quanh lâu đài, thắng bằng bộ màu hoặc gia đình")));
-      kids.push(tuning ? rulesPanel() : rulesHint(), btns(go, ...(tuning ? [el("button", { type: "button", textContent: "Về mặc định", disabled: Object.entries(S.rules).every(([k, v]) => v === S.levels[k][0]), onclick: () => send({ t: "rule" }) })] : [])));
-      kids.push(btns(el("button", { type: "button", textContent: tuning ? "Đóng tùy chỉnh" : "Tùy chỉnh ván", ariaExpanded: tuning, onclick: () => { tuning = !tuning; renderHud(); } }), edit, el("button", { type: "button", textContent: drilling ? "Đóng danh sách" : "Tập mini game", ariaExpanded: drilling, onclick: () => { drilling = !drilling; renderHud(); } })));
+      kids.push(el("div", { className: "rounds modes", role: "group", ariaLabel: "Bàn cờ" }, mode(false, true, "Ba đảo", "Ba tầng đảo nối nhau, giàu nhất thì thắng"), mode(true, true, "Trung Cổ", "Một vòng khép kín quanh lâu đài, thắng bằng bộ màu hoặc gia đình"), mode(true, false, "Trung Cổ thong thả", "Trung Cổ không có mini game: chỉ đổ xúc xắc và tính toán, chơi được bằng điện thoại")));
+      kids.push(tuning ? rulesPanel() : rulesHint(), btns(go, ...(tuning ? [el("button", { type: "button", textContent: "Về mặc định", disabled: Object.entries(S.rules).every(([k, v]) => v === S.levels[k][0] || (calm && k === "mini")), onclick: () => { send({ t: "rule" }); if (calm) send({ t: "mode", castle: true, mini: false }); } })] : [])));
+      kids.push(btns(el("button", { type: "button", textContent: tuning ? "Đóng tùy chỉnh" : "Tùy chỉnh ván", ariaExpanded: tuning, onclick: () => { tuning = !tuning; renderHud(); } }), edit, TOUCH ? "" : el("button", { type: "button", textContent: drilling ? "Đóng danh sách" : "Tập mini game", ariaExpanded: drilling, onclick: () => { drilling = !drilling; renderHud(); } })));
       if (drilling) kids.push(el("div", { className: "drills" }, ...(MINIS[S.castle ? 1 : 0] ?? []).map(([id, title]) => { const b = btn(title, { t: "practice", id }); b.style.setProperty("--c", THEMES[id].floor[0]); return b; })));
       if (go.disabled) kids.push(el("p", { className: "hint", textContent: "Chơi một mình thì thêm máy vào ghế trống, hoặc chờ bạn bè vào" }));
     } else kids.push(rulesHint(), el("p", { textContent: `Chờ ${name(S.host)} bắt đầu…` }), btns(edit));
-    if (S.players.length < 4) {
-      const box = el("input", { type: "text", readOnly: true, value: inviteUrl, ariaLabel: "Địa chỉ mời bạn bè", onfocus: () => box.select() });
+    if (TOUCH && S.rules.mini) kids.push(el("p", { className: "hint", textContent: "Mini game cần bàn phím. Chơi bằng điện thoại thì chủ phòng nên chọn Trung Cổ thong thả." }));
+    if (S.players.length < 4) for (const [label, url] of [["Mời bạn bè:", inviteUrl], ["Điện thoại cùng Wi-Fi:", phoneUrl]]) {
+      if (!url) continue;
+      const box = el("input", { type: "text", readOnly: true, value: url, ariaLabel: label, onfocus: () => box.select() });
       const copy = el("button", { type: "button", textContent: "Chép" });
       copy.onclick = async () => {
         box.select();
         // trang http ngoài localhost không có clipboard API nên phải có cách cũ
-        const ok = await (navigator.clipboard?.writeText(inviteUrl).then(() => true, () => false) ?? document.execCommand("copy"));
+        const ok = await (navigator.clipboard?.writeText(url).then(() => true, () => false) ?? document.execCommand("copy"));
         copy.textContent = ok ? "Đã chép" : "Bấm Ctrl+C";
       };
-      kids.push(el("div", { className: "invite" }, el("span", { className: "hint", textContent: "Mời bạn bè:" }), box, copy));
+      kids.push(el("div", { className: "invite" }, el("span", { className: "hint", textContent: label }), box, copy));
     }
   } else if (S.phase === "jobs") {
     const me = S.players[S.you], busy = S.players.filter((p) => p.pick.length && p.on);
@@ -4231,7 +4259,7 @@ function renderHud() {
     if (freshTitles.length) kids.push(el("p", { className: "champ" }, pic("award"), ` Mở khung mới: ${freshTitles.join(", ")}`));
     kids.push(S.host === S.you ? btns(btn("Chơi ván mới", { t: "again" }, true)) : el("p", { className: "hint", textContent: `Chờ ${name(S.host)} mở ván mới…` }));
   }
-  if (held >= 0 && $("#players").matches(":hover")) watch(held); // đang rê chuột thì giữ nguyên thông tin, cập nhật số mới
+  if (held >= 0 && (TOUCH || $("#players").matches(":hover"))) watch(held); // đang rê chuột thì giữ nguyên thông tin, cập nhật số mới
   $("#pause").hidden = !S.paused;
   $("#pause p").textContent = S.host === S.you ? "Bấm P hoặc nút bên dưới để chơi tiếp" : `Chờ ${S.players[S.host]?.name} cho chơi tiếp`;
   $("#pause button").hidden = S.host !== S.you;
@@ -4528,7 +4556,7 @@ $("#logBtn").onclick = toggleLog;
 $("#viewBtn").onclick = toggleView;
 $("#pauseBtn").onclick = $("#pause button").onclick = togglePause;
 $("#players").addEventListener("pointerover", (e) => watch([...$("#players").children].indexOf(e.target.closest(".pl"))));
-$("#players").addEventListener("pointerleave", () => watch(-1));
+$("#players").addEventListener("pointerleave", (e) => e.pointerType !== "touch" && watch(-1)); // nhấc ngón tay cũng tính là rời đi
 /* ---- bảng cài đặt ---- */
 const KEY_LABELS = { up: "Lên", down: "Xuống", left: "Trái", right: "Phải", act: "Nhảy / hành động", dash: "Lao", view: "Đổi góc nhìn", log: "Nhật ký", pause: "Tạm dừng", help: "Luật chơi", mute: "Tắt tiếng", full: "Toàn màn hình", setup: "Cài đặt", chat: "Chat nhanh", peek: "Ẩn / hiện thẻ" };
 let waiting = null; // hành động đang chờ bấm phím mới
@@ -4536,7 +4564,7 @@ let strain = 0, slow = 0; // máy đang đuối tới mức nào (0 tới 3), v�
 /** Chế độ nhẹ cho máy yếu: bỏ bóng đổ, vẽ đúng độ phân giải màn hình và bớt hạt bay. Máy đuối thì tự hạ dần dù đang để Đẹp. */
 function applyLook() {
   sun.castShadow = !settings.light && strain < 2;
-  renderer.setPixelRatio(Math.min(devicePixelRatio, strain > 2 ? 0.75 : settings.light || strain ? 1 : 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, strain > 2 ? 0.75 : settings.light || strain ? (TOUCH ? 1.5 : 1) : 2));
 }
 /** Đo mỗi nửa giây: dưới 40 hình/giây suốt 2 giây thì hạ một nấc, tới khi tải lại trang. */
 function easeOff(fps) {
@@ -4883,8 +4911,10 @@ function frame() {
   }
   booms.splice(0, booms.length, ...booms.filter((b) => b.t < 1));
 
-  tray.visible = !lobby && !inMini;
-  dicer.place(3.28 * camera.aspect - 1.12, -2.28, -9, shaking && canThrow(), now);
+  tray.visible = !lobby && !inMini && !(slim() && S?.phase === "order"); // màn dọc: bảng thứ tự đã có xúc xắc và nút đổ
+  const small = slim(); // cầm dọc: khay nhỏ lại, đứng trên hàng túi đồ
+  tray.scale.setScalar(small ? 0.28 : 0.38);
+  dicer.place(3.28 * camera.aspect - (small ? 0.84 : 1.12), small ? -2.42 + ((barHeight + 84) / innerHeight) * 6.56 : -2.28, -9, shaking && canThrow(), now);
   if (S?.phase === "order" && now - diceStart > ROLL + 0.8 && S.first[S.you] === null) thrower = S.you; // xem người khác đổ xong thì khay lại chờ mình
   if (tray.visible && S?.dice) {
     const p = S.players[thrower], rolling = now - diceStart < ROLL, mine = canThrow() && thrower === S.you;
@@ -4897,19 +4927,19 @@ function frame() {
   const far = Math.max(1, 1.5 / camera.aspect); // màn hình hẹp thì lùi xa hơn
   if (inMini) {
     const q = ((S.mini?.half ?? 11) / 9.3) * far; // sân to thì lùi xa hơn
-    const intro = S.phase === "intro", side = intro && innerWidth > 800 ? 4.5 * q : intro ? 0 : -1.8, down = intro && innerWidth <= 800 ? 7 * q : 0; // chừa chỗ cho bảng giới thiệu
+    const intro = S.phase === "intro", side = intro && !slim() ? 4.5 * q : intro ? 0 : -1.8, down = intro && slim() ? 7 * q : 0; // chừa chỗ cho bảng giới thiệu
     const me = S.phase === "mini" && snap?.b[S.you]?.[3] ? avatars[S.you]?.group.position : null, px = me ? me.x * 0.3 : 0, pz = me ? me.z * 0.22 : 0; // máy quay nghiêng theo mình để cảnh gần xa trôi lệch nhau
     wantPos.set(side + px * 1.5, 18.5 * q, 21 * q + down + pz); // đủ thấp để thấy thành sân và độ cao
     wantLook.set(side + px * 0.6, -0.3, 1.8 + down + pz * 0.8);
   }
   else if (!entered) { // dời tâm nhìn để nhân vật nằm giữa khoảng trống mà hai bảng chừa lại
-    const side = innerWidth > 800, gated = !$("#gate").hidden, box = $("#looks").getBoundingClientRect(), list = $("#roster").getBoundingClientRect();
+    const side = !slim(), gated = !$("#gate").hidden, box = $("#looks").getBoundingClientRect(), list = $("#roster").getBoundingClientRect();
     const top = side ? 0 : $("#menu").getBoundingClientRect().bottom, bottom = gated ? innerHeight : side ? box.top : list.top;
     frameStage([side ? list.right : 0, top, innerWidth, bottom], 0, 1.05, 0, 4.3); // vừa đủ lọt cả con vật lẫn bục
   }
   else if (lobby) { // chừa chỗ cho bảng bên dưới, hoặc bên phải khi kết thúc ván
-    const box = $("#action").getBoundingClientRect(), n = S?.players.length ?? 1, right = ended && innerWidth > 800 ? box.left : innerWidth;
-    frameStage([0, innerWidth > 800 ? 0 : $("#menu").getBoundingClientRect().bottom, right, right < innerWidth ? innerHeight : box.top || innerHeight], ended && n > 3 ? 0.95 : 0, ended ? 1.9 : 1.35, ended ? (n > 3 ? 10.4 : 8) : n * 2 + 1, ended ? 5 : 4.3);
+    const box = $("#action").getBoundingClientRect(), n = S?.players.length ?? 1, right = ended && !slim() ? box.left : innerWidth;
+    frameStage([0, !slim() ? 0 : $("#menu").getBoundingClientRect().bottom, right, right < innerWidth ? innerHeight : box.top || innerHeight], ended && n > 3 ? 0.95 : 0, ended ? 1.9 : 1.35, ended ? (n > 3 ? 10.4 : 8) : n * 2 + 1, ended ? 5 : 4.3);
   }
   else {
     const p = avatars[S.turn]?.group.position ?? wantLook.set(0, 0, 0);
@@ -4923,7 +4953,7 @@ function frame() {
     else if (eye === "auto") {
       // trong lượt thì giữ nguyên khung, không sà lại sát từng ô; chỉ dời khi người đi sắp ra khỏi khung hoặc bị thẻ che
       const goal = S.phase === "fork" ? S.offer.ways.flatMap((w) => [w.to, w.end]).filter((i) => i >= 0) : S.phase === "roll" ? reachable() : [];
-      const deep = 14.6 * wide, broad = 12 * camera.aspect * wide, card = cardKey && innerWidth > 800; // ở mức lùi 1 màn hình thấy chừng này đơn vị bề dọc, bề ngang
+      const deep = 14.6 * wide, broad = 12 * camera.aspect * wide, card = cardKey && !slim(); // ở mức lùi 1 màn hình thấy chừng này đơn vị bề dọc, bề ngang
       let x = aimed.x, z = aimed.z, q = Math.min(1.8, Math.max(1.2, autoZoom));
       if (goal.length) { // lùi vừa đủ thấy mọi ô có thể tới
         const on = [[p.x, p.y, p.z], ...goal.map((i) => spots[i])], [x0, x1, z0, z1] = [[0, 0], [0, 1], [2, 0], [2, 1]].map(([k, top]) => Math[top ? "max" : "min"](...on.map((s) => s[k])));

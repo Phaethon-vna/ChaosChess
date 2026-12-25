@@ -27,6 +27,8 @@ Có 2 cách thắng:
 | Thời loạn (Trung Cổ) | có, không có | có |
 | Mật lệnh | có, không có | Trung Cổ có, Ba đảo không có |
 
+**Trung Cổ thong thả** là bàn Trung Cổ không có mini game, chọn ngay ở phòng chờ, chơi được bằng điện thoại. Ván nào tắt mini game thì cứ 3 vòng người đi đầu xuống đi cuối; ở Ba đảo thì ô Đấu trường thành ô nghỉ.
+
 Bàn Trung Cổ mà đặt số vòng thì vẫn thắng sớm được bằng bộ màu hoặc gia đình; hết vòng mà chưa ai thắng thì người giàu nhất thắng.
 
 ### Chế độ Vô hạn
