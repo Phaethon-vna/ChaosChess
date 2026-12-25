@@ -2584,6 +2584,16 @@ def test_files_cached_and_packed():
         assert new != old and gzip.decompress(body).decode() == "một" and gzip.decompress(fresh).decode() == "hai hai"
 
 
+def test_invite_address():
+    """Đang bật Radmin thì link mời dùng địa chỉ Radmin; tắt hoặc máy không tra được tên mình thì vẫn có địa chỉ."""
+    from unittest.mock import patch
+    import server
+    for found, want in ((["192.168.1.5", "26.1.2.3"], "26.1.2.3"), (["192.168.1.26"], None), (OSError(), None)):
+        with patch("socket.gethostbyname_ex", **({"side_effect": found} if isinstance(found, OSError) else {"return_value": ("may", [], found)})):
+            ip = server.lan_ip()
+        assert ip == want if want else ip and not ip.startswith("26.")
+
+
 def test_admin_ticket():
     """Hồ sơ Admin không có mật mã: chỉ vào bằng vé, một lần, còn hạn, ngay trên máy chủ."""
     import hoso

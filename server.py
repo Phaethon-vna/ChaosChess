@@ -456,6 +456,13 @@ async def loop():
 
 
 def lan_ip():
+    """Địa chỉ để mời bạn bè: của Radmin VPN (luôn là 26.x.x.x) nếu đang bật, không thì của mạng nhà."""
+    try:
+        radmin = [ip for ip in socket.gethostbyname_ex(socket.gethostname())[2] if ip.startswith("26.")]
+    except OSError:
+        radmin = []
+    if radmin:
+        return radmin[0]
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
         try:
             s.connect(("192.0.2.1", 9))  # UDP: không gửi gói nào, chỉ hỏi card mạng
