@@ -16,7 +16,7 @@ const GROUPS = ["#d3a679", "#9bd5f0", "#f7adc9", "#ffc07a", "#f58f80", "#fbe07a"
 
 /* ---------- cài đặt ---------- */
 const KEYS = { up: "KeyW", left: "KeyA", down: "KeyS", right: "KeyD", act: "Space", dash: "ShiftLeft", view: "KeyV", log: "KeyL", pause: "KeyP", help: "KeyH", mute: "KeyM", full: "KeyF", setup: "KeyO", chat: "KeyT", peek: "KeyC" }; // phím mặc định
-const DEFAULTS = { master: 80, music: 80, sfx: 100, ambient: 70, mute: false, fps: 0, light: false, meter: false, chat: true };
+const DEFAULTS = { master: 80, music: 80, sfx: 100, ambient: 70, mute: false, fps: 0, light: false, meter: false, escFull: false, chat: true };
 const settings = (() => {
   let saved = {};
   try { saved = JSON.parse(localStorage.settings ?? "{}"); } catch { /* dữ liệu hỏng thì dùng mặc định */ }
@@ -4440,7 +4440,19 @@ const toggleLog = () => { if (S?.phase === "lobby") return; $("#log").hidden = !
 const togglePause = () => send({ t: "pause" });
 const toggleView = () => resetView({ auto: "isle", isle: "all" }[eye]); // gần -> cả đảo -> cả bàn -> gần
 const toggleMute = () => { settings.mute = !settings.mute; changed(); };
-const toggleFull = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
+let wantFull = false, escHeld = false; // người chơi đang muốn toàn màn hình; trình duyệt đã nhường phím Esc cho game
+/** Xin trình duyệt đừng thoát toàn màn hình khi bấm Esc. Chỉ xin được ở localhost hoặc https; mở bằng http thì backFull lo. */
+async function holdEsc() {
+  escHeld = false;
+  if (settings.escFull) return void navigator.keyboard?.unlock();
+  try { await navigator.keyboard.lock(["Escape"]); escHeld = !settings.escFull; } catch { /* không có hoặc bị từ chối */ }
+}
+const goFull = () => document.documentElement.requestFullscreen().then(holdEsc).catch(() => {});
+const toggleFull = () => { wantFull = !document.fullscreenElement; return wantFull ? goFull() : document.exitFullscreen().catch(() => {}); };
+/** Lỡ văng ra vì Esc thì phím hoặc cú bấm kế tiếp đưa vào lại, vì trình duyệt không cho trang tự vào khi chưa ai bấm gì. */
+const backFull = (e) => { if (wantFull && !document.fullscreenElement && e.key !== "Escape") goFull(); };
+addEventListener("keydown", backFull, true);
+addEventListener("pointerdown", backFull, true);
 const toggleSetup = (on = $("#setup").hidden) => { $("#setup").hidden = !on; waiting = null; if (on) drawSettings(); $("#setup").scrollTop = 0; (on ? $("#setup .main") : $("#setupBtn")).focus({ preventScroll: true }); };
 const togglePeek = () => { if (!cardKey) return; peek = !peek; renderHud(); };
 const SHORTCUT = { peek: togglePeek, chat: () => toggleChat(), log: toggleLog, pause: togglePause, view: toggleView, mute: toggleMute, full: toggleFull };
@@ -4523,7 +4535,8 @@ function drawSettings() {
       return row(label, el("button", { type: "button", textContent: n ? `${n} bài, chọn lại` : "Chọn file…", title: own[kind].map((f) => f.name).join("\n"), ariaLabel: `Chọn nhạc cho ${label}`, onclick: () => pickMusic(kind) }),
         ...(n ? [el("button", { type: "button", textContent: "Bỏ", ariaLabel: `Bỏ nhạc tự chọn cho ${label}`, onclick: () => saveMusic(kind, []) })] : []));
     }),
-    el("h3", { textContent: "Hình ảnh" }), toggle("Toàn màn hình", !!document.fullscreenElement, document.fullscreenElement ? "Thoát" : "Bật", toggleFull), row("Giới hạn khung hình", fps),
+    el("h3", { textContent: "Hình ảnh" }), toggle("Toàn màn hình", !!document.fullscreenElement, document.fullscreenElement ? "Thoát" : "Bật", toggleFull),
+    toggle("Esc thoát toàn màn hình", settings.escFull, settings.escFull ? "Có" : "Không", () => { flip("escFull")(); if (document.fullscreenElement) holdEsc(); }), row("Giới hạn khung hình", fps),
     toggle("Chat nhanh", settings.chat, settings.chat ? "Đang hiện" : "Đang ẩn", () => { flip("chat")(); if (S) renderHud(); }), toggle("Đồ họa", settings.light, settings.light ? "Nhẹ máy" : "Đẹp", flip("light")), toggle("Hiện số khung hình", settings.meter, settings.meter ? "Đang hiện" : "Đang ẩn", flip("meter")),
     el("h3", { textContent: "Phím" }), tip(waiting && `Bấm phím mới cho "${KEY_LABELS[waiting]}", Esc để thôi`),
     el("div", { className: "binds" }, ...Object.entries(KEY_LABELS).map(([id, label]) => el("button", { type: "button", className: waiting === id ? "wait" : "", onclick: () => { waiting = waiting === id ? null : id; drawSettings(); } }, label, el("kbd", { textContent: waiting === id ? "…" : keyName(settings.keys[id]) })))),
@@ -4541,7 +4554,10 @@ function rebind(code) {
   changed();
 }
 changed();
-document.addEventListener("fullscreenchange", () => $("#setup").hidden || drawSettings());
+document.addEventListener("fullscreenchange", () => {
+  if (!document.fullscreenElement && (settings.escFull || escHeld)) wantFull = false; // giữ được Esc mà vẫn ra tức là giữ lì phím để thoát thật
+  $("#setup").hidden || drawSettings();
+});
 $("#setupBtn").onclick = () => toggleSetup();
 $("#setup .main").onclick = () => toggleSetup(false);
 document.addEventListener("click", (e) => {

@@ -35,7 +35,7 @@ Bàn cờ tỷ phú 3D cho 1–4 người (thiếu người thì thêm máy chơ
 - **Xúc xắc:** tám bộ để chọn ở màn chọn nhân vật; tới lượt ai thì khay hiện bộ của người đó.
 
 ## Điều khiển
-Cần internet để tải three.js và font. Điều khiển: WASD/mũi tên để chạy, Space để nhảy hoặc lao, Shift để lao trong các game có địa hình. Enter để bấm nút chính (đổ xúc xắc, mua, sẵn sàng); cũng có thể giữ chuột vào xúc xắc để lắc rồi thả ra. Nút ⚙ (phím O) mở Cài đặt: âm lượng, toàn màn hình, giới hạn khung hình, đồ họa nhẹ máy và đổi phím. Lăn chuột để phóng to, thu nhỏ bàn cờ.
+Cần internet để tải three.js và font. Điều khiển: WASD/mũi tên để chạy, Space để nhảy hoặc lao, Shift để lao trong các game có địa hình. Enter để bấm nút chính (đổ xúc xắc, mua, sẵn sàng); cũng có thể giữ chuột vào xúc xắc để lắc rồi thả ra. Nút ⚙ (phím O) mở Cài đặt: âm lượng, toàn màn hình (và Esc có được thoát hay không), giới hạn khung hình, đồ họa nhẹ máy và đổi phím. Lăn chuột để phóng to, thu nhỏ bàn cờ.
 
 ## Luật
 - Chat nhanh: phím T hoặc nút mặt cười ở góc trái, rồi bấm số hoặc chọn một trong 12 emoji và 8 câu có sẵn. Emoji là chính nhân vật của bạn, đúng màu lông, mũ và đồ đeo. Hiện trên đầu nhân vật và cạnh bảng tên; mỗi người cách nhau 1,2 giây mới gửi tiếp được. Tắt trong Cài đặt nếu không muốn thấy.
