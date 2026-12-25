@@ -1210,9 +1210,18 @@ const onDice = (e) => {
   return canThrow() && ray.intersectObject(diceHit).length > 0;
 };
 const tileAt = (e) => entered && board.visible && (ray.setFromCamera(new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2), camera), ray.intersectObject(pads)[0]);
+const body3 = new THREE.Box3(), bodySize = new THREE.Vector3(1.7, 3, 1.4), bodyMid = new THREE.Vector3();
+/** Phòng chờ: số thứ tự người có nhân vật (kể cả biển tên) nằm dưới con trỏ, không trúng ai thì -1. */
+const avatarAt = (e) => {
+  if (!entered || S?.phase !== "lobby") return -1;
+  ray.setFromCamera(new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2), camera);
+  return avatars.findIndex((a) => ray.ray.intersectsBox(body3.setFromCenterAndSize(bodyMid.copy(a.group.position).setY(a.group.position.y + 1.5), bodySize)));
+};
 const view = renderer.domElement;
 let pan = null, panned = false; // pan: đang kéo bản đồ
-view.addEventListener("click", (e) => { // bấm thẳng vào ô để chọn ngã rẽ
+view.addEventListener("click", (e) => { // bấm nhân vật ở phòng chờ để xem hồ sơ, bấm thẳng vào ô để chọn ngã rẽ
+  const who = avatarAt(e);
+  if (who >= 0) { sfx("click"); return showProfile(S.players[who].av); }
   const way = S?.phase === "fork" && S.turn === S.you && !panned ? S.offer.ways.findIndex((w) => [w.to, w.end].includes(tileAt(e)?.instanceId)) : -1;
   if (way >= 0) { sfx("click"); send({ t: "fork", way }); }
 });
@@ -1237,7 +1246,7 @@ view.addEventListener("pointermove", (e) => {
     return;
   }
   const dice = onDice(e);
-  view.style.cursor = shaking ? "var(--nut), grabbing" : dice ? "var(--nut), grab" : "";
+  view.style.cursor = shaking ? "var(--nut), grabbing" : dice ? "var(--nut), grab" : avatarAt(e) >= 0 ? "var(--nut), pointer" : "";
   const hit = !dice && tileAt(e);
   if (hit) showTip(hit.instanceId, e.clientX, e.clientY); else $("#tip").hidden = true;
 });
@@ -4310,7 +4319,7 @@ function showProfile(av) {
   if (av) $("#profile .main").focus({ preventScroll: true });
   else [...document.querySelectorAll(".seat .peek")][S.players.findIndex((p) => p.av === last)]?.focus();
 }
-/** Thẻ hồ sơ mở từ ghế ở phòng chờ. Người đó ra khỏi phòng, đổi nhân vật hoặc ván bắt đầu thì tự đóng. */
+/** Thẻ hồ sơ mở từ ghế, nhân vật ở phòng chờ hoặc mặt người trong màn chọn nhân vật. Người đó ra khỏi phòng, đổi nhân vật hoặc ván bắt đầu thì tự đóng. */
 function renderProfile() {
   const i = S && S.phase === "lobby" ? S.players.findIndex((p) => p.av === shown) : -1, box = $("#profile"), body = box.querySelector(".body");
   box.hidden = i < 0;
@@ -4326,7 +4335,7 @@ function renderProfile() {
     el("p", { className: "with" }, ...[5, 6].map((n) => el("img", { src: faceUrl(p.dice ?? 0, n), alt: "" })), `Xúc xắc ${DICE[p.dice ?? 0][0]}`));
 }
 $("#profile .main").onclick = () => showProfile("");
-addEventListener("pointerdown", (e) => { if (shown && !e.target.closest("#profile, .seat")) showProfile(""); });
+addEventListener("pointerdown", (e) => { if (shown && !e.target.closest("#profile, .seat, #room")) showProfile(""); });
 const isBoss = () => !!me?.titles.some(([, stat]) => stat === "admin"); // hồ sơ chủ máy
 function renderMe() {
   const inside = S?.you >= 0, box = $("#me");
@@ -4408,7 +4417,7 @@ function renderRoom() {
   if (preview && (lost || flip)) pick();
   $("#enter").textContent = editing ? "Xong" : me ? "Vào phòng" : "Vào phòng (khách)";
   renderMe();
-  $("#room").replaceChildren(...(late ? ["Ván đang chơi. Vừa rớt mạng thì nhập đúng tên cũ để vào lại."] : inside.length ? ["Đang ở phòng:", ...inside.map((_, i) => faceOf(i))] : ["Bạn là người đầu tiên vào phòng"]));
+  $("#room").replaceChildren(...(late ? ["Ván đang chơi. Vừa rớt mạng thì nhập đúng tên cũ để vào lại."] : inside.length ? ["Đang ở phòng:", ...inside.map((p, i) => el("button", { type: "button", title: `Xem hồ sơ của ${p.name}`, ariaLabel: `Xem hồ sơ của ${p.name}`, onclick: () => showProfile(p.av) }, faceOf(i)))] : ["Bạn là người đầu tiên vào phòng"]));
   [...$("#colors").children].forEach((b, i) => { b.disabled = taken.has(i); b.title = TEAM[i][0] + (b.disabled ? " (đã có người chọn)" : ""); });
 }
 function pick(happy) {
