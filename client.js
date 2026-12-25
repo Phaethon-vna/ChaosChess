@@ -4433,10 +4433,10 @@ function pick(happy) {
   preview = new Avatar("preview", { char: myChar, hero: myHero, boo: myBoo, ...look }, -1, myPng);
   mesh(cyl(1.25, 1.4, 0.3, 48), TEAM[myColor][1], 0, -0.15, 0, preview.group);
   mesh(cyl(1.1, 1.1, 0.04, 48), "#fff6e0", 0, 0.005, 0, preview.group);
-  [5, 6].forEach((n, k) => { // bộ xúc xắc của mình nằm cạnh chân
+  [5, 6].forEach((n, k) => { // bộ xúc xắc của mình nằm trên sàn trước bục: nhân vật xoay tròn, vũ khí và vây quét xa tới 1,34
     const box = new THREE.Group(), die = buildDie(myDice);
     setFace(die, n, 0.4 - k * 0.7);
-    box.add(die); box.scale.setScalar(0.4); box.position.set(k ? 0.82 : -0.72, 0.25, k ? 0.62 : 0.74);
+    box.add(die); box.scale.setScalar(0.4); box.position.set(k ? 1.24 : -1.16, -0.12, k ? 1.18 : 1.26);
     preview.group.add(box);
   });
   if (happy) { danceUntil = performance.now() / 1000 + 1.5; sfx("voice", myChar); }
