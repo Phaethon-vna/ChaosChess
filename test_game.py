@@ -4,6 +4,7 @@ import json
 import math
 import os
 import random
+import re
 import tempfile
 from pathlib import Path
 
@@ -1333,6 +1334,12 @@ def test_ladder():
             assert g.rent(i) == rent
         g.level[i], g.phase, g.players[0]["money"] = 0, "roll", 9000
         assert [i, *table[:2]] in [[s[0], *s[2:]] for s in g.public()["sites"]]
+
+
+def test_inputs_accept_typing():
+    """onkeydown viết kiểu (e) => a && b sẽ trả về false và trình duyệt chặn mọi chữ gõ vào ô; phải có ngoặc nhọn."""
+    text = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "client.js"), encoding="utf8").read()
+    assert not re.findall(r"onkeydown: ?\(?\w*\)? => [^{\s].*", text)
 
 
 def test_castle_rent():
@@ -2948,7 +2955,7 @@ def test_accounts():
     assert "proxy" not in [c[0] for c in b.last("me")["me"]["covers"]] and hoso.load()["an"]["cover"] == "bien"
     hoso.book["an"]["games"] = 9
     assert hoso.add("an", games=1) == [hoso.COVERS["bien"][0]]
-    assert all(f"/nen/{k}.{'svg' if k == 'proxy' else 'jpg'}" in server.FILES for k in hoso.COVERS)
+    assert all(f"/nen/{k}.svg" in server.FILES for k in hoso.COVERS)
     boss, last = len(hoso.TITLES) - 1, hoso.TITLES[-1][0]  # khung chủ máy: chỉ hồ sơ đầu tiên đăng nhập ngay trên máy chủ
     say(b, "title", k=boss)
     assert g.public()["players"][0]["frame"] == 3 and last not in json.dumps(hoso.card("an"), ensure_ascii=False)
