@@ -10,6 +10,8 @@
 :root { --ink: #5b4636; --paper: #fffaf0; --accent: #e8603c; --line: #f5e3c8; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+body { user-select: none; cursor: default; caret-color: transparent; } /* bấm vào chữ không bôi đen, không hiện vạch nháy; ô nhập thì vẫn có */
+input { user-select: text; } input:is([type=text], [type=password]):not([readonly]) { cursor: text; caret-color: auto; }
 body { margin: 0; height: 100vh; overflow: hidden; background: #a5dff0; color: var(--ink); font: 500 16px/1.35 "Baloo 2", system-ui, sans-serif; }
 canvas#view { position: fixed; inset: 0; }
 #pad:not([hidden]) { position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%); width: min(760px, 94vw, 128vh); pointer-events: none; }
