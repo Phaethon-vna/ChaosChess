@@ -2561,18 +2561,18 @@ def test_admin_ticket():
             assert not use(bad).user
         assert not use(token, home=False).user and not hoso.book  # máy khác có vé cũng không vào được
         a = use(token)
-        assert a.user == "phaeton" and hoso.book["phaeton"]["admin"] and a.last("me")["token"] and a.last("me")["me"]["title"] == len(hoso.TITLES) - 1
+        assert a.user == "phaethon" and hoso.book["phaethon"]["admin"] and a.last("me")["token"] and a.last("me")["me"]["title"] == len(hoso.TITLES) - 1
         assert not use(token).user and not hoso.TICKET.exists()  # vé dùng một lần
-        assert all(t[3] for t in a.last("me")["me"]["titles"]) and all(hoso.has_boo("phaeton", k) for k in hoso.BOO)  # mở sẵn mọi khung, mọi Bangboo
+        assert all(t[3] for t in a.last("me")["me"]["titles"]) and all(hoso.has_boo("phaethon", k) for k in hoso.BOO)  # mở sẵn mọi khung, mọi Bangboo
         server.handle(a, {"t": "title", "k": 5})
-        assert hoso.badge("phaeton")["frame"] == 5 and hoso.add("phaeton", games=1) == []
+        assert hoso.badge("phaethon")["frame"] == 5 and hoso.add("phaethon", games=1) == []
         for word in ("", "abcd", None):
-            assert hoso.sign_in("PHAETON", word)[0] == ""
-        assert hoso.sign_up("phaeton", "abcd")[1]
+            assert hoso.sign_in("PHAETHON", word)[0] == ""
+        assert hoso.sign_up("phaethon", "abcd")[1]
         late = hoso.ticket()
         hoso.TICKET.write_text(hoso.TICKET.read_text("utf8").split()[0] + " 1", "utf8")
         assert not use(late).user  # hết hạn
-        assert use(hoso.ticket()).user == "phaeton" and len(hoso.book) == 1  # lần sau vào đúng hồ sơ cũ
+        assert use(hoso.ticket()).user == "phaethon" and len(hoso.book) == 1  # lần sau vào đúng hồ sơ cũ
         b = Guest()
         b.home = True
         server.handle(b, {"t": "signup", "name": "An", "word": "thu-mot-hai"})

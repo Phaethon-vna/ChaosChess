@@ -15,7 +15,7 @@ from pathlib import Path
 FILE = Path(os.environ.get("HOSO", Path(__file__).parent / "ho-so.db"))
 WHERE = FILE.with_name("ho-so-sao-luu.txt")  # một dòng: thư mục chứa bản sao; không có thì để cạnh thư mục game
 SPARE = Path(WHERE.read_text("utf-8-sig").strip()) if WHERE.exists() else FILE.parent.with_name(FILE.parent.name + "-sao-luu")
-TICKET, ADMIN = FILE.with_name("ho-so-ve.txt"), "Phaeton"  # tên hồ sơ Admin; vé vào hồ sơ đó: bản băm và hạn dùng
+TICKET, ADMIN = FILE.with_name("ho-so-ve.txt"), "Phaethon"  # tên hồ sơ Admin; vé vào hồ sơ đó: bản băm và hạn dùng
 KEEP = 7  # mỗi ngày một file, giữ chừng này ngày gần nhất
 MAX, DEVICES = 200, 6  # số hồ sơ nhiều nhất; mỗi hồ sơ nhớ đăng nhập trên chừng này máy
 WORD = 4, 64  # độ dài mật mã
