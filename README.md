@@ -1,5 +1,7 @@
 # Chaos Chess
 
+**Tiếng Việt** · [English](README.en.md)
+
 Cờ tỷ phú 3D cho 1–4 người, chơi ngay trên trình duyệt. Thiếu người thì thêm máy.
 
 | Chế độ | Chơi thế nào |
@@ -33,6 +35,16 @@ Bấm nút mặt cười (phím T) để gõ chữ, thả emoji hoặc vào kên
 
 Trình duyệt chỉ cho dùng micro ở trang `https`. Vào bằng `http` thì nghe được; muốn nói thì bấm **Muốn nói bằng micro?** để sang trang `https://<địa chỉ cũ>:8443`. Chứng chỉ do máy chủ phòng tự tạo nên trình duyệt sẽ cảnh báo một lần, bấm **Nâng cao → Tiếp tục**. Chủ phòng mở bằng `localhost` thì nói được luôn. Tiếng đi thẳng giữa các máy, không qua dịch vụ nào bên ngoài.
 
+## Hình ảnh và ngôn ngữ
+Bấm ⚙, mục **Hình ảnh**:
+
+- **Ngôn ngữ:** Tiếng Việt hoặc English. Mỗi người chọn riêng, cùng một phòng vẫn chơi chung được. Trang đăng nhập cũng có nút đổi.
+- **Màu nền:** Sáng, Tối hoặc Theo máy.
+- **Bầu trời và thời tiết:** mỗi vòng trời đổi dần từ sáng tới đêm, có mưa, giông, tuyết, sương và gió. Chỉ để ngắm, không đổi luật.
+- **Nhẹ máy:** tắt hết bóng đổ, ngày đêm và thời tiết, dành cho máy yếu.
+
+Chế độ Tối cần Chrome, Edge hoặc Brave bản 123 trở lên, Safari 17.5 trở lên.
+
 ## Hồ sơ
 Đăng ký tên và mật mã để giữ nhân vật, xúc xắc, danh hiệu và thành tích, hoặc bấm **Chơi khách**.
 
@@ -49,7 +61,9 @@ Python và JavaScript thuần, không cần cài thêm gì. Kiểm tra bằng `p
 | `minigames.py`, `castlegames.py`, `bots.py` | Mini game của từng bàn và máy chơi |
 | `server.py`, `hoso.py`, `chungchi.py` | Mạng, hồ sơ, chứng chỉ `https` |
 | `client.js`, `props.js`, `chars.js`, `dice.js`, `boo.js`, `frames.js`, `stickers.js` | Phần 3D và giao diện |
+| `sky.js` | Ngày đêm và thời tiết |
 | `sound.js`, `voice.js` | Âm thanh và kênh nói |
+| `lang.js`, `en.js` | Bản tiếng Anh: thêm hay sửa câu tiếng Việt thì thêm câu tiếng Anh vào `en.js` |
 
 Nhạc riêng cho cả phòng: thả file vào `nhac/ban-co`, `nhac/trung-co`, `nhac/mini-game` hoặc `nhac/chu-de`. Thư mục này không lên GitHub, chỉ bỏ nhạc bạn có quyền dùng.
 

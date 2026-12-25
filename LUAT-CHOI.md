@@ -304,4 +304,4 @@ Theo thống kê từ hàng trăm ván chơi thử:
 | H | Luật chơi |
 | WASD, Space, Shift | Chạy, nhảy và lao trong mini game |
 
-Phím đổi được trong Cài đặt (⚙).
+Phím đổi được trong Cài đặt (⚙). Ngôn ngữ, nền sáng tối, ngày đêm và thời tiết cũng chỉnh ở đó; trời mưa hay nắng chỉ để ngắm, không đổi luật.

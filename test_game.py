@@ -2626,6 +2626,42 @@ def test_build_from_afar():
     assert [i for i, _ in g.sites()] == [mine[0]]
 
 
+def english():
+    """Từ điển trong en.js."""
+    import re
+    return {json.loads(m[1]): json.loads(m[2]) for m in re.finditer(r'^  ("(?:[^"\\]|\\.)*"): ("(?:[^"\\]|\\.)*"),\r?$', Path("en.js").read_text("utf8"), re.M)}
+
+
+def test_english_covers_everything():
+    """Câu tiếng Việt nào hiện ra màn hình cũng có bản tiếng Anh, và đủ chỗ điền."""
+    import ast
+    import re
+    en, vi, found = english(), re.compile("[À-ÖØ-ỹ]"), set()
+    hidden = {"Aấ$", "Tiếng Việt", ")(?! Bàn Tròn)"}  # không phải câu để đọc
+    for f in ("game", "anhquoc", "minigames", "castlegames", "bots", "hoso", "server"):
+        tree, skip = ast.parse(Path(f + ".py").read_text("utf8")), set()
+        for n in ast.walk(tree):
+            body = getattr(n, "body", None)
+            if isinstance(body, list) and body and isinstance(body[0], ast.Expr):
+                skip.add(id(body[0].value))  # chú thích đầu hàm
+            if isinstance(n, ast.Call) and getattr(n.func, "id", "") in ("print", "getpass", "input"):
+                skip |= {id(k) for k in ast.walk(n)}  # chữ ở cửa sổ máy chủ
+            if isinstance(n, ast.JoinedStr) and id(n) not in skip:
+                skip |= {id(v) for v in n.values}
+                found.add("".join(v.value if isinstance(v, ast.Constant) else "{}" for v in n.values))
+        found |= {n.value for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in skip}
+        if f == "game":
+            found |= {anhquoc.say(x) for x in found if "{}" in x}  # bàn Trung Cổ đổi chữ
+    for f in ("client", "stickers", "dice", "voice", "chars"):
+        code = re.sub(r"/\*.*?\*/|(^|\s)//[^\n]*", " ", Path(f + ".js").read_text("utf8"), flags=re.S)
+        found |= set(re.findall(r'"([^"\n\\]*)"', code))
+    lost = sorted(x for x in {re.sub("^· ", "", x.strip()) for x in found if vi.search(x)} - hidden if x not in en and not x.startswith("Mật mã mới"))
+    assert not lost, lost[:20]
+    hole = re.compile(r"\{\d*\}")
+    bad = [k for k, v in en.items() if sorted(hole.sub("{}", x) for x in re.findall(r"\{\w*\}", k)) != sorted(hole.sub("{}", x) for x in re.findall(r"\{\w*\}", v)) and "Titanic" not in k]
+    assert not bad, bad[:9]
+
+
 def test_self_signed_certificate():
     """Chứng chỉ https tự tạo dùng được, mở lại thì dùng tiếp file cũ, file hỏng thì tạo lại."""
     import pathlib

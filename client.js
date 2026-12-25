@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import { castBody, kitSize, kitTone, loadCast, loadKit, moves, placeKit, propGeometry } from "./props.js";
 import { ANIMALS, GEARS, HATS, HEROES, SKINS, buildAnimal, buildHero, loadAnimals } from "./chars.js";
+import { forecast, makeSky } from "./sky.js";
+import { keepNames, speak, tr } from "./lang.js";
 import { applyVolume, audio, own, setMusic, setOwn, setShared, sfx, startAudio } from "./sound.js";
 import { DICE, ROLL, Tray, buildDie, faceUrl, setFace } from "./dice.js";
 import { FRAMES } from "./frames.js";
@@ -19,7 +21,7 @@ const GROUPS = ["#d3a679", "#9bd5f0", "#f7adc9", "#ffc07a", "#f58f80", "#fbe07a"
 const KEYS = { up: "KeyW", left: "KeyA", down: "KeyS", right: "KeyD", act: "Space", dash: "ShiftLeft", view: "KeyV", log: "KeyL", pause: "KeyP", help: "KeyH", mute: "KeyM", full: "KeyF", setup: "KeyO", chat: "KeyT", mic: "KeyN", talk: "KeyG", peek: "KeyC" }; // phím mặc định
 const TOUCH = matchMedia("(pointer: coarse)").matches; // điện thoại, máy tính bảng
 const slim = () => innerWidth <= 800 && innerHeight > 500; // màn hẹp cầm dọc; cầm ngang thì dùng bố cục máy tính thu gọn
-const DEFAULTS = { master: 80, music: 80, sfx: 100, ambient: 70, voice: 100, mute: false, fps: 0, light: TOUCH, meter: false, escFull: false, chat: true, hold: false };
+const DEFAULTS = { master: 80, music: 80, sfx: 100, ambient: 70, voice: 100, mute: false, fps: 0, light: TOUCH, meter: false, escFull: false, chat: true, hold: false, lang: "vi", dark: "light", sky: "auto", weather: true };
 const settings = (() => {
   let saved = {};
   try { saved = JSON.parse(localStorage.settings ?? "{}"); } catch { /* dữ liệu hỏng thì dùng mặc định */ }
@@ -92,33 +94,25 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.shadowMap.autoUpdate = false; // bóng đổ vẽ lại theo nhịp trong frame()
 const scene = new THREE.Scene();
-const skyColor = new THREE.Color(), haze = new THREE.Color(); // haze: màu chân trời, cũng là màu sương
-/** Trời chuyển màu từ đỉnh đậm xuống chân trời ấm, vẽ một lần cho mỗi cảnh. */
-function setSky(color, warm = "#ffc9a3", much = 0.42) {
-  skyColor.set(color);
-  haze.copy(skyColor).lerp(_c.set(warm), much * 0.55);
-  scene.background?.dispose?.();
-  scene.background = canvasTexture(4, 256, (c) => {
-    const g = c.createLinearGradient(0, 0, 0, 256), at = (k, v) => g.addColorStop(k, `#${v.getHexString()}`);
-    at(0, _c.copy(skyColor).multiplyScalar(0.36).lerp(new THREE.Color("#2c2358"), 0.35));
-    at(0.38, _c.copy(skyColor).multiplyScalar(0.9));
-    at(0.72, haze);
-    at(1, _c.copy(skyColor).lerp(new THREE.Color(warm), much));
-    c.fillStyle = g; c.fillRect(0, 0, 4, 256);
-  });
-}
 const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 400);
-const glow = new THREE.HemisphereLight("#eef1ff", "#a59ab8", 1.3);
-scene.add(glow);
-const sun = new THREE.DirectionalLight("#ffdcae", 2.6);
-const rim = new THREE.DirectionalLight("#9fb4ff", 0.9); // ánh trời lạnh hắt từ phía sau, tách nhân vật khỏi nền
-rim.position.set(-9, 9, -14);
-scene.add(rim);
-const GLOOM = "#4b5060"; // bàn Trung Cổ: trời xám chì, nắng lạnh
-function setMood(gloom) {
-  glow.color.set(gloom ? "#b9bfcc" : "#eef1ff"); glow.groundColor.set(gloom ? "#4a4550" : "#a59ab8"); glow.intensity = gloom ? 2 : 1.3;
-  sun.color.set(gloom ? "#d3d6e0" : "#ffdcae"); sun.intensity = gloom ? 1.9 : 2.6;
+const air = makeSky(scene, { reduced: () => matchMedia("(prefers-reduced-motion: reduce)").matches }), { sun } = air;
+/* Tình huống nào kéo theo trời nấy */
+const TWIST_SKY = { storm: "storm", lightning: "storm", blizzard: "snow", fog: "fog", tailwind: "wind" };
+/** Chọn giờ và thời tiết cho cảnh đang thấy. Đồ họa nhẹ máy thì trời đứng yên một kiểu. */
+function setAir() {
+  if (arena) return air.set({ scope: arena.id, color: _c.set(theme.sky).lerp(new THREE.Color(DUSKY), 0.45).getHex(), near: [1.3, 3.2] }); // trời trò nào cũng ngả sang chiều sương
+  const castle = !!S?.castle, board = !!S && entered && !["lobby", "over"].includes(S.phase), twist = S?.twist?.[0];
+  let hour = "dusk", weather = "clear";
+  if (fancy()) {
+    if (board) [hour, weather] = forecast(S.round, S.players.map((p) => p.name).join());
+    if (board && TWIST_SKY[twist]) weather = TWIST_SKY[twist];
+    if (settings.sky !== "auto") hour = settings.sky;
+    else if (board && twist === "blackout") hour = "night";
+    if (!settings.weather) weather = "clear";
+  }
+  air.set({ scope: `${board}${castle}`, hour, weather, gloomy: castle, near: castle ? [1.3, 3.2] : [4, 12] });
 }
+const fancy = () => !settings.light && strain < 3;
 const SUN = new THREE.Vector3(8, 22, 10);
 const LOW_SUN = new THREE.Vector3(15, 18, 9); // nắng xiên trong mini game: bóng dài làm rõ cao thấp
 sun.position.copy(SUN);
@@ -126,7 +120,6 @@ sun.castShadow = true;
 sun.shadow.normalBias = 0.05; // mặt nghiêng không tự đổ bóng thành vằn
 sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -19, right: 19, top: 19, bottom: -19 });
-scene.add(sun, sun.target);
 
 const resize = () => {
   renderer.setSize(innerWidth, innerHeight);
@@ -156,7 +149,6 @@ function pad(w, h, r, puff = 0.1) {
 }
 /** Nhiều vật cùng hình vẽ một lần; put(o, món) đặt vị trí và trả về màu riêng nếu có. */
 const _o = new THREE.Object3D(), _c = new THREE.Color();
-setSky(DUSKY);
 function batch(geo, color, items, put, parent) {
   const m = new THREE.InstancedMesh(geo, color.isMaterial ? color : mat(color), items.length);
   items.forEach((item, i) => {
@@ -214,6 +206,7 @@ class Avatar {
   }
   /** Vẽ tên trên đầu; cưới hay chia tay thì vẽ lại. Dài quá thì cắt bằng dấu ba chấm. */
   rename(name, mate = "", tag = "") {
+    tag = tr(tag);
     if (`${name}${mate}|${tag}` === this.name) return;
     this.name = `${name}${mate}|${tag}`;
     const tall = tag ? 102 : 64; // có tag thì tấm biển cao thêm một dòng, chân biển vẫn sát đầu nhân vật
@@ -430,7 +423,10 @@ const PLANTS = [
 const rand = (x, z, k) => Math.abs(Math.sin(x * 12.9 + z * 78.2 + k * 37.7) * 43758.5) % 1;
 const SEA_SIZE = { palmtree: 2.1, parasol: 1.5, coral: 1.1, starfish: 0.6, shell: 0.5, beachball: 0.55, sailboat: 1.7, buoy: 0.8, lamp: 1.9, deadtree: 2.1, tomb: 0.85 };
 /** Trồng một loại cảnh vật ở nhiều chỗ: món của bộ Platformer Kit hoặc đồ tự dựng. */
+let lampLight = null; // quầng sáng của đèn đường, chỉ thấy khi trời tối
+const lamps = [];
 function plant(kind, spots, parent) {
+  if (kind === "@lamp" && parent === map) lamps.push(...spots.map(([x, y, z]) => [x, y + SEA_SIZE.lamp * 0.9, z]));
   if (kind[0] !== "@") return placeKit(kind, spots, parent);
   return [batch(propGeometry(kind.slice(1), true), propMat(), spots, (o, [x, y, z, , turn]) => { o.position.set(x, y, z); o.rotation.y = turn; o.scale.setScalar(SEA_SIZE[kind.slice(1)] * (0.85 + rand(x, z, 11) * 0.3)); }, parent)];
 }
@@ -806,9 +802,11 @@ function buildSkyline() {
 }
 function moveWeather(now) {
   if (skyline) {
+    skyline.clouds.material.emissiveIntensity = air.cloudGlow;
     skyline.clouds.position.set(Math.sin(now * 0.05) * 5, 0, Math.cos(now * 0.04) * 2);
     for (const b of skyline.balloons) { const { x, y, i } = b.userData; b.position.set(x + Math.sin(now * 0.15 + i) * 1.5, y + Math.sin(now * 0.6 + i * 2) * 0.5, b.position.z); b.rotation.y = now * 0.1 + i; }
   }
+  if (lampLight) { lampLight.visible = !settings.light; lampLight.material.opacity = air.night * (0.92 + Math.sin(now * 7) * 0.05); }
   if (!weather) return;
   sky.uTime.value = now;
   sky.uScale.value = renderer.domElement.height / (2 * Math.tan((camera.fov * Math.PI) / 360));
@@ -909,7 +907,9 @@ function moveCast(now, dt) {
 /** Quầng sáng cam quanh lửa đuốc, chỉ là ảnh cộng màu chứ không phải đèn thật. */
 function haloes(at) {
   const map2 = canvasTexture(64, 64, (c) => { const r = c.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, "#ffb060"); r.addColorStop(0.35, "#8a4212"); r.addColorStop(1, "#000000"); c.fillStyle = r; c.fillRect(0, 0, 64, 64); });
-  map.add(new THREE.Points(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(at.flat(), 3)), new THREE.PointsMaterial({ map: map2, size: 3.8, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })));
+  const lights = new THREE.Points(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(at.flat(), 3)), new THREE.PointsMaterial({ map: map2, size: 3.8, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+  map.add(lights);
+  return lights;
 }
 /** Đường lát đá, lâu đài trong hào nước, làng quanh hào và tường thành bọc ngoài. */
 function buildCastle(free) {
@@ -979,15 +979,15 @@ function tileFace(t, owner, rent, price = t.price, trend = 0) {
     if (t.build) { c.fillStyle = tileColor(t); c.fillRect(0, 0, 256, 100); c.fillStyle = "#4a3a2c"; c.fillRect(0, 100, 256, 6); } // bàn Trung Cổ: dải màu của bộ ở đầu ô như cờ tỷ phú
     if (t.type === "go") for (let k = 0; k < 16; k++) for (const [x, y] of [[k * 16, 0], [k * 16, 240], [0, k * 16], [240, k * 16]]) { c.fillStyle = (k + (x + y) / 16) % 2 ? "#2f2a3a" : "#ffffff"; c.fillRect(x, y, 16, 16); } // viền caro như vạch xuất phát
     c.textAlign = "center"; c.textBaseline = "middle";
-    const text = (s, y, size, color) => { c.font = `800 ${size}px 'Baloo 2', sans-serif`; c.fillStyle = color; c.fillText(s, 128, y, 230); };
+    const text = (s, y, size, color) => { c.font = `800 ${size}px 'Baloo 2', sans-serif`; c.fillStyle = color; c.fillText(s, 128, y, 230); }, name = tr(t.name);
     if (t.type === "land") {
       c.fillStyle = owner < 0 ? "#fffaf0" : COLORS[owner]; c.fillRect(0, 168, 256, 88);
-      text(t.name, 138, 54, "#33261e");
+      text(name, 138, 54, "#33261e");
       text((trend > 0 ? "▲" : trend < 0 ? "▼" : "") + (owner >= 0 ? rent : cash(price)), 203, 60, owner >= 0 ? "#ffffff" : trend > 0 ? "#1d7f39" : trend < 0 ? "#c2352c" : "#33261e");
     } else { // tên dài thì xuống dòng ở khoảng trắng gần giữa nhất, để chữ vẫn to
-      const cuts = [...t.name].flatMap((x, k) => (x === " " ? [k] : [])).sort((a, b) => Math.abs(a - t.name.length / 2) - Math.abs(b - t.name.length / 2));
-      if (t.name.length < 8 || !cuts.length) text(t.name, 176, 60, "#33261e");
-      else { text(t.name.slice(0, cuts[0]), 138, 52, "#33261e"); text(t.name.slice(cuts[0] + 1), 187, 52, "#33261e"); }
+      const cuts = [...name].flatMap((x, k) => (x === " " ? [k] : [])).sort((a, b) => Math.abs(a - name.length / 2) - Math.abs(b - name.length / 2));
+      if (name.length < 8 || !cuts.length) text(name, 176, 60, "#33261e");
+      else { text(name.slice(0, cuts[0]), 138, 52, "#33261e"); text(name.slice(cuts[0] + 1), 187, 52, "#33261e"); }
     }
   });
 }
@@ -1075,6 +1075,7 @@ function buildBoard() {
   cast = [];
   if (S.castle) kitTone.setRGB(0.5, 0.2, 0.13); // kéo xanh lá về màu cỏ úa
   sea = null;
+  lamps.length = 0;
   const mid = (k) => (Math.min(...tiles.map((t) => t[k])) + Math.max(...tiles.map((t) => t[k]))) / 2, mx = mid("x"), mz = mid("z");
   place = (x, y, z) => [(x - mx) * STEP, y, (z - mz) * STEP]; // ô lưới -> tọa độ, giữa bàn là gốc
   spots = tiles.map((t) => place(t.x, t.tier * RISE, t.z));
@@ -1089,6 +1090,8 @@ function buildBoard() {
     decor(free, tier, map, (x, z) => spots.some((s) => Math.abs(s[0] - x) < 1 && z > s[2] && z - s[2] < STEP * 1.3)); // cây ngay phía trước sẽ che chữ trên ô
   }
   buildSkyline();
+  lampLight = lamps.length ? haloes(lamps) : null;
+  if (lampLight) lampLight.material.size = 6;
   kitTone.set("#ffffff");
   // mũi tên chỉ chiều đi, nằm ở khe giữa hai ô; cứ 4 ô một mũi, riêng ngã rẽ thì lối nào cũng có
   const arrows = tiles.flatMap((t, i) => (i % 4 && t.next.length < 2 ? [] : t.next.map((j) => [spots[i], spots[j]])));
@@ -1128,7 +1131,7 @@ function buildGate(t, x, y, z) {
     c.fillStyle = "#e8432a"; c.beginPath(); c.roundRect(4, 4, 504, 120, 28); c.fill();
     c.strokeStyle = "#ffffff"; c.lineWidth = 8; c.stroke();
     c.font = "800 74px 'Baloo 2', sans-serif"; c.fillStyle = "#ffffff"; c.textAlign = "center"; c.textBaseline = "middle";
-    c.fillText(t.name.toUpperCase(), 256, 70, 470);
+    c.fillText(tr(t.name).toUpperCase(), 256, 70, 470);
   });
   const banner = mesh(box(2 * W + 0.7, 0.8, 0.16), [mat("#c9341e"), mat("#c9341e"), mat("#c9341e"), mat("#c9341e"), mat("#ffffff", { map: sign }), mat("#c9341e")], 0, H - 0.05, 0, g);
   banner.rotation.x = -0.25; // ngả về phía máy quay cho dễ đọc
@@ -2186,7 +2189,7 @@ Object.assign(ARENAS, {
   },
   draw(g) {
     square(g);
-    const WORDS = ["BẮN!", "BÁNH MÌ!", "BẮP RANG!", "BẠN ƠI!", "BẮT TAY!", "BÁN VÉ SỐ!"]; // chữ đầu là lệnh thật
+    const WORDS = ["BẮN!", "BÁNH MÌ!", "BẮP RANG!", "BẠN ƠI!", "BẮT TAY!", "BÁN VÉ SỐ!"].map(tr); // chữ đầu là lệnh thật
     const faces = WORDS.map((w, k) => canvasTexture(640, 320, (c) => { c.fillStyle = "#fff6e6"; c.fillRect(0, 0, 640, 320); c.font = "800 130px 'Baloo 2', sans-serif"; c.fillStyle = "#d8433b"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(w, 320, 172, 590); }));
     mesh(box(10.8, 5.8, 0.4), "#c9744c", 0, 3.5, -5.6, g);
     for (const x of [-4.4, 4.4]) mesh(cyl(0.22, 0.26, 4, 10), "#a85c3a", x, 1.2, -5.9, g);
@@ -2581,6 +2584,7 @@ function placard(g, w, x, y, z, ink = "#3b2a20", paper = "#fff6e6") {
   g.add(m);
   let was = null;
   return (text, color = ink) => {
+    text = tr(text);
     m.visible = !!text;
     if (!text || was === text + color) return m;
     was = text + color;
@@ -3168,7 +3172,7 @@ function arrowTile(c, x, y, size, key, look = {}) {
   if (ARROW[k]) {
     c.rotate({ u: 0, r: 1, d: 2, l: 3 }[k] * Math.PI / 2);
     c.beginPath(); c.moveTo(0, -s * 0.66); c.lineTo(s * 0.6, 0); c.lineTo(s * 0.24, 0); c.lineTo(s * 0.24, s * 0.64); c.lineTo(-s * 0.24, s * 0.64); c.lineTo(-s * 0.24, 0); c.lineTo(-s * 0.6, 0); c.fill();
-    if (red) { c.rotate(-{ u: 0, r: 1, d: 2, l: 3 }[k] * Math.PI / 2); c.font = `800 ${size * 0.24}px 'Baloo 2', sans-serif`; c.fillStyle = "#ffe14d"; c.fillText("NGƯỢC", 0, s * 1.34); }
+    if (red) { c.rotate(-{ u: 0, r: 1, d: 2, l: 3 }[k] * Math.PI / 2); c.font = `800 ${size * 0.24}px 'Baloo 2', sans-serif`; c.fillStyle = "#ffe14d"; c.fillText(tr("NGƯỢC"), 0, s * 1.34); }
   } else { c.font = `800 ${size * 0.62}px 'Baloo 2', sans-serif`; c.fillText(k === "x" ? "☠" : "?", 0, size * 0.06); }
   c.restore();
 }
@@ -3198,7 +3202,7 @@ function danceFloor(g, at, draw, loud = true) {
     c.fillStyle = "#2b2140e0"; c.beginPath(); c.roundRect(2, 2, 756, 186, 24); c.fill();
     const hint = draw(c, x, me, now, dt);
     word.t += dt;
-    if (word.t < 0.7) { c.globalAlpha = Math.min(1, (0.7 - word.t) * 4); c.font = "800 34px 'Baloo 2', sans-serif"; c.textAlign = "center"; c.lineWidth = 8; c.lineJoin = "round"; c.strokeStyle = word.good ? "#1d8a3e" : "#b3261e"; c.fillStyle = "#ffffff"; c.strokeText(word.text, 380, 34 - word.t * 12); c.fillText(word.text, 380, 34 - word.t * 12); c.globalAlpha = 1; }
+    if (word.t < 0.7) { c.globalAlpha = Math.min(1, (0.7 - word.t) * 4); c.font = "800 34px 'Baloo 2', sans-serif"; c.textAlign = "center"; c.lineWidth = 8; c.lineJoin = "round"; c.strokeStyle = word.good ? "#1d8a3e" : "#b3261e"; c.fillStyle = "#ffffff"; c.strokeText(tr(word.text), 380, 34 - word.t * 12); c.fillText(tr(word.text), 380, 34 - word.t * 12); c.globalAlpha = 1; }
     return hint;
   };
 }
@@ -3241,7 +3245,7 @@ Object.assign(ARENAS, {
         const left = flows.get(id)(t, x, dt, -1);
         if (!hit.includes(me)) arrowTile(c, X(left), 107, 58, key, { alpha: left < -0.1 ? 0.4 : 1 });
       }
-      if (streak[me] > 2) { c.font = "800 26px 'Baloo 2', sans-serif"; c.textAlign = "right"; c.fillStyle = "#ffe14d"; c.fillText(`Liên tiếp ${streak[me]}`, 736, 172); }
+      if (streak[me] > 2) { c.font = "800 26px 'Baloo 2', sans-serif"; c.textAlign = "right"; c.fillStyle = "#ffe14d"; c.fillText(tr(`Liên tiếp ${streak[me]}`), 736, 172); }
       return "Bấm đúng lúc phím chạm vòng tròn, đầu lâu thì đừng bấm";
     }, false);
   },
@@ -3353,6 +3357,7 @@ Object.assign(ARENAS, {
 /** Chữ to bay lên từ đầu nhân vật. */
 const shouts = [];
 function shout(group, text, good) {
+  text = tr(text);
   const m = new THREE.Sprite(new THREE.SpriteMaterial({ depthTest: false, map: canvasTexture(512, 96, (c) => {
     let px = 66;
     do c.font = `800 ${(px -= 4)}px 'Baloo 2', sans-serif`; while (px > 24 && c.measureText(text).width > 480);
@@ -3529,6 +3534,7 @@ let gloomy = false;
 function onState(s) {
   const prev = S;
   S = s;
+  keepNames(s.players.flatMap((p) => [p.name, p.name + mateOf(p)]));
   s.players.forEach((p, i) => (COLORS[i] = TEAM[p.color ?? i][1]));
   stateAt = performance.now() / 1000;
   const threw = prev && s.thrown > prev.thrown;
@@ -3546,10 +3552,7 @@ function onState(s) {
     if (arena) dispose(arena.group);
     arena = null;
     theme = THEMES[id] ?? theme;
-    setMood(gloomy = gloom);
-    if (gloom) setSky(GLOOM, "#8d8a96", 0.35);
-    else setSky(id ? new THREE.Color(theme.sky).lerp(new THREE.Color(DUSKY), 0.45) : DUSKY); // trời trò nào cũng ngả sang chiều sương
-    scene.fog = id || gloom ? new THREE.Fog(haze, 36, 100) : null; // càng xa càng chìm vào màu trời
+    gloomy = gloom;
     if (id) {
       const group = new THREE.Group();
       scene.add(group);
@@ -3557,6 +3560,7 @@ function onState(s) {
       arena = { id, group, live: decorate(group, s.mini.half), update: ARENAS[id](group), terrain: s.mini.map && buildTerrain(group, s.mini.map), hazards: buildHazards(group) };
     }
   }
+  setAir();
   if (s.phase === "jobs") { drilling = false; freshTitles = []; }
   if (s.phase === "over" && prev && prev.phase !== "over") overAt = stateAt;
   if (!entered && s.you >= 0 && s.phase !== "lobby") showJoin(false); // đang đổi nhân vật thì chủ phòng bắt đầu
@@ -3591,7 +3595,7 @@ function onState(s) {
   if (s.phase === "lobby") diary.length = 0;
   else if (s.msg && s.msg !== prev?.msg) { diary.push([s.turn, s.msg, s.icon === "twist"]); if (diary.length > 30) diary.shift(); renderDiary(); }
   const call = s.you >= 0 && !s.paused && (["roll", "buy", "fork"].includes(s.phase) && s.turn === s.you ? "Đến lượt bạn!" : dealing(s) ? (s.offer.plea ? "Có người cần bạn quyết!" : "Mua bán đất!") : s.phase === "intro" && !s.players[s.you].ready ? "Sắp vào mini game!" : "");
-  document.title = call ? `● ${call}` : TITLE; // đang ở tab khác vẫn biết
+  document.title = call ? `● ${tr(call)}` : TITLE; // đang ở tab khác vẫn biết
   renderHud();
   if (prev && prev.phase !== "lobby" && s.phase !== "lobby") s.players.forEach((p, i) => floatMoney(i, p.money - (prev.players[i]?.money ?? p.money)));
 }
@@ -3697,7 +3701,7 @@ function renderBag(show) {
   $("#bag").hidden = !show || !S.rules.items;
   document.body.classList.toggle("nobag", !S.rules.items);
   $("#bag").classList.toggle("remind", usable && picked === null); // nhắc dùng đồ trước khi đổ xúc xắc
-  $("#bag").dataset.hint = "Dùng đồ trước khi đổ nhé!";
+  $("#bag").dataset.hint = tr("Dùng đồ trước khi đổ nhé!"); // chữ do css vẽ nên phải dịch sẵn
   $("#bag").replaceChildren(...[0, 1, 2, 3, 4].map((i) => {
     const key = items[i], b = el("button", { className: `slot${picked === i || (key && reading === i) ? " picked" : ""}`, onclick: () => useSlot(i) });
     if (!key) { b.disabled = true; b.ariaLabel = "Ô trống"; return b; }
@@ -3873,7 +3877,7 @@ function logSay({ i, name, color, k, text }) {
   const p = S?.players[i]?.name === name ? S.players[i] : null, line = text ?? lineOfSay(k);
   const face = p ? faceOf(i) : el("span", { className: "face" });
   face.style.setProperty("--c", TEAM[color]?.[1] ?? "");
-  const li = el("li", { className: `${last?.dataset.name === name ? "more" : ""}${p && i === S.you ? " mine" : ""}` }, face, el("div", {}, el("b", { textContent: name }), line ? el("span", { textContent: line }) : el("img", { src: stickerUrl(k, p ? baseOf(p) : stickerBase()), alt: STICKERS[k] })));
+  const li = el("li", { className: `${last?.dataset.name === name ? "more" : ""}${p && i === S.you ? " mine" : ""}` }, face, el("div", {}, el("b", { textContent: name, translate: false }), line ? el("span", { textContent: line, translate: text == null }) : el("img", { src: stickerUrl(k, p ? baseOf(p) : stickerBase()), alt: STICKERS[k] })));
   li.dataset.name = name;
   li.style.setProperty("--c", TEAM[color]?.[1] ?? "");
   list.append(li);
@@ -3905,7 +3909,7 @@ function wrap(c, text, width) {
 }
 const bubbleFont = "800 62px 'Baloo 2', sans-serif", ruler = document.createElement("canvas").getContext("2d");
 function showSay(i, k, text) {
-  const a = avatars[i], line = text ?? lineOfSay(k);
+  const a = avatars[i], line = text ?? tr(lineOfSay(k));
   if (!settings.chat || !entered || !a || (!line && !STICKERS[k])) return;
   sfx("pop");
   sfx("voice", S.players[i].char);
@@ -3932,7 +3936,7 @@ function showSay(i, k, text) {
   document.querySelector(`.say[data-i="${i}"]`)?.remove();
   const card = $("#players").children[i], r = card?.getBoundingClientRect();
   if (!r?.width) return;
-  const d = el("div", { className: `say${line ? " line" : ""}` }, line ?? el("img", { src: stickerUrl(k, baseOf(S.players[i])), alt: STICKERS[k] }));
+  const d = el("div", { className: `say${line ? " line" : ""}`, translate: text == null }, line ?? el("img", { src: stickerUrl(k, baseOf(S.players[i])), alt: STICKERS[k] }));
   d.dataset.i = i;
   d.style.setProperty("--c", COLORS[i]);
   d.style.animationDuration = `${secs}s`;
@@ -4510,6 +4514,7 @@ function turnGate(on) {
   $("#denied").textContent = "";
 }
 turnGate(false);
+$("#tongue").onclick = () => { settings.lang = settings.lang === "en" ? "vi" : "en"; changed(); };
 $("#swap").onclick = () => { turnGate(!joining); $("#user").focus(); };
 /** Chưa đăng nhập và chưa chọn chơi khách thì hiện bảng đăng nhập trước. */
 function gate() {
@@ -4556,7 +4561,7 @@ function renderProfile() {
   box.style.setProperty("--c", COLORS[i]);
   body.replaceChildren(faceOf(i), el("h2", { textContent: p.name }), p.title ? tagOf(p.title) : el("span", { className: "rankname", textContent: p.bot ? "Máy chơi" : "Khách" }),
     mine && c ? el("input", { type: "text", maxLength: 60, value: c.motto, placeholder: "Viết châm ngôn của bạn", ariaLabel: "Châm ngôn",
-      onkeydown: (e) => { if (e.key === "Enter" || e.key === "Escape") $("#profile .main").focus(); }, onchange: (e) => send({ t: "motto", text: e.target.value }) }) : c?.motto ? el("q", { textContent: c.motto }) : "",
+      onkeydown: (e) => { if (e.key === "Enter" || e.key === "Escape") $("#profile .main").focus(); }, onchange: (e) => send({ t: "motto", text: e.target.value }) }) : c?.motto ? el("q", { textContent: c.motto, translate: false }) : "",
     c ? el("div", { className: "tiles" }, ...Object.entries(STAT).map(([k, text]) => el("div", {}, el("b", { textContent: c.stats[k] }), text))) : el("p", { className: "hint", textContent: p.bot ? "Máy không có thành tích, nhưng rất chịu khó mua đất." : "Chơi khách nên thành tích không được lưu." }),
     c ? shelf(c.awards, mine && isBoss()) : "",
     el("p", { className: "with" }, ...[5, 6].map((n) => el("img", { src: faceUrl(p.dice ?? 0, n), alt: "" })), `Xúc xắc ${DICE[p.dice ?? 0][0]}`));
@@ -4710,7 +4715,7 @@ function bindKeys() {
   const k = settings.keys;
   KEYMAP = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], [k.up]: [0, -1], [k.down]: [0, 1], [k.left]: [-1, 0], [k.right]: [1, 0] };
   keys.clear();
-  for (const b of document.querySelectorAll("[data-key]")) b.title = `${b.ariaLabel} (phím ${keyName(k[b.dataset.key])})`;
+  for (const b of document.querySelectorAll("button[data-key]")) b.title = `${b.ariaLabel} (phím ${keyName(k[b.dataset.key])})`;
 }
 const keyName = (code) => code.replace(/^(Key|Digit)/, "").replace(/(Left|Right)$/, "").replace("Numpad", "Num ");
 const sameKey = (code) => code.replace(/^(Shift|Control|Alt)Right$/, "$1Left"); // Shift trái phải như nhau
@@ -4728,7 +4733,7 @@ function drawCredits() {
   const names = (all) => all.flatMap(([, b], i) => [i ? ", " : "", `${b.name} của `, link(b.url, b.by)]), bought = names(list(true));
   $("#credits").replaceChildren("Nguồn hình Bangboo: ", ...names(list(false)), " (", link("https://creativecommons.org/licenses/by/4.0/deed.vi", "CC BY 4.0"), ", có chỉnh sửa)", ...(bought.length ? ["; ", ...bought] : []), ".");
 }
-const toggleHelp = (on = $("#help").hidden) => { if (on) drawCredits(); $("#help").hidden = !on; (on ? $("#help .main") : $("#helpBtn")).focus(); };
+const toggleHelp = (on = $("#help").hidden) => { if (on) drawCredits(); $("#help").hidden = !on; $("#help").scrollTop = 0; (on ? $("#help .main") : $("#helpBtn")).focus({ preventScroll: true }); };
 $("#helpBtn").onclick = () => toggleHelp();
 $("#help .main").onclick = () => toggleHelp(false);
 const toggleLog = () => { if (S?.phase === "lobby") return; $("#log").hidden = !$("#log").hidden; renderDiary(); };
@@ -4757,11 +4762,24 @@ $("#pauseBtn").onclick = $("#pause button").onclick = togglePause;
 $("#players").addEventListener("pointerover", (e) => watch([...$("#players").children].indexOf(e.target.closest(".pl"))));
 $("#players").addEventListener("pointerleave", (e) => e.pointerType !== "touch" && watch(-1)); // nhấc ngón tay cũng tính là rời đi
 /* ---- bảng cài đặt ---- */
+const TONGUES = [["Tiếng Việt", "vi"], ["English", "en"]];
+/** Đổi ngôn ngữ, rồi vẽ lại chữ nằm trên bàn cờ và trên đầu nhân vật. */
+async function setTongue() {
+  $("#tongue").textContent = TONGUES.find(([, k]) => k !== settings.lang)[0];
+  if (!(await speak(settings.lang)) || !S) return;
+  mapKey = ""; tiles = [];
+  avatars.forEach((a) => (a.name = ""));
+  const at = stateAt;
+  onState(S);
+  stateAt = at;
+}
 const KEY_LABELS = { up: "Lên", down: "Xuống", left: "Trái", right: "Phải", act: "Nhảy / hành động", dash: "Lao", view: "Đổi góc nhìn", log: "Nhật ký", pause: "Tạm dừng", help: "Luật chơi", mute: "Tắt tiếng", full: "Toàn màn hình", setup: "Cài đặt", chat: "Chat", mic: "Bật / tắt mic", talk: "Giữ để nói", peek: "Ẩn / hiện thẻ" };
 let waiting = null; // hành động đang chờ bấm phím mới
 let strain = 0, slow = 0; // máy đang đuối tới mức nào (0 tới 3), và đã chậm mấy nhịp đo liền
 /** Chế độ nhẹ cho máy yếu: bỏ bóng đổ, vẽ đúng độ phân giải màn hình và bớt hạt bay. Máy đuối thì tự hạ dần dù đang để Đẹp. */
 function applyLook() {
+  document.documentElement.toggleAttribute("data-dark", settings.dark === "dark" || (settings.dark === "auto" && matchMedia("(prefers-color-scheme: dark)").matches));
+  setAir();
   sun.castShadow = !settings.light && strain < 2;
   renderer.setPixelRatio(Math.min(devicePixelRatio, strain > 2 ? 0.75 : settings.light || strain ? (TOUCH ? 1.5 : 1) : 2));
 }
@@ -4775,6 +4793,7 @@ function easeOff(fps) {
 /** Áp dụng và lưu cài đặt hiện tại. */
 function changed() {
   saveSettings();
+  setTongue();
   applyVolume();
   setVoiceVolume(settings.voice / 100);
   applyLook();
@@ -4839,9 +4858,11 @@ function drawSettings() {
     look() {
       const fps = el("select", { ariaLabel: "Giới hạn khung hình", onchange: (e) => { settings.fps = +e.target.value; changed(); } },
         ...[0, 30, 60, 75, 120, 144, 165, 240].map((n) => el("option", { value: n, textContent: n ? `${n} hình/giây` : "Theo màn hình", selected: n === settings.fps })));
-      const look = el("div", { className: "rounds", role: "group", ariaLabel: "Đồ họa" }, ...[["Đẹp", false], ["Nhẹ máy", true]].map(([textContent, light]) => el("button", { type: "button", textContent, ariaPressed: settings.light === light, onclick: () => { settings.light = light; changed(); } })));
+      const choose = (key, label, list) => el("div", { className: "rounds", role: "group", ariaLabel: label }, ...list.map(([textContent, v]) => el("button", { type: "button", textContent, ariaPressed: settings[key] === v, onclick: () => { settings[key] = v; changed(); } })));
       return [
-        group("Đồ họa", row("Chất lượng", "Nhẹ máy: bỏ bóng đổ, sương và hạt bay", look), row("Giới hạn khung hình", "", fps), toggle("Hiện số khung hình", "", settings.meter, flip("meter"))),
+        group("Giao diện", row("Ngôn ngữ", "", choose("lang", "Ngôn ngữ", TONGUES)), row("Màu nền", "", choose("dark", "Màu nền", [["Sáng", "light"], ["Tối", "dark"], ["Theo máy", "auto"]]))),
+        group("Đồ họa", row("Chất lượng", "Nhẹ máy: bỏ bóng đổ, hạt bay, ngày đêm và thời tiết", choose("light", "Chất lượng", [["Đẹp", false], ["Nhẹ máy", true]])),
+          ...(settings.light ? [] : [row("Bầu trời", "", choose("sky", "Bầu trời", [["Tự đổi", "auto"], ["Ngày", "day"], ["Đêm", "night"]])), toggle("Thời tiết", "Mưa, giông, tuyết, sương và gió", settings.weather, flip("weather"))]), row("Giới hạn khung hình", "", fps), toggle("Hiện số khung hình", "", settings.meter, flip("meter"))),
         group("Màn hình", toggle("Toàn màn hình", "", !!document.fullscreenElement, toggleFull), TOUCH ? "" : toggle("Esc thoát toàn màn hình", "", settings.escFull, () => { flip("escFull")(); if (document.fullscreenElement) holdEsc(); }), tip(!TOUCH && !settings.escFull && !navigator.keyboard?.lock && "Vào toàn màn hình bằng F11 thì Esc mới không làm thoát."),
           toggle("Hiện chat", "Khung chat, nút mic và bong bóng trên đầu nhân vật", settings.chat, () => { flip("chat")(); if (S) renderHud(); }))];
     },
@@ -5059,8 +5080,8 @@ function frame() {
   const cd = sudden ? "Sinh tử!" : wait > 3 ? "Chuẩn bị!" : wait > 0 ? Math.ceil(wait) : racing && wait > -0.7 ? "Chạy!" : "";
   if ($("#count").textContent !== String(cd)) {
     $("#count").textContent = cd;
-    $("#count").dataset.sub = sudden ? "Vào trong vòng lửa, đứng ngoài là cháy" : wait > 0 ? (racing ? `${S.mini.name}: ${S.mini.goal}` : S.msg) : "";
-    if (racing && wait > 0 && S.mini.mut) $("#count").dataset.mut = S.mini.mut[1]; else delete $("#count").dataset.mut;
+    $("#count").dataset.sub = tr(sudden ? "Vào trong vòng lửa, đứng ngoài là cháy" : wait > 0 ? (racing ? `${S.mini.name}: ${S.mini.goal}` : S.msg) : "");
+    if (racing && wait > 0 && S.mini.mut) $("#count").dataset.mut = tr(S.mini.mut[1]); else delete $("#count").dataset.mut;
     $("#count").classList.toggle("word", typeof cd === "string");
     if (cd) sfx(sudden ? "sudden" : cd === "Chạy!" ? "go" : cd === "Chuẩn bị!" ? "getready" : "beep");
   }
@@ -5186,7 +5207,8 @@ function frame() {
   const k = 1 - Math.exp(-4 * dt);
   camera.position.copy(camPos.lerp(wantPos, k));
   camera.lookAt(camLook.lerp(wantLook, k));
-  if (scene.fog) { const d = wantPos.distanceTo(wantLook); scene.fog.near = d * 1.3; scene.fog.far = d * 3.2; } // màn hẹp thì máy quay lùi xa, sương phải lùi theo
+  if (air.move(now, dt, camLook, wantPos.distanceTo(wantLook), renderer.domElement.height / (2 * Math.tan((camera.fov * Math.PI) / 360)), board.visible && fancy())) sfx("thunder"); // màn hẹp thì máy quay lùi xa, sương phải lùi theo
+  audio.wet = board.visible && fancy() ? { rain: 0.7, storm: 1 }[air.weather()] ?? 0 : 0;
   // nắng đi theo chỗ đang nhìn vì bàn cờ rộng hơn vùng đổ bóng
   sun.target.position.copy(board.visible ? camLook : sun.target.position.set(0, 0, 0)).round();
   sun.position.copy(sun.target.position).add(board.visible || stage.visible ? SUN : LOW_SUN);
@@ -5198,6 +5220,7 @@ function frame() {
 // chờ font để chữ trên ô đất đúng kiểu, tối đa 3 giây
 await Promise.all([loadAnimals(), loadKit()]).catch((e) => { banner("Không tải được hình trong game, hãy tải lại trang"); throw e; });
 plantStage();
+await setTongue();
 $("#chars").append(...ANIMALS.map(([, n], i) => el("button", { type: "button", onclick: () => { myChar = i; myBoo = null; pick(true); } }, facePic(i), n)));
 await Promise.race([Promise.all([700, 800].map((w) => document.fonts.load(`${w} 42px 'Baloo 2'`, "Aấ$"))).catch(() => {}), new Promise((ok) => setTimeout(ok, 3000))]);
 connect();

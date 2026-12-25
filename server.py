@@ -24,7 +24,7 @@ from minigames import MINIGAMES
 
 HERE = Path(__file__).parent
 MIME = {".png": "image/png", ".glb": "model/gltf-binary", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".opus": "audio/ogg", ".m4a": "audio/mp4", ".wav": "audio/wav", ".flac": "audio/flac"}
-FILES = {"/": ("index.html", "text/html"), **{f"/{js}.js": (f"{js}.js", "text/javascript") for js in ("client", "props", "chars", "sound", "dice", "frames", "boo", "stickers", "voice")},
+FILES = {"/": ("index.html", "text/html"), **{f"/{js}.js": (f"{js}.js", "text/javascript") for js in ("client", "props", "chars", "sound", "dice", "frames", "boo", "stickers", "voice", "sky", "lang", "en")},
          **{"/" + p.relative_to(HERE).as_posix(): (p.relative_to(HERE), MIME[p.suffix])
             for d in ("pets", "kit", "music", "bangboo") for p in (HERE / d).rglob("*.*") if p.suffix in MIME}}
 NHAC = {"board": HERE / "nhac" / "ban-co", "castle": HERE / "nhac" / "trung-co", "mini": HERE / "nhac" / "mini-game", "theme": HERE / "nhac" / "chu-de"}  # nhạc chủ phòng tự thả vào cho cả phòng nghe; git bỏ qua thư mục này
