@@ -210,6 +210,7 @@ def score():
             new = hoso.add(p["user"], games=1, minis=p["wins"], orders=p["orders"], **{"solo" if solo else "wins": int(k == best)})
             if p["conn"]:
                 p["conn"].send({"t": "me", "me": hoso.card(p["user"]), "new": new})
+    hoso.backup()
     broadcast(avatar_msg())
 
 
@@ -437,6 +438,7 @@ def lan_ip():
 async def main():
     for folder in NHAC.values():
         folder.mkdir(parents=True, exist_ok=True)
+    hoso.backup()
     server = await asyncio.start_server(client, "0.0.0.0", PORT)
     print(f"Máy này:          http://localhost:{PORT}\nBạn bè cùng mạng: http://{lan_ip()}:{PORT}\nCtrl+C để tắt.", flush=True)
     async with server:

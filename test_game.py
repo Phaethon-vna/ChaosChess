@@ -2653,7 +2653,26 @@ def test_accounts():
         assert hoso.load()["an"]["name"] == "An"
     hoso.db.close()
     hoso.FILE.write_text("{hỏng" * 300, "utf8")
-    assert hoso.load() == {} and list(hoso.FILE.parent.glob("ho-so.hong-*"))  # file hỏng được cất lại
+    assert hoso.load()["an"]["name"] == "An" and list(hoso.FILE.parent.glob("ho-so.hong-*"))  # file hỏng được cất lại, lấy bản sao
+    hoso.book = hoso.load()
+    for k in range(9):
+        (hoso.SPARE / f"ho-so-2020-01-0{k + 1}.db").write_bytes(b"")
+    hoso.set_motto("an", "mới nhất")
+    hoso.backup()
+    names = sorted(p.name for p in hoso.SPARE.iterdir())
+    assert len(names) == hoso.KEEP and names[0] == "ho-so-2020-01-04.db"  # chỉ giữ mấy ngày gần nhất
+    (hoso.SPARE / "ho-so-2999-01-01.db").write_text("{hỏng" * 300, "utf8")  # bản mới nhất hỏng thì lấy bản kế
+    hoso.db.close()
+    hoso.FILE.unlink()
+    assert hoso.load()["an"]["motto"] == "mới nhất"
+    hoso.book, size = {}, [p.stat().st_size for p in sorted(hoso.SPARE.iterdir())]
+    hoso.backup()
+    assert size == [p.stat().st_size for p in sorted(hoso.SPARE.iterdir())]  # sổ trống không đè bản sao
+    hoso.db.close()
+    hoso.FILE.unlink()
+    for p in hoso.SPARE.iterdir():
+        p.unlink()
+    assert hoso.load() == {}
     server.game, hoso.book = was, {}
 
 

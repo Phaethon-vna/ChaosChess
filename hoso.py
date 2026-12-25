@@ -6,11 +6,16 @@ import json
 import os
 import re
 import secrets
+import shutil
 import sqlite3
 import time
+from contextlib import closing
 from pathlib import Path
 
 FILE = Path(os.environ.get("HOSO", Path(__file__).parent / "ho-so.db"))
+WHERE = FILE.with_name("ho-so-sao-luu.txt")  # một dòng: thư mục chứa bản sao; không có thì để cạnh thư mục game
+SPARE = Path(WHERE.read_text("utf-8-sig").strip()) if WHERE.exists() else FILE.parent.with_name(FILE.parent.name + "-sao-luu")
+KEEP = 7  # mỗi ngày một file, giữ chừng này ngày gần nhất
 MAX, DEVICES = 200, 6  # số hồ sơ nhiều nhất; mỗi hồ sơ nhớ đăng nhập trên chừng này máy
 WORD = 4, 64  # độ dài mật mã
 TRIES, LOCK = 5, 60  # sai chừng này lần liền thì tên đó phải chờ chừng này giây
@@ -42,6 +47,8 @@ def load():
     global db
     if db:
         db.close()
+    if not FILE.exists():
+        restore()
     db = sqlite3.connect(FILE)
     try:
         db.executescript(TABLES)
@@ -57,6 +64,38 @@ def load():
     for me in people.values():
         me["look"] = json.loads(me["look"])
     return people
+
+
+def restore():
+    """Mất file chính thì lấy bản sao mới nhất còn đọc được. Muốn bắt đầu lại từ đầu thì phải xóa cả bản sao."""
+    for old in sorted(SPARE.glob("ho-so-*.db"), reverse=True):
+        try:
+            with closing(sqlite3.connect(old)) as d:
+                d.execute("SELECT count(*) FROM players")
+                if d.execute("PRAGMA quick_check").fetchone()[0] != "ok":
+                    continue
+            FILE.with_name(FILE.name + "-journal").unlink(missing_ok=True)  # nhật ký ghi dở của file đã mất, áp vào bản sao là hỏng
+            shutil.copy(old, FILE)
+            return print(f"Không đọc được {FILE.name}, đã khôi phục hồ sơ từ {old}", flush=True)
+        except (sqlite3.Error, OSError):
+            continue
+
+
+def backup():
+    """Chép cơ sở dữ liệu sang thư mục sao lưu, trong ngày thì đè bản của ngày đó. Lỗi thì chỉ báo, không làm hỏng ván."""
+    if not book:  # sổ trống không được đè lên bản sao còn tốt
+        return
+    tmp = SPARE / "dang-chep.tmp"
+    try:
+        SPARE.mkdir(parents=True, exist_ok=True)
+        tmp.unlink(missing_ok=True)
+        with closing(sqlite3.connect(tmp)) as to:
+            db.backup(to)
+        os.replace(tmp, SPARE / f"ho-so-{time.strftime('%Y-%m-%d')}.db")
+        for old in sorted(SPARE.glob("ho-so-*.db"))[:-KEEP]:
+            old.unlink()
+    except (sqlite3.Error, OSError) as e:
+        print(f"Chưa sao lưu được hồ sơ: {e}", flush=True)
 
 
 book = load()
@@ -92,6 +131,7 @@ def sign_up(name, word):
     salt = secrets.token_hex(16)
     book[key] = {"name": name, "salt": salt, "hash": digest(word, salt), "tokens": [], "look": {}, "title": 0, "admin": 0, "motto": "", "photo": None, **dict.fromkeys(STATS, 0)}
     save(key)
+    backup()
     return key, ""
 
 
