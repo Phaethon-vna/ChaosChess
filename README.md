@@ -26,7 +26,7 @@ Bàn cờ tỷ phú 3D cho 1–4 người (thiếu người thì thêm máy chơ
 
 ## Chơi một mình và hồ sơ
 - **Máy chơi:** ở phòng chờ, chủ phòng bấm **+ Thêm máy** vào ghế trống, tối đa ba máy. Máy tự mua đất, xây nhà, đấu giá, dùng đồ và chơi mini game. Bạn bè vào lúc phòng đã đầy thì một máy nhường ghế. Khi chỉ có một người thật, bấm Enter để qua luôn thẻ của máy.
-- **Hồ sơ:** nhập tên và mật mã (4–64 ký tự) rồi bấm **Tạo hồ sơ**; lần sau trình duyệt tự nhớ. Hồ sơ giữ nhân vật, bộ xúc xắc, danh hiệu và số ván, số lần thắng bạn bè, thắng máy, nhất mini game, mật lệnh đã xong. Không muốn thì bấm **Chơi khách**.
+- **Hồ sơ:** bấm **Chưa có hồ sơ? Đăng ký**, nhập tên và mật mã (4–64 ký tự) rồi bấm **Đăng ký**; lần sau trình duyệt tự nhớ. Hồ sơ giữ nhân vật, bộ xúc xắc, danh hiệu và số ván, số lần thắng bạn bè, thắng máy, nhất mini game, mật lệnh đã xong. Không muốn thì bấm **Chơi khách**.
 - **Ảnh đại diện và khung:** đăng nhập xong, bấm vào ảnh trong hồ sơ để chọn ảnh khác; trình duyệt tự cắt vuông và thu còn 160 x 160 rồi mới gửi. Ai vào phòng cũng thấy ảnh. Mỗi danh hiệu có một khung riêng, bấm khung đã mở để đeo.
 - **Thẻ hồ sơ:** ở phòng chờ, bấm vào ghế của ai thì xem ảnh, danh hiệu, châm ngôn và thành tích của người đó. Bấm ghế của mình để viết châm ngôn (tối đa 60 ký tự).
 - **Bangboo:** bảy hình đặc biệt dùng được ở cả hai bàn, bấm trong hồ sơ để dùng, bấm lần nữa thì thôi. Cứ 10 ván mở một con: Depressedboo (10), Bangboo Eggman (20), Luckyboo (30), Bangboo hầu gái (40), Bangboo mafia (50). Eous và Sharkboo chỉ hồ sơ chủ máy có, người khác không thấy trong hàng chọn. Bangboo không đội mũ, không đeo đồ. Chỉ đổi hình, không đổi luật.

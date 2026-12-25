@@ -167,7 +167,7 @@ def sign_up(name, word):
 def sign_in(name, word):
     key, now = name.casefold(), time.monotonic()
     if key not in book:
-        return "", "Chưa có hồ sơ tên này, bấm Tạo hồ sơ"
+        return "", "Chưa có hồ sơ tên này, hãy đăng ký"
     count, until = fails.get(key, (0, 0))
     if now < until:
         return "", f"Sai nhiều lần quá, chờ {int(until - now) + 1} giây"

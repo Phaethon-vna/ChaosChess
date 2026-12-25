@@ -561,13 +561,14 @@ td:last-child { text-align: right; }
 </form>
 <form id="gate" class="panel" hidden>
   <h1>Cờ Tỷ Phú Đại Chiến</h1>
-  <p>Đăng nhập để giữ nhân vật, bộ xúc xắc, danh hiệu và số trận thắng của bạn.</p>
+  <h2 id="gatename"></h2>
+  <p id="gatewhy"></p>
   <label for="user">Tên</label><input type="text" id="user" maxlength="14" autocomplete="username" required>
   <label for="word">Mật mã</label><input type="password" id="word" minlength="4" maxlength="64" autocomplete="current-password" required>
   <p id="denied" role="alert"></p>
-  <div class="go"><button class="main" id="signin">Đăng nhập</button><button id="signup">Tạo hồ sơ</button></div>
-  <button type="button" id="guest">Chơi khách</button>
-  <p class="hint">Đặt mật mã riêng cho game này, đừng dùng lại mật khẩu thật. Hồ sơ nằm trên máy chủ phòng, quên mật mã thì nhờ chủ phòng.</p>
+  <button class="main" id="gatego"></button>
+  <div class="go"><button type="button" id="swap"></button><button type="button" id="guest">Chơi khách</button></div>
+  <p class="hint" id="gatehint"></p>
 </form>
 <div id="rolled" hidden></div>
 

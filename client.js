@@ -4321,9 +4321,22 @@ function onMe(m) {
     if (char != null) { Object.assign(look, { skin, hat, gear }); myChar = char; myColor = color; myDice = dice ?? 0; myPng = png; myBoo = me.look.boo ?? null; if (S?.players[S.you]?.hero == null) myHero = hero ?? myHero; }
     $("#name").value = me.name;
     $("#word").value = "";
+    turnGate(false); // đăng xuất ra thì gặp trang đăng nhập
   }
   if (!entered) { gate(); renderRoom(); if (first) pick(); }
 }
+let joining = false; // bảng đăng nhập đang ở trang đăng ký
+function turnGate(on) {
+  joining = on;
+  $("#gatename").textContent = $("#gatego").textContent = on ? "Đăng ký" : "Đăng nhập";
+  $("#gatewhy").textContent = on ? "Tạo hồ sơ mới để giữ nhân vật, bộ xúc xắc, danh hiệu và số trận thắng." : "Vào lại hồ sơ của bạn.";
+  $("#gatehint").textContent = on ? "Đặt mật mã riêng cho game này, từ 4 ký tự, đừng dùng lại mật khẩu thật. Hồ sơ nằm trên máy chủ phòng." : "Quên mật mã thì nhờ chủ phòng đặt lại.";
+  $("#swap").textContent = on ? "Đã có hồ sơ? Đăng nhập" : "Chưa có hồ sơ? Đăng ký";
+  $("#word").autocomplete = on ? "new-password" : "current-password";
+  $("#denied").textContent = "";
+}
+turnGate(false);
+$("#swap").onclick = () => { turnGate(!joining); $("#user").focus(); };
 /** Chưa đăng nhập và chưa chọn chơi khách thì hiện bảng đăng nhập trước. */
 function gate() {
   const open = !entered && !me && !localStorage.pass && !sessionStorage.guest && !(S?.you >= 0);
@@ -4402,7 +4415,7 @@ $("#photo").onchange = async (e) => {
 $("#gate").onsubmit = (e) => {
   e.preventDefault();
   $("#denied").textContent = "";
-  send({ t: e.submitter?.id === "signup" ? "signup" : "signin", name: $("#user").value, word: $("#word").value });
+  send({ t: joining ? "signup" : "signin", name: $("#user").value, word: $("#word").value });
 };
 $("#guest").onclick = () => { sessionStorage.guest = 1; $("#denied").textContent = ""; gate(); renderRoom(); };
 function showJoin(on) {
