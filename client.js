@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { castBody, kitSize, kitTone, loadCast, loadKit, moves, placeKit, propGeometry } from "./props.js";
 import { ANIMALS, GEARS, HATS, HEROES, SKINS, buildAnimal, buildHero, loadAnimals } from "./chars.js";
 import { forecast, makeSky } from "./sky.js";
+import { cardName, isStrong, makeFilm } from "./film.js";
 import { keepNames, speak, tr } from "./lang.js";
 import { applyVolume, audio, own, setMusic, setOwn, setShared, sfx, startAudio } from "./sound.js";
 import { DICE, ROLL, Tray, buildDie, faceUrl, setFace } from "./dice.js";
@@ -18,10 +19,10 @@ const GROUPS = ["#d3a679", "#9bd5f0", "#f7adc9", "#ffc07a", "#f58f80", "#fbe07a"
 
 
 /* ---------- cài đặt ---------- */
-const KEYS = { up: "KeyW", left: "KeyA", down: "KeyS", right: "KeyD", act: "Space", dash: "ShiftLeft", view: "KeyV", log: "KeyL", pause: "KeyP", help: "KeyH", mute: "KeyM", full: "KeyF", setup: "KeyO", chat: "KeyT", mic: "KeyN", talk: "KeyG", peek: "KeyC" }; // phím mặc định
+const KEYS = { up: "KeyW", left: "KeyA", down: "KeyS", right: "KeyD", act: "Space", dash: "ShiftLeft", view: "KeyV", log: "KeyL", pause: "KeyP", help: "KeyH", mute: "KeyM", full: "KeyF", setup: "KeyO", chat: "KeyT", mic: "KeyN", talk: "KeyG", peek: "KeyC", hide: "KeyX" }; // phím mặc định
 const TOUCH = matchMedia("(pointer: coarse)").matches; // điện thoại, máy tính bảng
 const slim = () => innerWidth <= 800 && innerHeight > 500; // màn hẹp cầm dọc; cầm ngang thì dùng bố cục máy tính thu gọn
-const DEFAULTS = { master: 80, music: 80, sfx: 100, ambient: 70, voice: 100, mute: false, fps: 0, light: TOUCH, meter: false, escFull: false, chat: true, hold: false, lang: "vi", dark: "light", sky: "auto", weather: true };
+const DEFAULTS = { master: 80, music: 80, sfx: 100, ambient: 70, voice: 100, mute: false, fps: 0, light: TOUCH, rich: null, meter: false, escFull: false, chat: true, hold: false, lang: "vi", dark: "light", sky: "auto", weather: true };
 const settings = (() => {
   let saved = {};
   try { saved = JSON.parse(localStorage.settings ?? "{}"); } catch { /* dữ liệu hỏng thì dùng mặc định */ }
@@ -88,7 +89,9 @@ function clockTicks(now) {
 }
 
 /* ---------- cảnh 3D ---------- */
-const renderer = new THREE.WebGLRenderer({ canvas: $("#view"), antialias: true });
+const renderer = new THREE.WebGLRenderer({ canvas: $("#view"), antialias: true, powerPreference: "high-performance" }); // máy hai card thì xin dùng card rời
+const card = cardName(renderer);
+settings.rich ??= !TOUCH && isStrong(card); // lần đầu vào: có card rời thì bật sẵn mức Rực rỡ
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -125,7 +128,9 @@ const resize = () => {
   renderer.setSize(innerWidth, innerHeight);
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
+  film?.resize();
 };
+let film = null, filming = false; // dây chuyền hậu kỳ của mức Rực rỡ
 addEventListener("resize", resize);
 resize();
 
@@ -3354,6 +3359,62 @@ Object.assign(ARENAS, {
   },
 });
 
+/* Bụi, lấp lánh và vòng sáng: một mẻ hạt dùng chung, hết đời thì nhường chỗ cho hạt mới. Mỗi hạt: [x, y, z, vx, vy, vz, tuổi, đời, cỡ, sức rơi] */
+const specks = Array.from({ length: 260 }, () => null), hoops = [];
+const speckMesh = batch(new THREE.OctahedronGeometry(1), mat("#ffffff", { roughness: 0.6 }), specks, (o) => { o.scale.setScalar(0); return "#ffffff"; }, scene);
+speckMesh.castShadow = speckMesh.receiveShadow = speckMesh.frustumCulled = false;
+let speckAt = 0;
+/** Bắn n hạt từ một chỗ. push: văng ngang, lift: văng lên, pull: sức rơi. */
+function sprinkle([x, y, z], n, colors, { push = 2, lift = 4, pull = 9, size = 0.09, life = 0.8 } = {}) {
+  if (!fancy()) return;
+  for (let k = 0; k < n; k++) {
+    const a = Math.random() * 6.28, r = push * (0.4 + Math.random() * 0.6), i = speckAt++ % specks.length;
+    specks[i] = [x + Math.cos(a) * 0.3, y, z + Math.sin(a) * 0.3, Math.cos(a) * r, lift * (0.5 + Math.random() * 0.5), Math.sin(a) * r, 0, life * (0.6 + Math.random() * 0.4), size * (0.6 + Math.random() * 0.8), pull];
+    speckMesh.setColorAt(i, _c.set(colors[k % colors.length]));
+  }
+  speckMesh.instanceColor.needsUpdate = true;
+}
+/** Vòng sáng loang ra trên một ô. */
+function hoop([x, y, z], color, size = 2.4) {
+  if (!fancy()) return;
+  const m = mesh(new THREE.RingGeometry(0.86, 1, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false }), x, y + 0.2, z, scene);
+  m.castShadow = false;
+  hoops.push({ m, t: 0, size });
+}
+function moveSpecks(dt) {
+  let any = false;
+  specks.forEach((p, i) => {
+    if (!p) return;
+    any = true;
+    p[6] += dt; p[4] -= p[9] * dt;
+    for (let k = 0; k < 3; k++) p[k] += p[k + 3] * dt;
+    const left = 1 - p[6] / p[7];
+    _o.position.set(p[0], p[1], p[2]); _o.rotation.set(p[6] * 5, i, 0); _o.scale.setScalar(Math.max(0, left) ** 0.6 * p[8]); _o.updateMatrix();
+    speckMesh.setMatrixAt(i, _o.matrix);
+    if (left <= 0) specks[i] = null;
+  });
+  speckMesh.visible = any;
+  if (any) speckMesh.instanceMatrix.needsUpdate = true;
+  for (const k of hoops) {
+    k.t += dt / 0.8;
+    k.m.scale.setScalar(0.5 + (k.size - 0.5) * (1 - (1 - Math.min(1, k.t)) ** 3));
+    k.m.material.opacity = Math.max(0, 1 - k.t) * 0.9;
+    if (k.t >= 1) dispose(k.m);
+  }
+  hoops.splice(0, hoops.length, ...hoops.filter((k) => k.t < 1));
+}
+/** So hai trạng thái liền nhau để bắn hiệu ứng: đất đổi chủ, lên nhà, có tiền. */
+function celebrate(prev, s) {
+  if (prev.tiles !== s.tiles && prev.tiles.length !== s.tiles.length) return;
+  const got = s.owner.map((o, i) => i).filter((i) => s.owner[i] !== prev.owner[i] && s.owner[i] >= 0), built = s.level.map((l, i) => i).filter((i) => s.level[i] > prev.level[i]);
+  if (got.length < 5) for (const i of got) { hoop(spots[i], COLORS[s.owner[i]]); sprinkle(spots[i], 14, [COLORS[s.owner[i]], "#fff3c4"]); } // tráo cả bàn thì thôi, kẻo rối
+  if (built.length < 5) for (const i of built) { hoop(spots[i], "#ffd04d", 2); sprinkle(spots[i], s.level[i] > 4 ? 34 : 12, ["#ffd04d", "#fff3c4", "#ff9d5c"], { lift: s.level[i] > 4 ? 7 : 4.5 }); }
+  s.players.forEach((p, i) => {
+    const gain = p.money - (prev.players[i]?.money ?? p.money), at = avatars[i]?.group.position;
+    if (gain >= 200 && at) sprinkle([at.x, at.y + 1.6, at.z], Math.min(16, 5 + (gain / 250) | 0), ["#ffc933", "#ffe27a"], { push: 1.6, lift: 5, pull: 12, size: 0.13, life: 0.9 });
+  });
+}
+
 /** Chữ to bay lên từ đầu nhân vật. */
 const shouts = [];
 function shout(group, text, good) {
@@ -3451,7 +3512,7 @@ function stateSounds(old, s) {
   if (s.players.some((p, i) => old.players[i] && ((p.out && !old.players[i].out) || p.debt > old.players[i].debt))) sfx("bankrupt");
   const me = s.players[s.you], was = old.players[s.you], changed = s.phase !== old.phase;
   if (s.thrown > old.thrown) sfx("dice");
-  if (changed && s.phase === "roll" && s.turn === s.you) sfx("turn");
+  if (changed && s.phase === "roll" && s.turn === s.you) { sfx("turn"); document.body.classList.remove("bare"); } // tới lượt mình thì hiện lại giao diện
   if (changed && s.phase === "fork" && s.turn === s.you) sfx("fork");
   if (s.phase === "show" && s.icon && (changed || s.icon !== old.icon || s.again !== old.again) && old.phase !== "roll") sfx(s.icon === "twist" ? `tw_${s.twist[0]}` : s.icon === "gojail" ? "jail" : s.icon);
   if (dealing(s) && changed) sfx("turn");
@@ -3597,14 +3658,17 @@ function onState(s) {
   const call = s.you >= 0 && !s.paused && (["roll", "buy", "fork"].includes(s.phase) && s.turn === s.you ? "Đến lượt bạn!" : dealing(s) ? (s.offer.plea ? "Có người cần bạn quyết!" : "Mua bán đất!") : s.phase === "intro" && !s.players[s.you].ready ? "Sắp vào mini game!" : "");
   document.title = call ? `● ${tr(call)}` : TITLE; // đang ở tab khác vẫn biết
   renderHud();
+  if (prev && prev !== s && board.visible && ![s.phase, prev.phase].includes("lobby")) celebrate(prev, s);
   if (prev && prev.phase !== "lobby" && s.phase !== "lobby") s.players.forEach((p, i) => floatMoney(i, p.money - (prev.players[i]?.money ?? p.money)));
 }
 
 const TITLE = document.title, diary = []; // diary: những chuyện vừa xảy ra, [lượt của ai, nội dung, có phải thẻ tình huống không]
 /* ---------- HUD ---------- */
+const CAP = / ⏎$| \([A-Z]\)$/; // phím tắt ghi ở cuối chữ của nút
 function el(tag, props = {}, ...kids) {
   const e = Object.assign(document.createElement(tag), props);
-  if (TOUCH && tag === "button" && props.textContent) e.textContent = props.textContent.replace(/ ⏎$| \([A-Z]\)$/, ""); // không có bàn phím thì khỏi nhắc phím tắt
+  if (TOUCH && tag === "button" && props.textContent) e.textContent = props.textContent.replace(CAP, "");
+  else if (tag === "button" && CAP.test(props.textContent ?? "")) e.replaceChildren(props.textContent.replace(CAP, ""), el("kbd", { className: "cap", textContent: CAP.exec(props.textContent)[0].replace(/[ ()]/g, "") })); // không có bàn phím thì khỏi nhắc phím tắt
   e.append(...kids);
   return e;
 }
@@ -3827,6 +3891,12 @@ const ICONS = {
   smile: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM8.5 14.5a4.5 4.5 0 0 0 7 0M9 9.5v.2M15 9.5v.2",
   leave: "M10 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4M14 8l4 4-4 4M18 12H9",
   shut: "M6 6l12 12M18 6 6 18",
+  lock: "M6 11h12v9H6ZM8.5 11V8a3.5 3.5 0 0 1 7 0v3",
+  view: "M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7",
+  log: "M5 7h14M5 12h14M5 17h9",
+  pause: "M9 6v12M15 6v12",
+  help: "M8.8 9.2a3.2 3.2 0 1 1 4.6 2.9c-.9.5-1.4 1.1-1.4 2.1M12 17.6v.1",
+  gear: "M12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12ZM12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM12 3v3M12 18v3M3 12h3M18 12h3M5.7 5.7l2 2M16.3 16.3l2 2M18.3 5.7l-2 2M7.7 16.3l-2 2",
 };
 function icon(k) {
   const s = el("span", { className: "ico", ariaHidden: true });
@@ -4048,6 +4118,19 @@ function floatMoney(i, delta) {
   f.style.left = `${r.right + 10}px`;
   f.style.top = `${r.top + 6}px`;
   document.body.append(f);
+}
+
+const purse = []; // số tiền đang hiện ở thẻ của từng người
+/** Số tiền chạy dần tới số mới thay vì nhảy phắt. */
+function rollMoney(dt) {
+  if (!S || S.mini || S.phase === "lobby") return void (purse.length = 0);
+  S.players.forEach((p, i) => {
+    const was = purse[i] ?? p.money, gap = p.money - was;
+    if (purse[i] === p.money) return;
+    purse[i] = Math.abs(gap) < 3 ? p.money : was + gap * (1 - Math.exp(-7 * dt));
+    const m = $(`#m${i}`);
+    if (m) m.textContent = "$" + Math.round(purse[i]);
+  });
 }
 
 const bar = () => el("div", { id: "bar" }, el("i"));
@@ -4282,7 +4365,7 @@ function renderHud() {
   $("#players").hidden = !playing;
   if (playing) $("#players").replaceChildren(...S.players.map((p, i) => {
     const status = p.out ? (p.back && (!S.limit || p.back <= S.limit) && S.players.filter((q) => !q.out).length > 2 ? `Phá sản, trở lại vòng ${p.back}` : "Phá sản") : !p.on ? "Mất mạng" : p.skip === "jail" ? "Trong tù" : p.skip ? "Đóng băng" : "";
-    const info = el("div", { className: "info" }, el("div", { className: "row" }, el("b", {}, ...nameTag(p), p.worth === best && S.round > 1 ? pic("crown") : "", !mini && S.stake?.[0] === i ? Object.assign(pic(S.era[0]), { className: "pic mark", title: S.stake[1], alt: S.stake[1] }) : "", !mini && p.immune && !p.out ? Object.assign(pic("shield"), { title: "Đang được miễn vật phẩm", alt: "Miễn vật phẩm" }) : "", p.voice ? icon({ mute: "mute", ear: "ear" }[p.voice[1]] ?? "mic") : ""), el("span", { className: "money", id: `m${i}`, textContent: mini ? "" : "$" + p.money })), mini ? "" : tagOf(p.title));
+    const info = el("div", { className: "info" }, el("div", { className: "row" }, el("b", {}, ...nameTag(p), p.worth === best && S.round > 1 ? pic("crown") : "", !mini && S.stake?.[0] === i ? Object.assign(pic(S.era[0]), { className: "pic mark", title: S.stake[1], alt: S.stake[1] }) : "", !mini && p.immune && !p.out ? Object.assign(pic("shield"), { title: "Đang được miễn vật phẩm", alt: "Miễn vật phẩm" }) : "", p.voice ? icon({ mute: "mute", ear: "ear" }[p.voice[1]] ?? "mic") : ""), el("span", { className: "money", id: `m${i}`, textContent: mini ? "" : "$" + Math.round(purse[i] ?? p.money) })), mini ? "" : tagOf(p.title));
     const d = el("div", { className: `pl${!S.mini && i === S.turn ? " turn" : ""}${p.on && !p.out ? "" : " off"}`, }, faceOf(i), info);
     d.style.setProperty("--c", COLORS[i]);
     const sets = mini ? [] : landsOf(i);
@@ -4407,7 +4490,12 @@ function renderHud() {
       kids.push(btns(btn("Đổ xúc xắc ⏎", { t: "roll" }, true), ...(pay > 0 ? [btn(`Trả nợ ${cash(pay)}`, { t: "repay" })] : []),
         ...(S.rules.quests && !S.told && cur.money >= S.fine ? [el("button", { textContent: "Tố giác", title: "Đoán mật lệnh của một người", onclick: () => toggleOrders(true) })] : []),
         ...(S.sites.length ? [el("button", { textContent: "Xây nhà (B)", onclick: () => { building = true; renderHud(); } })] : []),
-        ...S.wish.map(([i]) => el("button", { textContent: `Hỏi mua ${tiles[i].name}`, title: "Mảnh cuối của một bộ màu bạn đang gom", onclick: () => { wishing = i; renderHud(); } }))));
+      ));
+      if (S.wish.length) kids.push(el("div", { className: "ask" }, el("span", { textContent: "Hỏi mua" }), ...S.wish.map(([i]) => {
+        const b = el("button", { textContent: tiles[i].name, title: `${tiles[i].name}: mảnh cuối của một bộ màu bạn đang gom`, onclick: () => { wishing = i; renderHud(); } });
+        b.style.setProperty("--c", GROUPS[tiles[i].group]);
+        return b;
+      })));
     }
     else kids.push(el("p", { textContent: `Lượt của ${cur.name}` }));
     kids.push(bar());
@@ -4458,7 +4546,7 @@ function renderHud() {
       d.style.animationDelay = `${rank.length * REVEAL + n * 0.18 - late}s`; // lên bục xong mới tới danh hiệu
       return d;
     })));
-    if (freshTitles.length) kids.push(el("p", { className: "champ" }, pic("award"), ` Mở khung mới: ${freshTitles.join(", ")}`));
+    if (freshTitles.length) kids.push(el("p", { className: "champ" }, pic("award"), ` Vừa mở: ${freshTitles.join(", ")}`));
     kids.push(S.host === S.you ? btns(btn("Chơi ván mới", { t: "again" }, true)) : el("p", { className: "hint", textContent: `Chờ ${name(S.host)} mở ván mới…` }));
   }
   if (held >= 0 && (TOUCH || $("#players").matches(":hover"))) watch(held); // đang rê chuột thì giữ nguyên thông tin, cập nhật số mới
@@ -4494,6 +4582,7 @@ function onMe(m) {
   me = m.me;
   if (m.token) localStorage.pass = m.token;
   if (!me) delete localStorage.pass;
+  renderProfile();
   if (m.new?.length) { freshTitles = m.new; renderHud(); }
   if (first) {
     const { char, skin, hat, gear, color, dice, hero } = me.look;
@@ -4556,15 +4645,31 @@ function renderProfile() {
   const i = S && S.phase === "lobby" ? S.players.findIndex((p) => p.av === shown) : -1, box = $("#profile"), body = box.querySelector(".body");
   box.hidden = i < 0;
   if (i < 0) return void (shown = "");
-  if (body.contains(document.activeElement)) return; // đang gõ châm ngôn thì đừng vẽ đè lên
+  if (document.activeElement?.matches("#profile input")) return; // đang gõ châm ngôn thì đừng vẽ đè lên
+  const held = [...body.querySelectorAll(".covers button")].indexOf(document.activeElement);
   const p = S.players[i], c = cards[p.av], mine = i === S.you;
   box.style.setProperty("--c", COLORS[i]);
-  body.replaceChildren(faceOf(i), el("h2", { textContent: p.name }), p.title ? tagOf(p.title) : el("span", { className: "rankname", textContent: p.bot ? "Máy chơi" : "Khách" }),
+  const top = el("div", { className: "cover" });
+  if (c?.cover) top.style.backgroundImage = coverUrl(c.cover);
+  body.replaceChildren(top, el("div", { className: "id" }, faceOf(i), el("div", {}, el("h2", { textContent: p.name }), p.title ? tagOf(p.title) : el("span", { className: "rankname", textContent: p.bot ? "Máy chơi" : "Khách" }))),
     mine && c ? el("input", { type: "text", maxLength: 60, value: c.motto, placeholder: "Viết châm ngôn của bạn", ariaLabel: "Châm ngôn",
       onkeydown: (e) => { if (e.key === "Enter" || e.key === "Escape") $("#profile .main").focus(); }, onchange: (e) => send({ t: "motto", text: e.target.value }) }) : c?.motto ? el("q", { textContent: c.motto, translate: false }) : "",
     c ? el("div", { className: "tiles" }, ...Object.entries(STAT).map(([k, text]) => el("div", {}, el("b", { textContent: c.stats[k] }), text))) : el("p", { className: "hint", textContent: p.bot ? "Máy không có thành tích, nhưng rất chịu khó mua đất." : "Chơi khách nên thành tích không được lưu." }),
+    c && mine && me ? coverRow() : "",
     c ? shelf(c.awards, mine && isBoss()) : "",
     el("p", { className: "with" }, ...[5, 6].map((n) => el("img", { src: faceUrl(p.dice ?? 0, n), alt: "" })), `Xúc xắc ${DICE[p.dice ?? 0][0]}`));
+  if (held >= 0) body.querySelectorAll(".covers button")[held]?.focus({ preventScroll: true });
+}
+const coverUrl = (k) => `url("nen/${k}.${k === "proxy" ? "svg" : "jpg"}")`;
+/** Hàng ảnh nền: cái chưa mở thì mờ đi, chỉ vào hoặc bấm là biết còn thiếu gì. Bấm lại cái đang dùng là bỏ. */
+function coverRow() {
+  const note = el("p", { className: "hint", textContent: me.covers.find(([k]) => k === me.cover)?.[1] ?? "Ảnh nền: chơi càng nhiều mở càng nhiều" });
+  return el("div", { className: "covers" }, el("div", { role: "group", ariaLabel: "Ảnh nền hồ sơ" }, ...me.covers.map(([k, name, stat, need, got]) => {
+    const how = got ? name : `${name}: ${me.stats[stat]}/${need} ${STAT[stat]}`;
+    const b = el("button", { type: "button", title: how, ariaLabel: how, ariaPressed: k === me.cover, ariaDisabled: !got, onclick: () => (got ? send({ t: "cover", k }) : (note.textContent = `Chưa mở. ${how}`)) }, got ? "" : icon("lock"));
+    b.style.backgroundImage = coverUrl(k);
+    return b;
+  })), note);
 }
 $("#profile .main").onclick = () => showProfile("");
 addEventListener("pointerdown", (e) => { if (shown && !e.target.closest("#profile, .seat, #room")) showProfile(""); });
@@ -4573,6 +4678,7 @@ function renderMe() {
   const inside = S?.you >= 0, box = $("#me");
   $("#name").disabled = !!me;
   $("#name").title = me ? "Tên đi theo hồ sơ" : "";
+  box.style.setProperty("--cover", me?.cover ? coverUrl(me.cover) : "none");
   if (!me) return box.replaceChildren(el("span", { className: "hint", textContent: "Đang chơi khách, thành tích không được lưu" }), inside ? "" : el("button", { type: "button", textContent: "Đăng nhập", onclick: () => { delete sessionStorage.guest; gate(); $("#user").focus(); } }));
   const pet = () => (booOf({ boo: myBoo }) ? booPic(myBoo) : heroic() ? heroPic(myHero) : facePic(myChar, look)), held = box.contains(document.activeElement) ? [...box.querySelectorAll("button")].indexOf(document.activeElement) : -1;
   const note = el("span", { className: "hint" }, tagOf(me.called));
@@ -4583,7 +4689,7 @@ function renderMe() {
   const change = el("button", { type: "button", className: "shoot", title: "Đổi ảnh đại diện", ariaLabel: "Đổi ảnh đại diện", onclick: () => $("#photo").click() }, framed(pet(), me.photo, me.title, TEAM[myColor][1]), el("span", { textContent: "Đổi ảnh" }));
   box.replaceChildren(change, el("div", { className: "who" }, el("b", { textContent: me.name }), note, me.photo ? el("button", { type: "button", textContent: "Xóa ảnh", onclick: () => send({ t: "photo", data: null }) }) : ""), inside ? "" : el("button", { type: "button", textContent: "Đăng xuất", onclick: () => { send({ t: "signout", token: localStorage.pass }); delete sessionStorage.guest; } }), frames, booRow(),
     el("div", { className: "stats" }, ...Object.entries(STAT).map(([k, text]) => el("span", {}, el("b", { textContent: me.stats[k] }), ` ${text}`))),
-    el("details", { open: shelfOpen, ontoggle: (e) => { shelfOpen = e.target.open; } }, el("summary", { textContent: "Tag và tủ danh hiệu" }),
+    el("details", { open: shelfOpen, ontoggle: (e) => { shelfOpen = e.target.open; } }, el("summary", { textContent: "Ảnh nền, tag và tủ danh hiệu" }), coverRow(),
       el("div", { className: "tags", role: "group", ariaLabel: "Tag đeo cạnh tên" }, ...me.tags.map(([tag, need, got]) => {
         const b = el("button", { type: "button", ariaPressed: tag === me.tag, ariaDisabled: !got, title: got ? "Bấm để đeo cạnh tên, bấm lần nữa để tháo" : `Gom đủ ${need} danh hiệu cuối ván để mở`, onclick: () => (got ? send({ t: "tag", k: tag }) : (note.textContent = `${tag}: gom đủ ${need} danh hiệu cuối ván để mở`)) }, tagOf(tag));
         return b;
@@ -4734,6 +4840,7 @@ function drawCredits() {
   $("#credits").replaceChildren("Nguồn hình Bangboo: ", ...names(list(false)), " (", link("https://creativecommons.org/licenses/by/4.0/deed.vi", "CC BY 4.0"), ", có chỉnh sửa)", ...(bought.length ? ["; ", ...bought] : []), ".");
 }
 const toggleHelp = (on = $("#help").hidden) => { if (on) drawCredits(); $("#help").hidden = !on; $("#help").scrollTop = 0; (on ? $("#help .main") : $("#helpBtn")).focus({ preventScroll: true }); };
+document.querySelectorAll("[data-ico]").forEach((b) => b.append(icon(b.dataset.ico)));
 $("#helpBtn").onclick = () => toggleHelp();
 $("#help .main").onclick = () => toggleHelp(false);
 const toggleLog = () => { if (S?.phase === "lobby") return; $("#log").hidden = !$("#log").hidden; renderDiary(); };
@@ -4755,10 +4862,17 @@ addEventListener("keydown", backFull, true);
 addEventListener("pointerdown", backFull, true);
 const toggleSetup = (on = $("#setup").hidden) => { $("#setup").hidden = !on; waiting = null; if (on) drawSettings(); $("#setup .body").scrollTop = 0; (on ? $("#setup .main") : $("#setupBtn")).focus({ preventScroll: true }); };
 const togglePeek = () => { if (!cardKey) return; peek = !peek; renderHud(); };
-const SHORTCUT = { peek: togglePeek, chat: () => ($("#chat").hidden ? toggleChat(true) : $("#chat input").focus()), mic: () => (["mic", "mute"].includes(voice.mode) ? (toggleMic(), renderVoice()) : toggleChat(true)), talk: () => pressTalk(true), log: toggleLog, pause: togglePause, view: toggleView, mute: toggleMute, full: toggleFull };
+const SHORTCUT = { hide: () => document.body.classList.toggle("bare"), peek: togglePeek, chat: () => ($("#chat").hidden ? toggleChat(true) : $("#chat input").focus()), mic: () => (["mic", "mute"].includes(voice.mode) ? (toggleMic(), renderVoice()) : toggleChat(true)), talk: () => pressTalk(true), log: toggleLog, pause: togglePause, view: toggleView, mute: toggleMute, full: toggleFull };
 $("#logBtn").onclick = toggleLog;
 $("#viewBtn").onclick = toggleView;
 $("#pauseBtn").onclick = $("#pause button").onclick = togglePause;
+$("#players").addEventListener("click", (e) => { // bấm thẻ của ai thì nhìn tới chỗ người đó
+  const a = avatars[[...$("#players").children].indexOf(e.target.closest(".pl"))];
+  if (!a || !board.visible) return;
+  keepView(); zoom = 1.2;
+  moved.copy(a.group.position).sub(aimed);
+});
+view.addEventListener("dblclick", (e) => { if (board.visible && entered && !onDice(e)) resetView(); }); // bấm đúp vào bàn thì máy quay về đi theo lượt
 $("#players").addEventListener("pointerover", (e) => watch([...$("#players").children].indexOf(e.target.closest(".pl"))));
 $("#players").addEventListener("pointerleave", (e) => e.pointerType !== "touch" && watch(-1)); // nhấc ngón tay cũng tính là rời đi
 /* ---- bảng cài đặt ---- */
@@ -4773,16 +4887,29 @@ async function setTongue() {
   onState(S);
   stateAt = at;
 }
-const KEY_LABELS = { up: "Lên", down: "Xuống", left: "Trái", right: "Phải", act: "Nhảy / hành động", dash: "Lao", view: "Đổi góc nhìn", log: "Nhật ký", pause: "Tạm dừng", help: "Luật chơi", mute: "Tắt tiếng", full: "Toàn màn hình", setup: "Cài đặt", chat: "Chat", mic: "Bật / tắt mic", talk: "Giữ để nói", peek: "Ẩn / hiện thẻ" };
+const KEY_LABELS = { up: "Lên", down: "Xuống", left: "Trái", right: "Phải", act: "Nhảy / hành động", dash: "Lao", view: "Đổi góc nhìn", log: "Nhật ký", pause: "Tạm dừng", help: "Luật chơi", mute: "Tắt tiếng", full: "Toàn màn hình", setup: "Cài đặt", chat: "Chat", mic: "Bật / tắt mic", talk: "Giữ để nói", peek: "Ẩn / hiện thẻ", hide: "Ẩn giao diện để ngắm cảnh" };
 let waiting = null; // hành động đang chờ bấm phím mới
+let worst = 0; // khung hình lâu nhất trong nhịp đo: khựng một phát vì đang dựng cảnh thì không tính là máy yếu
 let strain = 0, slow = 0; // máy đang đuối tới mức nào (0 tới 3), và đã chậm mấy nhịp đo liền
 /** Chế độ nhẹ cho máy yếu: bỏ bóng đổ, vẽ đúng độ phân giải màn hình và bớt hạt bay. Máy đuối thì tự hạ dần dù đang để Đẹp. */
 function applyLook() {
   document.documentElement.toggleAttribute("data-dark", settings.dark === "dark" || (settings.dark === "auto" && matchMedia("(prefers-color-scheme: dark)").matches));
   setAir();
   sun.castShadow = !settings.light && strain < 2;
+  const rich = settings.rich && !settings.light && !strain, grain = rich ? 4096 : 2048;
+  document.body.classList.toggle("rich", rich);
+  if (sun.shadow.mapSize.x !== grain) { sun.shadow.mapSize.set(grain, grain); sun.shadow.map?.dispose(); sun.shadow.map = null; }
+  if (!rich) { film?.stop(); film = null; }
+  else if (!film && !filming) {
+    filming = true;
+    makeFilm(renderer, scene, camera).then((made) => (film = made), () => { settings.rich = false; }).finally(() => { filming = false; applyLook(); }); // không tải được thì chơi ở mức Đẹp
+  }
   renderer.setPixelRatio(Math.min(devicePixelRatio, strain > 2 ? 0.75 : settings.light || strain ? (TOUCH ? 1.5 : 1) : 2));
+  film?.resize();
 }
+/* Ba mức đồ họa: tên, cài đặt, mô tả */
+const LOOKS = [["Nhẹ máy", { light: true, rich: false }, "Bỏ bóng đổ, hạt bay, ngày đêm và thời tiết"], ["Đẹp", { light: false, rich: false }, "Đủ bóng đổ, ngày đêm và thời tiết"], ["Rực rỡ", { light: false, rich: true }, "Thêm ánh sáng tỏa, bóng mềm và phản chiếu, cho máy có card rời"]];
+const tierOf = () => (settings.light ? 0 : settings.rich ? 2 : 1);
 /** Đo mỗi nửa giây: dưới 40 hình/giây suốt 2 giây thì hạ một nấc, tới khi tải lại trang. */
 function easeOff(fps) {
   slow = fps < Math.min(40, settings.fps ? settings.fps * 0.8 : 40) ? slow + 1 : 0;
@@ -4825,7 +4952,7 @@ function pickMusic(kind) {
   input.onchange = () => input.files.length && saveMusic(kind, [...input.files]);
   input.click();
 }
-const TABS = [["sound", "Âm thanh"], ["look", "Hình ảnh"], ["keys", "Phím"]], KEY_GROUPS = [["Chạy", ["up", "down", "left", "right"]], ["Mini game", ["act", "dash"]], ["Bàn cờ", ["view", "peek", "log", "pause"]], ["Trò chuyện", ["chat", "mic", "talk"]], ["Chung", ["setup", "help", "mute", "full"]]];
+const TABS = [["sound", "Âm thanh"], ["look", "Hình ảnh"], ["keys", "Phím"]], KEY_GROUPS = [["Chạy", ["up", "down", "left", "right"]], ["Mini game", ["act", "dash"]], ["Bàn cờ", ["view", "peek", "hide", "log", "pause"]], ["Trò chuyện", ["chat", "mic", "talk"]], ["Chung", ["setup", "help", "mute", "full"]]];
 let tab = "sound"; // trang cài đặt đang mở
 function drawSettings() {
   const buttons = () => [...$("#setup .body").querySelectorAll("button, input, select")], focused = buttons().indexOf(document.activeElement);
@@ -4861,7 +4988,7 @@ function drawSettings() {
       const choose = (key, label, list) => el("div", { className: "rounds", role: "group", ariaLabel: label }, ...list.map(([textContent, v]) => el("button", { type: "button", textContent, ariaPressed: settings[key] === v, onclick: () => { settings[key] = v; changed(); } })));
       return [
         group("Giao diện", row("Ngôn ngữ", "", choose("lang", "Ngôn ngữ", TONGUES)), row("Màu nền", "", choose("dark", "Màu nền", [["Sáng", "light"], ["Tối", "dark"], ["Theo máy", "auto"]]))),
-        group("Đồ họa", row("Chất lượng", "Nhẹ máy: bỏ bóng đổ, hạt bay, ngày đêm và thời tiết", choose("light", "Chất lượng", [["Đẹp", false], ["Nhẹ máy", true]])),
+        group("Đồ họa", row("Chất lượng", LOOKS[tierOf()][2], el("div", { className: "rounds", role: "group", ariaLabel: "Chất lượng" }, ...LOOKS.map(([textContent, set], k) => el("button", { type: "button", textContent, ariaPressed: k === tierOf(), onclick: () => { Object.assign(settings, set); strain = slow = 0; changed(); } })))), tip(tierOf() === 2 && /intel|uhd|iris/i.test(card) && "Trình duyệt đang chạy bằng card tích hợp. Vào Windows Settings, Display, Graphics, chọn trình duyệt này rồi đặt High performance."),
           ...(settings.light ? [] : [row("Bầu trời", "", choose("sky", "Bầu trời", [["Tự đổi", "auto"], ["Ngày", "day"], ["Đêm", "night"]])), toggle("Thời tiết", "Mưa, giông, tuyết, sương và gió", settings.weather, flip("weather"))]), row("Giới hạn khung hình", "", fps), toggle("Hiện số khung hình", "", settings.meter, flip("meter"))),
         group("Màn hình", toggle("Toàn màn hình", "", !!document.fullscreenElement, toggleFull), TOUCH ? "" : toggle("Esc thoát toàn màn hình", "", settings.escFull, () => { flip("escFull")(); if (document.fullscreenElement) holdEsc(); }), tip(!TOUCH && !settings.escFull && !navigator.keyboard?.lock && "Vào toàn màn hình bằng F11 thì Esc mới không làm thoát."),
           toggle("Hiện chat", "Khung chat, nút mic và bong bóng trên đầu nhân vật", settings.chat, () => { flip("chat")(); if (S) renderHud(); }))];
@@ -4995,7 +5122,7 @@ function moveOnBoard(a, i, now, dt) {
       a.group.position.copy(from).lerp(end, a.hop);
       a.group.position.y += Math.sin(Math.PI * a.hop) * high;
     }
-    if (a.hop === 1) { a.hop = 0; a.shown = to; a.route.shift(); sfx("hop", (a.steps = (a.steps ?? 0) + 1)); }
+    if (a.hop === 1) { a.hop = 0; a.shown = to; a.route.shift(); sprinkle(end.toArray(), a.route.length ? 4 : 10, ["#efe3cf", "#d9c7a8"], { push: 1.7, lift: 1.1, pull: 2.5, size: 0.075, life: 0.5 }); if (!a.route.length) hoop(end.toArray(), COLORS[i], 1.5); sfx("hop", (a.steps = (a.steps ?? 0) + 1)); }
   }
   a.bob(now, to !== null && !link);
   if (link && !link.ladder) a.model.rotation.x = -0.75; // ngả người ra sau khi trượt
@@ -5011,7 +5138,8 @@ function frame() {
   }
   const dt = Math.min(0.1, now - prevT);
   frames++;
-  if (now - meterAt >= 0.5) { easeOff(frames / (now - meterAt)); if (settings.meter) $("#fps").textContent = `${Math.round(frames / (now - meterAt))} hình/giây`; frames = 0; meterAt = now; }
+  worst = Math.max(worst, now - prevT);
+  if (now - meterAt >= 0.5) { if (worst < 0.25) easeOff(frames / (now - meterAt)); worst = 0; if (settings.meter) $("#fps").textContent = `${Math.round(frames / (now - meterAt))} hình/giây`; frames = 0; meterAt = now; }
   prevT = now;
   const ended = entered && S?.phase === "over", lobby = !S || S.phase === "lobby" || !entered || ended, inMini = !!arena && entered;
   board.visible = !inMini && !lobby;
@@ -5092,6 +5220,8 @@ function frame() {
   clockTicks(now);
   moveShots(dt);
   moveShouts(dt);
+  moveSpecks(dt);
+  rollMoney(dt);
   moveBubbles(dt);
   if (board.visible) {
     moveLinks(dt);
@@ -5215,7 +5345,7 @@ function frame() {
   const reach = board.visible ? 30 : 23, cam = sun.shadow.camera;
   if (cam.right !== reach) { Object.assign(cam, { left: -reach, right: reach, top: reach, bottom: -reach }); cam.updateProjectionMatrix(); }
   renderer.shadowMap.needsUpdate = !board.visible || frames % 2 === 0; // bàn cờ nhiều đồ: hai khung hình vẽ bóng một lần
-  renderer.render(scene, camera);
+  if (film) film.draw(board.visible ? air.night : 0.5, inMini ? 0 : board.visible ? 0.45 : 1); else renderer.render(scene, camera);
 }
 // chờ font để chữ trên ô đất đúng kiểu, tối đa 3 giây
 await Promise.all([loadAnimals(), loadKit()]).catch((e) => { banner("Không tải được hình trong game, hãy tải lại trang"); throw e; });

@@ -2921,7 +2921,15 @@ def test_accounts():
     say(b, "motto", text="  Chậm\n mà \ud800 chắc " + "a" * 99)
     say(b, "motto", text=5)
     shown = server.avatar_msg()["card"][b.player["av"]]
-    assert shown["motto"].startswith("Chậm mà chắc a") and len(shown["motto"]) == hoso.MOTTO and set(shown) == {"motto", "stats", "awards"} and set(shown["stats"]) == set(hoso.STATS)
+    assert shown["motto"].startswith("Chậm mà chắc a") and len(shown["motto"]) == hoso.MOTTO and set(shown) == {"motto", "stats", "awards", "cover"} and set(shown["stats"]) == set(hoso.STATS)
+    for games, k, got in (2, "rung", ""), (3, "rung", "rung"), (3, "bien", "rung"), (3, "proxy", "rung"), (3, ["rung"], "rung"), (3, "rung", ""), (10, "bien", "bien"):
+        hoso.book["an"]["games"] = games
+        say(b, "cover", k=k)  # ảnh nền: đủ thành tích mới nhận, bấm lại thì bỏ
+        assert b.last("me")["me"]["cover"] == got == server.avatar_msg()["card"][b.player["av"]]["cover"], (games, k)
+    assert "proxy" not in [c[0] for c in b.last("me")["me"]["covers"]] and hoso.load()["an"]["cover"] == "bien"
+    hoso.book["an"]["games"] = 9
+    assert hoso.add("an", games=1) == [hoso.COVERS["bien"][0]]
+    assert all(f"/nen/{k}.{'svg' if k == 'proxy' else 'jpg'}" in server.FILES for k in hoso.COVERS)
     boss, last = len(hoso.TITLES) - 1, hoso.TITLES[-1][0]  # khung chủ máy: chỉ hồ sơ đầu tiên đăng nhập ngay trên máy chủ
     say(b, "title", k=boss)
     assert g.public()["players"][0]["frame"] == 3 and last not in json.dumps(hoso.card("an"), ensure_ascii=False)

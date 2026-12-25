@@ -293,6 +293,8 @@ Theo thống kê từ hàng trăm ván chơi thử:
 | Enter | Nút chính, qua thẻ nhanh |
 | 1–5 | Dùng đồ |
 | C | Tạm ẩn thẻ để nhìn bàn |
+| X | Ẩn giao diện để ngắm cảnh, tới lượt bạn thì tự hiện lại |
+| Bấm thẻ người chơi | Nhìn tới chỗ người đó, bấm đúp vào bàn để quay về |
 | V | Đổi góc nhìn: gần, cả đảo, cả bàn |
 | L | Nhật ký (năm việc mới nhất luôn hiện ở góc trái) |
 | B | Xây nhà |

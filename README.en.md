@@ -43,7 +43,8 @@ Click ⚙ and open **Display**:
 - **Language:** Vietnamese or English. Each player picks their own, even in the same room.
 - **Theme:** Light, Dark or Auto (same as your device).
 - **Sky and weather:** the sky moves from day to night over the rounds, with rain, storms, snow, fog and wind. It is only for show and changes no rules.
-- **Quality → Light:** turns off shadows, day and night, and weather, for slower computers.
+- **Quality:** Light turns off shadows, day and night, and weather. High is the normal level. Ultra adds glowing light, soft shadows and reflections for PCs with a graphics card.
+- **Profile backgrounds:** seven pictures unlocked by your record, chosen on your profile card.
 
 The dark theme needs Chrome, Edge or Brave 123 or newer, or Safari 17.5 or newer.
 
@@ -64,6 +65,8 @@ Plain Python and JavaScript, nothing else to install. Run the tests with `python
 | `server.py`, `hoso.py`, `chungchi.py` | Network, profiles, the `https` certificate |
 | `client.js`, `props.js`, `chars.js`, `dice.js`, `boo.js`, `frames.js`, `stickers.js` | 3D and interface |
 | `sky.js` | Day, night and weather |
+| `film.js` | Light effects of the Ultra level |
+| `nen/` | Profile backgrounds, photographed in the game |
 | `sound.js`, `voice.js` | Sound and the voice channel |
 | `lang.js`, `en.js` | English version: every new or changed Vietnamese sentence needs its English one in `en.js` |
 

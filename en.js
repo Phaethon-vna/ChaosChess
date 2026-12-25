@@ -2826,6 +2826,27 @@ export const EN = {
   "{} xu": "{} coins",
   "{} ô": "{} tiles",
   "1 con": "1 child",
+  "Hỏi mua": "Offer for",
+  "{}: mảnh cuối của một bộ màu bạn đang gom": "{}: the last piece of a colour set you are collecting",
+  "Rực rỡ": "Ultra",
+  "Bỏ bóng đổ, hạt bay, ngày đêm và thời tiết": "No shadows, particles, day and night or weather",
+  "Đủ bóng đổ, ngày đêm và thời tiết": "Shadows, day and night, and weather",
+  "Thêm ánh sáng tỏa, bóng mềm và phản chiếu, cho máy có card rời": "Adds glowing light, soft shadows and reflections, for PCs with a graphics card",
+  "Trình duyệt đang chạy bằng card tích hợp. Vào Windows Settings, Display, Graphics, chọn trình duyệt này rồi đặt High performance.": "Your browser is using the built-in graphics chip. In Windows Settings, open Display, then Graphics, pick this browser and set it to High performance.",
+  "Ẩn giao diện để ngắm cảnh": "Hide the interface to enjoy the view",
+  "Vừa mở: {}": "Just unlocked: {}",
+  "Ảnh nền, tag và tủ danh hiệu": "Backgrounds, tags and awards",
+  "Ảnh nền hồ sơ": "Profile background",
+  "Ảnh nền: chơi càng nhiều mở càng nhiều": "Backgrounds: the more you play, the more you unlock",
+  "Rừng khởi đầu": "Starting forest",
+  "Biển nắng": "Sunny sea",
+  "Ba tầng mây": "Three floors of clouds",
+  "Đỉnh tuyết đêm": "Snowy peak at night",
+  "Lâu đài đom đóm": "Firefly castle",
+  "Rồng giữa bão": "Dragon in the storm",
+  "Mùa đông của rồng": "The dragon's winter",
+  "Đường dây Proxy": "Proxy line",
+  "Pháo thăng thiên: ": "Firework rocket: ",
   "Tiếp": "Continue",
   "Đổ xúc xắc": "Roll the dice",
   "Xây nhà": "Build",
@@ -2837,7 +2858,7 @@ export const HELP = `
   <p><b>Winning</b> Be the richest when the rounds run out, or the only one who isn't bankrupt.</p>
   <p><b>Playing alone</b> In the lobby, press <b>+ Add a bot</b> on an empty seat. When it's just you and bots, Enter skips their cards at once.</p>
   <p><b>Bangboo</b> When logged in you can pick a Bangboo figure in your profile and use it on both boards. Every 10 games unlocks another one; click a locked one to see how many games are left. It only changes the looks.</p>
-  <p><b>Profile</b> Log in with a name and password to keep your character, dice, awards and wins. End-of-game awards go into your cabinet, and earning one again raises its count; rare ones need special conditions, hover over each to read them. Click an award you own, or a tag, to wear it next to your name; more awards unlock more tags. Wins against bots and friends are counted separately. Click your picture in the profile to change it. Each title you unlock has a frame that everyone can see. In the lobby, click a seat to see that player's profile; click your own to write a motto.</p>
+  <p><b>Profile</b> Log in with a name and password to keep your character, dice, awards and wins. End-of-game awards go into your cabinet, and earning one again raises its count; rare ones need special conditions, hover over each to read them. Click an award you own, or a tag, to wear it next to your name; more awards unlock more tags. Wins against bots and friends are counted separately. Click your picture in the profile to change it. Each title you unlock has a frame that everyone can see. In the lobby, click a seat to see that player's profile; click your own to write a motto. You can change your background there too: there are seven, and the more you play, the more you unlock.</p>
   <p><b>Custom game</b> In the lobby the host presses <b>Custom game</b> to choose the rounds, starting money, turn time, how often mini games come, whether there are items and whether there is a Rich tax; the Medieval board also lets you choose the colour sets needed to win, eras and secret orders. The numbers below are the defaults.</p>
   <p><b>Medieval, relaxed</b> The Medieval board without mini games, bag or Rich tax. Just dice and planning, so it works on a phone. Old chests and other places that give items give money instead. Every 3 rounds <b>Parliament</b> meets: two events are shown, everyone votes in secret, the one with more votes happens, and a tie is drawn at random. Afterwards everyone's vote is revealed. During the Rose Garden of Betrayal you already pick roses, so Parliament rests.</p>
   <p><b>Touch screens</b> Pinch to zoom, drag with one finger to look around. Tap a land or a player's name to see details; tap an item once to read it and again to use it. Hold the dice to shake, let go to throw.</p>

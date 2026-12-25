@@ -41,7 +41,8 @@ Bấm ⚙, mục **Hình ảnh**:
 - **Ngôn ngữ:** Tiếng Việt hoặc English. Mỗi người chọn riêng, cùng một phòng vẫn chơi chung được. Trang đăng nhập cũng có nút đổi.
 - **Màu nền:** Sáng, Tối hoặc Theo máy.
 - **Bầu trời và thời tiết:** mỗi vòng trời đổi dần từ sáng tới đêm, có mưa, giông, tuyết, sương và gió. Chỉ để ngắm, không đổi luật.
-- **Nhẹ máy:** tắt hết bóng đổ, ngày đêm và thời tiết, dành cho máy yếu.
+- **Chất lượng:** Nhẹ máy tắt bóng đổ, ngày đêm và thời tiết. Đẹp là mức thường. Rực rỡ thêm ánh sáng tỏa, bóng mềm và phản chiếu cho máy có card rời.
+- **Ảnh nền hồ sơ:** bảy ảnh mở dần theo thành tích, chọn trong thẻ hồ sơ.
 
 Chế độ Tối cần Chrome, Edge hoặc Brave bản 123 trở lên, Safari 17.5 trở lên.
 
@@ -62,6 +63,8 @@ Python và JavaScript thuần, không cần cài thêm gì. Kiểm tra bằng `p
 | `server.py`, `hoso.py`, `chungchi.py` | Mạng, hồ sơ, chứng chỉ `https` |
 | `client.js`, `props.js`, `chars.js`, `dice.js`, `boo.js`, `frames.js`, `stickers.js` | Phần 3D và giao diện |
 | `sky.js` | Ngày đêm và thời tiết |
+| `film.js` | Hiệu ứng ánh sáng của mức Rực rỡ |
+| `nen/` | Ảnh nền hồ sơ, chụp từ chính game |
 | `sound.js`, `voice.js` | Âm thanh và kênh nói |
 | `lang.js`, `en.js` | Bản tiếng Anh: thêm hay sửa câu tiếng Việt thì thêm câu tiếng Anh vào `en.js` |
 

@@ -29,6 +29,8 @@ TITLES = [("Dân thường", "games", 0), ("Khách quen", "games", 5), ("Lão l�
 TAGS = {"Tân Binh": 0, "Dân Chơi": 0, "Đại Gia": 0, "Cú Đêm": 0, "Vui Là Chính": 0, "Bạch Nguyệt Quang": 2, "Vạn Người Mê": 5, "Kẻ Được Chọn": 8, "Quý Tộc Cuối Cùng": 12,
         "Nhất Dạ Đế Vương": 18, "Độc Cô Cầu Bại": 25, "Huyền Thoại Sống": 40, "Chủ Tiệm Random Play": None}  # tag đeo cạnh tên và số danh hiệu cuối ván phải gom để mở, None là riêng chủ máy
 BOO = {"eous": None, "shark": None, "gloom": 10, "eggman": 20, "lucky": 30, "maid": 40, "mafia": 50}  # hình Bangboo và số ván phải chơi để mở, None là riêng chủ máy và người khác không thấy trong hàng chọn; tên, tác giả trong boo.js
+COVERS = {"rung": ("Rừng khởi đầu", "games", 3), "bien": ("Biển nắng", "games", 10), "may": ("Ba tầng mây", "games", 20), "tuyet": ("Đỉnh tuyết đêm", "wins", 3), "domdom": ("Lâu đài đom đóm", "orders", 10),
+          "bao": ("Rồng giữa bão", "minis", 30), "dong": ("Mùa đông của rồng", "games", 50), "proxy": ("Đường dây Proxy", "admin", 1)}  # ảnh nền hồ sơ trong thư mục nen: tên, thành tích và mức phải đạt để mở; cái cuối là riêng chủ máy
 BOO_AT = Path(__file__).parent / "bangboo"  # mô hình tải riêng, git bỏ qua; thiếu con nào thì con đó không hiện
 MOTTO = 60  # độ dài câu châm ngôn
 PHOTO = re.compile(r"data:image/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}")
@@ -36,14 +38,14 @@ PHOTO_MAX = 30_000  # số ký tự; client đã thu ảnh còn 160 x 160
 fails = {}
 
 
-COLS = "name", "salt", "hash", "title", "admin", "motto", "photo", "look", "awards", "tag", *STATS  # tag: tên trong TAGS hoặc khóa trong MEDALS, rỗng thì hiện danh hiệu của khung
+COLS = "name", "salt", "hash", "title", "admin", "motto", "photo", "look", "awards", "tag", "cover", *STATS  # tag: tên trong TAGS hoặc khóa trong MEDALS, rỗng thì hiện danh hiệu của khung
 JSON = "look", "awards"  # awards: {khóa trong game.MEDALS: số lần đạt}
 TABLES = """
 CREATE TABLE IF NOT EXISTS players (
     key TEXT PRIMARY KEY, name TEXT NOT NULL, salt TEXT NOT NULL, hash TEXT NOT NULL,
     title INTEGER NOT NULL, admin INTEGER NOT NULL, motto TEXT NOT NULL, photo TEXT, look TEXT NOT NULL,
     games INTEGER NOT NULL, wins INTEGER NOT NULL, solo INTEGER NOT NULL, minis INTEGER NOT NULL, orders INTEGER NOT NULL,
-    awards TEXT NOT NULL DEFAULT '{}', tag TEXT NOT NULL DEFAULT '');
+    awards TEXT NOT NULL DEFAULT '{}', tag TEXT NOT NULL DEFAULT '', cover TEXT NOT NULL DEFAULT '');
 CREATE TABLE IF NOT EXISTS devices (token TEXT PRIMARY KEY, player TEXT NOT NULL REFERENCES players(key));
 """
 db = None
@@ -60,7 +62,7 @@ def load():
     try:
         db.executescript(TABLES)
         cols = [row[1] for row in db.execute("PRAGMA table_info(players)")]
-        for col, start in ("awards", "{}"), ("tag", ""):  # file tạo trước khi có tủ danh hiệu và tag
+        for col, start in ("awards", "{}"), ("tag", ""), ("cover", ""):  # file tạo trước khi có tủ danh hiệu, tag và ảnh nền
             if col not in cols:
                 db.execute(f"ALTER TABLE players ADD COLUMN {col} TEXT NOT NULL DEFAULT '{start}'")
         people = {key: {**dict(zip(COLS, row)), "tokens": []} for key, *row in db.execute(f"SELECT key, {', '.join(COLS)} FROM players")}
@@ -132,7 +134,7 @@ def seal(token):
 
 def fresh(name, salt="", hash=""):
     key = name.casefold()
-    book[key] = {"name": name, "salt": salt, "hash": hash, "tokens": [], "look": {}, "awards": {}, "tag": "", "title": 0, "admin": 0, "motto": "", "photo": None, **dict.fromkeys(STATS, 0)}
+    book[key] = {"name": name, "salt": salt, "hash": hash, "tokens": [], "look": {}, "awards": {}, "tag": "", "cover": "", "title": 0, "admin": 0, "motto": "", "photo": None, **dict.fromkeys(STATS, 0)}
     save(key)
     backup()
     return key
@@ -280,6 +282,23 @@ def set_tag(key, tag):
         save(key)
 
 
+def has_cover(key, k):
+    _, stat, need = COVERS[k]
+    return earned(key, len(TITLES) - 1) if stat == "admin" else not book[key]["hash"] or book[key][stat] >= need
+
+
+def set_cover(key, k):
+    """Chọn ảnh nền hồ sơ, chọn lại cái đang dùng là bỏ. Chỉ nhận cái đã mở."""
+    if isinstance(k, str) and k in COVERS and has_cover(key, k):
+        book[key]["cover"] = "" if k == book[key]["cover"] else k
+        save(key)
+
+
+def cover(key):
+    k = book[key]["cover"]
+    return k if k in COVERS and has_cover(key, k) else ""
+
+
 def title(key):
     """Chữ hiện cạnh tên: tag đang đeo, không đeo thì danh hiệu của khung."""
     if key and (tag := book[key]["tag"]) and has_tag(key, tag):
@@ -309,7 +328,7 @@ def set_motto(key, text):
 
 def show(key):
     """Phần ai cũng xem được khi bấm vào ghế ở phòng chờ."""
-    return {"motto": book[key].get("motto", ""), "stats": {k: book[key][k] for k in STATS}, "awards": book[key]["awards"]}
+    return {"motto": book[key].get("motto", ""), "stats": {k: book[key][k] for k in STATS}, "awards": book[key]["awards"], "cover": cover(key)}
 
 
 def photo(key):
@@ -317,14 +336,14 @@ def photo(key):
 
 
 def add(key, awards=(), **more):
-    """Cộng thành tích và danh hiệu cuối ván; trả về tên các khung vừa mở."""
-    had = [earned(key, k) for k in range(len(TITLES))]
+    """Cộng thành tích và danh hiệu cuối ván; trả về tên các khung và ảnh nền vừa mở."""
+    had, seen = [earned(key, k) for k in range(len(TITLES))], [has_cover(key, k) for k in COVERS]
     for stat, n in more.items():
         book[key][stat] += n
     for k in awards:
         book[key]["awards"][k] = book[key]["awards"].get(k, 0) + 1
     save(key)
-    return [TITLES[k][0] for k, old in enumerate(had) if not old and earned(key, k)]
+    return [TITLES[k][0] for k, old in enumerate(had) if not old and earned(key, k)] + [COVERS[k][0] for k, old in zip(COVERS, seen) if not old and has_cover(key, k)]
 
 
 def card(key):
@@ -332,6 +351,7 @@ def card(key):
     me = book[key]
     return {"name": me["name"], "look": me["look"], "photo": photo(key), "title": me["title"], "stats": {k: me[k] for k in STATS}, "awards": me["awards"],
             "tag": me["tag"], "called": title(key), "tags": [[tag, need, has_tag(key, tag)] for tag, need in TAGS.items() if need is not None or has_tag(key, tag)],
+            "cover": cover(key), "covers": [[k, name, stat, need, has_cover(key, k)] for k, (name, stat, need) in COVERS.items() if stat != "admin" or has_cover(key, k)],
             "titles": [[name, stat, need, earned(key, k)] for k, (name, stat, need) in enumerate(TITLES) if stat != "admin" or earned(key, k)],
             "boos": [[k, need, has_boo(key, k)] for k, need in BOO.items() if (need is not None or has_boo(key, k)) and (BOO_AT / f"{k}.glb").exists()]}
 

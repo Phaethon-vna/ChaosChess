@@ -94,7 +94,14 @@ export function makeSky(scene, { reduced }) {
       #include <colorspace_fragment>
       }` })));
   }
-  const MAKE = { rain: () => rain(1500, 0.55), storm: () => rain(2800, 0.62), snow: () => flakes(1100, 0.17, [0.8, -2.2, 0.4], ["#ffffff", "#dbe8f8"], 1), wind: () => flakes(190, 0.36, [5.5, -1.3, 1.2], ["#f7a8bd", "#e8b04a"], 2.2) };
+  /** Đom đóm: chấm sáng lững lờ sát mặt đất, chớp lên rồi tắt. */
+  function fireflies(count) {
+    const g = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(Array.from({ length: count * 3 }, Math.random), 3));
+    return add(new THREE.Points(g, new THREE.ShaderMaterial({ ...blend, blending: THREE.AdditiveBlending, uniforms: uniforms({ uMove: { value: new THREE.Vector3(0.25, 0, 0.15) } }),
+      vertexShader: `${WRAP} varying float vA; void main() { vec3 p = wrap(position); p.y = uAt.y + 0.5 + position.y * 2.6 + sin(uTime * 0.9 + position.x * 40.0) * 0.4; p.x += sin(uTime * 0.6 + position.z * 30.0) * 1.1; p.z += cos(uTime * 0.5 + position.y * 50.0) * 1.1; float blink = sin(uTime * (1.2 + position.y) + position.x * 60.0); vA = uFade * smoothstep(-0.1, 0.9, blink); vec4 mv = viewMatrix * vec4(p, 1.0); gl_PointSize = clamp(0.5 * uScale / -mv.z, 3.0, 26.0); gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: "varying float vA; void main() { float d = length(gl_PointCoord - 0.5) * 2.0; if (d > 1.0) discard; float core = smoothstep(0.35, 0.0, d); gl_FragColor = vec4(mix(vec3(0.75, 0.85, 0.2), vec3(1.0, 1.0, 0.75), core), vA * (core + 0.35 * (1.0 - d) * (1.0 - d))); }" })));
+  }
+  const MAKE = { flies: () => fireflies(110),  rain: () => rain(1500, 0.55), storm: () => rain(2800, 0.62), snow: () => flakes(1100, 0.17, [0.8, -2.2, 0.4], ["#ffffff", "#dbe8f8"], 1), wind: () => flakes(190, 0.36, [5.5, -1.3, 1.2], ["#f7a8bd", "#e8b04a"], 2.2) };
 
   /** Cảnh mới. look: tên giờ, hoặc màu trời riêng của một mini game. near: khoảng sương [gần, xa] nhân với khoảng cách máy quay. Đổi scope thì nhảy ngay, cùng scope thì chuyển dần. */
   air.set = ({ scope, hour = "dusk", weather = "clear", gloomy = false, color = null, near = [4, 12] }) => {
@@ -123,7 +130,7 @@ export function makeSky(scene, { reduced }) {
     time.value = t % 3600; scale.value = pixels;
     at.value.copy(focus); box.value.set(far * 2.6, far * 1.1, far * 2.2);
     for (const k in MAKE) {
-      const on = outside && kind === k, m = falls[k] ?? (on ? (falls[k] = MAKE[k]()) : null);
+      const on = outside && (k === "flies" ? now[21] > 0.6 && ["clear", "wind"].includes(kind) : kind === k), m = falls[k] ?? (on ? (falls[k] = MAKE[k]()) : null);
       if (!m) continue;
       const fade = m.material.uniforms.uFade;
       fade.value = outside ? Math.max(0, Math.min(1, fade.value + (on ? dt : -dt) / 2.5)) : 0;
