@@ -66,7 +66,7 @@ Plain Python and JavaScript, nothing else to install. Run the tests with `python
 | `client.js`, `props.js`, `chars.js`, `dice.js`, `boo.js`, `frames.js`, `stickers.js` | 3D and interface |
 | `sky.js` | Day, night and weather |
 | `film.js` | Light effects of the Ultra level |
-| `nen/` | Profile backgrounds, photographed in the game |
+| `nen/` | Profile backgrounds, drawn for the game |
 | `sound.js`, `voice.js` | Sound and the voice channel |
 | `lang.js`, `en.js` | English version: every new or changed Vietnamese sentence needs its English one in `en.js` |
 

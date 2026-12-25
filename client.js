@@ -4029,7 +4029,7 @@ function moveBubbles(dt) {
   }
   bubbles.splice(0, bubbles.length, ...bubbles.filter((b) => b.t < 1));
 }
-$("#chatBtn").append(el("img", { alt: "" }), el("i"));
+$("#chatBtn").append(el("img", { alt: "" }), el("i"), el("kbd"));
 let myFaces = null; // nền emoji đang hiện trong bảng chat
 /** Bảng chat dùng mặt nhân vật của mình; đổi nhân vật thì vẽ lại. */
 function refreshFaces() {
@@ -4048,7 +4048,7 @@ $("#chat").append(
   el("div", { className: "lines" }, ...PHRASES.map((text, k) => el("button", { type: "button", textContent: text, onclick: () => say(STICKERS.length + k) }))),
   el("form", { onsubmit: (e) => { e.preventDefault(); sayText(); } },
     el("button", { type: "button", className: "round", ariaLabel: "Emoji và câu có sẵn", title: "Emoji và câu có sẵn", onclick: () => $("#chat").classList.toggle("tray") }, icon("smile")),
-    el("input", { type: "text", maxLength: 160, autocomplete: "off", placeholder: "Nhắn cả phòng…", ariaLabel: "Tin nhắn", onkeydown: (e) => e.key === "Escape" && toggleChat(false) }),
+    el("input", { type: "text", maxLength: 160, autocomplete: "off", placeholder: "Nhắn cả phòng…", ariaLabel: "Tin nhắn", onkeydown: (e) => { if (e.key === "Escape") toggleChat(false); } }) /* có ngoặc nhọn: trả về false là trình duyệt chặn luôn chữ đang gõ */,
     el("button", { className: "round main", ariaLabel: "Gửi" }, icon("send"))));
 
 /* ---- kênh nói ---- */
@@ -4686,14 +4686,14 @@ function renderProfile() {
     el("p", { className: "with" }, ...[5, 6].map((n) => el("img", { src: faceUrl(p.dice ?? 0, n), alt: "" })), `Xúc xắc ${DICE[p.dice ?? 0][0]}`));
   if (held >= 0) body.querySelectorAll(".covers button")[held]?.focus({ preventScroll: true });
 }
-const coverUrl = (k) => `url("nen/${k}.${k === "proxy" ? "svg" : "jpg"}")`;
+const coverUrl = (k, still = "") => `url("nen/${k}.svg${still}")`; // still: "#still" thì hình đứng yên, dùng cho hàng ảnh nhỏ
 /** Hàng ảnh nền: cái chưa mở thì mờ đi, chỉ vào hoặc bấm là biết còn thiếu gì. Bấm lại cái đang dùng là bỏ. */
 function coverRow() {
   const note = el("p", { className: "hint", textContent: me.covers.find(([k]) => k === me.cover)?.[1] ?? "Ảnh nền: chơi càng nhiều mở càng nhiều" });
   return el("div", { className: "covers" }, el("div", { role: "group", ariaLabel: "Ảnh nền hồ sơ" }, ...me.covers.map(([k, name, stat, need, got]) => {
     const how = got ? name : `${name}: ${me.stats[stat]}/${need} ${STAT[stat]}`;
     const b = el("button", { type: "button", title: how, ariaLabel: how, ariaPressed: k === me.cover, ariaDisabled: !got, onclick: () => (got ? send({ t: "cover", k }) : (note.textContent = `Chưa mở. ${how}`)) }, got ? "" : icon("lock"));
-    b.style.backgroundImage = coverUrl(k);
+    b.style.backgroundImage = coverUrl(k, "#still");
     return b;
   })), note);
 }
@@ -4847,6 +4847,7 @@ function bindKeys() {
   const k = settings.keys;
   KEYMAP = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], [k.up]: [0, -1], [k.down]: [0, 1], [k.left]: [-1, 0], [k.right]: [1, 0] };
   keys.clear();
+  $("#chatBtn kbd").textContent = TOUCH ? "" : keyName(k.chat);
   for (const b of document.querySelectorAll("button[data-key]")) b.title = `${b.ariaLabel} (phím ${keyName(k[b.dataset.key])})`;
 }
 const keyName = (code) => code.replace(/^(Key|Digit)/, "").replace(/(Left|Right)$/, "").replace("Numpad", "Num ");
@@ -4998,7 +4999,7 @@ function drawSettings() {
   const pages = {
     sound() {
       const host = entered && S && S.host === S.you, play = () => link.value.trim() && send({ t: "tune", url: link.value });
-      const link = el("input", { type: "text", value: tune, placeholder: "https://soundcloud.com/…", ariaLabel: "Link SoundCloud", onkeydown: (e) => e.key === "Enter" && play() });
+      const link = el("input", { type: "text", value: tune, placeholder: "https://soundcloud.com/…", ariaLabel: "Link SoundCloud", onkeydown: (e) => { if (e.key === "Enter") play(); } });
       return [
         group("Âm lượng", toggle("Bật tiếng", "", !settings.mute, toggleMute), slider("master", "Tất cả"), slider("music", "Nhạc nền"), slider("sfx", "Hiệu ứng"), slider("ambient", "Tiếng môi trường"), slider("voice", "Giọng nói của bạn bè")),
         group("Nhạc SoundCloud của phòng", tip(tuneNote), host ? el("div", { className: "opt" }, link, el("button", { type: "button", textContent: "Phát", onclick: play }), tune ? el("button", { type: "button", textContent: "Bỏ", ariaLabel: "Bỏ nhạc SoundCloud", onclick: () => send({ t: "tune", url: "" }) }) : "") : tip("Chủ phòng chọn cho cả phòng.")),

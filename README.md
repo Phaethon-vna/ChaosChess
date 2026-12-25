@@ -64,7 +64,7 @@ Python và JavaScript thuần, không cần cài thêm gì. Kiểm tra bằng `p
 | `client.js`, `props.js`, `chars.js`, `dice.js`, `boo.js`, `frames.js`, `stickers.js` | Phần 3D và giao diện |
 | `sky.js` | Ngày đêm và thời tiết |
 | `film.js` | Hiệu ứng ánh sáng của mức Rực rỡ |
-| `nen/` | Ảnh nền hồ sơ, chụp từ chính game |
+| `nen/` | Ảnh nền hồ sơ, vẽ riêng cho game |
 | `sound.js`, `voice.js` | Âm thanh và kênh nói |
 | `lang.js`, `en.js` | Bản tiếng Anh: thêm hay sửa câu tiếng Việt thì thêm câu tiếng Anh vào `en.js` |
 
