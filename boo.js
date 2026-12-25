@@ -29,10 +29,10 @@ function tail(q) {
 export const BOOS = {
   eous: { name: "Eous", by: "OSad", url: `${AT}bangboo-01-eous-a3dbb1c10b4c4f1b97a47fa798239af9`, drop: /stool/ },
   shark: { name: "Sharkboo", by: "junxuan", url: `${AT}zenless-zone-zero-bangboo-sharkboo-e152f14c33a145f39fbed38f206e2143`, own: true, bend: tail },
-  mafia: { name: "Bangboo mafia", by: "Freen3i", url: `${AT}bangboo-d4098d84abfe4829a4b44eba3ad0eb6c`, drop: /^Object_65$/, mend: { Object_69: 0.05, Object_71: 0.05, Object_73: 0.003, Object_75: 0.05 }, walk: "Armature.001|ArmatureAction.001", still: "ArmatureAction.001" },
+  mafia: { name: "Mafiboo", by: "Freen3i", url: `${AT}bangboo-d4098d84abfe4829a4b44eba3ad0eb6c`, drop: /^Object_65$/, mend: { Object_69: 0.05, Object_71: 0.05, Object_73: 0.003, Object_75: 0.05 }, walk: "Armature.001|ArmatureAction.001", still: "ArmatureAction.001" },
   lucky: { name: "Luckyboo", by: "lollidrops", url: `${AT}luckyboo-fanart-ea0956048ce341268de33163d211c2e7`, bend: ears },
-  eggman: { name: "Bangboo Eggman", by: "Huses", url: `${AT}bangboo-eggman-91e047d198f24a7aa2ee9c18f86f8eaa`, bend: ears },
-  maid: { name: "Bangboo hầu gái", by: "SHO4K", url: `${AT}bangboo-zzz-maid-a36a4558f2774799816c30a2cc0bc2e8`, bend: ears },
+  eggman: { name: "Eggmanboo", by: "Huses", url: `${AT}bangboo-eggman-91e047d198f24a7aa2ee9c18f86f8eaa`, bend: ears },
+  maid: { name: "Maidboo", by: "SHO4K", url: `${AT}bangboo-zzz-maid-a36a4558f2774799816c30a2cc0bc2e8`, bend: ears },
   gloom: { name: "Depressedboo", by: "identitp", url: `${AT}depressedboo-zenless-zone-zero-58f5c1cf1b224b168901a35da95cee84`, turn: Math.PI, still: "bb:depression" },
 };
 /** Cho mô hình không có xương hai dáng uốn sẵn BEND radian (morph target): 0 là tai trái hoặc đuôi, 1 là tai phải. */
