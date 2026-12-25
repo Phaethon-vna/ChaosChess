@@ -1,10 +1,12 @@
 /* Đồ vật 3D nhỏ đứng trên ô, trong thẻ và trong túi đồ. Mỗi món gộp thành một khối có màu theo đỉnh để vẽ một lần. */
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { clone } from "three/addons/utils/SkeletonUtils.js";
 
 const INK = "#4a3a31", CREAM = "#fff6e6", WHITE = "#ffffff", GOLD = "#ffc83d", RED = "#f0605a", BLUE = "#5a9df0", WOOD = "#b27c50", GREEN = "#6fc47c", PURPLE = "#8f6fe0", STEEL = "#a9b4c4", GLASS = "#bfe6f7";
 const PI = Math.PI;
 let g; // nhóm đang dựng
+let rough = false; // đang dựng bản ít mặt cho đồ trang trí rải hàng trăm chỗ, nhìn từ xa không khác
 
 const put = (geo, color, [x = 0, y = 0, z = 0] = [], [rx = 0, ry = 0, rz = 0] = [], [sx = 1, sy = sx, sz = sx] = []) => {
   const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color }));
@@ -15,17 +17,17 @@ const put = (geo, color, [x = 0, y = 0, z = 0] = [], [rx = 0, ry = 0, rz = 0] = 
   return m;
 };
 /** Khối đùn từ hình phẳng, bo mép, tâm ở gốc. */
-const slab = (shape, depth, puff) => new THREE.ExtrudeGeometry(shape, { depth: depth - 2 * puff, bevelSize: puff, bevelThickness: puff, bevelOffset: -puff, bevelSegments: 2, curveSegments: 5 }).translate(0, 0, puff - depth / 2);
+const slab = (shape, depth, puff) => new THREE.ExtrudeGeometry(shape, { depth: depth - 2 * puff, bevelSize: puff, bevelThickness: puff, bevelOffset: -puff, bevelSegments: rough ? 1 : 2, curveSegments: rough ? 1 : 5 }).translate(0, 0, puff - depth / 2);
 const R = (w, h, d, color, at, rot) => { // hộp bo góc
   const r = Math.min(w, h, d) * 0.3, s = new THREE.Shape(), [a, b] = [w / 2, h / 2], q = Math.min(a, b) * 0.35;
   s.moveTo(-a + q, -b); s.lineTo(a - q, -b); s.quadraticCurveTo(a, -b, a, -b + q); s.lineTo(a, b - q); s.quadraticCurveTo(a, b, a - q, b);
   s.lineTo(-a + q, b); s.quadraticCurveTo(-a, b, -a, b - q); s.lineTo(-a, -b + q); s.quadraticCurveTo(-a, -b, -a + q, -b);
   return put(slab(s, d, Math.min(r, 0.06)), color, at, rot);
 };
-const S = (r, color, at, scale, rot) => put(new THREE.SphereGeometry(r, 14, 10), color, at, rot, scale);
-const C = (top, bottom, h, color, at, rot, n = 18) => put(new THREE.CylinderGeometry(top, bottom, h, n), color, at, rot);
-const T = (r, t, color, at, rot, arc = 2 * PI) => put(new THREE.TorusGeometry(r, t, 7, 20, arc), color, at, rot);
-const P = (r, len, color, at, rot) => put(new THREE.CapsuleGeometry(r, len, 4, 10), color, at, rot);
+const S = (r, color, at, scale, rot) => put(new THREE.SphereGeometry(r, ...(rough ? [8, 5] : [14, 10])), color, at, rot, scale);
+const C = (top, bottom, h, color, at, rot, n = 18) => put(new THREE.CylinderGeometry(top, bottom, h, rough ? Math.min(n, 8) : n), color, at, rot);
+const T = (r, t, color, at, rot, arc = 2 * PI) => put(new THREE.TorusGeometry(r, t, ...(rough ? [5, 12] : [7, 20]), arc), color, at, rot);
+const P = (r, len, color, at, rot) => put(new THREE.CapsuleGeometry(r, len, ...(rough ? [1, 5] : [4, 10])), color, at, rot);
 const star = (r, color, at, rot, depth = 0.1) => {
   const s = new THREE.Shape();
   for (let k = 0; k < 10; k++) { const a = (k * PI) / 5 + PI / 2, q = k % 2 ? r * 0.5 : r; s[k ? "lineTo" : "moveTo"](Math.cos(a) * q, Math.sin(a) * q); }
@@ -37,7 +39,88 @@ const house = (x, z, s, wall, top) => { R(0.42 * s, 0.36 * s, 0.4 * s, wall, [x,
 const windows = (x, z, w, y0, y1, color = "#ffe9a8") => { for (let y = y0; y < y1; y += 0.14) for (const k of [-1, 1]) R(w * 0.26, 0.07, 0.03, color, [x + k * w * 0.22, y, z]); };
 const tree = (x, z, s) => { C(0.04 * s, 0.06 * s, 0.25 * s, WOOD, [x, 0.12 * s, z]); S(0.18 * s, GREEN, [x, 0.36 * s, z]); };
 
+const STONE = "#c9c3b8", DARKSTONE = "#a39c92", PLASTER = "#f5e6c8", BEAM = "#7a5236", THATCH = "#e0b85e", TILE = "#cf5f49", SLATE = "#5d6f9c";
+const cone = (r, h, color, at) => C(0.01, r, h, color, at);
+const teeth = (n, w, x, y, z, along = "x", color = STONE) => { for (let k = 0; k < n; k++) { const p = (k / (n - 1) - 0.5) * w; R(0.07, 0.09, 0.07, color, along === "x" ? [x + p, y, z] : [x, y, z + p]); } }; // răng thành
+const pennant = (x, y, z, color, h = 0.24) => { P(0.012, h, BEAM, [x, y + h / 2, z]); R(0.15, 0.09, 0.02, color, [x + 0.08, y + h - 0.02, z]); };
+const turret = (x, z, r, h, top, color = STONE) => { C(r, r * 1.08, h, color, [x, h / 2, z]); C(r * 1.22, r * 1.05, 0.09, color, [x, h, z]); cone(r * 1.35, r * 2.3, top, [x, h + 0.04 + r * 1.15, z]); R(r * 0.35, 0.13, 0.04, INK, [x, h * 0.72, z + r]); };
+/** Nhà khung gỗ: tường vữa, dầm chéo, mái dốc, cửa và cửa sổ sáng đèn. */
+const timber = (x, z, w, h, d, wall, top) => {
+  R(w, h, d, wall, [x, h / 2, z]);
+  roof(w * 1.22, h * 0.8, d * 1.18, top, [x, h - 0.02, z]);
+  for (const k of [-0.48, 0, 0.48]) R(0.045, h, 0.03, BEAM, [x + k * w, h / 2, z + d / 2]);
+  R(w, 0.045, 0.03, BEAM, [x, h * 0.56, z + d / 2 + 0.005]);
+  R(w * 0.24, h * 0.5, 0.05, WOOD, [x - w * 0.24, h * 0.25, z + d / 2]);
+  R(w * 0.2, h * 0.24, 0.05, "#ffe08a", [x + w * 0.24, h * 0.76, z + d / 2]);
+};
+const barrel = (x, z, s = 1) => { C(0.09 * s, 0.08 * s, 0.22 * s, WOOD, [x, 0.11 * s, z], [], 10); C(0.097 * s, 0.097 * s, 0.03 * s, INK, [x, 0.15 * s, z], [], 10); };
+
+/** Một món của bộ KayKit Dungeon (kit/dungeon.glb), đã có màu ở từng đỉnh. */
+const K = (name, at, rot, scale) => put(dungeon[name], WHITE, at, rot, scale);
+
 const THINGS = {
+  // ---- bàn Trung Cổ: đồ ghép từ bộ KayKit Dungeon
+  hoard() { K("chest_gold", [-0.2, 0, 0]); K("coin_stack_large", [1.5, 0, 0.1]); K("coin_stack_medium", [0.6, 0, 1.2], [0, 0.7, 0]); },
+  feast() { K("keg_decorated"); },
+  potions() { K("table_medium"); K("bottle_A_brown", [-0.6, 1, 0.3], [], [1.5]); K("bottle_B_green", [0.05, 1, 0.1], [], [1.5]); K("bottle_A_green", [0.65, 1, 0.4], [], [1.3]); K("candle_triple", [-0.3, 1, -0.6]); },
+  shelves() { K("wall_shelves"); },
+  arms() { K("sword_shield_gold"); },
+  inn() { K("bed_decorated"); },
+  cell() { K("wall_gated"); K("keyring_hanging", [1.3, 1.6, 0.6], [], [1.4]); },
+  secret() { K("wall_doorway"); },
+  loot() { K("chest"); },
+  crates() { K("crates_stacked"); },
+  kegs() { K("barrel_small_stack"); K("barrel_large_decorated", [1.9, 0, 0.3]); },
+  table() { K("table_long_decorated_A", [], [0, PI / 2, 0]); for (const x of [-1.2, 0, 1.2]) for (const z of [-1.5, 1.5]) K("stool", [x, 0, z]); },
+  // ---- bàn Trung Cổ: đất của tám khu
+  wheat() { R(1.1, 0.06, 0.8, "#a9763f", [0, 0.03, 0]); for (let k = 0; k < 15; k++) { const x = ((k % 5) - 2) * 0.21, z = (((k / 5) | 0) - 1) * 0.24; C(0.02, 0.03, 0.34, "#e2b64a", [x, 0.22, z], [0, 0, (k % 3 - 1) * 0.12], 6); S(0.055, "#ffd766", [x + (k % 3 - 1) * -0.03, 0.42, z], [1, 1.8, 1]); } P(0.02, 0.6, WOOD, [0.12, 0.4, 0.3]); P(0.02, 0.3, WOOD, [0.12, 0.55, 0.3], [0, 0, PI / 2]); S(0.09, PLASTER, [0.12, 0.76, 0.3]); C(0.03, 0.14, 0.12, THATCH, [0.12, 0.86, 0.3]); },
+  barn() { R(0.8, 0.5, 0.6, "#c9574a", [0, 0.25, 0]); roof(0.96, 0.36, 0.7, "#8a4a3a", [0, 0.48, 0]); R(0.34, 0.36, 0.04, PLASTER, [0, 0.18, 0.31]); for (const a of [0.8, -0.8]) R(0.44, 0.04, 0.05, "#c9574a", [0, 0.18, 0.32], [0, 0, a]); C(0.14, 0.14, 0.22, THATCH, [0.5, 0.14, 0.32], [PI / 2, 0, 0.3]); S(0.12, WHITE, [-0.44, 0.2, 0.42], [1.4, 0.9, 0.8]); S(0.08, WHITE, [-0.6, 0.3, 0.46]); S(0.045, "#f7adc9", [-0.67, 0.28, 0.48]); S(0.05, INK, [-0.4, 0.24, 0.5]); },
+  lumber() { for (const [x, y] of [[-0.24, 0.12], [0, 0.12], [0.24, 0.12], [-0.12, 0.32], [0.12, 0.32], [0, 0.52]]) { C(0.12, 0.12, 0.8, "#9a6a43", [x, y, -0.05], [PI / 2, 0, 0], 12); C(0.095, 0.095, 0.82, "#f0cf9a", [x, y, -0.05], [PI / 2, 0, 0], 12); } C(0.14, 0.16, 0.2, "#9a6a43", [0.5, 0.1, 0.3]); P(0.02, 0.36, BEAM, [0.58, 0.36, 0.3], [0, 0, -0.5]); R(0.18, 0.12, 0.05, STEEL, [0.48, 0.24, 0.3], [0, 0, -0.5]); },
+  kiln() { S(0.46, "#8d6f5c", [0, 0.1, 0], [1, 1.2, 1]); C(0.12, 0.16, 0.24, "#6f5648", [0, 0.68, 0]); C(0.16, 0.16, 0.12, INK, [0, 0.18, 0.4], [PI / 2, 0, 0]); S(0.1, "#ff9a3d", [0, 0.16, 0.44]); S(0.06, "#ffe08a", [0, 0.14, 0.5]); for (const [x, y, r] of [[0.04, 0.92, 0.1], [0.12, 1.08, 0.13]]) S(r, "#d9d5dd", [x, y, 0]); for (const [x, z] of [[0.48, 0.26], [0.58, 0.12], [0.52, 0.18]]) S(0.08, "#3b3540", [x, 0.07, z]); },
+  lodge() { timber(0, 0, 0.72, 0.42, 0.5, "#b98a5e", "#5f8f5a"); for (const s of [-1, 1]) { P(0.02, 0.16, CREAM, [s * 0.08, 0.72, 0.33], [0, 0, -s * 0.6]); P(0.015, 0.08, CREAM, [s * 0.15, 0.78, 0.33], [0, 0, s * 0.5]); } S(0.05, "#8a5a3a", [0, 0.64, 0.33]); C(0.17, 0.17, 0.05, PLASTER, [0.52, 0.32, 0.3], [PI / 2, 0, 0]); C(0.11, 0.11, 0.06, RED, [0.52, 0.32, 0.3], [PI / 2, 0, 0]); C(0.05, 0.05, 0.07, PLASTER, [0.52, 0.32, 0.3], [PI / 2, 0, 0]); P(0.02, 0.3, BEAM, [0.52, 0.12, 0.27]); },
+  well() { C(0.36, 0.38, 0.32, STONE, [0, 0.16, 0]); C(0.28, 0.28, 0.34, "#4f9fd0", [0, 0.165, 0]); for (let k = 0; k < 10; k++) { const a = (k * PI) / 5; R(0.17, 0.09, 0.08, k % 2 ? DARKSTONE : STONE, [Math.cos(a) * 0.35, 0.32, Math.sin(a) * 0.35], [0, PI / 2 - a, 0]); } for (const s of [-1, 1]) R(0.06, 0.7, 0.06, BEAM, [s * 0.33, 0.56, 0]); P(0.03, 0.6, WOOD, [0, 0.72, 0], [0, 0, PI / 2]); roof(0.95, 0.32, 0.6, TILE, [0, 0.86, 0]); C(0.01, 0.01, 0.24, INK, [0.05, 0.6, 0]); C(0.08, 0.06, 0.13, WOOD, [0.05, 0.46, 0]); },
+  tavern() { timber(0, 0, 0.78, 0.56, 0.5, PLASTER, TILE); P(0.02, 0.24, BEAM, [0.5, 0.62, 0.26], [0, 0, PI / 2]); C(0.09, 0.08, 0.17, "#ffc24a", [0.56, 0.44, 0.28]); C(0.1, 0.09, 0.06, WHITE, [0.56, 0.54, 0.28]); T(0.05, 0.02, "#ffc24a", [0.66, 0.44, 0.28]); barrel(-0.48, 0.36, 1.2); barrel(0.3, 0.42); },
+  bakery() { timber(-0.08, -0.05, 0.7, 0.44, 0.46, "#ffe0b0", "#b5673f"); C(0.08, 0.1, 0.44, "#c9826a", [0.26, 0.76, -0.1]); S(0.09, WHITE, [0.3, 1.06, -0.1]); R(0.5, 0.06, 0.24, WOOD, [0.3, 0.24, 0.38]); for (const s of [-1, 1]) R(0.05, 0.22, 0.2, BEAM, [0.3 + s * 0.2, 0.11, 0.38]); P(0.055, 0.16, "#e2a04e", [0.2, 0.32, 0.38], [0, 0, 1.4]); S(0.08, "#d98d3e", [0.4, 0.31, 0.38], [1, 0.75, 1]); },
+  forge() { R(0.8, 0.46, 0.4, DARKSTONE, [0, 0.23, -0.14]); roof(0.98, 0.3, 0.72, SLATE, [0, 0.5, -0.04]); for (const s of [-1, 1]) R(0.06, 0.5, 0.06, BEAM, [s * 0.42, 0.25, 0.24]); R(0.26, 0.24, 0.06, "#ff8a3d", [-0.18, 0.2, 0.07]); S(0.08, "#ffe08a", [-0.18, 0.18, 0.09]); C(0.08, 0.1, 0.36, DARKSTONE, [-0.2, 0.86, -0.2]); R(0.1, 0.16, 0.14, INK, [0.2, 0.1, 0.36]); R(0.32, 0.09, 0.16, "#5d6473", [0.2, 0.22, 0.36]); C(0.01, 0.06, 0.14, "#5d6473", [0.42, 0.22, 0.36], [0, 0, -PI / 2]); P(0.02, 0.22, WOOD, [0.12, 0.4, 0.36], [0, 0, 0.7]); R(0.14, 0.09, 0.09, STEEL, [0.2, 0.31, 0.36], [0, 0, 0.7]); },
+  tailor() { timber(0, -0.1, 0.66, 0.5, 0.42, "#ffd6e0", "#d9688a"); for (const [x, c] of [[-0.3, BLUE], [-0.05, RED], [0.2, GOLD]]) C(0.09, 0.09, 0.32, c, [x, 0.1, 0.34], [PI / 2, 0, 0.3]); C(0.09, 0.09, 0.04, WOOD, [0.48, 0.06, 0.28]); C(0.06, 0.06, 0.2, PURPLE, [0.48, 0.17, 0.28]); C(0.09, 0.09, 0.04, WOOD, [0.48, 0.28, 0.28]); P(0.012, 0.3, STEEL, [0.56, 0.32, 0.36], [0, 0, -0.5]); },
+  ship() { C(0.62, 0.62, 0.06, "#5fb8e0", [0, 0.03, 0], [], 28); const hull = R(0.8, 0.24, 0.34, WOOD, [0, 0.2, 0]); hull.scale.x = 1; C(0.02, 0.19, 0.3, WOOD, [0.5, 0.23, 0], [0, 0, -PI / 2 + 0.25]); R(0.2, 0.2, 0.36, BEAM, [-0.36, 0.38, 0]); P(0.025, 0.9, BEAM, [0.05, 0.72, 0]); const sail = R(0.6, 0.48, 0.05, CREAM, [0.05, 0.78, 0.04]); sail.rotation.y = 0.35; R(0.1, 0.42, 0.06, RED, [0.05, 0.78, 0.06], [0, 0.35, 0]); R(0.5, 0.1, 0.06, RED, [0.05, 0.78, 0.06], [0, 0.35, 0]); pennant(0.05, 1.12, 0, RED, 0.16); },
+  stall(color = RED) { for (const x of [-0.42, 0.42]) for (const z of [-0.24, 0.26]) R(0.05, 0.72, 0.05, BEAM, [x, 0.36, z]); for (let k = 0; k < 6; k++) R(0.17, 0.05, 0.72, k % 2 ? CREAM : color, [(k - 2.5) * 0.17, 0.78, 0.02], [0.28, 0, 0]); R(0.92, 0.3, 0.3, WOOD, [0, 0.15, 0.16]); for (const [x, c] of [[-0.32, "#ff7a5c"], [-0.2, "#ff7a5c"], [-0.02, "#8fd06a"], [0.1, "#8fd06a"], [0.26, "#ffc83d"], [0.36, "#ffc83d"]]) S(0.07, c, [x, 0.34, 0.2]); },
+  granary() { for (const x of [-0.26, 0.26]) for (const z of [-0.2, 0.2]) C(0.05, 0.07, 0.18, STONE, [x, 0.09, z]); C(0.4, 0.36, 0.5, "#c79a5c", [0, 0.42, 0]); for (const y of [0.28, 0.54]) T(0.385, 0.025, BEAM, [0, y, 0], [PI / 2, 0, 0]); cone(0.52, 0.44, THATCH, [0, 0.88, 0]); R(0.18, 0.26, 0.05, BEAM, [0, 0.36, 0.38]); for (const [x, z] of [[0.48, 0.34], [0.34, 0.46]]) { S(0.13, "#e6cfa0", [x, 0.12, z], [1, 1.1, 1]); C(0.03, 0.05, 0.05, "#c9a86a", [x, 0.28, z]); } },
+  chapel() { R(0.5, 0.46, 0.76, "#f1ece2", [0.12, 0.23, 0]); roof(0.62, 0.36, 0.84, SLATE, [0.12, 0.44, 0]); R(0.28, 0.82, 0.28, "#e6ded0", [-0.28, 0.41, 0.2]); C(0.01, 0.22, 0.44, SLATE, [-0.28, 1.03, 0.2], [0, PI / 4, 0], 4); R(0.03, 0.18, 0.03, GOLD, [-0.28, 1.32, 0.2]); R(0.11, 0.03, 0.03, GOLD, [-0.28, 1.34, 0.2]); C(0.1, 0.1, 0.04, "#7fc4f0", [0.12, 0.5, 0.4], [PI / 2, 0, 0]); C(0.055, 0.055, 0.05, "#ff9ac0", [0.12, 0.5, 0.4], [PI / 2, 0, 0]); R(0.16, 0.26, 0.05, WOOD, [0.12, 0.13, 0.39]); S(0.06, GOLD, [-0.28, 0.68, 0.35]); },
+  abbey() { R(1, 0.34, 0.3, "#ead9b8", [0, 0.17, -0.2]); put(new THREE.CylinderGeometry(0.19, 0.19, 1.04, 3), "#a8674a", [0, 0.42, -0.2], [0, 0, PI / 2]); for (let k = 0; k < 5; k++) { C(0.035, 0.04, 0.24, WHITE, [(k - 2) * 0.22, 0.12, 0.1], [], 8); } R(1, 0.07, 0.16, "#ead9b8", [0, 0.27, 0.08]); turret(-0.44, -0.2, 0.13, 0.72, "#a8674a", "#ead9b8"); R(0.7, 0.03, 0.3, "#7fcf86", [0.1, 0.015, 0.34]); tree(0.36, 0.34, 0.8); for (const x of [-0.1, 0.06]) S(0.05, PURPLE, [x, 0.07, 0.34]); },
+  watch() { for (const x of [-1, 1]) for (const z of [-1, 1]) R(0.06, 0.78, 0.06, BEAM, [x * 0.22, 0.39, z * 0.2], [z * 0.08, 0, -x * 0.08]); for (const a of [0.75, -0.75]) R(0.56, 0.04, 0.04, WOOD, [0, 0.38, 0.22], [0, 0, a]); R(0.64, 0.07, 0.58, WOOD, [0, 0.78, 0]); for (const x of [-1, 1]) for (const z of [-1, 1]) R(0.045, 0.34, 0.045, BEAM, [x * 0.26, 0.96, z * 0.23]); R(0.6, 0.12, 0.04, WOOD, [0, 0.88, 0.27]); C(0.01, 0.5, 0.3, TILE, [0, 1.25, 0], [0, PI / 4, 0], 4); S(0.07, "#ffb03d", [0, 0.92, 0]); pennant(0, 1.36, 0, BLUE, 0.22); },
+  tents() { for (const [x, z, r, c] of [[-0.26, -0.06, 0.36, RED], [0.36, 0.06, 0.28, BLUE]]) { C(r, r * 1.05, r * 0.7, CREAM, [x, r * 0.35, z], [], 14); cone(r * 1.2, r * 1.3, c, [x, r * 1.32, z]); R(r * 0.4, r * 0.6, 0.05, INK, [x, r * 0.3, z + r]); pennant(x, r * 1.9, z, GOLD, 0.16); } for (const s of [-1, 1]) P(0.014, 0.5, STEEL, [0.04 + s * 0.05, 0.28, 0.42], [0, 0, s * 0.3]); C(0.13, 0.13, 0.04, BLUE, [0.04, 0.17, 0.46], [PI / 2, 0, 0]); S(0.04, GOLD, [0.04, 0.17, 0.48]); },
+  keep() { R(0.7, 0.5, 0.5, "#efe6d6", [0, 0.25, 0]); teeth(7, 0.62, 0, 0.53, 0.24, "x", "#efe6d6"); R(0.4, 0.78, 0.36, "#f8f1e4", [0, 0.39, -0.08]); C(0.01, 0.32, 0.36, "#6f5aa8", [0, 0.95, -0.08], [0, PI / 4, 0], 4); for (const x of [-0.4, 0.4]) turret(x, 0.16, 0.12, 0.62, "#8a72c9", "#efe6d6"); R(0.2, 0.28, 0.05, BEAM, [0, 0.14, 0.26]); C(0.1, 0.1, 0.05, BEAM, [0, 0.28, 0.26], [PI / 2, 0, 0]); for (const x of [-0.24, 0.24]) R(0.1, 0.22, 0.03, RED, [x, 0.34, 0.26]); T(0.09, 0.03, GOLD, [0, 1.18, -0.08], [PI / 2, 0, 0]); for (let k = 0; k < 5; k++) { const a = k * PI * 0.4; cone(0.035, 0.1, GOLD, [Math.cos(a) * 0.09, 1.24, -0.08 + Math.sin(a) * 0.09]); } },
+  // ---- cảnh quanh bàn Trung Cổ
+  /** Lâu đài giữa bàn: tường ngoài bốn tháp, cổng, tháp chính hai tầng. */
+  fortress() {
+    for (const [w, d, x, z] of [[1.5, 0.12, 0, -0.7], [0.12, 1.4, -0.75, 0], [0.12, 1.4, 0.75, 0], [0.56, 0.12, -0.47, 0.7], [0.56, 0.12, 0.47, 0.7]]) { R(w, 0.42, d, STONE, [x, 0.21, z]); R(w, 0.06, d + 0.03, DARKSTONE, [x, 0.05, z]); }
+    teeth(12, 1.4, 0, 0.46, -0.7); teeth(5, 0.46, -0.47, 0.46, 0.7); teeth(5, 0.46, 0.47, 0.46, 0.7); teeth(11, 1.3, -0.75, 0.46, 0, "z"); teeth(11, 1.3, 0.75, 0.46, 0, "z");
+    for (const x of [-0.75, 0.75]) for (const z of [-0.7, 0.7]) { turret(x, z, 0.15, 0.66, z > 0 ? TILE : SLATE); pennant(x, 1.02, z, z > 0 ? GOLD : RED, 0.2); }
+    for (const x of [-0.22, 0.22]) turret(x, 0.72, 0.1, 0.56, TILE); // hai tháp cổng
+    R(0.36, 0.2, 0.14, STONE, [0, 0.44, 0.7]); R(0.28, 0.34, 0.06, BEAM, [0, 0.17, 0.68]); for (const x of [-0.08, 0, 0.08]) R(0.02, 0.34, 0.03, INK, [x, 0.17, 0.72]); teeth(4, 0.24, 0, 0.58, 0.74); R(0.16, 0.2, 0.03, RED, [0, 0.42, 0.79]); star(0.05, GOLD, [0, 0.43, 0.81]);
+    R(0.84, 0.72, 0.62, "#ddd6ca", [0, 0.36, -0.2]); teeth(8, 0.76, 0, 0.76, 0.1, "x", "#ddd6ca"); teeth(8, 0.76, 0, 0.76, -0.5, "x", "#ddd6ca");
+    R(0.5, 1.12, 0.42, "#ebe5da", [0, 0.56, -0.24]); teeth(5, 0.46, 0, 1.16, -0.04, "x", "#ebe5da"); C(0.01, 0.38, 0.42, SLATE, [0, 1.35, -0.24], [0, PI / 4, 0], 4); pennant(0, 1.52, -0.24, RED, 0.26);
+    for (const [x, h] of [[-0.42, 1.02], [0.42, 0.9]]) { turret(x, -0.24, 0.13, h, SLATE, "#ddd6ca"); pennant(x, h + 0.32, -0.24, GOLD, 0.16); }
+    for (const x of [-0.27, 0.27]) for (const y of [0.32, 0.56]) R(0.08, 0.13, 0.03, "#ffe08a", [x, y, 0.12]);
+    for (const x of [-0.12, 0.12]) R(0.07, 0.15, 0.03, "#ffe08a", [x, 0.94, -0.02]); C(0.09, 0.09, 0.03, "#7fc4f0", [0, 0.6, 0.12], [PI / 2, 0, 0]); T(0.09, 0.02, GOLD, [0, 0.6, 0.13]);
+    for (const [x, c] of [[-0.42, RED], [0.42, BLUE]]) { C(0.1, 0.1, 0.14, CREAM, [x, 0.07, 0.36], [], 10); cone(0.14, 0.16, c, [x, 0.22, 0.36]); } tree(-0.58, 0.05, 0.9); tree(0.58, 0.1, 0.9);
+  },
+  cottage(wall = PLASTER, top = TILE) { timber(0, 0, 0.8, 0.5, 0.56, wall, top); C(0.06, 0.07, 0.34, DARKSTONE, [0.24, 0.82, -0.12], [], 8); },
+  thatch() { timber(0, 0, 0.74, 0.4, 0.54, "#ead2a2", THATCH); barrel(0.46, 0.24); },
+  lighthouse() { S(0.42, DARKSTONE, [0, 0.02, 0], [1.2, 0.4, 1]); for (let k = 0; k < 5; k++) C(0.2 - k * 0.022, 0.22 - k * 0.022, 0.18, k % 2 ? RED : CREAM, [0, 0.2 + k * 0.18, 0], [], 14); C(0.2, 0.17, 0.06, BEAM, [0, 1.04, 0], [], 14); C(0.1, 0.1, 0.18, "#ffe08a", [0, 1.15, 0], [], 10); cone(0.16, 0.18, SLATE, [0, 1.32, 0]); R(0.12, 0.2, 0.04, BEAM, [0, 0.2, 0.21]); }, // ngọn hải đăng sọc đỏ trên mỏm đá
+  belfry() { R(0.42, 0.9, 0.42, STONE, [0, 0.45, 0]); R(0.5, 0.06, 0.5, DARKSTONE, [0, 0.92, 0]); for (const x of [-0.19, 0.19]) for (const z of [-0.19, 0.19]) R(0.07, 0.32, 0.07, STONE, [x, 1.1, z]); C(0.05, 0.13, 0.18, GOLD, [0, 1.1, 0], [], 14); C(0.01, 0.38, 0.36, SLATE, [0, 1.44, 0], [0, PI / 4, 0], 4); R(0.16, 0.26, 0.04, BEAM, [0, 0.13, 0.21]); for (const y of [0.45, 0.7]) R(0.08, 0.14, 0.03, "#ffe08a", [0, y, 0.21]); }, // tháp chuông
+  coach() { const c = "#a8443c"; R(0.62, 0.36, 0.42, c, [0.12, 0.44, 0]); R(0.7, 0.06, 0.48, GOLD, [0.12, 0.65, 0]); R(0.6, 0.08, 0.4, BEAM, [0.12, 0.7, 0]); for (const x of [-0.04, 0.28]) R(0.18, 0.17, 0.44, CREAM, [x, 0.5, 0]); R(0.22, 0.1, 0.34, WOOD, [-0.3, 0.34, 0]); for (const x of [-0.16, 0.36]) for (const z of [-0.25, 0.25]) { T(0.15, 0.03, BEAM, [x, 0.18, z]); R(0.28, 0.03, 0.03, GOLD, [x, 0.18, z]); R(0.03, 0.28, 0.03, GOLD, [x, 0.18, z]); } for (const z of [-0.12, 0.12]) P(0.018, 0.5, BEAM, [-0.58, 0.26, z], [0, 0, PI / 2]); S(0.16, "#9a6a45", [-0.72, 0.42, 0], [1.4, 0.85, 0.8]); P(0.06, 0.2, "#9a6a45", [-0.9, 0.58, 0], [0, 0, 0.5]); S(0.09, "#9a6a45", [-0.98, 0.7, 0], [1.4, 0.9, 0.8]); for (const x of [-0.84, -0.6]) for (const z of [-0.07, 0.07]) P(0.025, 0.24, "#7d5436", [x, 0.16, z]); }, // xe ngựa ở bến
+  trough() { for (const x of [-0.42, 0, 0.42]) R(0.13, 0.62, 0.26, STONE, [x, 0.31, 0]); for (const x of [-0.21, 0.21]) T(0.15, 0.045, DARKSTONE, [x, 0.46, 0], [], PI); R(1.1, 0.14, 0.34, STONE, [0, 0.69, 0]); for (const z of [-0.14, 0.14]) R(1.1, 0.1, 0.06, DARKSTONE, [0, 0.8, z]); R(1.08, 0.05, 0.22, "#4fa9dc", [0, 0.79, 0]); R(0.05, 0.66, 0.2, "#7fd0ee", [0.57, 0.45, 0]); C(0.28, 0.3, 0.1, "#4fa9dc", [0.52, 0.06, 0], [], 18); }, // cầu dẫn nước bằng đá
+  cart() { R(0.62, 0.1, 0.36, WOOD, [0, 0.26, 0]); for (const z of [-0.18, 0.18]) R(0.62, 0.14, 0.03, BEAM, [0, 0.36, z]); for (const z of [-0.23, 0.23]) { T(0.15, 0.03, BEAM, [0.04, 0.17, z]); R(0.28, 0.03, 0.03, WOOD, [0.04, 0.17, z]); R(0.03, 0.28, 0.03, WOOD, [0.04, 0.17, z]); } P(0.02, 0.4, BEAM, [-0.5, 0.22, 0], [0, 0, PI / 2 - 0.2]); S(0.2, THATCH, [0.02, 0.4, 0], [1.4, 0.9, 0.85]); },
+  hay() { C(0.24, 0.24, 0.3, THATCH, [0, 0.24, 0], [PI / 2, 0, 0]); C(0.14, 0.14, 0.31, "#c99c42", [0, 0.24, 0], [PI / 2, 0, 0]); C(0.06, 0.06, 0.32, THATCH, [0, 0.24, 0], [PI / 2, 0, 0]); },
+  torch() { P(0.03, 0.7, BEAM, [0, 0.36, 0]); K("torch_lit", [0, 0.62, 0], [], [0.45]); },
+  rose(color = "#c8203c") { C(0.03, 0.035, 0.62, "#3f7a3a", [0, 0.31, 0]); for (const s of [-1, 1]) S(0.12, "#4f9148", [s * 0.13, 0.26 + s * 0.05, 0], [1.1, 0.3, 0.6]); S(0.2, color, [0, 0.72, 0], [1, 0.95, 1]); for (let k = 0; k < 5; k++) { const a = (k * PI * 2) / 5; S(0.17, color, [Math.cos(a) * 0.15, 0.67, Math.sin(a) * 0.15], [0.9, 0.95, 0.9]); } T(0.09, 0.025, INK, [0, 0.87, 0], [PI / 2, 0, 0]); },
+  banner(color = "red") { P(0.025, 1, BEAM, [0, 0.52, 0]); S(0.045, GOLD, [0, 1.08, 0]); P(0.018, 0.36, BEAM, [0, 0.98, 0], [0, 0, PI / 2]); K(`banner_shield_${color}`, [0, 0.36, 0.02], [], [0.2]); }, // cờ huy hiệu trên cọc
+  /** Một đoạn tường thành dài đúng bằng một ô. */
+  rampart() { R(1, 0.62, 0.26, STONE, [0, 0.31, 0]); for (const [x, y, w] of [[-0.3, 0.16, 0.2], [0.1, 0.3, 0.24], [0.34, 0.13, 0.18], [-0.12, 0.45, 0.2]]) R(w, 0.09, 0.28, DARKSTONE, [x, y, 0]); R(1, 0.06, 0.34, DARKSTONE, [0, 0.62, 0]); for (const x of [-0.375, -0.125, 0.125, 0.375]) R(0.14, 0.16, 0.14, STONE, [x, 0.7, 0.09]); },
+  bastion() { C(0.4, 0.46, 1, STONE, [0, 0.5, 0]); C(0.48, 0.42, 0.12, DARKSTONE, [0, 1, 0]); for (let k = 0; k < 8; k++) { const a = (k * PI) / 4; R(0.17, 0.16, 0.12, STONE, [Math.cos(a) * 0.42, 1.12, Math.sin(a) * 0.42], [0, PI / 2 - a, 0]); } cone(0.42, 0.62, TILE, [0, 1.42, 0]); pennant(0, 1.68, 0, GOLD, 0.26); R(0.12, 0.22, 0.05, INK, [0, 0.66, 0.42]); },
+  drawbridge() { for (let k = 0; k < 7; k++) R(0.6, 0.06, 0.15, k % 2 ? WOOD : "#c48d62", [0, 0.06, (k - 3) * 0.16]); for (const x of [-0.3, 0.3]) { R(0.06, 0.1, 1.12, BEAM, [x, 0.1, 0]); for (const z of [-0.5, 0.5]) C(0.05, 0.06, 0.26, BEAM, [x, 0.16, z], [], 8); } },
   // ---- ô trên bàn
   go() {
     for (const x of [-0.5, 0.5]) { C(0.06, 0.08, 1, CREAM, [x, 0.5, 0]); S(0.1, RED, [x, 1.05, 0]); }
@@ -116,6 +199,12 @@ const THINGS = {
     ["#5a3fb0", "#7c5ad6", "#a684f0", "#cdb4ff"].forEach((c, k) => T(0.2 + k * 0.11, 0.06, c, [0, 0.52 + (k % 2) * 0.02, -k * 0.015], [0, 0, k], 2 * PI - 0.9));
     S(0.19, "#241640", [0, 0.52, 0], [1, 1, 0.5]);
     for (const [x, y, r] of [[0.5, 1, 0.09], [-0.52, 0.86, 0.07], [-0.45, 0.16, 0.06], [0.56, 0.3, 0.06]]) star(r, "#ffe27a", [x, y, 0.1], [], 0.05);
+  },
+  scroll() { // cuộn giấy da niêm phong sáp đỏ
+    R(0.74, 0.86, 0.05, "#f3e2bd", [0, 0.56, 0], [-0.12, 0, 0]);
+    for (const y of [0.1, 1.02]) { C(0.1, 0.1, 0.86, "#e2c78f", [0, y, y > 0.5 ? -0.05 : 0.06], [0, 0, PI / 2]); for (const s of [-1, 1]) C(0.05, 0.05, 0.1, "#8f5f3c", [s * 0.47, y, y > 0.5 ? -0.05 : 0.06], [0, 0, PI / 2]); }
+    for (const [y, w] of [[0.82, 0.5], [0.7, 0.54], [0.58, 0.42]]) R(w, 0.035, 0.03, "#8a6a4a", [0, y, 0.0], [-0.12, 0, 0]);
+    C(0.13, 0.13, 0.06, "#b3261e", [0.14, 0.33, 0.08], [PI / 2 - 0.12, 0, 0]); C(0.07, 0.07, 0.08, "#d8433b", [0.14, 0.33, 0.085], [PI / 2 - 0.12, 0, 0]);
   },
   bag() { money(); C(0.14, 0.14, 0.06, GOLD, [0, 0.42, 0.42], [PI / 2 - 0.1, 0, 0]); C(0.09, 0.09, 0.08, "#ffe08a", [0, 0.42, 0.42], [PI / 2 - 0.1, 0, 0]); },
   thief() { money(); R(0.76, 0.2, 0.2, INK, [0, 0.52, 0.31]); for (const s of [-1, 1]) { S(0.085, WHITE, [s * 0.16, 0.52, 0.4], [1, 0.8, 0.5]); S(0.04, INK, [s * 0.14, 0.52, 0.44]); } },
@@ -253,7 +342,26 @@ const THINGS = {
   pacifier() { C(0.26, 0.26, 0.07, "#8fd0f0", [0, 0.4, 0], [PI / 2, 0, 0], 24); S(0.1, "#ff8fb0", [0, 0.4, 0.07], [1, 1, 0.6]); T(0.15, 0.035, "#ff8fb0", [0, 0.3, 0.13]); },
   toilet() { C(0.2, 0.26, 0.3, WHITE, [0, 0.15, 0.06]); C(0.36, 0.22, 0.24, WHITE, [0, 0.4, 0.1], [], 24); T(0.28, 0.075, "#dfe9f1", [0, 0.53, 0.1], [PI / 2, 0, 0]); C(0.23, 0.23, 0.03, "#7ec8ee", [0, 0.51, 0.1], [], 22); R(0.62, 0.56, 0.22, WHITE, [0, 0.72, -0.32]); R(0.68, 0.08, 0.27, "#e6edf2", [0, 1.02, -0.32]); S(0.05, STEEL, [0.2, 0.86, -0.19]); },
   log() { C(0.26, 0.26, 0.8, "#a8754a", [0, 0.4, 0], [], 16); C(0.22, 0.22, 0.81, "#f0cf95", [0, 0.4, 0], [], 16); C(0.12, 0.12, 0.82, "#d9a868", [0, 0.4, 0], [], 16); },
-  xmas() { C(0.09, 0.11, 0.2, WOOD, [0, 0.1, 0]); for (let k = 0; k < 4; k++) { const y = 0.3 + k * 0.26, r = 0.52 - k * 0.11, n = 7 - k; C(0.02, r, 0.42, k % 2 ? "#3fa66b" : "#46b377", [0, y + 0.08, 0], [0, k, 0], 12); for (let j = 0; j < n; j++) { const a = (j * 2 * PI) / n + k; S(0.045, ["#ff6f5e", "#ffd04d", "#6dbcf0", "#ff9ad0", WHITE][(j + k) % 5], [Math.cos(a) * r * 0.9, y - 0.08, Math.sin(a) * r * 0.9]); } } star(0.14, GOLD, [0, 1.38, 0], [], 0.06); },
+  ghost() { S(0.36, WHITE, [0, 0.78, 0]); C(0.36, 0.42, 0.5, WHITE, [0, 0.52, 0], [], 20); for (let k = 0; k < 7; k++) S(0.13, WHITE, [Math.cos(k * 0.898) * 0.32, 0.27, Math.sin(k * 0.898) * 0.32], [1, 1.3, 1]); for (const s of [-1, 1]) { S(0.075, INK, [s * 0.13, 0.82, 0.32], [0.8, 1.25, 0.5]); S(0.05, "#ffb3c6", [s * 0.23, 0.7, 0.29], [1, 0.6, 0.5]); P(0.07, 0.16, WHITE, [s * 0.42, 0.58, 0.12], [0.5, 0, s * 0.9]); } S(0.06, INK, [0, 0.66, 0.35], [0.9, 1.2, 0.5]); C(0.27, 0.27, 0.03, "#2b2140", [0, 1.1, 0]); C(0.18, 0.18, 0.24, "#2b2140", [0, 1.23, 0]); C(0.185, 0.185, 0.06, RED, [0, 1.15, 0]); }, // ma đội mũ chóp kiểu Anh
+  cauldron() { S(0.46, "#3b3550", [0, 0.42, 0], [1, 0.85, 1]); T(0.36, 0.06, "#4d456b", [0, 0.72, 0], [PI / 2, 0, 0]); C(0.33, 0.33, 0.04, "#8fe36b", [0, 0.7, 0], [], 22); for (const [x, z, r] of [[-0.12, 0.05, 0.08], [0.1, -0.08, 0.06], [0.08, 0.14, 0.05]]) S(r, "#b8f58f", [x, 0.73, z]); for (let k = 0; k < 3; k++) P(0.05, 0.12, "#2b2140", [Math.cos(k * 2.09) * 0.3, 0.07, Math.sin(k * 2.09) * 0.3]); for (const s of [-1, 1]) T(0.09, 0.025, GOLD, [s * 0.47, 0.5, 0], [0, PI / 2, 0]); },
+  tomato() { S(0.4, "#e8453c", [0, 0.36, 0], [1, 0.86, 1]); star(0.2, "#4f9f4a", [0, 0.72, 0], [PI / 2, 0, 0], 0.05); P(0.03, 0.08, "#4f9f4a", [0, 0.77, 0]); },
+  carrot() { C(0.22, 0.03, 0.8, "#ff8f33", [0, 0.42, 0], [], 14); for (const s of [-1, 0, 1]) P(0.05, 0.26, "#5cb450", [s * 0.09, 0.98, 0], [0, 0, -s * 0.4]); },
+  cheese() { C(0.52, 0.52, 0.4, "#ffd04d", [0, 0.2, 0], [0, 0, 0], 3); for (const [x, y, z] of [[-0.1, 0.24, 0.28], [0.14, 0.14, 0.27], [0.08, 0.4, 0]]) S(0.08, "#e0a52c", [x, y, z]); },
+  egg() { S(0.32, "#fff1d6", [0, 0.42, 0], [1, 1.3, 1]); },
+  eggplant() { S(0.26, "#7a4fc0", [0, 0.3, 0], [1, 1.1, 1]); C(0.15, 0.24, 0.4, "#7a4fc0", [0, 0.58, 0]); C(0.06, 0.18, 0.12, "#4f9f4a", [0, 0.82, 0]); P(0.035, 0.1, "#4f9f4a", [0, 0.92, 0]); },
+  shroom() { C(0.12, 0.16, 0.4, CREAM, [0, 0.2, 0]); put(new THREE.SphereGeometry(0.4, 18, 8, 0, 2 * PI, 0, PI / 2), "#4fa8e0", [0, 0.38, 0]); for (const [x, y, z] of [[0, 0.76, 0], [0.22, 0.62, 0.22], [-0.24, 0.6, 0.18]]) S(0.07, WHITE, [x, y, z]); },
+  bat() { S(0.16, "#5b4a86", [0, 0.5, 0], [1, 1.15, 1]); for (const s of [-1, 1]) { C(0.005, 0.05, 0.14, "#5b4a86", [s * 0.08, 0.7, 0], [0, 0, -s * 0.2], 6); S(0.035, "#ffe14d", [s * 0.06, 0.55, 0.14]); for (const [x, y, h, r] of [[0.28, 0.55, 0.36, 0.9], [0.46, 0.5, 0.32, 0.4], [0.2, 0.44, 0.26, 1.2]]) S(0.2, "#443469", [s * x, y, -0.02], [1, h * 1.4, 0.16], [0, 0, s * (r - 0.6)]); } },
+  // ---- đồ của mini game Trung Cổ
+  tart(crust = "#d9954f", jam = "#c8203c") { C(0.5, 0.38, 0.24, crust, [0, 0.12, 0], [], 16); C(0.4, 0.4, 0.04, jam, [0, 0.24, 0], [], 20); T(0.44, 0.07, crust, [0, 0.24, 0], [PI / 2, 0, 0]); for (const s of [-0.15, 0.15]) { R(0.78, 0.05, 0.07, crust, [0, 0.27, s]); R(0.07, 0.05, 0.78, crust, [s, 0.28, 0]); } },
+  butt() { for (const s of [-1, 1]) P(0.04, 0.9, BEAM, [s * 0.26, 0.5, -0.12], [0.15, 0, -s * 0.12]); ["#f4eee0", "#2f3440", "#4a86c8", "#d6333a", GOLD].forEach((c, k) => C(0.5 - k * 0.1, 0.5 - k * 0.1, 0.1 + k * 0.02, c, [0, 0.64, 0], [PI / 2, 0, 0], 26)); },
+  apple() { P(0.04, 0.45, BEAM, [0, 0.28, 0]); R(0.3, 0.05, 0.3, WOOD, [0, 0.55, 0]); S(0.27, GOLD, [0, 0.82, 0], [1, 0.92, 1]); P(0.02, 0.08, BEAM, [0, 1.1, 0]); S(0.08, "#5c9a4a", [0.09, 1.1, 0], [1.3, 0.4, 0.7]); },
+  sheriff() { C(0.2, 0.36, 0.6, "#4a2f5e", [0, 0.3, 0]); for (const s of [-1, 1]) P(0.07, 0.3, "#3a2449", [s * 0.27, 0.42, 0.05], [0, 0, s * 0.35]); star(0.11, GOLD, [0.08, 0.42, 0.26]); S(0.2, "#f0c8a0", [0, 0.74, 0]); R(0.2, 0.05, 0.05, INK, [0, 0.7, 0.19]); for (const s of [-1, 1]) S(0.028, INK, [s * 0.07, 0.79, 0.18]); C(0.3, 0.3, 0.04, "#2b2140", [0, 0.88, 0]); C(0.15, 0.19, 0.16, "#2b2140", [0, 0.97, 0]); P(0.03, 0.22, "#d6333a", [0.17, 1.05, -0.03], [0, 0, -0.5]); },
+  dart() { C(0.025, 0.025, 0.9, "#e9d3a6", [0, 0.1, 0], [PI / 2, 0, 0], 6); C(0.005, 0.07, 0.18, STEEL, [0, 0.1, -0.52], [-PI / 2, 0, 0], 6); for (const s of [0, 1]) R(s ? 0.02 : 0.2, s ? 0.2 : 0.02, 0.2, "#d6333a", [0, 0.1, 0.4]); },
+  hobby() { P(0.04, 1, BEAM, [0, 0.36, -0.1], [1.15, 0, 0]); C(0.12, 0.12, 0.06, WOOD, [0, 0.12, -0.6], [0, 0, PI / 2]); S(0.17, "#a8754a", [0, 0.74, 0.42], [0.8, 1.25, 1]); S(0.12, "#c8955f", [0, 0.68, 0.64], [0.85, 0.85, 1.3]); for (const s of [-1, 1]) { C(0.005, 0.05, 0.14, "#a8754a", [s * 0.08, 0.98, 0.4], [], 6); S(0.03, INK, [s * 0.13, 0.8, 0.5]); } for (let k = 0; k < 5; k++) S(0.08, "#3b2a22", [0, 0.96 - k * 0.1, 0.3 - k * 0.035]); T(0.13, 0.025, RED, [0, 0.68, 0.58], [0.2, 0, 0]); },
+  lamp() { C(0.16, 0.2, 0.08, INK, [0, 0.04, 0], [], 8); C(0.035, 0.055, 0.8, "#3b3550", [0, 0.46, 0], [], 8); C(0.08, 0.08, 0.04, "#3b3550", [0, 0.24, 0], [], 8); P(0.018, 0.26, "#3b3550", [0, 0.78, 0], [0, 0, PI / 2]); C(0.12, 0.07, 0.2, "#ffe08a", [0, 0.95, 0], [0, PI / 4, 0], 4); C(0.02, 0.16, 0.1, "#3b3550", [0, 1.1, 0], [0, PI / 4, 0], 4); S(0.025, "#3b3550", [0, 1.17, 0]); }, // đèn khí London
+  tomb() { R(0.7, 0.1, 0.4, "#7f8a8c", [0, 0.05, 0]); R(0.52, 0.56, 0.16, "#a3adb5", [0, 0.36, 0]); C(0.26, 0.26, 0.16, "#a3adb5", [0, 0.62, 0], [PI / 2, 0, 0]); R(0.05, 0.28, 0.03, "#6d7780", [0, 0.58, 0.09]); R(0.18, 0.05, 0.03, "#6d7780", [0, 0.63, 0.09]); for (const s of [-1, 1]) S(0.09, GREEN, [s * 0.26, 0.1, 0.16], [1, 0.6, 1]); },
+  phonebox() { R(0.46, 0.08, 0.46, "#8e1f24", [0, 0.04, 0]); R(0.42, 1, 0.42, "#d6333a", [0, 0.56, 0]); R(0.46, 0.12, 0.46, "#d6333a", [0, 1.06, 0]); S(0.22, "#d6333a", [0, 1.1, 0], [1, 0.35, 1]); R(0.32, 0.07, 0.47, CREAM, [0, 1.05, 0]); for (const x of [-0.1, 0.02, 0.12]) for (let k = 0; k < 4; k++) R(0.09, 0.14, 0.43, GLASS, [x, 0.3 + k * 0.18, 0]); for (let k = 0; k < 4; k++) R(0.43, 0.14, 0.26, GLASS, [0, 0.3 + k * 0.18, 0]); },
+  deadtree() { const c = "#5d4a55"; C(0.06, 0.12, 0.6, c, [0, 0.3, 0], [], 7); for (const [x, y, len, z, turn] of [[-0.14, 0.72, 0.36, 0.6, 0], [0.16, 0.76, 0.4, -0.65, 0.5], [0.02, 0.86, 0.42, 0.05, 0], [-0.34, 0.92, 0.2, 1.1, 0], [-0.24, 1, 0.2, 0.1, 0], [0.38, 0.98, 0.22, -1.1, 0], [0.24, 1.06, 0.2, -0.1, 0], [0.1, 0.62, 0.22, -1.2, 0]]) P(0.032, len, c, [x, y, turn * 0.1], [turn * 0.3, 0, z]); },
   // ---- công trình
   tower(c, c2 = c) { for (const x of [-1, 1]) for (const z of [-1, 1]) P(0.05, 0.42, c, [x * 0.21, 0.25, z * 0.21], [z * -0.35, 0, x * 0.35]); R(0.42, 0.07, 0.42, c2, [0, 0.5, 0]); C(0.06, 0.2, 0.48, c, [0, 0.75, 0], [0, PI / 4, 0], 4); R(0.22, 0.06, 0.22, c2, [0, 0.98, 0]); C(0.015, 0.06, 0.34, c, [0, 1.16, 0], [], 8); S(0.04, c2, [0, 1.35, 0]); },
   clock() { R(0.36, 1, 0.36, "#e2b878", [0, 0.5, 0]); R(0.42, 0.34, 0.42, "#f0cf95", [0, 1, 0]); for (const [x, z, r] of [[0, 0.22, 0], [0.22, 0, PI / 2]]) { C(0.13, 0.13, 0.04, WHITE, [x, 1, z], [PI / 2, 0, r]); } R(0.02, 0.1, 0.02, INK, [0, 1.03, 0.25]); R(0.07, 0.02, 0.02, INK, [0.03, 1, 0.25]); C(0.01, 0.3, 0.42, "#6b8f86", [0, 1.38, 0], [0, PI / 4, 0], 4); for (const y of [0.2, 0.45, 0.7]) R(0.2, 0.12, 0.38, "#c79a5c", [0, y, 0]); },
@@ -287,6 +395,11 @@ function money() { S(0.42, "#d9a066", [0, 0.4, 0], [1, 0.95, 0.95]); C(0.2, 0.3,
 
 /** Thành phố -> công trình của nó. */
 const CITY = {
+  "Grimsby": ["stall", "#4aa6c8"], "Dover": ["ship"], "Cornwall": ["lighthouse"], "Stratford": ["temple"], "Greenwich": ["belfry"], "Hampton": ["palace", "#f0dcc0", "#8a4b5e"],
+  "Bến York": ["coach"], "Bến Bristol": ["coach"], "Bến King's Cross": ["coach"], "Bến Carlisle": ["coach"], "Thames": ["trough"], park: ["inn"],
+  "Dorset": ["cottage", "#f2ead8", "#7a5a44"], "Westminster": ["spires"], "Suffolk": ["wheat"], "Kent": ["mill"], "Somerset": ["barn"], "Sherwood": ["lumber"], "Newcastle": ["kiln"], "Nottingham": ["lodge"], "Bath": ["well"], "Birmingham": ["feast"], "Yorkshire": ["bakery"], "Sheffield": ["forge"], "Glastonbury": ["potions"], "Manchester": ["tailor"],
+  "Scarborough": ["stall"], "Norfolk": ["granary"], "Canterbury": ["chapel"], "Whitby": ["abbey"], "Cambridge": ["shelves"], "Durham": ["watch"], "Hastings": ["tents"], "Winchester": ["arms"], "Tower Hill": ["castle", "#b9b4ac", "#6a7896"], "Lincoln": ["hoard"], "Windsor": ["keep"],
+  cottageBlue: ["cottage", "#f2ead8", "#5d6f9c"], cottageGreen: ["cottage", "#ffe6c0", "#5f8f5a"], stallBlue: ["stall", "#5a9df0"], stallGold: ["stall", "#ffb83d"], bannerBlue: ["banner", "blue"], roseWhite: ["rose", "#fff4ea"], roseGold: ["rose", "#ffd04d"], tartGold: ["tart", "#ffd04d", "#ff8f33"],
   Paris: ["tower", "#a98262", "#c9a27e"], London: ["clock"], Rome: ["colosseum"], Venice: ["boat"], Madrid: ["palace", "#f6e3c0", "#e0705a"], Barcelona: ["spires"], Lisbon: ["rows", "#ffd66b", "#8fd0f0", "#ffb0a0"], Berlin: ["needle", "#dfe5ee", "#8c97a8"],
   Vienna: ["palace", "#ffe9a8", "#6fb59a"], Prague: ["castle", "#f3dfc0", "#e0705a"], Amsterdam: ["mill"], Athens: ["temple"], Istanbul: ["mosque", "#e4ecf2", "#7fa9c9"], Moscow: ["onion"], Stockholm: ["rows", "#f0866a", "#ffce6b", "#f5a36c"], Oslo: ["mountain", "#8fa5bd", WHITE],
   Zurich: ["mountain", "#7fb58a", WHITE], Dublin: ["castle", "#b9c4c0", "#5fb07a"], Cairo: ["pyramid"], Marrakesh: ["mosque", "#eeb482", "#d9774f"], "Cape Town": ["mesa"], Nairobi: ["acacia"], Dubai: ["burj"], Mumbai: ["mosque", "#fffaf0", "#f3e6d0"], Bangkok: ["stupa"],
@@ -303,48 +416,66 @@ function bake(root) {
   const parts = { position: [], normal: [], color: [] };
   root.traverse((m) => {
     if (!m.isMesh) return;
-    const q = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry, { r, g, b } = m.material.color;
+    const q = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry, { r, g, b } = m.material.color, own = q.attributes.color;
     q.applyMatrix4(m.matrixWorld);
     for (const k of ["position", "normal"]) for (const v of q.attributes[k].array) parts[k].push(v);
-    for (let n = q.attributes.position.count; n--; ) parts.color.push(r, g, b);
+    for (let n = 0; n < q.attributes.position.count; n++) own ? parts.color.push(own.getX(n), own.getY(n), own.getZ(n)) : parts.color.push(r, g, b);
   });
   const out = new THREE.BufferGeometry();
   for (const k in parts) out.setAttribute(k, new THREE.Float32BufferAttribute(parts[k], 3));
   return out;
 }
 
+/** Khối hình dùng chung giữa nhiều vật và nhiều bàn: dispose() trong client.js phải chừa ra, xóa rồi dùng lại ngay thì three.js không nạp lại kịp và vật biến mất. */
+export const share = (geometry) => { geometry.userData.shared = true; return geometry; };
+const shareAll = (scene) => { scene.traverse((m) => m.geometry && share(m.geometry)); return scene; };
 const cache = new Map();
-/** Khối hình của một món (khóa của ô, vật phẩm hoặc tên thành phố), đáy ở y = 0, vừa trong khung rộng 1.15 cao 1.2. */
-export function propGeometry(key) {
-  if (cache.has(key)) return cache.get(key);
+/** Khối hình của một món (khóa của ô, vật phẩm hoặc tên thành phố), đáy ở y = 0, vừa trong khung rộng 1.15 cao 1.2. low: bản ít mặt. */
+export function propGeometry(key, low = false) {
+  const id = low ? `${key}~` : key;
+  if (cache.has(id)) return cache.get(id);
   const [name, ...args] = CITY[key] ?? [key], root = new THREE.Group();
   g = new THREE.Group();
   root.add(g);
-  THINGS[name](...args);
+  rough = low;
+  try { THINGS[name](...args); } finally { rough = false; }
   const out = bake(root);
   out.computeBoundingBox();
   const { min, max } = out.boundingBox, k = Math.min(1.15 / Math.max(max.x - min.x, max.z - min.z), 1.2 / (max.y - min.y));
   out.translate(-(min.x + max.x) / 2, -min.y, -(min.z + max.z) / 2).scale(k, k, k);
-  cache.set(key, out);
+  cache.set(id, share(out));
   return out;
 }
-export const PROP_KEYS = [...Object.keys(CITY), "go", "chance", "tax", "jail", "arena", "gojail", "ladder", "slide", "life", "job", "station", "gift", "hole", "bag", "thief", "swap", "freeze", "meteor", "back", "landswap", "rich", "revolution", "salary", "award", "crown", "rocket", "punch", "magnet", "ice", "hammer", "mine", "boost", "shield"];
 
 /* ---- cảnh vật: bộ Platformer Kit và cờ caro của Racing Kit (race-flag) của Kenney (kenney.nl, CC0) trong thư mục kit/ ---- */
 const KIT = ["block-grass-overhang-large", "block-grass-overhang-large-tall", "block-snow-overhang-large-tall", "tree", "tree-pine", "tree-pine-small", "tree-snow", "tree-pine-snow", "tree-pine-snow-small",
   "flowers", "flowers-tall", "mushrooms", "rocks", "chest", "star",
   "block-grass-large", "block-snow-large", "platform", "crate", "brick", "hedge", "fence-straight", "spring", "bomb", "coin-gold", "jewel", "pipe", "flag", "crate-item", "grass", "plant", "race-flag"];
-const kit = {};
+const kit = {}, dungeon = {};
 let purple; // bảng màu thứ hai của bộ: cỏ và lá xanh thành tím
 export async function loadKit() {
   const loader = new GLTFLoader(), [variation] = await Promise.all([
     new THREE.TextureLoader().loadAsync("kit/Textures/variation-a.png"),
-    ...KIT.map(async (name) => (kit[name] = (await loader.loadAsync(`kit/${name}.glb`)).scene)),
+    loader.loadAsync("kit/dungeon.glb").then(({ scene }) => scene.traverse((m) => { if (m.isMesh) dungeon[m.name] = m.geometry; })),
+    ...KIT.map(async (name) => (kit[name] = shareAll((await loader.loadAsync(`kit/${name}.glb`)).scene))),
   ]);
   variation.flipY = false; // ảnh của glTF không lật
   variation.colorSpace = THREE.SRGBColorSpace;
   purple = variation;
 }
+/** Nhân vật cử động của bàn Trung Cổ (KayKit Adventurers, Skeletons; rồng của Quaternius). moves: động tác dùng chung cho mọi bộ xương. */
+const CAST = ["knight", "mage", "barbarian", "ranger", "rogue", "bones", "minion", "lich", "dragon", "moves"], cast = {};
+export const moves = [];
+export async function loadCast() {
+  const loader = new GLTFLoader();
+  await Promise.all(CAST.map(async (name) => { const { scene, animations } = await loader.loadAsync(`kit/cast/${name}.glb`); cast[name] = shareAll(scene); moves.push(...animations); }));
+}
+export function castBody(name) {
+  const body = clone(cast[name]);
+  body.traverse((m) => { if (m.isMesh) m.castShadow = true; });
+  return body;
+}
+export const kitTone = new THREE.Color("#ffffff"); // nhuộm mọi khối placeKit đặt xuống; bàn Trung Cổ dùng để cỏ cây xỉn đi
 /** Đặt một món ở nhiều chỗ, mỗi chỗ là [x, y, z, cỡ (một số hoặc [x, y, z]), góc xoay], vẽ gộp một lần. Trả về các khối đã đặt. */
 export function placeKit(name, spots, parent, tinted) {
   const placed = [];
@@ -354,6 +485,7 @@ export function placeKit(name, spots, parent, tinted) {
     if (!part.isMesh) return;
     const material = part.material.clone(), m = new THREE.InstancedMesh(part.geometry, material, spots.length), o = new THREE.Object3D();
     if (tinted) material.map = purple;
+    material.color.multiply(kitTone);
     spots.forEach(([x, y, z, size = 1, turn = 0], i) => {
       o.position.set(x, y, z);
       o.rotation.y = turn;

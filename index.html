@@ -3,39 +3,46 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cờ Tỷ Phú Đại Chiến</title>
+<title>Chaos Chess</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
 <style>
 :root { --ink: #5b4636; --paper: #fffaf0; --accent: #e8603c; --line: #f5e3c8; }
+/* Trỏ chuột vẽ sẵn: --tro bình thường, --nut khi chỉ vào thứ bấm được. Giữ 32px, to hơn thì sát mép cửa sổ trình duyệt trả về trỏ thường. */
+:root { --tro: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 40 40' stroke-linejoin='round'%3E%3Cpath d='M4 4V31L11.5 24.8L16.8 35L23.4 31.8L18 21.8L28 20.6Z' fill='%23e8603c' stroke='%23fffaf0' stroke-width='3'/%3E%3C/svg%3E") 3 3;
+  --nut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 40 40' stroke-linejoin='round'%3E%3Cpath d='M27 5L31 2M30 11H36M14 3V1' stroke='%23e8603c' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M4 4V31L11.5 24.8L16.8 35L23.4 31.8L18 21.8L28 20.6Z' fill='%23ffc93d' stroke='%235b4636' stroke-width='3'/%3E%3C/svg%3E") 3 3; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+body { user-select: none; cursor: var(--tro), default; caret-color: transparent; } /* bấm vào chữ không bôi đen, không hiện vạch nháy; ô nhập thì vẫn có */
+input { user-select: text; } input:is([type=text], [type=password]):not([readonly]) { cursor: text; caret-color: auto; }
 body { margin: 0; height: 100vh; overflow: hidden; background: #a5dff0; color: var(--ink); font: 500 16px/1.35 "Baloo 2", system-ui, sans-serif; }
 canvas#view { position: fixed; inset: 0; }
+#pad:not([hidden]) { position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%); width: min(760px, 94vw, 128vh); pointer-events: none; }
 h1, h2, p { margin: 0; }
 h1 { font-size: 34px; line-height: 1.05; font-weight: 800; }
 h2 { font-size: 26px; line-height: 1.1; font-weight: 800; }
 .panel { background: var(--paper); border-radius: 26px; padding: 18px 20px; border: 4px solid #fff; box-shadow: 0 6px 0 #5b463626; }
 button, input, select { font: inherit; color: inherit; }
-button { white-space: nowrap; border: 0; border-radius: 18px; padding: 10px 18px; font-weight: 700; background: var(--line); cursor: pointer; }
+a, select, input:not([readonly]) { cursor: var(--nut), pointer; }
+button { white-space: nowrap; border: 0; border-radius: 18px; padding: 10px 18px; font-weight: 700; background: var(--line); cursor: var(--nut), pointer; }
 button { box-shadow: 0 3px 0 #5b463633; touch-action: manipulation; user-select: none; transition: translate .09s, filter .09s; }
 @media (hover: hover) { button:not(:disabled, [aria-disabled=true]):hover { filter: brightness(1.07); translate: 0 -1px; } }
 button:not(:disabled, [aria-disabled=true]):is(:active, .down) { translate: 0 3px; box-shadow: none !important; filter: brightness(.92); transition: none; } /* lún xuống ngay, nhả ra mới nảy từ từ */
 button.main { background: var(--accent); color: #fff; font-size: 19px; box-shadow: 0 4px 0 #b8431f; }
-button:disabled { opacity: .5; cursor: default; }
+button:disabled { opacity: .5; cursor: var(--tro), default; }
 :focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
 input[type=text], select { width: 100%; border: 2px solid var(--line); border-radius: 12px; padding: 8px 12px; background: #fff; }
 
 #join { position: fixed; inset: 0; padding: 20px; display: grid; grid-template-columns: minmax(0, 480px) minmax(0, 1fr); gap: 20px; pointer-events: none; }
 #join > * { pointer-events: auto; min-width: 0; }
-#roster { display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 12px; min-height: 0; max-height: 100%; align-self: start; }
+#roster { display: grid; grid-template-rows: auto auto auto minmax(0, 1fr); gap: 12px; min-height: 0; max-height: 100%; align-self: start; }
 #room { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-height: 32px; }
 #room .face { width: 32px; height: 32px; border-width: 2px; }
+#room button { padding: 0; border-radius: 50%; background: none; box-shadow: none; line-height: 0; }
 #chars { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; align-content: start; overflow: auto; padding: 4px; margin: -4px; }
 #chars button { padding: 4px 2px 6px; line-height: 1.1; font-size: 14px; min-width: 0; border-radius: 20px; background: linear-gradient(#fff, #fbeed6); box-shadow: 0 3px 0 #5b463626; transition: transform .12s; }
 #chars button:hover { transform: translateY(-3px); }
 #chars img { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; }
-#chars .plus { display: grid; place-items: center; width: 100%; aspect-ratio: 1; font-size: 44px; color: var(--accent); }
 #chars button[aria-pressed=true] { background: linear-gradient(#ffe9c4, #ffc977); box-shadow: 0 0 0 4px var(--accent); }
 #looks { align-self: end; justify-self: center; width: min(560px, 100%); display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 #looks .name { display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: center; }
@@ -54,27 +61,76 @@ input[type=text], select { width: 100%; border: 2px solid var(--line); border-ra
 .wear button { flex: none; width: 41px; height: 41px; padding: 0; border-radius: 14px; background: linear-gradient(#fff, #fbeed6); box-shadow: 0 2px 0 #5b463626; color: #b8a48f; }
 .wear .pic { width: 36px; height: 36px; vertical-align: middle; }
 .wear button[aria-pressed=true] { background: #ffd48a; box-shadow: 0 0 0 3px var(--accent); }
+#join.castle :is(#chars, .pet), #join:not(.castle) #cast { display: none; } /* bàn Trung Cổ chọn vai thay cho con vật */
+.boos { width: 100%; } .boos > div { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 58px); gap: 5px; } .boos .hint { margin: 3px 0 0; font-size: 13px; }
+#me .boos button { padding: 0; aspect-ratio: 1; min-width: 0; border-radius: 14px; background: linear-gradient(#fff, #e6ecff); box-shadow: 0 2px 0 #5b463626; font-size: 22px; font-weight: 800; color: #9aa3c7; overflow: hidden; }
+#me .boos button[aria-pressed=true] { box-shadow: 0 0 0 3px var(--accent); } #me .boos button[aria-disabled=true] { background: var(--line); }
+.boos img { display: block; width: 100%; }
+#cast button[aria-pressed=true] { --c: var(--accent); }
 #looks .go { display: flex; gap: 10px; }
+#join.gated > * { visibility: hidden; }
+#gate { position: fixed; left: 40px; top: 50%; transform: translateY(-50%); width: min(420px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow: auto; display: grid; gap: 8px; }
+#gate label { font-weight: 700; margin-top: 4px; }
+#gate input { width: 100%; border: 2px solid var(--line); border-radius: 12px; padding: 9px 12px; background: #fff; }
+#gate .go { display: grid; grid-template-columns: 1.3fr 1fr; gap: 10px; }
+#gate:not([hidden]) ~ #menu { visibility: hidden; }
+#denied { color: #b3261e; font-weight: 700; min-height: 1.35em; }
+#me { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; padding: 8px 12px; border-radius: 18px; background: #fff; border: 3px solid var(--line); }
+#me .who { flex: 1; min-width: 0; display: grid; justify-items: start; gap: 1px; }
+#me .who b { font-size: 21px; line-height: 1.1; white-space: nowrap; }
+#me .who button { padding: 2px 10px; font-size: 13px; box-shadow: none; }
+#me .shoot { position: relative; padding: 20px 14px 0; background: none; box-shadow: none; display: grid; justify-items: center; gap: 13px; }
+#me .shoot .face { width: 66px; height: 66px; }
+#me .shoot > span:last-child { font-size: 13px; padding: 1px 9px; border-radius: 10px; background: var(--line); }
+.frames { width: 100%; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; }
+#me .frames button { padding: 2px; border-radius: 12px; background: none; box-shadow: none; }
+.frames img { display: block; width: 116%; margin: -8%; }
+#me .frames button[aria-pressed=true] { background: #ffd48a; }
+.frames button[aria-disabled=true] img { opacity: .5; }
+#me button { padding: 6px 12px; font-size: 15px; }
+#me .stats { display: flex; flex-wrap: wrap; gap: 2px 11px; font-size: 13.5px; }
+#name:disabled { opacity: .7; }
+#dices { flex-wrap: wrap; }
+#dices img { width: 31px; height: 31px; border-radius: 8px; vertical-align: middle; }
+#looks .line > b:has(+ #dices) { width: auto; }
+#rolled { position: fixed; right: 17.5vh; bottom: 31vh; transform: translateX(50%); z-index: 3; pointer-events: none; display: grid; justify-items: center; min-width: 92px; padding: 5px 14px 7px; border-radius: 20px; background: var(--paper); border: 3px solid var(--c); box-shadow: 0 4px 0 #5b463633; line-height: 1.1; text-align: center; }
+#rolled small { max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+#rolled .sum { font-size: 34px; font-weight: 800; animation: rise .3s cubic-bezier(.3, 1.6, .5, 1); }
+#rolled img { width: 24px; height: 24px; border-radius: 6px; margin: 1px 2px; vertical-align: middle; box-shadow: 0 1px 2px #5b463660; }
+#rolled em { font-style: normal; font-weight: 800; color: #b8431f; }
+#rolled.pair { background: #ffe9a8; }
 #looks .go .main { flex: 1; }
 .pic { width: 1.5em; height: 1.5em; object-fit: contain; vertical-align: -.42em; }
-#join:not([hidden]) ~ :is(#chatBtn, #chat, .say, #twistNow, #flip, #ticker, #econ, #players, #deeds, #top, #bag, #card, #visit, #action, #count, #log, #pause) { display: none !important; } /* ván đang chơi dở thì không đè lên màn vào phòng */
+#join:not([hidden]) ~ :is(#rolled, #chatBtn, #chat, .say, #twistNow, #flip, #ticker, #econ, #recent, #players, #deeds, #top, #bag, #card, #visit, #action, #count, #log, #pause) { display: none !important; } /* ván đang chơi dở thì không đè lên màn vào phòng */
 .hint { font-size: 14px; color: #7d6756; font-weight: 500; }
 #error:empty { display: none; }
 #error { color: #b3261e; font-weight: 700; }
 
-#players { position: fixed; left: 12px; top: 12px; display: grid; gap: 8px; width: 226px; }
+#players { position: fixed; left: 12px; top: 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; width: 226px; }
+@media (min-width: 801px) { #players:has(.goals) { width: 282px; } } /* có mốc gia đình, bộ màu và tên bạn đời thì cần rộng hơn */
 .pl { display: flex; align-items: center; gap: 8px; background: var(--paper); border-radius: 30px; padding: 4px 16px 4px 4px; border: 3px solid #fff; box-shadow: 0 4px 0 #5b463626; line-height: 1.2; }
 .info { flex: 1; min-width: 0; }
 .face { flex: none; display: inline-grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--c); border: 3px solid #fff; overflow: hidden; }
 .face img { width: 112%; height: 112%; object-fit: contain; }
+.face.shot img:not(.frame) { width: 100%; height: 100%; object-fit: cover; }
+.face.framed { position: relative; overflow: visible; border-color: var(--c); }
+.face.framed img:not(.frame) { width: 100%; height: 100%; border-radius: 50%; }
+.face .frame { position: absolute; left: 50%; top: 50%; width: calc(167% + 10px); height: calc(167% + 10px); max-width: none; transform: translate(-50%, -50%); pointer-events: none; }
 .pl.turn { border-color: var(--c); translate: 10px 0; }
 .pl.off { opacity: .6; }
-.pl b { overflow: hidden; text-overflow: ellipsis; }
+.pl b { display: flex; align-items: center; gap: 3px; min-width: 0; }
+.pl b > :not(.nm), .pl .money { flex: none; }
+.nm { min-width: 0; flex: 0 40 auto; overflow: hidden; text-overflow: ellipsis; white-space: pre; }
+.nm + .nm { flex-shrink: 1; margin-left: -3px; }
+.duo { display: flex; min-width: 0; gap: 3px; }
+.pl .goals .lord { margin-left: auto; }
 .pl .row { display: flex; justify-content: space-between; gap: 8px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .pl .money { font-weight: 800; }
 .pl .hint { font-size: 13px; }
 .owe { font-size: 12px; font-weight: 800; color: #b3261e; white-space: nowrap; letter-spacing: -.2px; }
-#action td .face { vertical-align: middle; }
+#action td .face { vertical-align: middle; } #action td .face.framed { margin-right: 10px; }
+:is(#action, #card) .bet { background: #ffe0dc; border-radius: 12px; padding: 4px 12px; justify-self: center; text-align: center; }
+:is(#action, #card) .bet > * { display: block; }
 .owe.late { background: #b3261e; color: #fff; border-radius: 8px; padding: 0 7px; justify-self: start; }
 .pl .hint .pic { width: 23px; height: 23px; margin: -4px 0 -4px 1px; }
 
@@ -129,10 +185,12 @@ input[type=text], select { width: 100%; border: 2px solid var(--line); border-ra
 .binds button { display: flex; justify-content: space-between; align-items: center; padding: 5px 6px 5px 12px; font-size: 14px; }
 .binds kbd { font: 800 14px "Baloo 2", sans-serif; min-width: 34px; padding: 3px 8px; text-align: center; background: #fff; border-radius: 9px; }
 .binds .wait { background: #ffb938; }
+#cloud { position: fixed; right: 12px; bottom: 6px; width: 210px; height: 20px; border: 0; border-radius: 8px; background: var(--paper); z-index: 3; }
 #fps { position: fixed; left: 50%; bottom: 4px; transform: translateX(-50%); font-size: 12px; padding: 0 8px; border-radius: 8px; background: #ffffffb0; pointer-events: none; z-index: 12; }
 #log { position: fixed; right: 12px; top: 104px; width: 290px; max-height: 44vh; overflow: auto; padding: 10px 14px; font-size: 14px; line-height: 1.3; z-index: 4; }
 #econ { position: fixed; right: 12px; top: 96px; width: 196px; padding: 6px 10px 8px; display: grid; gap: 3px; font-size: 12.5px; line-height: 1.25; border-radius: 22px; }
 #log:not([hidden]) ~ #econ { display: none; } /* nhật ký mở thì nhường chỗ */
+@media (min-width: 801px) { #menu:has(#twist:not([hidden])) ~ #econ { top: 122px; } } /* tình huống kéo dài thì ô góc cao thêm một hàng */
 #econ .head { display: flex; align-items: center; gap: 6px; width: 100%; padding: 0; background: none; box-shadow: none; color: var(--ink); font-size: 14px; text-align: left; }
 #econ .head span { flex: 1; font-weight: 800; }
 #econ .head b { font-size: 19px; line-height: 1; }
@@ -150,14 +208,49 @@ input[type=text], select { width: 100%; border: 2px solid var(--line); border-ra
 @keyframes alarm { to { box-shadow: 0 6px 0 #5b463626, 0 0 0 5px #ff7b6b66; } }
 #action .champ { margin-top: -4px; padding: 3px 12px; border-radius: 12px; background: #ffd34d; font-weight: 800; }
 #econ .law { padding: 1px 7px; border-radius: 9px; background: #7f66bd; color: #fff; font-weight: 700; font-size: 12px; }
+#econ .order { display: flex; align-items: center; gap: 6px; width: 100%; padding: 4px 7px; border-radius: 11px; background: #4b3566; color: #fff; box-shadow: none; font-size: 12px; font-weight: 700; line-height: 1.2; text-align: left; white-space: normal; }
+#econ { grid-template-columns: minmax(0, 1fr); }
+#econ .order .pic { width: 30px; height: 30px; flex: none; }
+#econ .order small { display: block; width: auto; font-size: 11px; font-weight: 600; color: #ffdf9a; }
+#orders { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(860px, 94vw); max-height: 92vh; overflow: auto; z-index: 9; display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 10px; box-shadow: 0 0 0 100vmax #5b463655; }
+#orders[hidden] { display: none; }
+#orders > :is(h2, p, .main) { grid-column: 1 / -1; margin: 0; }
+#orders section { display: grid; gap: 5px; align-content: start; padding: 8px 10px; border-radius: 14px; border-top: 5px solid var(--c); background: #fff6e3; }
+#orders section > :is(button, span) { padding: 6px 10px; border-radius: 10px; font-size: 13.5px; font-weight: 700; line-height: 1.25; text-align: left; white-space: normal; box-shadow: none; }
+#orders section > button { background: #ffe3a6; color: var(--ink); } #orders section > button:not(:disabled):hover { background: #ffb84d; } #orders section > button:disabled { opacity: 1; cursor: var(--tro), default; background: #f3e6cc; }
+#orders section > .no { text-decoration: line-through; opacity: 0.5 !important; } #orders section > .me { background: #4b3566; color: #fff; }
+#econ .law.hot { padding: 4px 8px; background: #b23a2c; }
+.roses { display: flex; gap: 10px; justify-content: center; }
+.roses button { display: grid; justify-items: center; gap: 4px; padding: 10px 14px; }
+.roses .pic { width: 84px; height: 84px; }
+.roses button[aria-pressed=true] { outline: 3px solid var(--c); opacity: 1; }
+.bloom { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; width: 100%; margin-bottom: 20px; font-weight: 700; font-size: 13px; }
+.bloom span { display: grid; justify-items: center; padding: 6px 2px; border-radius: 10px; background: #fff6e3; overflow-wrap: anywhere; }
+.bloom .pic { width: 60px; height: 60px; }
+#econ .law.hot span { display: block; font-weight: 600; }
+.pl .pic.mark { animation: mark 1s ease-in-out infinite alternate; }
+@keyframes mark { to { transform: scale(1.25) rotate(8deg); } }
+@media (prefers-reduced-motion: reduce) { .pl .pic.mark { animation: none; } }
 #econ .share { display: flex; height: 7px; border-radius: 4px; overflow: hidden; background: var(--line); }
+#recent { position: fixed; left: 12px; bottom: 216px; width: 282px; max-height: calc(100vh - 575px); overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; z-index: 3; pointer-events: none; }
+#recent[hidden], #recent.none, #log:not([hidden]) ~ #recent { display: none; }
+#recent ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+#recent li { display: flex; align-items: center; gap: 7px; padding: 3px 10px 3px 4px; border-radius: 17px; border-left: 5px solid var(--c); background: var(--paper); font-size: 13px; line-height: 1.25; font-weight: 600; opacity: .72; }
+#recent li:last-child { opacity: 1; font-weight: 800; box-shadow: 0 4px 0 #5b463633; animation: said .3s ease-out; }
+#recent li span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+#recent li:last-child span { -webkit-line-clamp: 3; }
+#recent .face { flex: none; width: 28px; height: 28px; border-width: 2px; }
+@keyframes said { from { transform: translateX(-24px); opacity: 0; } }
+@media (max-height: 800px) { #recent li:nth-last-child(n+4) { display: none; } }
+@media (max-width: 800px), (max-height: 700px) { #recent { display: none; } } /* hết chỗ thì xem Nhật ký */
+@media (prefers-reduced-motion: reduce) { #recent li:last-child { animation: none; } }
 #log ol { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 5px; }
 #pause { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; background: #5b463655; }
 #pause .panel { display: grid; gap: 10px; justify-items: center; padding: 22px 34px; }
 .invite { display: flex; align-items: center; gap: 8px; }
 .invite span { white-space: nowrap; }
 .invite input { min-width: 0; padding: 6px 10px; font-size: 14px; }
-.pl { cursor: help; }
+.pl { cursor: var(--tro), help; }
 #help { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(520px, 94vw); max-height: 92vh; overflow: auto; z-index: 10; display: grid; gap: 9px; box-shadow: 0 0 0 100vmax #5b463655; }
 #help p b { display: inline-block; margin-right: 6px; padding: 0 10px; border-radius: 10px; background: #ffe3a6; }
 #action.intro { left: auto; right: 24px; top: 50%; bottom: auto; transform: translateY(-50%); width: 360px; }
@@ -170,6 +263,7 @@ input[type=text], select { width: 100%; border: 2px solid var(--line); border-ra
 .keys kbd { display: grid; place-items: center; min-width: 38px; height: 38px; padding: 0 12px; font: 800 16px "Baloo 2", sans-serif; background: #fff; border: 3px solid var(--line); border-radius: 12px; box-shadow: 0 4px 0 var(--line); transition: transform .06s; }
 .wasd kbd { padding: 0; }
 .keys kbd.on { background: #ffb938; border-color: #e8961e; box-shadow: 0 1px 0 #e8961e; transform: translateY(3px); }
+#action .site { border-left: 10px solid var(--c); }
 #action .btns .face { width: 36px; height: 36px; }
 .face.wait { filter: grayscale(1); opacity: .45; }
 #action { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); min-width: 240px; max-width: 440px; padding: 12px 16px; text-align: center; display: grid; gap: 8px; }
@@ -180,19 +274,81 @@ input[type=text], select { width: 100%; border: 2px solid var(--line); border-ra
 .seats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .seat { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 54px; padding: 4px 10px 4px 4px; border-radius: 28px; background: #fff; border: 3px solid var(--c, var(--line)); text-align: left; line-height: 1.15; }
 .seat b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.seat > div { min-width: 0; }
+.seat .peek { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0; border-radius: 24px; background: none; box-shadow: none; font: inherit; color: inherit; text-align: left; line-height: 1.15; }
+.seat .peek > span:last-child { min-width: 0; }
+.seat .peek:hover b { text-decoration: underline; }
+#profile { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(480px, 94vw); max-height: 94vh; overflow: auto; z-index: 9; display: grid; gap: 14px; justify-items: center; background: linear-gradient(var(--c) 96px, var(--paper) 96px); box-shadow: 0 0 0 100vmax #5b463655; }
+#profile .body { width: 100%; display: grid; gap: 8px; justify-items: center; text-align: center; padding-top: 20px; }
+#profile .face { width: 116px; height: 116px; border-width: 5px; margin-bottom: 18px; }
+#profile h2 { margin: 0; font-size: 27px; line-height: 1.1; }
+#profile .rankname { padding: 2px 14px; border-radius: 12px; background: #ffe7a6; color: #8a5600; font-weight: 800; }
+#profile q { font-style: italic; font-size: 17px; overflow-wrap: anywhere; }
+#profile input { width: 100%; text-align: center; font-style: italic; border: 2px dashed var(--line); border-radius: 12px; padding: 7px 10px; background: #fff; }
+#profile .tiles { width: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+#profile .tiles div { flex: 1 0 28%; padding: 6px 4px; border-radius: 14px; background: #fff; border: 2px solid var(--line); font-size: 13px; }
+#profile .tiles b { display: block; font-size: 22px; line-height: 1.1; }
+#profile .with { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 14px; } #profile .with img { width: 26px; border-radius: 6px; }
 .seat .hint { white-space: nowrap; }
 .seat .face { width: 42px; height: 42px; }
+.seat { position: relative; } .seat .hint { overflow: hidden; text-overflow: ellipsis; display: block; } .seat .kick { margin-left: auto; padding: 0; width: 28px; height: 28px; flex: none; border-radius: 50%; box-shadow: none; }
+button.seat.empty { cursor: var(--nut), pointer; font-weight: 700; color: var(--accent); }
 .seat.empty { justify-content: center; border-style: dashed; background: none; padding: 4px; color: #8a7462; }
-.setup { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 14px; }
 .rounds { display: flex; padding: 4px; gap: 3px; border-radius: 20px; background: var(--line); }
 .rounds button { box-shadow: none; background: none; padding: 6px 13px; border-radius: 16px; }
+.modes { width: fit-content; margin: 0 auto; }
+.heroes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.heroes button { display: grid; justify-items: center; gap: 2px; padding: 6px 4px; border-radius: 18px; background: #fff; border: 3px solid var(--c, var(--line)); box-shadow: none; font-size: 14px; }
+.heroes button[aria-pressed=true] { background: color-mix(in srgb, var(--c) 28%, #fff); }
+.heroes button:disabled { opacity: .45; }
+.heroes img { width: 68px; height: 68px; }
+.pl .lord { margin-left: 6px; padding: 0 7px; border-radius: 9px; background: #ffe7a6; font-size: 13px; font-weight: 800; color: #8a5600; } .pl .lord.hot { background: #ff7a4d; color: #fff; }
 .rounds button[aria-pressed=true] { background: #fff; box-shadow: 0 2px 0 #5b463633; }
-.setup .main { padding: 10px 34px; font-size: 22px; }
+#action.lobby .btns { align-items: center; }
+#action.lobby .main { padding: 10px 34px; font-size: 22px; }
+.rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 8px; }
+.rule { display: grid; grid-template-columns: minmax(0, 1fr) 34px 116px 34px; align-items: center; gap: 4px; padding: 5px 6px 5px 14px; border-radius: 20px; background: #fff; border: 3px solid var(--line); text-align: left; font-size: 15px; line-height: 1.15; }
+.rule b { text-align: center; }
+.rule button { padding: 2px 0; font-size: 20px; }
+.rule.new { border-color: #ffb300; background: #fff6dc; }
 .drills { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 7px; }
 .drills button { padding: 7px 6px; font-size: 14px; background: var(--c); overflow: hidden; text-overflow: ellipsis; }
-#action.over { left: auto; right: 24px; top: 50%; bottom: auto; transform: translateY(-50%); width: 400px; gap: 10px; padding: 18px; }
-#action.over h2 { font-size: 28px; }
+#action.over { left: auto; right: 24px; top: 50%; bottom: auto; transform: translateY(-50%); width: 460px; max-height: calc(100vh - 32px); overflow: hidden auto; gap: 9px; padding: 0 18px 18px; align-content: start; }
+#action.over > * { flex: none; }
+#action.over > .btns { position: sticky; bottom: 2px; z-index: 1; } /* màn thấp phải cuộn thì nút vẫn ở đó */
+.king { align-self: stretch; margin: 0 -18px 2px; padding: 12px 18px 14px; display: grid; justify-items: center; gap: 2px; text-align: center; background: repeating-conic-gradient(from 0deg at 50% 130%, #ffd34d 0 9deg, #ffc62e 0 18deg); border-bottom: 4px solid #ffb300; }
+.king .pic { width: 66px; height: 66px; margin: -4px 0 -8px; filter: drop-shadow(0 4px 2px #5b463650); animation: crowned .7s .2s cubic-bezier(.3, 1.6, .5, 1) backwards; }
+#action.over .king h2 { margin: 0; font-size: 30px; }
+.king p { margin: 0; padding: 1px 14px; border-radius: 12px; background: #fffaf0; font-weight: 800; font-size: 15px; }
+@keyframes crowned { from { opacity: 0; transform: translateY(-50px) rotate(-25deg); } }
+#action.over h3 { align-self: stretch; margin: 2px 0 -3px; font-size: 16px; text-align: center; }
+.honors { align-self: stretch; display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.honors > div { display: grid; grid-template-columns: 50px minmax(0, 1fr); align-items: center; gap: 8px; padding: 5px 8px 5px 6px; border-radius: 18px; background: #fff; border-left: 6px solid var(--p); text-align: left; animation: rise .45s cubic-bezier(.3, 1.5, .5, 1) backwards; }
+.honors > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.honors b { display: block; font-size: 14.5px; line-height: 1.15; }
+.honors div div > span { display: flex; align-items: center; gap: 5px; font-size: 13px; white-space: nowrap; }
+.honors .face { width: 20px; height: 20px; border-width: 2px; flex: none; } .honors .face.framed { margin: 5px 4px 1px; }
+.medal { position: relative; display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; background: radial-gradient(#fffbe8, #ffdf8c); box-shadow: inset 0 0 0 3px #d99a1c, 0 2px 0 #5b463633; }
+.medal .pic { width: 40px; height: 40px; }
+.medal.k1 { background: radial-gradient(#f2fbff, #9fd0ff); box-shadow: inset 0 0 0 3px #3f7fd1, 0 2px 0 #5b463633; }
+.medal.k2 { background: radial-gradient(#fff3ec, #ff9d7d); box-shadow: inset 0 0 0 3px #d3402a, 0 0 0 2px #ffd34d; }
+.medal.none { background: var(--line); box-shadow: inset 0 0 0 3px #dcc7a6; } .medal.none .pic { filter: grayscale(1); opacity: .4; }
+.medal i { position: absolute; right: -6px; bottom: -3px; padding: 0 5px; border-radius: 9px; background: #5b4636; color: #fff; font: 800 12px/1.35 "Baloo 2", sans-serif; }
+.kind { padding: 0 12px; border-radius: 10px; background: #3f7fd1; color: #fff; font-weight: 800; font-size: 14px; } .kind.k2 { background: #c93a25; }
+.shelf { width: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px 4px; padding: 8px; border-radius: 16px; background: #fff; border: 2px solid var(--line); }
+.shelf p { grid-column: 1 / -1; margin: 0; font-size: 14px; text-align: center; }
+.shelf > div { display: grid; justify-items: center; align-content: start; gap: 3px; font-size: 12px; line-height: 1.15; text-align: center; }
+.tag { display: inline-block; padding: 0 9px; border-radius: 9px; background: #efe3cd; color: #6b4a2b; font-weight: 800; font-size: 13px; line-height: 1.55; white-space: nowrap; }
+.tag.t1 { background: linear-gradient(100deg, #3a2466, #7a4bc4 45%, #3a2466); color: #ffe9b0; box-shadow: inset 0 0 0 1.5px #e9bd55; }
+.tag.t2 { background: linear-gradient(100deg, #7d1420, #e0523a 45%, #7d1420); color: #fff3c9; box-shadow: inset 0 0 0 1.5px #ffd34d; }
+#profile .body > .tag { font-size: 16px; padding: 2px 16px; border-radius: 12px; }
+.seat .tag { max-width: 100%; font-size: 11px; line-height: 1.25; padding: 1px 7px; white-space: normal; }
+.pl .tag { align-self: start; justify-self: start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 11.5px; line-height: 1.4; }
+#card > .tag { margin-top: -5px; }
+.tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+#me .tags button { padding: 2px; border-radius: 11px; background: none; box-shadow: none; } #me .tags button[aria-disabled=true] { opacity: .45; }
+#me :is(.tags, .shelf) button[aria-pressed=true] { box-shadow: 0 0 0 3px var(--accent); }
+.shelf > button { min-width: 0; white-space: normal; display: grid; justify-items: center; align-content: start; gap: 3px; line-height: 1.15; } #me .shelf > button { padding: 3px 1px; border-radius: 12px; background: none; box-shadow: none; color: inherit; font-size: 12px; font-weight: inherit; }
+#me details { width: 100%; } #me summary { font-weight: 800; font-size: 14px; cursor: var(--nut), pointer; } #me .shelf { margin-top: 6px; border: 0; padding: 0; }
 body[data-phase=over] #players { display: none; }
 .rank { display: grid; grid-template-columns: 24px 46px minmax(0, 1fr); align-items: center; gap: 2px 10px; padding: 7px 12px 8px 8px; border-radius: 20px; background: #fff; text-align: left; line-height: 1.2; animation: rise .45s cubic-bezier(.3, 1.5, .5, 1) backwards; }
 .rank.first { background: #ffe9a8; box-shadow: 0 0 0 3px #ffb300; }
@@ -257,7 +413,7 @@ body.visiting #card { visibility: hidden; }
 @keyframes vsad { to { transform: translateY(5px) scale(1.06, .84); } }
 @keyframes vfly { 0% { transform: translateX(-190px) scale(.5); opacity: 0; } 20% { opacity: 1; } 50% { transform: translate(0, -70px) scale(1.15) rotate(12deg); } 85% { opacity: 1; } 100% { transform: translateX(190px) scale(.5); opacity: 0; } }
 @keyframes vstamp { 0% { transform: translateX(-50%) scale(2.6) rotate(-20deg); opacity: 0; } 100% { transform: translateX(-50%) rotate(-6deg); opacity: 1; } }
-@media (max-width: 800px) {
+@media (max-width: 800px) and (min-height: 501px) {
   #visit .scene { height: 230px; }
   #visit .city { width: 150px; margin-left: -75px; } #visit .city .pic { width: 150px; height: 150px; }
   #visit .sign { max-width: 120px; padding: 2px 10px; font-size: 14px; }
@@ -270,18 +426,82 @@ body.visiting #card { visibility: hidden; }
 #card { grid-template-columns: minmax(0, 1fr); } /* chữ dài thì xuống dòng chứ không đẩy thẻ rộng ra */
 #card .btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 #card #bar { width: 100%; }
+body.prizing #card { left: 50%; scale: 1.25; z-index: 5; } /* lễ trao danh hiệu: thẻ ra giữa, nền tối lại */
+body.prizing::after { content: ""; position: fixed; inset: 0; z-index: 3; background: radial-gradient(#2a183000 20%, #2a1830b0); pointer-events: none; }
 #card.flip { animation: flip .5s cubic-bezier(.3, 1.5, .5, 1); }
 #card.flip .art { animation: pop .6s .15s cubic-bezier(.3, 1.8, .5, 1) backwards; }
 #card .art.tcard { position: relative; width: 132px; height: 185px; margin: 2px 0; border-radius: 12px; background: none; transform-style: preserve-3d; } /* lá bài hai mặt theo bộ 3D Card Kit */
+#card .year { padding: 1px 14px; border-radius: 9px; background: #6b4423; color: #ffe9b8; font-weight: 800; letter-spacing: .03em; }
 #card .tcard img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 12px; backface-visibility: hidden; box-shadow: 0 8px 14px #5b463640; }
 #card .tcard .back { transform: rotateY(180deg); }
 #card.flip .art.tcard { animation: turn .8s .1s cubic-bezier(.3, 1.3, .5, 1) backwards; }
 @keyframes turn { from { transform: perspective(700px) rotateY(180deg) scale(.85); } to { transform: perspective(700px) rotateY(0) scale(1); } }
 @keyframes flip { from { transform: perspective(900px) translateY(40px) rotateY(90deg); } }
 @keyframes pop { from { transform: scale(0) rotate(-30deg); } }
-@media (max-width: 800px) {
-  #card { left: 50%; }
-  #players { top: 98px; right: 12px; width: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* màn cảm ứng */
+@media (pointer: coarse) {
+  html, body { overscroll-behavior: none; touch-action: pan-x pan-y; -webkit-touch-callout: none; }
+  input[type], select { font-size: 16px; } /* chữ nhỏ hơn thì iPhone tự phóng cả trang khi gõ */
+  body .slot:is(:hover, :focus-visible):not(.picked) .tip { visibility: hidden; }
+  body .slot.picked .tip { visibility: visible; }
+  .slot kbd:empty { display: none; }
+}
+/* thẻ dài hơn màn thì cuộn trong thẻ */
+@media (max-width: 800px), (max-height: 500px) {
+  #card { left: 50%; top: 0; bottom: 0; height: max-content; max-height: calc(100dvh - 16px); margin: auto 0 auto -145px; overflow: hidden auto; }
+  body.prizing #card { scale: 1; }
+  body:has(#card:not([hidden])) :is(#rolled, #chatBtn), body[data-phase=jobs] #chatBtn { display: none; }
+  #gate { max-height: calc(100dvh - 16px); overflow-x: hidden; }
+  .pl .goals { flex-wrap: wrap; } .pl .goals .lord { white-space: nowrap; font-size: 12px; padding: 0 5px; }
+  #hats, #gears { flex-wrap: nowrap; }
+  #action.lobby > .btns:has(> .main:not(:disabled)) { position: sticky; bottom: 0; z-index: 1; } /* phải cuộn thì nút Bắt đầu vẫn ở đó */
+}
+/* điện thoại cầm ngang */
+@media (max-height: 500px) {
+  #gate { left: 12px; }
+  #menu { top: 6px; right: 6px; max-width: none; flex-wrap: nowrap; padding: 2px 4px 2px 12px; font-size: 14px; }
+  #players, #players:has(.goals) { left: 6px; top: 6px; width: 196px; gap: 4px; }
+  .pl { gap: 5px; padding: 1px 8px 1px 2px; border-width: 2px; font-size: 13px; line-height: 1.15; }
+  .pl.turn { translate: 4px 0; }
+  .pl .face { width: 32px; height: 32px; border-width: 2px; }
+  .pl .goals .pic { width: 16px; height: 16px; }
+  .pl > .info > .hint { display: none; }
+  #top { top: 46px; max-width: 46vw; font-size: 14px; }
+  #econ, #menu:has(#twist:not([hidden])) ~ #econ { top: 46px; right: 6px; width: 172px; font-size: 12px; }
+  #log { top: 46px; right: 6px; max-height: calc(100dvh - 54px); }
+  body #bag { left: 6px; bottom: 10px; gap: 4px; }
+  body .slot { width: 44px; height: 44px; border-radius: 14px; border-width: 2px; }
+  body .slot .pic { width: 36px; height: 36px; }
+  body .slot .tip { bottom: 52px; }
+  body .slot kbd { font-size: 12px; }
+  body #bag.remind::before { font-size: 14px; left: 48px; }
+  #chat, body:is([data-phase=lobby], [data-phase=over]) #chat { left: 56px; top: 6px; bottom: auto; max-height: calc(100dvh - 12px); overflow-y: auto; }
+  #chatBtn { left: 6px; bottom: 66px; width: 42px; height: 42px; }
+  body.nobag #chatBtn { bottom: 10px; }
+  #ticker { display: none; }
+  #action { bottom: 6px; padding: 8px 12px; gap: 6px; max-width: 48vw; max-height: calc(100dvh - 12px); overflow-y: auto; }
+  #action.lobby { width: min(720px, 94vw); max-height: 62dvh; gap: 8px; padding: 8px 12px 10px; }
+  #action.lobby > .btns:has(> .main:not(:disabled)) { justify-content: flex-end; pointer-events: none; } #action.lobby .main { pointer-events: auto; }
+  #rolled { right: 132px; bottom: 8px; transform: none; }
+  #looks .swatches { flex: 1 0 calc(100% - 56px); }
+  #action.over { right: 6px; width: 52vw; max-height: calc(100dvh - 12px); max-width: none; }
+  body[data-phase=lobby] #chatBtn { left: auto; right: 6px; top: 48px; bottom: auto; }
+  .heroes img { width: 48px; height: 48px; }
+  /* thẻ nằm ngang: hình bên trái, chữ bên phải */
+  #card { width: 460px; margin-left: -230px; min-height: 236px; padding: 10px 14px 12px 172px; gap: 5px; align-content: center; background: linear-gradient(90deg, var(--c) 0 158px, var(--paper) 158px); }
+  #card .art, #card .art.tcard { position: absolute; left: 13px; top: 50%; margin: -92px 0 0; }
+  #card .art:not(.tcard) { margin-top: -75px; left: 4px; }
+  #join { padding: 48px 8px 8px; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #roster { overflow-y: auto; } #roster h1, #gate h1 { display: none; }
+  #looks { max-height: 100%; overflow-y: auto; padding: 8px 12px; gap: 6px; align-self: start; }
+  #looks .go { position: sticky; bottom: 0; z-index: 1; }
+  #gate { gap: 4px; padding-top: 8px; padding-bottom: 10px; }
+  #visit { padding-bottom: 0; } #visit .scene { height: 200px; } #visit .who, #visit .who .face { width: 124px; } #visit .who .face { height: 124px; margin-bottom: -10px; } #visit .bubble { font-size: 15px; }
+}
+@media (max-width: 800px) and (min-height: 501px) {
+  #gate { left: 50%; transform: translate(-50%, -50%); }
+  .invite { flex-wrap: wrap; gap: 2px 8px; } .invite span { flex-basis: 100%; text-align: left; } .invite input { flex: 1; }
+  #players { top: calc(var(--menu, 48px) + 18px); right: 12px; width: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #join { padding: 10px; gap: 8px; grid-template-columns: minmax(0, 1fr); align-content: end; }
   #roster { display: block; padding: 8px; }
   #roster h1 { display: none; }
@@ -302,32 +522,37 @@ body.visiting #card { visibility: hidden; }
   .pl.turn { translate: none; }
   .pl .row { flex-wrap: wrap; column-gap: 6px; row-gap: 0; }
   .face { width: 36px; height: 36px; }
-  #menu { left: 12px; max-width: none; justify-content: space-between; }
+  #menu { left: 12px; max-width: none; justify-content: space-between; flex-wrap: nowrap; gap: 4px; padding-left: 14px; }
+  #menu:has(#twist:not([hidden])) { flex-wrap: wrap; } #twist { order: 9; text-align: left; }
   #menu span { font-size: 14px; }
-  #menu button { padding: 3px 7px; min-width: 30px; }
+  #menu button { padding: 3px 7px; min-width: 32px; height: 34px; }
+  .pl .goals { gap: 0; } .pl .goals .pic { width: 18px; height: 18px; }
+  #action:not(.lobby, .over, .intro, .career) { bottom: 10px; width: max-content; max-width: 94vw; padding: 10px 14px; max-height: 60dvh; overflow-y: auto; }
+  #rolled { right: 88px; bottom: calc(var(--bar, 90px) + 92px + 19vh); }
+  .heroes button { padding: 4px 0; min-width: 0; border-width: 2px; font-size: 12px; } .heroes img { width: 100%; height: auto; }
   #action.intro { left: 50%; right: auto; top: auto; bottom: 12px; transform: translateX(-50%); width: 94vw; gap: 5px; padding: 10px 12px; font-size: 15px; }
   body[data-phase=intro] #players { display: none; }
   body[data-phase=intro] #top { top: 96px; }
-  body #bag { bottom: 138px; gap: 6px; }
-  body .slot { width: 56px; height: 56px; border-radius: 18px; }
-  body .slot .pic { width: 46px; height: 46px; }
-  body .slot .tip { bottom: 64px; }
-  #chatBtn { left: auto; right: 12px; bottom: 206px; }
-  #chat { left: 12px; bottom: 268px; }
-  #econ { top: auto; right: auto; left: 12px; bottom: 228px; width: 176px; padding: 5px 9px; } #econ svg { height: 26px; }
+  body #bag { bottom: calc(var(--bar, 90px) + 24px); gap: 5px; }
+  body .slot { width: 50px; height: 50px; border-radius: 16px; }
+  body .slot .pic { width: 42px; height: 42px; }
+  body .slot .tip { bottom: 58px; }
+  #chatBtn { left: auto; right: 12px; bottom: calc(var(--bar, 90px) + 24px); width: 50px; height: 50px; }
+  #chat { left: 12px; bottom: calc(var(--bar, 90px) + 84px); }
+  body.nobag #econ { bottom: calc(var(--bar, 90px) + 24px); }
+  #econ { top: auto; right: auto; left: 12px; bottom: calc(var(--bar, 90px) + 116px); width: 176px; padding: 5px 9px; } #econ svg { height: 26px; }
   body #ticker { left: 10px; right: 10px; bottom: 12px; font-size: 14px; }
   body #twistNow { top: 280px; font-size: 32px; padding: 3px 20px 6px; max-width: 94vw; }
   #flip { gap: 6px; } #flip div { padding: 5px 10px 5px 6px; font-size: 15px; gap: 6px; } #flip kbd { min-width: 34px; height: 34px; font-size: 18px; } #flip b { font-size: 24px; }
   body:is([data-phase=lobby], [data-phase=over], [data-phase=intro], [data-phase=jobs]) #chatBtn { top: 70px; bottom: auto; }
   body:is([data-phase=lobby], [data-phase=over], [data-phase=intro], [data-phase=jobs]) #chat { top: 130px; bottom: auto; }
   .seats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  #action.lobby { max-height: 62vh; gap: 9px; padding: 10px 12px 14px; }
-  .setup { gap: 8px; }
+  #action.lobby { max-height: 62vh; overflow-x: hidden; gap: 9px; padding: 10px 12px 14px; }
   #action.over { left: 50%; right: auto; top: auto; bottom: 10px; transform: translateX(-50%); width: 94vw; max-width: 440px; padding: 12px; gap: 7px; max-height: 60vh; overflow-y: auto; }
   .keys { gap: 12px; padding: 0 0 4px; }
   .wasd { grid-template-columns: repeat(3, 32px); }
   .keys kbd { min-width: 32px; height: 32px; padding: 0 8px; font-size: 14px; }
-  #top { top: 234px; width: 92vw; max-width: none; }
+  #top { top: calc(var(--menu, 48px) + var(--players, 134px) + 26px); width: 92vw; max-width: none; }
   .pl .hint { display: none; }
 }
 @media (min-width: 801px) and (max-width: 1180px) { body .slot { width: 60px; height: 60px; } body .slot .pic { width: 50px; height: 50px; } }
@@ -339,6 +564,10 @@ body.visiting #card { visibility: hidden; }
 #twist { flex-basis: 100%; text-align: right; color: var(--accent); }
 #twist[hidden] { display: none; }
 #card .who.all { padding: 2px 14px; }
+#card .btns.two { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+#card .two button { padding: 6px 4px; font-size: 15px; white-space: nowrap; }
+#card .top { font-size: 24px; }
+#card .bids { margin: 0; padding: 0; list-style: none; font-size: 14px; }
 #menu span { white-space: nowrap; }
 #tip { position: fixed; left: 0; top: 0; max-width: 270px; padding: 5px 12px; border-radius: 10px; background: var(--ink); color: #fff; font-size: 14px; line-height: 1.3; pointer-events: none; }
 #tip b { display: block; }
@@ -350,13 +579,14 @@ body.visiting #card { visibility: hidden; }
 @keyframes float { 0% { opacity: 0; translate: -14px 0; } 12%, 65% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 -12px; } }
 @media (prefers-reduced-motion: reduce) { @keyframes float { 0%, 90% { opacity: 1; } 100% { opacity: 0; } } }
 #bag { position: fixed; left: 12px; bottom: 18px; display: flex; gap: 8px; }
+#bag:is(:hover, :focus-within) { z-index: 7; } /* bảng giải thích món đồ nằm trên nút chat */
 #bag.remind::before { content: attr(data-hint); position: absolute; left: 0; bottom: 100%; margin-bottom: 8px; padding: 2px 14px; border-radius: 14px; background: var(--accent); color: #fff; font-weight: 800; font-size: 17px; white-space: nowrap; animation: nudge .7s ease-in-out infinite alternate; }
 #bag.remind .slot:not(:disabled, [aria-disabled=true]) { animation: glow .7s ease-in-out infinite alternate; }
 @keyframes nudge { to { translate: 0 -5px; } }
 @keyframes glow { to { box-shadow: 0 0 0 5px #ffb300, 0 4px 14px #ffb300; } }
 .slot { position: relative; width: 78px; height: 78px; padding: 0; font-size: 31px; background: var(--paper); border: 3px solid #fff; border-radius: 22px; box-shadow: 0 4px 0 #5b463626; }
 .slot:disabled { background: #fffaf077; box-shadow: none; opacity: 1; }
-.slot[aria-disabled=true] { filter: saturate(.5); cursor: help; }
+.slot[aria-disabled=true] { filter: saturate(.5); cursor: var(--tro), help; }
 .slot.picked { box-shadow: 0 0 0 4px var(--accent); }
 .slot kbd { position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%); font: 800 15px/1.3 "Baloo 2", sans-serif; background: var(--ink); color: #fff; border-radius: 7px; padding: 0 8px; white-space: nowrap; }
 .slot .tip { position: absolute; z-index: 1; left: 0; bottom: 86px; width: 210px; padding: 8px 12px; border-radius: 12px; background: var(--ink); color: #fff; font: 500 14px/1.3 "Baloo 2", sans-serif; text-align: left; white-space: normal; visibility: hidden; pointer-events: none; }
@@ -390,6 +620,7 @@ body.visiting #card { visibility: hidden; }
 #twistNow.low { top: auto; bottom: 110px; transform-origin: 50% 100%; }
 @keyframes twshrink { to { scale: .6; } } /* hiện thật to lúc đầu trận, sau đó thu lại để không che sân */
 #twistNow small { display: block; font-size: clamp(15px, 1.6vw, 20px); font-weight: 700; white-space: normal; }
+.pips { font-size: 34px; line-height: 1; } td.pips { display: table-cell; white-space: nowrap; } td.pips img { width: 30px; height: 30px; border-radius: 8px; margin: 0 2px; vertical-align: middle; box-shadow: 0 1px 3px #5b463660; }
 .jobs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; width: 100%; }
 .jobs button { display: flex; align-items: center; gap: 10px; text-align: left; line-height: 1.2; white-space: normal; }
 .jobs span { flex: 1; } .jobs small { display: block; font-size: 13px; font-weight: 500; }
@@ -413,32 +644,60 @@ td:last-child { text-align: right; }
 </head>
 <body>
 <canvas id="view"></canvas>
+<canvas id="pad" width="1520" height="380" hidden></canvas>
 
 <form id="join" hidden>
   <div id="roster" class="panel">
-    <h1>Cờ Tỷ Phú Đại Chiến</h1>
+    <h1>Chaos Chess</h1>
+    <div id="me"></div>
+    <input type="file" id="photo" accept="image/*" hidden>
     <div id="room" class="hint"></div>
     <div id="chars" role="group" aria-label="Chọn nhân vật"></div>
+    <div id="cast" class="heroes" role="group" aria-label="Chọn nhân vật"></div>
   </div>
   <div id="looks" class="panel">
-    <div class="name"><button type="button" id="prevPet" aria-label="Con trước">‹</button><div><h2 id="who"></h2><span id="look" class="hint"></span></div><button type="button" id="nextPet" aria-label="Con sau">›</button></div>
-    <div class="line"><b>Lông</b><div id="skins" class="swatches" role="group" aria-label="Kiểu lông"></div><b>Đội</b><div id="colors" class="swatches" role="group" aria-label="Màu đội"></div></div>
-    <div class="line"><b>Mũ</b><div id="hats" class="wear" role="group" aria-label="Mũ"></div></div>
-    <div class="line"><b>Đeo</b><div id="gears" class="wear" role="group" aria-label="Đồ đeo"></div></div>
+    <div class="name"><button type="button" id="prevPet" aria-label="Nhân vật trước">‹</button><div><h2 id="who"></h2><span id="look" class="hint"></span></div><button type="button" id="nextPet" aria-label="Nhân vật sau">›</button></div>
+    <div class="line"><b class="pet">Lông</b><div id="skins" class="swatches pet" role="group" aria-label="Kiểu lông"></div><b>Đội</b><div id="colors" class="swatches" role="group" aria-label="Màu đội"></div></div>
+    <div class="line pet"><b>Mũ</b><div id="hats" class="wear" role="group" aria-label="Mũ"></div></div>
+    <div class="line pet"><b>Đeo</b><div id="gears" class="wear" role="group" aria-label="Đồ đeo"></div></div>
+    <div class="line"><b>Xúc xắc</b><div id="dices" class="wear" role="group" aria-label="Bộ xúc xắc"></div></div>
     <div class="line"><b><label for="name">Tên</label></b><input type="text" id="name" maxlength="14" autocomplete="off" placeholder="Tên của bạn"></div>
     <div class="go"><button type="button" id="luck">Ngẫu nhiên</button><button class="main" id="enter">Vào phòng</button></div>
     <p id="error" role="alert"></p>
-    <input type="file" id="file" accept="image/png" hidden>
   </div>
 </form>
+<form id="gate" class="panel" hidden>
+  <h1>Chaos Chess</h1>
+  <h2 id="gatename"></h2>
+  <p id="gatewhy"></p>
+  <label for="user">Tên</label><input type="text" id="user" maxlength="14" autocomplete="username" required>
+  <label for="word">Mật mã</label><input type="password" id="word" minlength="4" maxlength="64" autocomplete="current-password" required>
+  <p id="denied" role="alert"></p>
+  <button class="main" id="gatego"></button>
+  <div class="go"><button type="button" id="swap"></button><button type="button" id="guest">Chơi khách</button></div>
+</form>
+<div id="rolled" hidden></div>
 
 <div id="players"></div>
 <div id="top" aria-live="polite"><div class="panel" hidden></div></div>
 <div id="menu" class="panel"><span id="round"></span><span id="gold"></span><span id="twist" hidden></span><button id="viewBtn" data-key="view" type="button" aria-label="Đổi góc nhìn: gần, cả đảo, cả bàn" hidden>⤢</button><button id="logBtn" data-key="log" type="button" aria-label="Nhật ký" hidden>≡</button><button id="pauseBtn" data-key="pause" type="button" aria-label="Tạm dừng" hidden>‖</button><button id="helpBtn" data-key="help" type="button" aria-label="Luật chơi">?</button><button id="setupBtn" data-key="setup" type="button" aria-label="Cài đặt">⚙&#xFE0E;</button></div>
 <div id="help" class="panel" role="dialog" aria-label="Luật chơi" hidden>
   <h2>Chơi thế nào?</h2>
-  <p><b>Thắng</b> Giàu nhất khi hết vòng, hoặc là người duy nhất chưa phá sản. Từ vòng 3 còn một cách thắng sớm: <b>độc quyền</b>, tức đủ 2 bộ màu cùng lúc. Ai chỉ còn thiếu một ô thì bảng kinh tế báo đỏ, mua lại đất của họ để phá thế.</p>
-  <p><b>Chế độ Vô hạn</b> Không có vòng cuối, không tính ai giàu nhất. Thắng bằng độc quyền, là người cuối cùng chưa phá sản, hoặc <b>Cuộc đời viên mãn</b>: cùng lúc đã kết hôn, có con, từng mở quán, có nhà (một ô đất có nhà) và có $5000 tiền mặt. Năm biểu tượng dưới tên cho biết bạn đạt mấy mốc. Ô Cuộc đời thường ra đúng mốc bạn còn thiếu.</p>
+  <p><b>Thắng</b> Giàu nhất khi hết vòng, hoặc là người duy nhất chưa phá sản.</p>
+  <p><b>Chơi một mình</b> Ở phòng chờ, bấm <b>+ Thêm máy</b> vào ghế trống. Khi chỉ có bạn với máy, Enter qua luôn thẻ của máy.</p>
+  <p><b>Bangboo</b> Đăng nhập rồi thì chọn được hình Bangboo trong hồ sơ, dùng ở cả hai bàn. Cứ chơi 10 ván thì mở thêm một con; bấm con còn khóa để xem còn thiếu mấy ván. Chỉ đổi hình, không đổi luật.</p>
+  <p><b>Hồ sơ</b> Đăng nhập bằng tên và mật mã thì giữ được nhân vật, xúc xắc, danh hiệu và số lần thắng. Danh hiệu cuối ván được cất vào tủ, đạt lại thì cộng thêm số lần; loại hiếm chỉ có khi đủ điều kiện, rê chuột vào từng cái để xem. Bấm vào danh hiệu đã đạt hoặc một tag để đeo cạnh tên; gom càng nhiều danh hiệu thì mở càng nhiều tag. Thắng máy và thắng bạn bè đếm riêng. Bấm vào ảnh trong hồ sơ để đổi ảnh đại diện. Mỗi danh hiệu mở được có một khung ảnh, cả bàn đều thấy. Ở phòng chờ, bấm vào ghế để xem hồ sơ của người đó; bấm ghế của mình để viết châm ngôn.</p>
+  <p><b>Tùy chỉnh ván</b> Ở phòng chờ, chủ phòng bấm <b>Tùy chỉnh ván</b> để chọn số vòng, vốn đầu ván, thời gian mỗi lượt, bao nhiêu vòng một mini game, có túi đồ hay không, có Thuế người giàu hay không; bàn Trung Cổ còn chọn được số bộ màu để thắng, có thời loạn hay không, có mật lệnh hay không. Các con số bên dưới là mức mặc định.</p>
+  <p><b>Trung Cổ thong thả</b> Bàn Trung Cổ không có mini game, không có túi đồ, không có Thuế người giàu. Chỉ đổ xúc xắc và tính toán, nên chơi được bằng điện thoại. Rương cổ và các chỗ khác hay phát đồ thì phát tiền.</p>
+  <p><b>Màn cảm ứng</b> Chụm hai ngón để phóng, kéo một ngón để xem chỗ khác. Chạm vào ô đất hoặc tên người chơi để xem, chạm món đồ một lần để đọc rồi chạm lần nữa để dùng. Giữ xúc xắc để lắc, thả ra để ném.</p>
+  <p><b>Bàn Trung Cổ</b> Cờ tỷ phú quanh lâu đài: một vòng 52 ô, mười bộ màu, mỗi bộ 3 ô, không giới hạn vòng. Thắng khi làm được một trong hai việc. <b>Hai bộ màu</b>: vừa nắm đủ hai bộ là thắng luôn, không cần xây nhà. <b>Gia đình hạnh phúc</b>: cùng lúc đã kết hôn, có hai con, quán đang mở, có một khách sạn và $10000 tiền mặt. Số phần trăm dưới tên là tiến độ gia đình, đủ 100% là thắng. <b>Ô Số phận</b> rút bộ bài Cuộc đời: có lá đẩy tiến độ lên, có lá kéo xuống, có lá giành vợ chồng, con hay quán của người đang dẫn đầu, có lá để một đối thủ quyết số phận nhà bạn. Ai sắp thắng thì cả bàn được báo trước. Người duy nhất chưa phá sản cũng thắng.</p>
+  <p><b>Chiếm đất ở Trung Cổ</b> Dừng ở đất người khác thì trả thuê, rồi đưa chủ thêm gấp đôi giá trị đất và nhà là lấy luôn, chủ không cản được. Bộ đã đủ màu thì không ai chiếm được. Ô vừa bị chiếm được yên 2 vòng.</p>
+  <p><b>Tiền thuê ở Trung Cổ</b> Mỗi vòng mọi tiền thuê tăng thêm 5% so với vòng đầu, vòng 21 là gấp đôi. Chủ đất luôn nhận đủ: ai vỡ nợ thì nhà vua trả thay phần thiếu. Trước vòng 30 thì người đó được cứu trợ và khoản này cộng vào nợ. Từ vòng 30 hết cứu trợ, hết hồi sinh: vỡ nợ là bị loại hẳn.</p>
+  <p><b>Mật lệnh ở Trung Cổ</b> Mỗi người giữ một việc bí mật, chỉ mình thấy ở góc phải. Làm xong là có thưởng, rồi vòng sau nhận việc mới. Bấm vào đó để xem nghi vấn: mỗi người có năm dòng, một dòng là thật. Tới lượt bạn, trước khi đổ xúc xắc, bấm <b>Tố giác</b> để đoán, mỗi vòng một lần: đúng thì lấy luôn tiền thưởng của họ, sai thì đền tiền cho họ.</p>
+  <p><b>Thời loạn ở Trung Cổ</b> Từ vòng 5, cứ 8 vòng đổi một thời loạn, thứ tự mỗi ván một khác. <b>Nội chiến</b> phá đất, <b>Lửa và gạch vụn</b> phá nhà, <b>Quốc khố cạn</b> phá ví, <b>Dịch hạch</b> phá gia đình, <b>Lạc đường</b> phá nước đi. Xen giữa là các <b>thời căng</b> có luật riêng suốt tám vòng: <b>Cách mạng công nghiệp</b> tiền thuê mỗi vòng +15%; <b>Săn phù thủy</b> đi ngang nhau là đổ lời tố qua lại, hết vòng ai còn bị tố mất 25% tiền mặt; <b>Cướp biển của Nữ hoàng</b> đi ngang người giàu nhất là cướp 20% tiền mặt; <b>Vườn Hồng Phản Bội</b> cứ 2 vòng cả bàn giấu tay chọn hồng đỏ hay hồng trắng, phe ít người hơn ăn tiền cược của phe đông, bằng nhau thì lần sau cược gấp đôi, cả bàn cùng phe thì tiền vào rương. Từ vòng 37 là <b>Loạn luật</b> tới hết ván: luật thuê và chiếm đất đổi từng vòng, có vòng bộ đã đủ màu cũng bị chiếm. Tên thời loạn ghi trong bảng Kinh tế ở góc phải. Tình huống nào cũng kể theo chuyện có thật của nước Anh, thẻ ghi rõ năm.</p>
+  <p><b>Xây nhà ở Trung Cổ</b> Đủ cả bộ màu mới được xây. Tới lượt, trước khi đổ xúc xắc, bấm <b>Xây nhà</b> (B) để xây ở bất kỳ ô nào của bộ, không cần đứng ở đó. Phải xây đều tay, bốn nhà rồi tới khách sạn. Đất trống mà đủ bộ thì thuê gấp đôi.</p>
+  <p><b>Bến xe, công xưởng, ngục</b> Có thêm mỗi bến xe ngựa thì thuê gấp đôi. Kent (cối xay) và Thames (máng nước) thu theo số xúc xắc: 12 lần, có cả hai thì 30 lần. Vào ngục thì nộp $100 để đi luôn, hoặc đổ đôi mới ra, hụt 3 lần thì được thả. Southwark là chỗ nghỉ miễn phí. Bàn này không có thuế nhập cảnh, không giảm tiền thuê cho người nghèo, đất không tự sinh tiền.</p>
+  <p><b>Chế độ Vô hạn</b> Không có vòng cuối, không tính ai giàu nhất. Thắng khi là người cuối cùng chưa phá sản, hoặc nhờ <b>Cuộc đời viên mãn</b>: cùng lúc đã kết hôn, có con, từng mở quán, có nhà (một ô đất có nhà) và có $5000 tiền mặt. Năm biểu tượng dưới tên cho biết bạn đạt mấy mốc. Ô Cuộc đời thường ra đúng mốc bạn còn thiếu.</p>
   <p><b>Nhịp ván</b> Đầu ván <b>Êm đềm</b>, toàn chuyện nhẹ. Giữa ván <b>Nóng dần</b>. Cuối ván <b>Hỗn loạn</b>: động đất, ma ám, bàn cờ đảo lộn, giá đất lên xuống mạnh hơn. Tên giai đoạn ghi trên thẻ tình huống đầu vòng, số vòng ở góc trên cũng đổi màu theo.</p>
   <p><b>Lượt đi</b> Đổ xúc xắc, dừng ở đất trống thì mua. Ai giẫm vào đất bạn phải trả tiền thuê, và tiền thuê tăng sau mỗi vòng. Nghèo hơn chủ đất thì được giảm, nhiều nhất một nửa.</p>
   <p><b>Tạm ẩn thẻ</b> Phím C hoặc nút Tạm ẩn cất thẻ đi để nhìn bàn, bấm lần nữa để hiện lại.</p>
@@ -448,31 +707,41 @@ td:last-child { text-align: right; }
   <p><b>Lên xuống</b> Cáp treo ($100) đưa lên đảo trên, đất đắt hơn. Cầu trượt ($50) đưa xuống. Phí vào rương kho báu chung, và ga ở hai đầu không ai mua được.</p>
   <p><b>Sàn nhà đất</b> Giá đất lên xuống sau mỗi vòng như cổ phiếu, ▲ là vừa tăng, ▼ là vừa giảm. Tiền thuê, giá nâng cấp và tài sản của bạn chạy theo giá mới.</p>
   <p><b>Bảng kinh tế</b> Góc trên bên phải: chỉ số giá đất (100 là giá lúc đầu ván), nơi lên xuống mạnh nhất, luật đang áp dụng và ai đang giữ bao nhiêu phần tài sản. Bấm tiêu đề để thu gọn.</p>
-  <p><b>Chi phí cuối vòng</b> Nộp thuế nhà đất 5% giá trị đất và nhà đang có, và tiêu 15% số tiền mặt vượt $2000 cho sinh hoạt. Không cẩn thận thì tài sản giảm thật. Ai ít tiền thì gần như không mất gì, và không ai vỡ nợ vì khoản này.</p>
+  <p><b>Chi phí cuối vòng</b> Nộp thuế nhà đất 5% giá trị đất và nhà đang có; hai ô cùng màu thì 10% mỗi ô, đủ bộ thì 25% mỗi ô. Ngoài ra tiêu 15% số tiền mặt vượt $2000 cho sinh hoạt. Không cẩn thận thì tài sản giảm thật. Ai ít tiền thì gần như không mất gì, và không ai vỡ nợ vì khoản này.</p>
   <p><b>Đồ rơi</b> Cọc tiền: đi ngang là nhặt được $150. Vỏ chuối: dừng trúng là trượt thêm vài ô.</p>
   <p><b>Thuế nhập cảnh</b> Đi ngang đất người khác thì đóng 10% tiền thuê. Có bao nhiêu đóng bấy nhiêu, không ai vỡ nợ vì thuế này.</p>
-  <p><b>Trả thuê hay mua lại</b> Dừng ở đất người khác thì chọn: trả tiền thuê, hoặc mua đứt cả đất lẫn nhà. Giá gấp đôi giá trị đất và luôn đắt hơn tiền thuê, tiền về tay chủ cũ.</p>
+  <p><b>Trả thuê hay đòi mua</b> (bàn Ba đảo) Dừng ở đất người khác thì chọn: trả tiền thuê, hoặc đòi mua cả đất lẫn nhà. Giá sàn gấp đôi giá trị đất, gấp ba nếu đất nằm trong bộ đã đủ màu, và ít nhất gấp rưỡi tiền thuê. Chủ đất cộng thêm 0–100%, rồi cả bàn đấu giá công khai, ai trả cao nhất thì lấy, tiền về tay chủ cũ. Không ai mua thì chủ giữ đất, nộp 1/4 phần đã cộng thêm vào rương, và ô đó được yên 2 vòng. Người đòi mua mà không mua được thì vẫn trả thuê.</p>
+  <p><b>Hỏi mua mảnh cuối</b> Đang có 2 trong 3 ô của một bộ màu mà ô còn lại có chủ thì tới lượt mình được hỏi mua ô đó, không cần dừng ở đấy. Giá ít nhất gấp 8 lần giá trị đất. Chủ đất bán hoặc giữ, giữ thì không mất gì. Bị từ chối thì chờ 5 vòng mới được hỏi tiếp. Mỗi người chỉ mua được một lần trong ván.</p>
   <p><b>Đủ 3 ô cùng màu</b> Tiền thuê gấp đôi. Về lại đất mình thì nâng cấp được.</p>
   <p><b>Tài sản</b> Vạch màu dưới tên là đất đang có, viền vàng là đủ bộ. Rê chuột hoặc chạm vào tên để xem từng bộ màu: tên thành phố, ô nào còn trống, ô nào ai đang giữ. Trên bàn, ô đã có sáng vòng màu, ô còn thiếu trong bộ sáng vòng trắng. Rê vào một ô đất cũng thấy cả bộ của ô đó.</p>
   <p><b>Chạm mặt</b> Đi ngang hoặc dừng gần người khác là dễ có chuyện: cá cược, đền tiền, đổi đồ, hoặc chỉ ôm nhau.</p>
   <p><b>Đất sinh tiền</b> Mỗi vòng mỗi ô đất tự mang về 1/4 giá đất, mỗi căn nhà thêm 1/4 nữa.</p>
   <p><b>Quỹ chung</b> Cuối vòng, ai giàu vượt xa mức trung bình thì góp một phần tiền mặt, chia đều cho những người còn lại.</p>
-  <p><b>Quà của kẻ khờ</b> Cuối vòng, người nghèo nhất nhận một món đồ và 10% tiền mặt của người giàu nhất.</p>
-  <p><b>Vỡ nợ</b> Được cứu trợ $1000, trả lại bằng nút Trả nợ. Trả từng ít cũng được. Cứ 4 vòng chưa trả hết thì nợ tăng thêm $200, quá 1/3 ván thì thua.</p>
+  <p><b>Thuế người giàu</b> Đầu mỗi vòng, người giàu nhất tự động nộp 5% tiền mặt cho người nghèo nhất. Ván từ 30 vòng thì chỉ tính trên phần tiền mặt hơn người đó.</p>
+  <p><b>Vặt lông đại gia</b> Cuối vòng, người nghèo nhất nhận một món đồ. Mini game ngay sau đó, họ xếp hạng cao hơn người giàu nhất thì ẵm 10% tiền mặt của người đó; bằng hoặc thấp hơn thì vặt hụt. Bàn đủ 4 người thì người giàu thứ ba cũng được vặt người giàu thứ hai, mức 5%. Ván từ 30 vòng thì chỉ tính trên phần tiền mặt chênh lệch.</p>
+  <p><b>Bán tháo</b> Không đủ tiền trả mà còn đất thì phải bán tháo trước. Cả bàn đấu giá trọn gói, giá khởi điểm 150% giá trị đất, tiền về người bán. Không ai mua thì ngân hàng lấy từng ô với 30% giá trị, tới khi đủ trả.</p>
+  <p><b>Vỡ nợ</b> Bán tháo rồi vẫn thiếu thì được cứu trợ $1000, trả lại bằng nút Trả nợ. Trả từng ít cũng được. Cứ 4 vòng chưa trả hết thì nợ tăng thêm $200, quá 1/3 ván thì phải bán tháo đất để trả, vẫn thiếu thì phá sản.</p>
   <p><b>Phá sản</b> Do nợ quá lâu, hoặc vỡ nợ trong 1/3 cuối ván. Nghỉ 2 vòng rồi được hồi sinh với $1000 tiền nợ, mỗi người một lần. Trong lúc đó chỉ xem mini game chứ không chơi.</p>
   <p><b>Còn 2 người</b> Không cứu trợ, không hồi sinh. Ai vỡ nợ trước là thua.</p>
   <p><b>Túi đồ</b> Dùng trước khi đổ xúc xắc, phím 1 tới 5, mỗi lần đổ một món. Ai vừa bị đánh thì hiện khiên cạnh tên, được miễn đòn cho tới khi đi xong lượt của mình; cố đánh thì mất trắng món đồ.</p>
+  <p><b>Thứ tự đi</b> Đầu ván ai cũng đổ xúc xắc, tổng cao nhất đi trước. Các vòng sau đi theo hạng mini game; vòng không có mini game thì giữ thứ tự cũ.</p>
   <p><b>Tình huống</b> Đầu mỗi vòng có một chuyện bất ngờ xảy ra với cả bàn: bão, động đất, truy nã, đi lùi... Thỉnh thoảng là chuyện riêng của một đảo, chỉ ai đang đứng ở đó mới dính.</p>
-  <p><b>Mini game</b> Sau mỗi vòng, càng về cuối càng khó. Hộp bí ẩn mở ra có thể hên hoặc xui. Ba màn Tận thế, Bò tót và Bão trên băng có vòng lửa khép lại cuối trận, đứng ngoài là cháy. Đa số trận có một biến tấu như Say xỉn, Gió lùa hay Mưa bom. Nhất được thưởng và đi trước, bét bị khóa túi đồ tới mini game sau.</p>
+  <p><b>Mini game</b> Sau mỗi vòng (bàn Trung Cổ thì ba vòng một lần, với hai mươi ba trò riêng, chơi hết lượt mới lặp lại), càng về cuối càng khó. Hộp bí ẩn mở ra có thể hên hoặc xui. Ba màn Tận thế, Bò tót và Bão trên băng có vòng lửa khép lại cuối trận, đứng ngoài là cháy. Đa số trận có một biến tấu như Say xỉn, Gió lùa hay Mưa bom. Nhất được thưởng, đi trước và khỏi trả tiền thuê ở lượt đó; giữa ván thưởng gấp rưỡi, cuối ván gấp đôi. Bét bị khóa túi đồ tới mini game sau.</p>
   <p><b>Phím</b> Enter: nút chính, cũng để qua thẻ nhanh. Các phím khác xem và đổi trong Cài đặt ⚙&#xFE0E;.</p>
   <p><b>Chat nhanh</b> Phím T hoặc nút mặt cười, rồi bấm số để thả emoji chọc nhau. Không muốn thấy thì tắt trong Cài đặt.</p>
+  <p><b>Nhạc cả phòng</b> Chủ phòng dán link SoundCloud trong Cài đặt ⚙&#xFE0E;, cả phòng cùng nghe suốt ván, kể cả trong mini game.</p>
+  <p><b>Nhạc của bạn</b> Vào Cài đặt ⚙&#xFE0E;, mục Nhạc của tôi, chọn file nhạc trên máy bạn cho bàn cờ và cho mini game. Mỗi người nghe nhạc của mình.</p>
   <p><b>Rớt mạng</b> Mở lại trang và nhập đúng tên cũ là chơi tiếp.</p>
+  <p class="hint" id="credits"></p>
   <button class="main" type="button">Đã hiểu</button>
 </div>
+<div id="profile" class="panel" role="dialog" aria-label="Hồ sơ người chơi" hidden><div class="body"></div><button class="main" type="button">Đóng</button></div>
+<div id="orders" class="panel" role="dialog" aria-label="Mật lệnh và tố giác" hidden></div>
 <div id="burn"></div>
 <div id="setup" class="panel" role="dialog" aria-label="Cài đặt" hidden><h2>Cài đặt</h2><div class="body"></div><button class="main" type="button">Xong</button></div>
 <div id="fps" hidden></div>
 <div id="log" class="panel" hidden><b>Nhật ký</b><ol></ol></div>
+<div id="recent" role="log" aria-label="Vừa xong" hidden><ol></ol></div>
 <div id="econ" class="panel" aria-label="Tình hình kinh tế" hidden></div>
 <div id="pause" role="alert" hidden><div class="panel"><h2>Tạm dừng</h2><p></p><button class="main" type="button">Chơi tiếp</button></div></div>
 <div id="bag" hidden></div>

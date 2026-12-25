@@ -12,7 +12,7 @@ def near(b, spots):
 def go(m, b, x, z, act=False, dash=False, stop=0.4):
     dx, dz = x - b.x, z - b.z
     d = math.hypot(dx, dz)
-    if d < stop:
+    if d <= stop:
         return 0, 0, act, dash
     dx, dz = dx / d, dz / d
     if m.blocks and math.hypot(b.vx, b.vz) < 2 and m.t > 0.3:  # kẹt vào khối: lách sang bên và nhảy
@@ -292,6 +292,319 @@ def lights(m, i, b):
     return go(m, b, max(-lim, min(lim, x)), max(-lim, min(lim, z)), dash=d < near_beam[2])
 
 
+STEER = {"u": (0, -1), "d": (0, 1), "l": (-1, 0), "r": (1, 0)}
+
+
+def press(m, i, key, act=False):
+    """Máy nhấn một phím hướng: gọi thẳng vào game và trả về hướng để màn mẫu sáng đúng phím."""
+    m.tap(i, key)
+    return *STEER[key], act, False
+
+
+def dance(m, i, b):
+    if m.over[i]:
+        return IDLE
+    if m.spot[i] < len(m.seq):
+        right = m.want(i)
+        return press(m, i, right if m.rng.random() > 0.02 * i else m.BACK[right]) if m.rng.random() < 0.2 else IDLE
+    return 0, 0, abs(m.at - m.GOAL * m.span) < 0.05 + 0.06 * i and m.rng.random() < 0.6, False
+
+
+def beat(m, i, b):
+    note = next((k for k in m.notes if i not in k[3] and k[1] != "x" and abs(k[2]) < 0.04 + 0.04 * i), None)
+    return press(m, i, note[1]) if note and m.rng.random() < 0.6 - 0.1 * i else IDLE
+
+
+def echo(m, i, b):
+    if m.state != "play" or m.marks[i] or m.rng.random() > 0.12:
+        return IDLE
+    return press(m, i, m.seq[m.spot[i]] if m.rng.random() > 0.03 * (i + 1) else m.rng.choice(m.DIRS))
+
+
+def recall(m, i, b):
+    if m.look > 0 or m.drop:
+        return IDLE
+    slot = lambda k: ((k % m.N - (m.N - 1) / 2) * m.SIZE, (k // m.N - (m.N - 1) / 2) * m.SIZE)
+    cells = [slot(k) for k, c in enumerate(m.cells) if c == (m.target if (m.round + i) % 7 else (m.target + 1) % 4)]  # lâu lâu nhớ nhầm màu
+    spot = near(b, cells)
+    return go(m, b, *spot, stop=0.6) if spot else IDLE
+
+
+def pairs(m, i, b):
+    mine = next((k for k, c in m.open.items() if c[0] == i and c[1] is None), None)
+    free = [k for k in range(len(m.cards)) if k not in m.gone and k not in m.open and m.cards[k] != m.KINDS]
+    if mine is not None and (m.uid + mine + i) % 3:
+        free = [k for k in free if m.cards[k] == m.cards[mine]] or free  # phần lớn là nhớ đúng thẻ còn lại
+    if not free:
+        return IDLE
+    k = min(free, key=lambda k: math.hypot(m.spot(k)[0] - b.x, m.spot(k)[1] - b.z) + (k * 7 + i * 5) % 11)
+    x, z = m.spot(k)
+    return go(m, b, x, z, act=math.hypot(x - b.x, z - b.z) < 0.6 and m.rng.random() < 0.3)
+
+
+def ghosts(m, i, b):
+    if m.state != "pick":
+        return go(m, b, (i - 1.5) * 3, 7) if m.state == "fly" else IDLE
+    k = m.options.index(m.count)
+    if (m.round + i) % 4 == 0:  # thỉnh thoảng đếm nhầm
+        k = (k + 1) % 4
+    return go(m, b, m.SPOTS[k] + (i - 1.5) * 0.6, 3.5)
+
+
+def cook(m, i, b):
+    if m.fire[i] >= 0:
+        x, z = m.homes[i]
+        return go(m, b, x * 0.9, z * 0.9, act=m.fire[i] > m.RAW + 0.3 + 0.25 * i and m.rng.random() < 0.3, stop=0.8)
+    if m.hands[i] >= 0:
+        return go(m, b, *m.homes[i])
+    x, z = m.crates[m.need[i][0]]
+    return go(m, b, x, z, act=math.hypot(x - b.x, z - b.z) < 1.5 and m.rng.random() < 0.2)
+
+
+# ---- trò riêng của bàn Trung Cổ ----
+def dragon(m, i, b):
+    d = math.hypot(b.x, b.z)
+    brave = 9 + 5 * i  # mỗi người một độ liều
+    if m.state != "sleep" and not (m.state == "stir" and i == 1) or m.purse[i] > brave:
+        return go(m, b, b.x / (d or 1) * 8, b.z / (d or 1) * 8, act=d < m.R and b.cool == 0) if d < m.R + 1 else IDLE
+    return go(m, b, b.x / (d or 1) * 2, b.z / (d or 1) * 2)
+
+
+def maze(m, i, b):
+    here, way = m.cell(b.x, b.z), m.far(m.rose)
+    x, z = m.spot(here)
+    if here != m.rose:
+        n = m.CELLS
+        ahead = [c for d in (1, -1, n, -n) if (c := m.beside(here, d)) is not None and ((here, d) if d > 0 else (c, -d)) in m.open]
+        to = m.spot(min(ahead, key=way.__getitem__))
+        off = abs(b.z - z) if to[1] == z else abs(b.x - x)  # đi giữa lối rồi mới rẽ
+        x, z = to if off < 0.7 else (x, z)
+    dx, dz = x - b.x, z - b.z
+    d = math.hypot(dx, dz) or 1
+    return dx / d, dz / d, False, False
+
+
+def tarts(m, i, b):
+    for g in m.guards:
+        if math.hypot(b.x - g[0], b.z - g[1]) < m.SIGHT + 0.8 and not b.safe:
+            a = math.atan2(b.z - g[1], b.x - g[0])
+            turn = (a - g[2] + math.pi) % (2 * math.pi) - math.pi
+            if abs(turn) < m.CONE + 0.5:  # lách ngang ra khỏi vệt đèn
+                s = 1 if turn > 0 else -1
+                return go(m, b, b.x - math.sin(a) * s * 3, b.z + math.cos(a) * s * 3)
+    spot = near(b, [(t[1], t[2]) for t in m.tarts if not any(m.sees(g, t[1], t[2]) for g in m.guards)])
+    return go(m, b, *spot, stop=0.1) if spot else IDLE
+
+
+def volley(m, i, b):
+    dx, dz = m.DIRS[m.dir]
+    k = m.SIZE + 1.1
+    if m.state != "aim":
+        x, z = near(b, m.spots)
+        return go(m, b, x + (b.x - x) * 0.6 + 1.5, z + (b.z - z) * 0.6 + 1.5, stop=1.5)
+    x, z = near(b, [(x + dx * k, z + dz * k) for x, z in m.spots])
+    if (x - b.x) * dx + (z - b.z) * dz > 0.8 and abs((x - b.x) * dz - (z - b.z) * dx) < m.SIZE + 0.4:  # đang ở mặt trước ụ gỗ: vòng qua cạnh
+        side = 1 if (b.x - x) * dz - (b.z - z) * dx > 0 else -1
+        return go(m, b, b.x + dz * side * 3 + dx, b.z - dx * side * 3 + dz)
+    return go(m, b, x, z, stop=0.2)
+
+
+def plague(m, i, b):
+    if m.state != "run":
+        return wander(m, i, b)
+    others = [(o.x, o.z) for j, o in m.here if j != i and m.sick[j] != m.sick[i]]
+    if not others:
+        return wander(m, i, b)
+    foe = near(b, others)
+    d = math.hypot(foe[0] - b.x, foe[1] - b.z)
+    if m.sick[i]:
+        return go(m, b, *foe, act=d < 4 and m.rng.random() < 0.1, stop=0)
+    x, z, _, _ = away(m, b, *foe)
+    return x, z, d < 2.5 and m.rng.random() < 0.2, False
+
+
+def archery(m, i, b):
+    aim = [(k[1] + k[4] * m.heat ** 0.6 * (m.LINE - 0.8 - k[2]) / m.FLY, k[5], k[6]) for k in m.marks if k[5] > 0]
+    aim = [a for a in aim if abs(a[0]) < 10]
+    if not aim:
+        return IDLE
+    x, _, wide = max(aim, key=lambda a: a[1] - abs(a[0] - b.x) * 0.8)
+    return go(m, b, x, b.z, act=abs(x - b.x) < wide * 0.7 and m.rng.random() < 0.3, stop=0.2)
+
+
+def derby(m, i, b):
+    x, way = m.place(m.run[i])
+    gap = min((way * (h - x) for h in m.HEDGES if way * (h - x) > 0), default=99)
+    key = "lr"[int(m.t * (8 - i)) % 2]
+    return press(m, i, key, act=0 < gap < max(0.7, m.pace[i] * 0.3) and b.ground)
+
+
+def table(m, i, b):
+    if m.state != "pick" or m.picks[i] is not None or m.left > m.THINK - 0.8 - 0.7 * i:
+        return IDLE
+    return press(m, i, "r" if m.rng.random() < 0.35 else "l")
+
+
+def auction(m, i, b):
+    if m.state != "bid" or i == m.leader:
+        return IDLE
+    odds = sum(n * k for n, k in m.GOODS.values()) / sum(k for _, k in m.GOODS.values())
+    worth = m.secret(i)[1] / m.unit + 3 * odds + (m.chest * 7 + i * 5) % 5 - 3.5  # món đã thấy, ba món kia tính trung bình, mỗi người liều một kiểu
+    return 0, 0, m.ask <= worth * m.unit and m.rng.random() < 0.04, False
+
+
+def bell(m, i, b):
+    return 0, 0, m.state == "count" and m.pulls[i] is None and m.clock >= m.target * (1 + ((m.round * 5 + i * 7) % 11 - 5) / 45), False
+
+
+def tower(m, i, b):
+    mid, _ = m.floors[i][-1]
+    return 0, 0, b.cool == 0 and abs(m.swing(i) - mid) < 0.25 + 0.1 * i and m.rng.random() < 0.5, False
+
+
+def siege(m, i, b):
+    off = m.keep[i] - m.wind[i] + (m.told[i][0] + i) % 3 - 1 - m.power[i]  # cứ ba phát thì lệch hai
+    off = max(-m.power[i], min(m.FAR - m.power[i], off))
+    if m.shot[i] or m.rng.random() > 0.1:
+        return IDLE
+    return press(m, i, ("r" if off > 0 else "l") if abs(off) > 3 else "u" if off > 0 else "d") if off else (0, 0, True, False)
+
+
+def crest(m, i, b):
+    x, z = m.spot(m.signs.index(m.want[i]))
+    if (m.t * 0.5 + i * 0.6) % 3 < 0.9:  # còn đang ngó quanh tìm
+        return IDLE
+    return go(m, b, x, z, act=math.hypot(x - b.x, z - b.z) < 1 and m.rng.random() < 0.3)
+
+
+def pilgrims(m, i, b):
+    walls = [p for j, o in m.here if j != i for p in m.tail(j)]
+    spot = near(b, [(x, z) for _, x, z in m.lost])
+    dx, dz, _, _ = go(m, b, *spot, stop=0) if spot else (b.fx, b.fz, False, False)
+    for x, z in walls:
+        d = math.hypot(x - b.x, z - b.z)
+        if d < 2.6 and (x - b.x) * dx + (z - b.z) * dz > 0:  # sắp đâm vào đuôi đoàn khác: rẽ ngang
+            s = 1 if (x - b.x) * dz - (z - b.z) * dx > 0 else -1
+            return dz * -s, dx * s, False, False
+    return dx, dz, False, False
+
+
+def thames(m, i, b):
+    way, rows, pace = m.side[i], m.ROWS, m.heat ** 0.6
+    row = next((k for k, z in enumerate(rows) if abs(b.z - z) < m.DEEP), None) if abs(b.z) <= m.BANK else None
+    ahead = [z for z in rows if (z - b.z) * way > (1.5 if b.ground else 0.8 if b.vy > 1 else -1.2)]  # đang rơi thì nhắm hàng gần nhất
+    to = min(ahead, key=lambda z: abs(z - b.z)) if ahead else way * (m.BANK + 1.5)
+    if abs(to) > m.BANK:
+        return 0, way, b.ground, False
+    k = rows.index(to)
+    boats = [q[1] + q[4] * pace * (0.5 if b.ground else 0.2) for q in m.boats if q[2] == k]
+    x = min(boats, key=lambda v: abs(v - b.x))
+    if not b.ground:
+        return go(m, b, x, to, stop=0.2)
+    if abs(b.z) > m.BANK and abs(b.z) > m.BANK + 0.8:
+        return go(m, b, b.x, way * -(m.BANK + 0.5))
+    if abs(x - b.x) < 1.6 and abs(b.x) < 9.5:
+        return 0, way, True, False
+    if row is None:
+        return IDLE
+    mine = m.under(b.x, b.z)
+    return go(m, b, mine[1], rows[row]) if mine else IDLE
+
+
+def blaze(m, i, b):
+    hot = [p for p, f in zip(m.HOUSES, m.fire) if f > 0]
+    to = near(b, m.WELLS if not m.water[i] else hot)
+    if not to:
+        return IDLE
+    if abs(to[0] - b.x) > 2 and min(abs(b.z - z) for z in (-9, -3, 3, 9)) > 0.6 and max(abs(b.x), abs(b.z)) < 9:  # ra lối giữa hai dãy nhà rồi mới chạy ngang
+        return go(m, b, b.x, min((-9, -3, 3, 9), key=lambda z: abs(z - b.z) + abs(z - to[1]) * 0.5), stop=0.1)
+    return go(m, b, *to)
+
+
+def powder(m, i, b):
+    here, hot = m.cell(b), {c for k in m.kegs for c in m.reach(k[1], m.power(k[3]))} | {c for f in m.flames for c in f[1]}
+
+    def way(goal, bad=()):
+        """Ô kế tiếp trên đường ngắn nhất tới một ô thỏa goal."""
+        back, line = {here: None}, [here]
+        for c in line:
+            if goal(c):
+                while back[c] not in (None, here):
+                    c = back[c]
+                return c
+            for d in m.beside(c):
+                if d not in back and d not in m.pillars and d not in m.crates and d not in bad:
+                    back[d] = c
+                    line.append(d)
+
+    if here in hot:
+        to = way(lambda c: c not in hot)
+    else:
+        blast = m.reach(here, m.power(i))
+        prey = blast & m.crates or any(j != i and m.cell(o) in blast for j, o in m.here)
+        if prey and not any(k[3] == i for k in m.kegs) and way(lambda c: c not in blast | hot, hot) is not None and m.rng.random() < 0.3:
+            return 0, 0, True, False
+        to = way(lambda c: any(d in m.crates for d in m.beside(c)), hot) if not any(k[3] == i for k in m.kegs) else here
+    if to is None:
+        return IDLE
+    x, z = m.spot(to)
+    dx, dz = x - b.x, z - b.z
+    d = math.hypot(dx, dz)
+    return (dx / d, dz / d, False, False) if d > 0.2 else IDLE
+
+
+def tin(m, i, b):
+    if m.hook[i]:
+        return IDLE
+    first = next((q for far in range(2, 40) for q in [m.caught(*m.tip(i, far / 2))] if q), None)
+    return 0, 0, first is not None and first[1] not in ("keg", "stone") and m.rng.random() < 0.25, False
+
+
+def bowls(m, i, b):
+    if m.state != "aim" or not m.bag[i] or m.left > m.AIM - 1:
+        return IDLE
+    jack, miss = m.balls[0], ((m.round * 7 + m.bag[i] * 3 + i * 5) % 7 - 3) / 3  # mỗi viên lệch một kiểu
+    dx, dz = jack[2] - b.x, b.z - jack[3]
+    off = math.atan2(dx, dz) + 0.05 * miss - m.aim[i]
+    if abs(off) > 0.02:
+        return max(-1, min(1, off * 12)), 0, False, False
+    want = math.sqrt(2 * m.DRAG * max(1, math.hypot(dx, dz) - 1.4)) + 0.4 * miss
+    return 0, 0, abs(m.pace(m.force(i)) - want) < 0.5, False
+
+
+def barrow(m, i, b):
+    if m.state != "think" or i not in m.inside or m.pick[i] or m.left > 1.5:
+        return IDLE
+    return 0, 0, len(m.path) + sum(c in m.OMENS for c in m.path) > 1 + (i + m.trip - 1) % 4 * 2, False
+
+
+def fence(m, i, b):
+    line = m.trail[i]
+    prey = near(b, [m.spot(c) for j, t in enumerate(m.trail) if j != i for c in t])
+    if prey and math.hypot(prey[0] - b.x, prey[1] - b.z) < 3.5:
+        return go(m, b, *prey, stop=0)
+    if len(line) < 9 + 2 * i:  # đi vòng qua những điểm đổi theo giờ, đủ dài thì về nhà khép rào
+        a = int(m.t / 1.1) * 2.4 + i * 1.7
+        return go(m, b, math.cos(a) * 8.5, math.sin(a) * 8.5, stop=0)
+    return go(m, b, *near(b, [m.spot(c) for c, o in enumerate(m.land) if o == i]), stop=0)
+
+
+def masque(m, i, b):
+    ring = m.RINGS[(int(m.t / 4.5) * (i + 2) + i) % 5]
+    prey = m.suspect(i)
+    if prey is not None and m.rng.random() < (0.05 if prey < len(m.bodies) else 0.002):  # tinh mắt hơn đoán bừa, nhưng vẫn có lúc nhầm
+        return 0, 0, True, False
+    if m.t * 0.7 % 1 < 0.15 or math.hypot(ring[0] - b.x, ring[1] - b.z) < 1:
+        return IDLE
+    a = round(math.atan2(ring[1] - b.z, ring[0] - b.x) / (math.pi / 4)) * math.pi / 4
+    return math.cos(a), math.sin(a), False, False
+
+
+def dover(m, i, b):
+    slide = m.v[i] ** 2 / (2 * m.TURF[m.turf][1])
+    return 0, 0, m.state == "run" and b.z - slide < m.EDGE + ((m.round * 5 + i * 3) % 8) * 0.35 - 0.1, False
+
+
 def play(m, i, clumsy=False):
     """Bước đi của người thứ i. clumsy: phản xạ kém, để màn mẫu cho thấy cả lúc thua."""
     b = m.bodies[i]
@@ -306,3 +619,117 @@ def play(m, i, clumsy=False):
         return (-x, -z, act, dash) if m.mut == "reverse" else (x, z, act, dash)
     x, z, act, dash = globals().get(m.id, wander)(m, i, b)
     return (-x, -z, act, dash) if m.mut == "reverse" else (x, z, act, dash)
+
+
+# ---- máy chơi bàn cờ ----
+PACE = 1.2  # máy nghĩ chừng này giây rồi mới làm, để người chơi kịp thấy
+
+
+def board(g):
+    """Ván đang chờ máy thì làm đúng một việc thay máy, qua cùng những hàm người chơi dùng. Gọi mỗi khung hình."""
+    since, rng, me = g.now - g.deadline + g.total, g.rng, g.turn
+    ai = [i for i, p in enumerate(g.players) if p.get("bot") and not p["out"]]
+    if since < PACE or not ai:
+        return
+    if g.phase == "jobs":
+        for i in ai:
+            g.first_job(g.players[i], rng.randrange(3))
+    elif g.phase == "order":
+        i = next((i for i in ai if not g.first[i]), None)
+        if i is not None and since > PACE + 0.7 * ai.index(i):  # lần lượt từng máy
+            g.first_roll(i)
+    elif g.phase == "rose":
+        for i in ai:
+            g.pluck(i, rng.randrange(2))
+    elif g.phase == "ask" and g.offer["host"] in ai:
+        g.reply(g.offer["host"], agree(g))
+    elif g.phase == "price" and g.offer["host"] in ai:
+        g.mark(g.offer["host"], rng.choice((0, 25, 50)))
+    elif g.phase == "bid":
+        i = next((i for i in g.offer["can"] if i in ai), None)
+        if i is not None:
+            g.bid(i, g.offer["need"]) if g.offer["need"] <= worth_to(g, i) else g.fold(i)
+    elif me in ai and g.phase == "fork":
+        g.take(max(range(len(g.offer["ways"])), key=lambda k: landing(g, g.offer["ways"][k]["end"])))
+    elif me in ai and g.phase == "buy":
+        g.decide(wants(g))
+    elif me in ai and g.phase == "roll":
+        turn(g)
+
+
+def turn(g):
+    """Trước khi đổ xúc xắc: trả nợ, xây nhà, hỏi mua mảnh cuối, tố giác, dùng đồ; mỗi lần gọi làm một việc."""
+    p, me, rng = g.cur, g.turn, g.rng
+    if p["debt"] and p["money"] > p["debt"] + 800:
+        g.repay()
+    can = [x for x in g.sites() if p["money"] - x[1] > 700]
+    if can:
+        return g.build(max(can, key=lambda x: x[1])[0])
+    last = [w for w in g.wishes() if p["money"] - w[1] > 600]
+    if last and rng.random() < 0.5:
+        return g.ask_last(*rng.choice(last))
+    for k, q in enumerate(g.players):
+        left = [n for n, h in enumerate(q["hints"]) if not h[1]]
+        if k != me and len(left) in (1, 2) and p["money"] > 1500 and rng.random() < 0.4:  # còn hai dòng nghi vấn trở xuống mới dám tố
+            g.accuse(k, rng.choice(left))
+            if g.phase != "roll":
+                return
+    foes = [i for i, q in enumerate(g.players) if i != me and not q["out"] and not q["immune"]]
+    for slot in range(len(p["items"])):
+        if rng.random() < 0.5:
+            g.use_item(slot, max(foes, key=lambda i: (g.solid(i) if g.castle else 0, g.worth(i))) if foes else None)
+            if g.phase != "roll":
+                return
+    g.roll()
+
+
+def landing(g, end):
+    """Rẽ lối này thì dừng ở chỗ tốt cỡ nào."""
+    if end < 0 or g.tiles[end]["type"] != "land" or g.owner[end] == g.turn:
+        return 0
+    return 1 if g.owner[end] < 0 else -g.rent(end)
+
+
+def danger(g, k):
+    """Bàn Trung Cổ: người k chỉ còn thiếu một bộ màu là thắng."""
+    return g.castle and g.solid(k) >= g.rules["sets"] - 1
+
+
+def worth_to(g, i):
+    """Giá cao nhất người i chịu trả trong cuộc đấu giá đang mở."""
+    lots = g.offer.get("fire") or [g.offer["tile"]]
+    mine = {j for js in g.sets(i)[1].values() for j in js}
+    return min(g.players[i]["money"] * 0.75, sum(g.value(j) * (4 if j in mine else 1.9) for j in lots))
+
+
+def agree(g):
+    """Chủ nhà trả lời: bán mảnh cuối của bộ màu, hay lá Cuộc đời hỏi tới mình."""
+    o, rng = g.offer, g.rng
+    if "plea" not in o:
+        return not danger(g, g.turn) and rng.random() < 0.4
+    if o["life"] == "physic":
+        return g.players[o["host"]]["money"] > 2 * o["plea"]
+    return o["life"] == "romeo" or rng.random() < 0.2  # nhường con, nhường bạn đời thì hiếm khi
+
+
+def wants(g):
+    """Người đang tới lượt có nhận lời mời trên thẻ không."""
+    o, p, rng = g.offer, g.cur, g.rng
+    if "bail" in o:
+        return p["money"] > 1500
+    if "jobs" in o:
+        return False  # hết quyền chọn thì game bốc đại một nghề
+    left = p["money"] - o["cost"]
+    if "life" in o:
+        if o["life"] in ("doctor", "ransom", "widow"):
+            return True
+        if o["life"] in ("sellpub", "indenture"):
+            return left < 500
+        if o["life"] in ("marry", "child", "shop", "house", "study", "insure"):
+            return left > 400
+        return left > 800 and rng.random() < 0.5
+    if "rent" in o:  # đất người khác: đáng lấy khi đủ bộ cho mình hoặc phá bộ của người sắp thắng
+        host = g.owner[o["tile"]]
+        near = o["tile"] in {j for js in g.sets(g.turn)[1].values() for j in js}
+        return left - o["rent"] > 300 and rng.random() < (0.85 if near or danger(g, host) else 0.25)
+    return left > 150

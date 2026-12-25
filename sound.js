@@ -1,5 +1,5 @@
 /* Âm thanh: nhạc nền, tiếng môi trường và hiệu ứng, tổng hợp hết bằng WebAudio nên không cần file. */
-export const audio = { last: {}, settings: null };
+export const audio = { last: {}, settings: null, hush: false }; // hush: SoundCloud đang phát nên nhạc của game im
 
 /** Dựng các kênh âm thanh trên một context; context ảo (OfflineAudioContext) cũng dùng được để đo. */
 export function wire(ctx) {
@@ -110,6 +110,34 @@ const SFX = {
   tw_slowmo: () => tone(400, 1.4, { to: 90, type: "triangle", v: 0.18 }),
   tw_elevator: () => { notes([523, 659, 784], 0.12, { type: "sine", v: 0.15 }); tone(700, 0.9, { to: 120, type: "sawtooth", v: 0.06, at: 0.4 }); thud(1.3, 0.5); }, // ting rồi rơi
   tw_bill: () => { SFX.tax(); for (let i = 0; i < 6; i++) tone(1500, 0.03, { type: "square", v: 0.05, at: 0.3 + i * 0.07 }); },
+  quest: () => { thud(0, 0.6); notes([330, 392, 494, 659], 0.12, { type: "triangle", v: 0.14, at: 0.15 }); }, // mật lệnh lộ ra
+  verdict: () => { thud(0, 0.8); thud(0.35, 0.8); notes([220, 208, 165], 0.35, { type: "triangle", v: 0.14, at: 0.6 }); }, // hai tiếng búa tòa
+  era: () => { for (let i = 0; i < 3; i++) thud(i * 0.45, 0.7); tone(110, 2.2, { to: 82, type: "sawtooth", v: 0.1, attack: 0.3 }); notes([196, 185, 147], 0.4, { type: "triangle", v: 0.14, at: 0.5 }); }, // ba tiếng trống và tù và
+  tw_enclose: () => { for (let i = 0; i < 6; i++) thud(i * 0.16, 0.4); },
+  tw_partition: () => { thud(0, 0.8); hiss(0.7, { from: 2600, to: 300, v: 0.35 }); },
+  tw_recoin: () => { for (let i = 0; i < 9; i++) tone(1500 - i * 110, 0.06, { type: "sine", v: 0.12, at: i * 0.08 }); },
+  tw_plague: () => { for (let i = 0; i < 3; i++) tone(196, 0.7, { type: "sine", v: 0.16, at: i * 0.6 }); }, // chuông báo tang
+  tw_annul: () => { notes([523, 494, 440, 349], 0.22, { type: "triangle", v: 0.15 }); thud(1, 0.6); },
+  tw_changeling: () => { notes([1047, 1319, 1175, 1568, 1397], 0.12, { type: "sine", v: 0.1 }); },
+  tw_draft: () => { for (let i = 0; i < 8; i++) thud(i * 0.14, i % 4 ? 0.3 : 0.6); notes([392, 392, 523], 0.16, { type: "square", v: 0.06, at: 0.6 }); },
+  tw_jungle: () => { for (let i = 0; i < 5; i++) tone(180 + (i % 2) * 70, 0.16, { type: "sawtooth", v: 0.08, at: i * 0.17 }); },
+  tw_breach: () => { thud(0, 0.7); thud(0.6, 0.8); thud(1.2, 1); hiss(1, { from: 900, to: 90, v: 0.5 }); },
+  tw_hastings: () => { SFX.era(); notes([392, 523, 659, 784], 0.14, { type: "square", v: 0.07, at: 1.4 }); },
+  tw_waterloo: () => { for (let i = 0; i < 5; i++) { thud(i * 0.3, 0.9); hiss(0.4, { from: 900, to: 80, v: 0.4, at: i * 0.3 }); } }, // đại bác
+  tw_monasteries: () => { for (let i = 0; i < 4; i++) tone(262, 1, { type: "sine", v: 0.13, at: i * 0.4 }); thud(1.7, 0.9); },
+  tw_blitz: () => { for (let i = 0; i < 2; i++) { tone(300, 0.8, { to: 620, type: "sawtooth", v: 0.06, at: i * 1.5 }); tone(620, 0.7, { to: 300, type: "sawtooth", v: 0.06, at: i * 1.5 + 0.8 }); } }, // còi báo động
+  tw_luddite: () => { for (let i = 0; i < 6; i++) { thud(i * 0.22, 0.6); tone(900 + i * 60, 0.05, { type: "square", v: 0.06, at: i * 0.22 }); } },
+  tw_magna: () => { hiss(0.9, { from: 2400, to: 3200, v: 0.12, kind: "bandpass" }); thud(1, 0.8); notes([392, 494, 587], 0.2, { type: "triangle", v: 0.14, at: 1.1 }); }, // bút viết rồi đóng dấu
+  tw_danegeld: () => { tone(98, 1.4, { to: 131, type: "sawtooth", v: 0.1, attack: 0.3 }); SFX.tax(); },
+  tw_ration: () => { for (let i = 0; i < 4; i++) thud(i * 0.25, 0.35); notes([440, 392], 0.2, { type: "triangle", v: 0.14, at: 1 }); },
+  tw_beeching: () => { notes([784, 932], 0.3, { type: "square", v: 0.06 }); thud(0.8, 1); }, // còi tàu rồi nhát rìu
+  tw_trainrob: () => { for (let i = 0; i < 8; i++) hiss(0.08, { from: 1200, v: 0.25, at: i * 0.16 }); notes([932, 784], 0.25, { type: "square", v: 0.06, at: 1.3 }); },
+  tw_abdicate: () => { notes([523, 659, 784, 1047], 0.2, { type: "sine", v: 0.14 }); thud(1.1, 0.7); },
+  tw_beerflood: () => { thud(0, 0.9); hiss(2, { from: 400, to: 1400, v: 0.4, kind: "bandpass", attack: 0.2 }); },
+  tw_stink: () => { tone(150, 1.1, { to: 70, type: "sawtooth", v: 0.1 }); for (let i = 0; i < 5; i++) tone(260 + (i % 2) * 90, 0.08, { to: 480, type: "sine", v: 0.1, at: 0.6 + i * 0.18 }); },
+  tw_calendar: () => { for (let i = 0; i < 11; i++) tone(i % 2 ? 1200 : 1500, 0.04, { type: "square", v: 0.07, at: i * 0.09 }); thud(1.1, 0.5); }, // mười một tiếng tích tắc
+  tw_puritan: () => { notes([659, 659, 659], 0.14, { type: "sine", v: 0.14 }); thud(0.6, 0.9); tone(147, 0.8, { type: "sawtooth", v: 0.08, at: 0.6 }); }, // chuông Giáng sinh bị chặn ngang
+  tw_polltax: () => { SFX.tax(); for (let i = 0; i < 3; i++) thud(0.6 + i * 0.2, 0.6); },
   tw_ghost: () => { tone(220, 1.6, { to: 330, type: "sine", v: 0.12, attack: 0.4 }); tone(233, 1.6, { to: 311, type: "sine", v: 0.1, attack: 0.4 }); thud(1.4, 0.6); }, // u u rồi sập
   tw_zoo: () => { for (let i = 0; i < 6; i++) thud(i * 0.2, 0.4); tone(300, 0.5, { to: 900, type: "sawtooth", v: 0.08, at: 0.3 }); },
   tw_itemrain: () => { for (let i = 0; i < 10; i++) tone(900 + (i * 5 % 7) * 110, 0.07, { type: "sine", v: 0.12, at: i * 0.1 }); },
@@ -142,7 +170,35 @@ const SFX = {
   tw_reverse: () => { tone(900, 0.5, { to: 130, type: "sawtooth", v: 0.1 }); tone(130, 0.5, { to: 900, type: "triangle", v: 0.16, at: 0.5 }); },
   tw_boom: () => { SFX.salary(); notes([523, 659, 784, 1047], 0.09, { type: "square", v: 0.08, at: 0.5 }); },
   tw_strike: () => { SFX.revolution(); cheer(1.2, 0.14); },
-  tw_noel: () => { for (let i = 0; i < 10; i++) hiss(0.06, { from: 7000, v: 0.14, kind: "highpass", at: i * 0.13 }); notes([659, 659, 659, 784, 523, 587, 659], 0.14, { type: "sine", v: 0.2, at: 0.1 }); },
+  tw_aura: () => { notes([392, 523, 659, 784, 1047], 0.16, { type: "sawtooth", v: 0.06 }); tone(98, 1.4, { type: "sine", v: 0.2, attack: 0.3 }); },
+  tw_sixseven: () => { for (const at of [0, 0.5]) { tone(660, 0.18, { type: "square", v: 0.09, at }); tone(784, 0.22, { type: "square", v: 0.09, at: at + 0.2 }); } cheer(1, 0.18); },
+  tw_npc: () => { for (let i = 0; i < 6; i++) tone(440, 0.09, { type: "square", v: 0.07, at: i * 0.2 }); },
+  tw_sigma: () => { tone(82, 1.6, { type: "sawtooth", v: 0.1, attack: 0.1 }); for (let i = 0; i < 4; i++) thud(i * 0.4, 0.6); },
+  tw_scam: () => { notes([1047, 1319, 1568, 2093], 0.07, { type: "square", v: 0.08 }); notes([330, 262, 196], 0.2, { type: "triangle", v: 0.18, at: 0.8 }); },
+  tw_cat: () => { tone(700, 0.45, { to: 1000, type: "triangle", v: 0.16 }); clang(700, 0.7); clang(520, 0.95); thud(1.1, 0.5); }, // meo rồi loảng xoảng
+  tw_gacha: () => { for (let i = 0; i < 14; i++) tone(500 + i * 60, 0.05, { type: "square", v: 0.06, at: i * 0.06 }); notes([1047, 1319, 1568], 0.12, { at: 0.95 }); },
+  tw_fomo: () => { for (let i = 0; i < 9; i++) tone(880, 0.06, { type: "square", v: 0.07, at: 1.2 * (1 - 0.8 ** i) }); SFX.coin(); },
+  tw_grass: () => { hiss(1.2, { from: 3000, to: 5000, v: 0.2, kind: "bandpass", attack: 0.3 }); notes([1568, 1760, 1568, 2093], 0.12, { type: "sine", v: 0.12, at: 0.3 }); },
+  tw_glitch: () => { for (let i = 0; i < 10; i++) tone(120 + ((i * 733) % 1700), 0.06, { type: "square", v: 0.08, at: i * 0.08 }); tone(60, 0.6, { type: "sawtooth", v: 0.14, at: 0.85 }); },
+  tw_copy: () => { for (const at of [0, 0.35]) { hiss(0.28, { from: 900, to: 2600, v: 0.3, kind: "bandpass", at }); tone(1200, 0.06, { type: "square", v: 0.07, at: at + 0.28 }); } },
+  tw_donate: () => { SFX.coin(); notes([784, 988, 1175, 1568], 0.1, { type: "sine", v: 0.18, at: 0.15 }); cheer(0.9, 0.12); },
+  tw_uturn: () => { tone(300, 0.35, { to: 1200, type: "square", v: 0.08 }); tone(1200, 0.35, { to: 300, type: "square", v: 0.08, at: 0.38 }); thud(0.8, 0.5); },
+  tw_plot: () => { for (const [f, at] of [[196, 0], [185, 0.35], [147, 0.7]]) { tone(f, 0.5, { type: "sawtooth", v: 0.1, at }); tone(f * 1.5, 0.5, { type: "sawtooth", v: 0.07, at }); } thud(0.72, 0.7); }, // ta ta tà
+  tw_butler: () => { for (const at of [0, 0.22, 0.44]) thud(at, 0.5); tone(330, 1, { to: 262, type: "sine", v: 0.12, at: 0.7, attack: 0.2 }); notes([784, 988], 0.12, { type: "sine", v: 0.16, at: 1.3 }); }, // gõ cửa ba tiếng
+  tw_fog: () => { hiss(2.4, { from: 200, to: 500, v: 0.3, kind: "bandpass", attack: 0.9 }); tone(98, 1.6, { type: "sawtooth", v: 0.08, attack: 0.3, at: 0.3 }); }, // còi tàu trong sương
+  tw_wager: () => { SFX.dice(); notes([330, 311, 330, 392], 0.14, { type: "triangle", v: 0.16, at: 0.6 }); },
+  tw_jack: () => { for (let i = 0; i < 6; i++) hiss(0.05, { from: 1200, v: 0.25, kind: "bandpass", at: i * 0.17 }); notes([330, 262, 208], 0.13, { type: "triangle", v: 0.18, at: 1.05 }); }, // rón rén
+  tw_tea: () => { for (const at of [0, 0.18, 0.4]) tone(2300, 0.25, { type: "sine", v: 0.12, at }); hiss(0.8, { from: 900, to: 2200, v: 0.18, kind: "bandpass", at: 0.6 }); }, // leng keng thìa rồi rót trà
+  tw_seance: () => { for (const [f, at] of [[196, 0], [233, 0.35], [277, 0.7], [330, 1.05]]) tone(f, 1.6, { to: f * 1.06, type: "sine", v: 0.1, at, attack: 0.4 }); },
+  tw_bigben: () => { for (const [f, at] of [[330, 0], [262, 0.4], [294, 0.8], [196, 1.2]]) { tone(f, 1.6, { type: "sine", v: 0.16, at }); tone(f * 2.76, 0.8, { type: "sine", v: 0.05, at }); } },
+  tw_headless: () => { for (let i = 0; i < 9; i++) thud(i * 0.15 + (i % 3 === 2 ? 0.05 : 0), 0.4); clang(520, 1.5); },
+  tw_curse: () => { notes([294, 311, 370, 311, 294, 220], 0.16, { type: "triangle", v: 0.18 }); hiss(1.6, { from: 300, to: 90, v: 0.35, attack: 0.4, at: 0.5 }); },
+  tw_masquerade: () => { notes([523, 659, 784, 494, 622, 740, 523], 0.17, { type: "triangle", v: 0.16 }); SFX.swap(); },
+  tw_ghosttrain: () => { for (const f of [330, 392, 466]) tone(f, 1.1, { to: f * 0.92, type: "square", v: 0.05, attack: 0.08 }); for (let i = 0; i < 8; i++) hiss(0.09, { from: 700, v: 0.3, kind: "bandpass", at: 1 + i * 0.13 }); },
+  tw_lightning: () => { for (const at of [0, 0.45, 0.8]) { hiss(0.09, { from: 6000, to: 900, v: 0.5, kind: "highpass", at }); hiss(0.9, { from: 220, to: 50, v: 0.6, at: at + 0.05 }); } },
+  tw_poltergeist: () => { for (let i = 0; i < 7; i++) { thud(i * 0.19, 0.3); tone(180 + (i % 2) * 40, 0.12, { type: "sawtooth", v: 0.05, at: i * 0.19 + 0.08 }); } tone(700, 0.5, { to: 1300, type: "sine", v: 0.12, at: 1.4 }); },
+  tw_race: () => { for (const at of [0, 0.4, 0.8]) tone(523, 0.18, { type: "square", v: 0.08, at }); tone(1047, 0.7, { type: "square", v: 0.09, at: 1.2 }); cheer(1.3, 0.16); },
+  tw_coup: () => { for (let i = 0; i < 8; i++) hiss(0.06, { from: 1800, v: 0.25, kind: "bandpass", at: i * 0.1 }); notes([392, 392, 523, 659], 0.15, { type: "sawtooth", v: 0.08, at: 0.85 }); },
   tw_monkeys: () => { for (let i = 0; i < 7; i++) tone(620 + (i % 3) * 190, 0.09, { to: 1050 + (i % 2) * 200, type: "square", v: 0.07, at: i * 0.13 }); hiss(0.2, { from: 900, to: 3000, v: 0.2, kind: "bandpass", at: 0.95 }); },
   tw_fruit: () => { for (let i = 0; i < 6; i++) tone(260 + i * 30, 0.1, { to: 130, type: "sine", v: 0.25, at: i * 0.12 }); notes([523, 659, 784, 1047], 0.08, { at: 0.75 }); },
   tw_wave: () => { hiss(2.6, { from: 200, to: 1800, v: 0.5, kind: "lowpass", attack: 1.3 }); hiss(1, { from: 4000, to: 500, v: 0.25, kind: "bandpass", at: 1.5 }); tone(60, 2, { to: 110, type: "sawtooth", v: 0.07, attack: 1 }); },
@@ -202,11 +258,19 @@ const SFX = {
   getready: () => { roll(14, 0.05, 0.13); notes([392, 523], 0.16, { type: "square", v: 0.08, at: 0.1 }); },
   go: () => { tone(1040, 0.4, { type: "square", v: 0.12 }); tone(1560, 0.35, { type: "square", v: 0.05 }); },
   red: () => tone(160, 0.3, { type: "square", v: 0.16 }),
+  tw_dice3: () => { for (let i = 0; i < 12; i++) hiss(0.04, { at: i * 0.07, from: 2400 + Math.random() * 1800, v: 0.3, kind: "bandpass" }); notes([523, 659, 784], 0.1, { at: 0.9, v: 0.16 }); },
+  tw_mirror: () => { notes([1568, 1319, 1047, 1319, 1568], 0.08, { type: "sine", v: 0.14 }); tone(2093, 0.6, { type: "sine", v: 0.08, at: 0.4 }); },
+  tw_blackout: () => { tone(120, 0.5, { type: "sawtooth", to: 40, v: 0.12 }); hiss(0.06, { from: 3000, v: 0.3, kind: "bandpass", at: 0.05 }); thud(0.5, 0.3); },
+  tw_commune: () => { for (let i = 0; i < 8; i++) tone(1300 + (i % 4) * 150, 0.06, { type: "square", v: 0.06, at: i * 0.06 }); notes([392, 523, 659], 0.12, { type: "sine", at: 0.5 }); },
+  tw_soulswap: () => { tone(300, 0.7, { type: "sine", to: 900, v: 0.14 }); tone(900, 0.7, { type: "sine", to: 300, v: 0.14 }); },
+  tw_giveaway: () => { notes([659, 784, 988, 1319], 0.08, { type: "sine", v: 0.18 }); hiss(0.2, { from: 6000, v: 0.1, kind: "highpass", at: 0.35 }); },
+  tw_raid: () => { for (let i = 0; i < 4; i++) tone(i % 2 ? 660 : 880, 0.18, { type: "square", v: 0.08, at: i * 0.2 }); clang(330, 0.85); },
+  tw_wedding: () => { notes([523, 523, 698, 659, 784], 0.16, { type: "sine", v: 0.16 }); tone(1047, 0.5, { type: "sine", v: 0.12, at: 0.8 }); },
+  tw_football: () => { tone(2600, 0.5, { type: "square", to: 2500, v: 0.07 }); cheer(1.2, 0.16); },
   win: () => { notes([523, 659, 784, 1047, 784, 1047], 0.11, { type: "square", v: 0.1 }); cheer(1.5, 0.16); },
   end: () => notes([523, 440, 392], 0.14),
   victory: () => { notes([523, 523, 523, 698, 880, 1047], 0.15, { type: "square", v: 0.1 }); notes([262, 262, 262, 349, 440, 523], 0.15, { type: "sawtooth", v: 0.06 }); cheer(3, 0.22); },
 };
-export const SOUNDS = Object.keys(SFX);
 /** Món nào chưa có tiếng riêng thì dùng tiếng dự phòng. */
 export function sfx(name, arg) {
   if (audio.ctx?.state !== "running" || audio.settings.mute) return;
@@ -230,9 +294,6 @@ const VOICES = { // nhạc cụ: (tần số, độ dài, độ to, lúc phát, 
   lead(f, d, v, at, bus) { tone(f, d * 0.95 + 0.05, { type: "square", v: v * 0.4, at, bus, attack: 0.012 }); tone(f * 1.004, d * 0.95 + 0.05, { v: v * 0.5, at, bus, attack: 0.012 }); },
   guitar(f, d, v, at, bus) { for (const [m, k] of [[1, 0.35], [1.006, 0.25]]) tone(f * m, d * 0.9 + 0.05, { type: "sawtooth", v: v * k, at, bus, attack: 0.005 }); tone(f * 2, d * 0.6, { type: "square", v: v * 0.1, at, bus }); },
   power(f, d, v, at, bus) { tone(f / 2, d * 0.8, { type: "sawtooth", v: v * 0.6, at, bus, attack: 0.003 }); tone(f * 0.75, d * 0.8, { type: "sawtooth", v: v * 0.4, at, bus, attack: 0.003 }); }, // hợp âm quãng năm kiểu rock
-  sax(f, d, v, at, bus) { tone(f, d + 0.06, { type: "sawtooth", v: v * 0.22, at, bus, attack: 0.04 }); tone(f, d + 0.08, { type: "sine", v: v * 0.7, at, bus, attack: 0.03 }); },
-  keys(f, d, v, at, bus) { tone(f, 0.6, { type: "sine", v, at, bus, attack: 0.004 }); tone(f * 2, 0.25, { type: "sine", v: v * 0.25, at, bus }); },
-  flute(f, d, v, at, bus) { tone(f, d + 0.12, { type: "sine", v, at, bus, attack: 0.05 }); tone(f * 2, d + 0.05, { type: "sine", v: v * 0.12, at, bus, attack: 0.05 }); },
 };
 const DRUMS = {
   k: (at, bus) => tone(140, 0.2, { to: 42, type: "sine", v: 0.55, at, bus }),
@@ -247,14 +308,6 @@ const DRUMS = {
 /* Mỗi ô nhịp 8 nốt móc đơn, mỗi bài 8 ô nhịp. tune: 1-7 là bậc trong âm giai, a-g là quãng tám trên, x y z là bậc 5 6 7 phía dưới, chấm là ngân.
    chords: bậc gốc của từng ô nhịp. bass: 1 gốc, 5 quãng năm, 8 quãng tám. arp: nốt thứ mấy của hợp âm. drums: các lớp gõ chồng lên nhau. */
 export const SONGS = {
-  lobby: { bpm: 108, key: 60, scale: MAJOR, swing: 0.14, chords: "16451625", voice: "flute", comp: "pluck", bass: "1..5.1.5", arp: "..1.2.31", drums: ["k...k...", "..s...s.", "rrrrrrrr"],
-    tune: "3.5.a.5. 6.5.3.1. 4.6.a.6. 5.7.5.2. 3.5.a.c. b.a.6.3. 4.4.6.4. 5...7..." },
-  jungle: { bpm: 102, key: 65, scale: MAJOR, swing: 0.1, chords: "11416451", voice: "marimba", comp: "marimba", bass: "1..1..5.", arp: "0.2.1.2.", drums: ["b.Bb.bB.", "r.r.r.r.", "k......."],
-    tune: "1.35.3.5 6.5.3... 4.6a.6.a 5.3.1... 6.a6.3.6 4.6.a.b. 7.5.2.5. 1.3.1..." },
-  sea: { bpm: 112, key: 67, scale: MAJOR, swing: 0, chords: "14511451", voice: "steel", comp: "pluck", bass: "1..5..8.", arp: ".1.2.1.3", drums: ["k..k..k.", "..r.r.rr", "....c..."],
-    tune: "3..5..a. a..6..4. 7..5..2. 3..2.1.. 5..a..c. b..a..6. 5..7..b. a......." },
-  snow: { bpm: 80, key: 63, scale: MAJOR, swing: 0, chords: "15641345", voice: "bell", comp: "bell", bass: "1.......", arp: "0.1.2.3.", drums: ["j...j.j."], up: 12,
-    tune: "5...3... 2...5... 6...3.1. 4....... 5...a... 7...5... 6.a.6.4. 5......." },
   prep: { bpm: 122, key: 57, scale: MINOR, swing: 0.08, chords: "11411151", voice: "pluck", comp: "pluck", bass: "1...5...", arp: "..1...2.", drums: ["h.h.h.hh", "k......."], up: 12,
     tune: "1.3.5.3. 1....... 4.6.4.1. 3....... 1.3.5.a. 5...3... 5.4.2.z. 1......." },
   grass: { bpm: 150, key: 57, scale: MAJOR, swing: 0, chords: "11456455", voice: "lead", comp: "pluck", bass: "11.11.58", arp: "0121 2321", drums: ["k..kk...", "..s...s.", "hhhhhhhh"], up: 12,
@@ -263,21 +316,22 @@ export const SONGS = {
     tune: "1.13.1.5 3.1.z.1. 6.a.6.3. 7.5.2.5. 1.35.a.5 4.6.a.6. 5.7.5.2. 5...7..." },
   ice: { bpm: 148, key: 59, scale: MINOR, swing: 0, chords: "16371645", voice: "steel", comp: "bell", bass: "1.8.1.8.", arp: "0.2.3.2.", drums: ["k.k.k.k.", "..s...ss", "jhjhjhjh"], up: 12,
     tune: "a.5.3.5. a.6.3.6. 7.5.3.5. b.7.4.2. 5.a.5.3. 6.a.6.1. 4.6.a.6. 5.7.b..." },
-  noel: { bpm: 116, key: 60, scale: MAJOR, swing: 0.1, chords: "11114155", voice: "bell", comp: "pluck", bass: "1..5.1.5", arp: "..1.2.31", drums: ["k...k...", "..s...s.", "j.j.j.j."],
-    tune: "3.3.3... 3.3.3... 3.5.1.2. 3....... 4.4.4.44 4.3.3.33 5.5.4.2. 1......." }, // "Jingle Bells", bài xưa đã hết bản quyền
   over: { bpm: 124, key: 60, scale: MAJOR, swing: 0, chords: "14516451", voice: "lead", comp: "pluck", bass: "1.1.5.8.", arp: "0.121.2.", drums: ["k..kk.k.", "..s...s.", "h.h.h.h."],
     tune: "1.1.1.35 4.6.a... 7.5.7.b. a...5... 6.6.3.6. 4.6.a.b. c.b.7.5. a......." },
   rock1: { bpm: 140, key: 64, scale: MINOR, swing: 0, chords: "16471645", voice: "guitar", comp: "power", bass: "11111158", arp: "0.0.0.0.", drums: ["k..kk...", "..s...s.", "hhhhhhhh"],
     tune: "1.3.4.5. 5.3.1... 6.5.3.1. 4.3.2... 1.3.4.5. a.7.5.3. 4.5.6.7. 5...7..." },
   rock2: { bpm: 132, key: 57, scale: MAJOR, swing: 0, chords: "15641564", voice: "guitar", comp: "power", bass: "1.1.1.15", arp: "0..0.0..", drums: ["k.k.k..k", "..s...s.", "h.h.h.h."], up: 12,
     tune: "3.3.2.1. 2.2.7.5. 1.1.7.6. 4.6.a... 3.5.a.b. a.7.5.3. 6.5.4.6. 5......." },
-  jazz1: { bpm: 96, key: 65, scale: MAJOR, swing: 0.33, chords: "26152615", voice: "sax", comp: "keys", ext: [0, 2, 4, 6], bass: "1.3.5.3.", arp: ".1..2.3.", drums: ["r.rrr.rr", "..h...h.", "k......."],
-    tune: "6.5.4.2. 7.6.5.4. 3...5.3. 1...6... 2.4.6.a. 7.5.4.2. 3.5.7.b. a......." },
-  jazz2: { bpm: 88, key: 63, scale: MAJOR, swing: 0.3, chords: "14362515", voice: "sax", comp: "keys", ext: [0, 2, 4, 6], bass: "1.5.3.5.", arp: "..1..23.", drums: ["j...j...", "r.rrr.rr"],
-    tune: "3...5.6. 6...4... 7.5.3... 3.1.6... 2.4.6.4. 5.7.b... a.3.5.3. 5.4.2.z." }, // ext: hợp âm bảy kiểu jazz
 };
+/** Bài thu sẵn trong thư mục music, đều CC0 từ OpenGameArt (nguồn ghi ở music/NGUON.txt). */
+export const TRACKS = { august: "music/another-august.mp3", vaporware: "music/vaporware.mp3", lifewave: "music/lifewave.mp3", snowfall: "music/snowfall.ogg",
+  jrpg: "music/jrpg-piano.mp3", jrpg2: "music/jrpg2-piano.mp3", island: "music/feel-good-island.ogg", lofi: "music/chill-lofi.mp3",
+  inn: "music/tower-inn.mp3", market: "music/market-day.mp3", bard: "music/bards-tale.mp3", minstrel: "music/minstrel-dance.mp3", feast: "music/kings-feast.mp3",
+  explore: "music/exploration.mp3", moon: "music/rising-moon.mp3", lament: "music/lament.mp3", battle: "music/battle.mp3" };
 /** Mỗi khung cảnh một danh sách bài, phát luân phiên: vào lại khung cảnh hoặc hết một lượt bài thì sang bài kế. */
-export const PLAYLIST = { lobby: ["lobby", "jazz2"], noel: ["noel", "jazz2"], jungle: ["jungle", "rock1", "jazz1"], sea: ["sea", "jazz2", "rock2"], snow: ["snow", "jazz1", "rock1"],
+export const PLAYLIST = { lobby: ["dusk", "jrpg", "lofi"], jungle: ["august", "jrpg2"], sea: ["island", "vaporware"], snow: ["snowfall", "lifewave"],
+  gate: ["explore", "bard"], calm: ["market", "inn", "bard", "minstrel", "feast"], // bàn Trung Cổ: phòng chờ, rồi mấy vòng thái bình
+  unrest: ["moon", "inn", "lament", "market", "explore", "bard", "minstrel", "feast"], tense: ["battle", "moon", "minstrel", "lament", "explore"], // thời loạn dài tới hết ván, báo động sắp thắng dài chừng 14 vòng: xen bài tối với bài vui cho đỡ lặp
   grass: ["grass", "rock2"], dusk: ["dusk", "rock1"], ice: ["ice", "rock2"] };
 for (const s of Object.values(SONGS)) for (const k of ["tune", "arp"]) s[k] = s[k].replaceAll(" ", "");
 const DEGREE = "xyz1234567abcdefg"; // vị trí 3 là bậc 1
@@ -292,7 +346,7 @@ export function schedule(state, until) {
     const b = song.bass[k];
     if (b !== ".") tone(hz(pitch(song, root + { 1: 0, 3: 2, 5: 4, 6: 5, 8: 7 }[b]) - (song.key > 62 ? 24 : 12)), step * 1.7, { v: 0.34, at, bus }); // 3 6: nốt đi bass kiểu jazz
     const a = song.arp[k];
-    if (a !== ".") VOICES[song.comp](hz(pitch(song, root + (song.ext ?? [0, 2, 4, 7])[a])), step, round === 2 ? 0.14 : 0.085, at, bus); // lượt thứ ba phần đệm lên làm chính cho đỡ lặp
+    if (a !== ".") VOICES[song.comp](hz(pitch(song, root + [0, 2, 4, 7][a])), step, round === 2 ? 0.14 : 0.085, at, bus); // lượt thứ ba phần đệm lên làm chính cho đỡ lặp
     const n = song.tune[beat];
     if (n !== "." && round < 2) {
       let len = 1;
@@ -305,28 +359,79 @@ export function schedule(state, until) {
   }
 }
 let playing = null, wanted = null, calm = 0;
-const turn = {}; // khung cảnh -> bài đang tới lượt trong PLAYLIST
+/** Nhạc người chơi tự chọn từ máy mình, chỉ phát trên máy này, không gửi đi đâu: {name, url}. board: bàn cờ và phòng chờ; mini: mini game. Có bài thì thay hẳn nhạc của game. */
+export const own = { board: [], mini: [] };
+const CASTLE = ["gate", "calm", "unrest", "tense", "feast"]; // khung cảnh của bàn Trung Cổ
+const shared = { board: [], castle: [], mini: [], theme: [] }; // theme: phòng chờ, vòng cuối và màn kết thúc. Nhạc chủ phòng thả vào thư mục nhac của máy chủ, cả phòng cùng nghe: mini và theme thay nhạc của game, board và castle thêm vào nhạc của game; ai có nhạc tự chọn thì nghe nhạc của mình
+export function setShared(songs) {
+  for (const kind in shared) shared[kind] = (songs?.[kind] ?? []).map((url) => ({ url }));
+}
+export function setOwn(kind, files) {
+  for (const { url } of own[kind]) { players[url]?.el.pause(); delete players[url]; URL.revokeObjectURL(url); }
+  own[kind] = files.map((f) => ({ name: f.name, url: URL.createObjectURL(f) }));
+  if (playing) playing.scene = null; // chọn lại bài ngay
+}
+const turn = {}, players = {}; // khung cảnh -> bài đang tới lượt trong PLAYLIST; bài thu sẵn -> thẻ audio của nó (tạo một lần, tải một lần)
+const FILE_LEVEL = 0.1; // độ to trung bình (RMS) muốn có của mọi file nhạc
+const heard = new Float32Array(2048);
+/** Âm lượng cho một file: nghe tới đâu đo tới đó, bài thu to thì vặn nhỏ, bài thu nhỏ thì vặn lên. */
+function level(file) {
+  file.meter.getFloatTimeDomainData(heard);
+  const power = heard.reduce((s, v) => s + v * v, 0) / heard.length;
+  if (power > 1e-5) { file.sum += power; file.count++; } // đoạn lặng không tính
+  return file.count < 5 ? 0.4 : Math.min(1.4, Math.max(0.15, FILE_LEVEL / Math.sqrt(file.sum / file.count)));
+}
+/** Thẻ audio của một file nhạc, nối vào kênh nhạc để nút âm lượng vẫn ăn. */
+function media(url) {
+  if (players[url]) return players[url];
+  const el = new Audio(url);
+  el.loop = true; // bài ngắn thì lặp cho đủ thời lượng tối thiểu
+  el.onerror = () => { // file hỏng hoặc trình duyệt không đọc được thì bỏ qua
+    for (const list of [own, shared]) for (const kind in list) list[kind] = list[kind].filter((f) => f.url !== url);
+    if (playing?.file?.el === el) playing.scene = null;
+  };
+  return (players[url] = { el, src: audio.ctx.createMediaElementSource(el), meter: audio.ctx.createAnalyser(), sum: 0, count: 0 });
+}
 /** Chọn bài cho khung cảnh hiện tại; đổi bài thì bài cũ tắt dần. quiet: vặn nhỏ khi tạm dừng. */
-export function setMusic(name, { speed = 1, quiet = false, place = -1 } = {}) {
-  wanted = { name, speed, quiet, place };
+export function setMusic(name, { speed = 1, quiet = false, place = -1, theme = false } = {}) {
+  wanted = { name, speed, quiet, place, theme };
 }
 function tick() {
   const { ctx, settings } = audio;
   if (ctx.state !== "running" || document.hidden || !wanted) return;
   const t = ctx.currentTime;
-  const list = PLAYLIST[wanted.name] ?? [wanted.name];
-  if (playing?.scene !== wanted.name || (list.length > 1 && playing.beat >= 192)) { // 192 nốt: đủ ba lượt bài
-    const name = list[(turn[wanted.name] = turn[wanted.name] === undefined ? 0 : (turn[wanted.name] + 1) % list.length)];
-    if (playing) { const old = playing.bus; old.gain.setTargetAtTime(0, t, 0.12); setTimeout(() => old.disconnect(), 1500); }
+  const kind = ["prep", "grass", "dusk", "ice"].includes(wanted.name) ? "mini" : "board", theme = wanted.theme && !own.board.length && shared.theme.length;
+  const urls = (files) => files.map((f) => f.url), mine = urls(theme ? shared.theme : own[kind].length ? own[kind] : kind === "mini" ? shared.mini : []);
+  const scene = theme ? "theme" : mine.length ? kind : wanted.name; // nhạc thay hẳn thì phát liền mạch qua các khung cảnh cùng loại
+  const extra = kind === "mini" ? [] : urls(shared[CASTLE.includes(scene) ? "castle" : "board"]), list = mine.length ? mine : [...(PLAYLIST[scene] ?? [scene]), ...extra];
+  const over = playing && (playing.file ? t - playing.start >= Math.max(playing.file.el.duration || 0, 90) : playing.beat >= 192); // bài tổng hợp: 192 nốt là đủ ba lượt; bài thu sẵn: hết bài và ít nhất 90 giây
+  if (playing?.scene !== scene || (list.length > 1 && over)) {
+    const name = list[(turn[scene] = turn[scene] === undefined ? 0 : (turn[scene] + 1) % list.length)], url = TRACKS[name] ?? (SONGS[name] ? null : name);
+    if (playing) {
+      const { bus: old, file } = playing;
+      old.gain.setTargetAtTime(0, t, file ? 0.4 : 0.12);
+      setTimeout(() => { old.disconnect(); if (file && playing?.file !== file) file.el.pause(); }, 1500);
+    }
     const bus = ctx.createGain();
     bus.connect(audio.music);
     audio.track = name;
-    playing = { scene: wanted.name, name, song: SONGS[name], beat: 0, next: t + 0.15, bus, speed: 1 };
+    playing = { scene, name, song: SONGS[name], beat: 0, next: t + 0.15, bus, speed: 1, start: t };
+    if (url) {
+      const file = (playing.file = media(url));
+      file.src.disconnect();
+      file.src.connect(bus);
+      file.src.connect(file.meter);
+      file.el.currentTime = 0;
+      file.el.play().catch(() => {});
+    }
   }
-  playing.speed = wanted.speed;
-  playing.bus.gain.setTargetAtTime(wanted.quiet ? 0.3 : 1, t, 0.15);
-  if (playing.next < t) playing.next = t + 0.05; // vừa từ tab khác quay lại
-  if (!settings.mute && settings.music) schedule(playing, t + 0.2);
+  playing.speed = mine.length ? 1 : wanted.speed;
+  playing.bus.gain.setTargetAtTime((audio.hush ? 0 : wanted.quiet ? 0.3 : 1) * (playing.file ? level(playing.file) : 1), t, 0.15);
+  if (playing.file) playing.file.el.playbackRate = playing.speed;
+  else {
+    if (playing.next < t) playing.next = t + 0.05; // vừa từ tab khác quay lại
+    if (!settings.mute && settings.music) schedule(playing, t + 0.2);
+  }
   if (t > calm && !settings.mute && settings.ambient && wanted.place >= 0) calm = t + ambience(wanted.place);
 }
 /** Tiếng môi trường của từng đảo; trả về số giây tới lần kế tiếp. */

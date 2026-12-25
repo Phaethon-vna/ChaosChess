@@ -2,6 +2,7 @@
 import asyncio
 import base64
 import ctypes
+import gzip
 import hashlib
 import json
 import math
@@ -11,20 +12,27 @@ import secrets
 import socket
 import time
 from pathlib import Path
+from urllib.parse import quote, unquote
 
-from game import ITEMS, Game
+import anhquoc
+import hoso
+from game import GENTLE, ITEMS, MEDALS, RULES, Game
+from castlegames import CASTLE_GAMES
 from minigames import MINIGAMES
 
 HERE = Path(__file__).parent
-FILES = {"/": ("index.html", "text/html"), "/client.js": ("client.js", "text/javascript"), "/props.js": ("props.js", "text/javascript"),
-         "/chars.js": ("chars.js", "text/javascript"), "/sound.js": ("sound.js", "text/javascript"), "/stickers.js": ("stickers.js", "text/javascript"),
-         **{"/" + p.relative_to(HERE).as_posix(): (p.relative_to(HERE), "image/png" if p.suffix == ".png" else "model/gltf-binary")
-            for d in ("pets", "kit") for p in (HERE / d).rglob("*.*") if p.suffix in (".glb", ".png")}}
+MIME = {".png": "image/png", ".glb": "model/gltf-binary", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".opus": "audio/ogg", ".m4a": "audio/mp4", ".wav": "audio/wav", ".flac": "audio/flac"}
+FILES = {"/": ("index.html", "text/html"), **{f"/{js}.js": (f"{js}.js", "text/javascript") for js in ("client", "props", "chars", "sound", "dice", "frames", "boo", "stickers")},
+         **{"/" + p.relative_to(HERE).as_posix(): (p.relative_to(HERE), MIME[p.suffix])
+            for d in ("pets", "kit", "music", "bangboo") for p in (HERE / d).rglob("*.*") if p.suffix in MIME}}
+NHAC = {"board": HERE / "nhac" / "ban-co", "castle": HERE / "nhac" / "trung-co", "mini": HERE / "nhac" / "mini-game", "theme": HERE / "nhac" / "chu-de"}  # nhạc chủ phòng tự thả vào cho cả phòng nghe; git bỏ qua thư mục này
+TUNE = HERE / "nhac" / "soundcloud.txt"  # link SoundCloud chủ phòng dán lần cuối
 PORT = int(os.environ.get("PORT", 8000))
 MAX_MSG, MAX_PLAYERS, CHARS = 64_000, 4, len(list((HERE / "pets").glob("*.glb")))
-COLORS, SKINS, HATS, GEARS = 6, 4, 18, 11  # số màu đội trong client.js; số kiểu lông, mũ, đồ đeo trong chars.js
+COLORS, SKINS, HATS, GEARS, DICE = 6, 4, 18, 11, 8  # số màu đội và số bộ xúc xắc trong client.js; số kiểu lông, mũ, đồ đeo trong chars.js
 SAYS, SAY_GAP = 20, 1.2  # số emoji và câu nhanh trong stickers.js; số giây tối thiểu giữa hai lần gửi của một người
-PNG = re.compile(r"data:image/png;base64,[A-Za-z0-9+/]+={0,2}")
+
+BOTS = ["Merlin", "Robin Hood", "Morgan", "Arthur"]  # tên máy chơi
 
 # shortcut: một server = một phòng, thêm mã phòng khi cần nhiều nhóm chơi cùng lúc
 game = Game()
@@ -33,7 +41,9 @@ conns = set()
 
 class Conn:
     def __init__(self, reader, writer):
-        self.reader, self.writer, self.player = reader, writer, None
+        self.reader, self.writer, self.player, self.user = reader, writer, None, ""  # user: khóa hồ sơ đã đăng nhập
+        peer, here = writer.get_extra_info("peername"), writer.get_extra_info("sockname")
+        self.home = bool(peer and here) and peer[0] == here[0]  # mở trang ngay trên máy chạy máy chủ
 
     def send(self, obj):
         if self.writer.is_closing():
@@ -71,13 +81,50 @@ class Conn:
                     buf = b""
 
 
+def songs(kind):
+    """Các bài chủ phòng thả vào thư mục nhac: {đường dẫn trên web: (file, kiểu)}. Đọc lại mỗi lần nên thêm bài khỏi khởi động lại."""
+    return {"/" + p.relative_to(HERE).as_posix(): (p.relative_to(HERE), MIME[p.suffix.lower()])
+            for p in sorted(NHAC[kind].glob("*.*")) if MIME.get(p.suffix.lower(), "").startswith("audio/")}
+
+
+packed = {}  # {file: (dấu phiên bản, bản nén)}
+
+
+def fetch(name, mime, seen="", zips=True):
+    """(dấu phiên bản, nội dung, đã nén chưa) của một file. Nội dung là None khi trình duyệt đã có đúng bản này (seen)."""
+    path = HERE / name
+    s = path.stat()
+    tag = f'"{s.st_mtime_ns:x}-{s.st_size:x}"'
+    if tag in seen:
+        return tag, None, False
+    if not zips or mime.startswith("audio"):  # nhạc vốn đã nén
+        return tag, path.read_bytes(), False
+    if packed.get(name, ("",))[0] != tag:
+        packed[name] = tag, gzip.compress(path.read_bytes(), 6)
+    return *packed[name], True
+
+
+def soundcloud(text):
+    """Link SoundCloud đã gọt sạch; không phải link SoundCloud thì trả về rỗng."""
+    m = re.match(r"https?://(?:www\.|m\.)?soundcloud\.com((?:/[A-Za-z0-9_-]+){1,4})/?(?:[?#]|$)", text.strip()) if isinstance(text, str) else None
+    return "https://soundcloud.com" + m[1] if m else ""
+
+
+def tune():
+    try:
+        return soundcloud(TUNE.read_text("utf8"))
+    except OSError:
+        return ""
+
+
 def broadcast(obj):
     for c in list(conns):
         c.send(obj)
 
 
 def avatar_msg():
-    return {"t": "avatars", "png": {p["av"]: p["png"] for p in game.players if p["png"]}}
+    return {"t": "avatars", "photo": {p["av"]: data for p in game.players if (data := hoso.photo(p.get("user")))},
+            "card": {p["av"]: hoso.show(p["user"]) for p in game.players if p.get("user")}}
 
 
 def send_state():
@@ -85,7 +132,7 @@ def send_state():
     state["host"] = next((i for i, p in enumerate(game.players) if p["on"] and not p.get("bot")), 0)
     for c in list(conns):
         you = game.players.index(c.player) if c.player in game.players else -1
-        c.send({**state, "you": you, "mines": [i for i, o in game.mines.items() if o == you]})  # mìn chỉ chủ thấy
+        c.send({**state, "you": you, "mines": [i for i, o in game.mines.items() if o == you], "quest": game.secret(you)})  # mìn và mật lệnh chỉ chủ thấy
 
 
 def num(v):
@@ -97,7 +144,7 @@ def attach(conn, p):
         p["conn"].player = None
         p["conn"].writer.close()
     p.update(conn=conn, on=True, input=[0.0, 0.0, False, False])
-    conn.player = p
+    conn.player, conn.user = p, p.get("user", "")
     conn.send({"t": "joined", "token": p["token"]})
     broadcast(avatar_msg())
     game.dirty = True
@@ -114,32 +161,120 @@ def free_color(want, me=None):
 
 
 def clean_name(m, n):
-    return " ".join(str(m.get("name", "")).split())[:14] or f"Người chơi {n}"
+    return " ".join(str(m.get("name", "")).encode("utf8", "ignore").decode().split())[:14] or f"Người chơi {n}"
 
 
-def looks(m, me=None):
+def looks(m, me=None, user=""):
     """Ngoại hình đã kiểm tra từ tin của client. av mới để mọi máy dựng lại hình."""
-    png = m.get("png")
-    if not (isinstance(png, str) and len(png) < 40_000 and PNG.fullmatch(png)):
-        png = None
-    return dict(char=option(m.get("char"), CHARS), skin=option(m.get("skin"), SKINS), hat=option(m.get("hat"), HATS), gear=option(m.get("gear"), GEARS),
-                color=free_color(option(m.get("color"), COLORS), me), png=png, av=secrets.token_hex(4))
+    return dict(char=option(m.get("char"), CHARS), skin=option(m.get("skin"), SKINS), hat=option(m.get("hat"), HATS), gear=option(m.get("gear"), GEARS), dice=option(m.get("dice"), DICE),
+                color=free_color(option(m.get("color"), COLORS), me), boo=hoso.boo(user, m.get("boo")), av=secrets.token_hex(4))
+
+
+def add_bot(**extra):
+    name = next(n for n in BOTS if all(p["name"] != n for p in game.players))
+    any_look = {k: secrets.randbelow(n) for k, n in (("char", CHARS), ("skin", SKINS), ("hat", HATS), ("gear", GEARS), ("color", COLORS), ("dice", DICE))}
+    game.add_player(name, bot=True, **looks(any_look), token=secrets.token_hex(16), conn=None, input=[0.0, 0.0, False, False], **extra)
+
+
+def drop_bot(k):
+    if type(k) is int and 0 <= k < len(game.players) and game.players[k].get("bot"):
+        game.players.pop(k)
+        game.dirty = True
+
+
+def account(conn, m):
+    """Đăng nhập, tạo hồ sơ, nhớ máy, đăng xuất. Chỉ làm khi chưa ngồi vào phòng."""
+    t, token = m["t"], None
+    if t == "resume":
+        conn.user = hoso.resume(m.get("token"))
+        if not conn.user:
+            return conn.send({"t": "me", "me": None})
+    elif t == "ticket":
+        user = hoso.use_ticket(m.get("token")) if conn.home else ""  # chỉ trên máy chạy máy chủ
+        if not user:
+            return conn.send({"t": "denied", "text": "Vé này sai, đã dùng hoặc hết hạn"})
+        conn.user, token = user, hoso.remember(user)
+    elif t == "signout":
+        if conn.user:
+            hoso.forget(conn.user, m.get("token"))
+        conn.user = ""
+        return conn.send({"t": "me", "me": None})
+    else:
+        name = clean_name(m, 0) if str(m.get("name", "")).strip() else ""
+        user, bad = (hoso.sign_up if t == "signup" else hoso.sign_in)(name, m.get("word")) if name else ("", "Chưa nhập tên")
+        if bad:
+            return conn.send({"t": "denied", "text": bad})
+        conn.user, token = user, hoso.remember(user)
+    if conn.home:
+        hoso.claim(conn.user)
+    conn.send({"t": "me", "me": hoso.card(conn.user), "token": token})
+
+
+def keep_look(p):
+    if p.get("user"):
+        hoso.dress(p["user"], {k: p[k] for k in ("char", "skin", "hat", "gear", "color", "dice", "hero", "boo")})
+
+
+def score():
+    """Ván thật vừa kết thúc: cộng thành tích vào hồ sơ những người đã đăng nhập, mỗi ván một lần."""
+    if game.phase != "over" or game.drill or game.scored:
+        return
+    game.scored = True
+    best = game.champ[0] if game.champ else game.leader()
+    solo = sum(not p.get("bot") for p in game.players) < 2
+    for k, p in enumerate(game.players):
+        if p.get("user"):
+            new = hoso.add(p["user"], p["titles"], games=1, minis=p["wins"], orders=p["orders"], **{"solo" if solo else "wins": int(k == best)})
+            if p["conn"]:
+                p["conn"].send({"t": "me", "me": hoso.card(p["user"]), "new": new})
+    hoso.backup()
+    broadcast(avatar_msg())
 
 
 def join(conn, m):
     if conn.player:
         return
-    name = clean_name(m, len(game.players) + 1)
+    user = getattr(conn, "user", "")
+    seat = user and next((q for q in game.players if q.get("user") == user), None)
+    if seat:  # hồ sơ này đang có chỗ: về đúng chỗ cũ, máy cũ phải vào lại từ đầu
+        seat["token"] = secrets.token_hex(16)
+        return attach(conn, seat)
+    name = hoso.book[user]["name"] if user else clean_name(m, len(game.players) + 1)
+    if not user and name.casefold() in hoso.book:
+        return conn.send({"t": "error", "text": "Tên này là của một hồ sơ. Hãy đăng nhập, hoặc chọn tên khác"})
+    if game.phase == "lobby" and len(game.players) >= MAX_PLAYERS:  # người thật tới thì một máy nhường ghế
+        drop_bot(next((k for k in reversed(range(len(game.players))) if game.players[k].get("bot")), -1))
     gone = next((q for q in game.players if not q["on"] and q["name"].casefold() == name.casefold()), None)
     if game.phase != "lobby" and gone:  # lỡ đóng tab: nhập lại đúng tên cũ là chơi tiếp
         return attach(conn, gone)
     if game.phase != "lobby" or len(game.players) >= MAX_PLAYERS:
         return conn.send({"t": "error", "text": "Ván đang chơi. Nếu bạn vừa rớt mạng, nhập đúng tên cũ để vào lại" if game.phase != "lobby" else "Phòng đã đủ 4 người"})
-    attach(conn, game.add_player(name, **looks(m), token=secrets.token_hex(16), conn=None))
+    p = game.add_player(name, **looks(m, user=user), token=secrets.token_hex(16), conn=None, user=user, **hoso.badge(user))
+    game.pick_hero(p, m.get("hero"))
+    keep_look(p)
+    attach(conn, p)
 
 
 def handle(conn, m):
     t, p = m.get("t"), conn.player
+    if t in ("signin", "signup", "resume", "signout", "ticket"):
+        return None if p else account(conn, m)
+    if t in ("title", "tag") and conn.user:
+        (hoso.wear if t == "title" else hoso.set_tag)(conn.user, m.get("k"))
+        if p:
+            p.update(hoso.badge(conn.user))
+            game.dirty = True
+        return conn.send({"t": "me", "me": hoso.card(conn.user)})
+    if t == "motto" and conn.user:
+        hoso.set_motto(conn.user, m.get("text"))
+        return broadcast(avatar_msg()) if p else None
+    if t == "photo" and conn.user:
+        if not hoso.set_photo(conn.user, m.get("data")):
+            return conn.send({"t": "error", "text": "Ảnh này không dùng được"})
+        if p:
+            broadcast(avatar_msg())
+            game.dirty = True
+        return conn.send({"t": "me", "me": hoso.card(conn.user)})
     if t == "join":
         return join(conn, m)
     if t == "rejoin":
@@ -157,30 +292,62 @@ def handle(conn, m):
             p["said"] = now
             broadcast({"t": "say", "i": game.players.index(p), "k": k})
         return
+    if t == "tune" and host:
+        url = soundcloud(m.get("url"))
+        if m.get("url") and not url:
+            return conn.send({"t": "tune", "url": tune(), "bad": True})
+        TUNE.write_text(url, "utf8")
+        return broadcast({"t": "tune", "url": url, "bad": False})
     if game.paused and t != "in":
         return
-    if t in ("in", "act", "dash") and p.get("out"):
+    if t in ("in", "act", "dash", "tap") and p.get("out"):
         return  # người đã phá sản chỉ xem mini game
     if t == "in":
         p["input"][:2] = num(m.get("x")), num(m.get("z"))
     elif t in ("act", "dash"):
         p["input"][2 if t == "act" else 3] = True
+    elif t == "tap" and game.phase == "mini" and isinstance(m.get("k"), str) and len(m["k"]) == 1:
+        game.mini.tap(game.players.index(p), m["k"])
     elif t == "look" and game.phase == "lobby":  # đổi nhân vật khi đang chờ
-        p.update(looks(m, p), name=clean_name(m, game.players.index(p) + 1))
+        name = clean_name(m, game.players.index(p) + 1)
+        p.update(looks(m, p, p.get("user")), name=p["name"] if p.get("user") or name.casefold() in hoso.book else name)  # có hồ sơ thì tên đi theo hồ sơ
+        game.pick_hero(p, m.get("hero"))
+        keep_look(p)
         broadcast(avatar_msg())
         game.dirty = True
     elif t == "start" and host and game.phase == "lobby" and len(game.players) >= 2:
-        game.start(m["rounds"] if m.get("rounds") in (0, 10, 20, 30, 40) else 20)  # 0 là chế độ Vô hạn
+        game.start(game.rules["rounds"], game.castle)
+    elif t == "rule" and host:
+        game.tune(m.get("k"), m.get("v"))
+    elif t == "mode" and host and game.phase == "lobby":  # chọn bàn từ phòng chờ để cả phòng thấy; calm: Trung Cổ thong thả
+        castle = m.get("castle") is True
+        if castle is not game.castle:
+            game.lay(castle)
+        calm = m.get("calm") is True
+        if castle and (calm or not any(game.rules[k] for k in GENTLE)):  # đang chỉnh riêng từng luật thì bấm Trung Cổ không xóa mất
+            for k in GENTLE:
+                game.tune(k, 0 if calm else RULES[k][1])
+        game.dirty = True
+    elif t == "hero":
+        game.pick_hero(p, m.get("k"))
+        p["boo"] = None  # chọn vai thì thôi hình Bangboo
+        keep_look(p)
+    elif t == "bot" and host and game.phase == "lobby":
+        if "kick" in m:
+            drop_bot(m["kick"])
+        elif len(game.players) < MAX_PLAYERS:
+            add_bot()
     elif t == "practice" and host and game.phase == "lobby":
-        cls = next((c for c in MINIGAMES if c.id == m.get("id")), None)
+        cls = next((c for c in (CASTLE_GAMES if game.castle else MINIGAMES) if c.id == m.get("id")), None)
         if cls:
-            for k in range(1, MAX_PLAYERS - len(game.players) + 1):  # thiếu người thì máy vào thế, tập xong tự rời phòng
-                game.add_player(f"Máy {k}", bot=True, char=secrets.randbelow(CHARS), skin=secrets.randbelow(SKINS), hat=secrets.randbelow(HATS), gear=secrets.randbelow(GEARS), color=free_color(secrets.randbelow(COLORS)), png=None, av=secrets.token_hex(4),
-                                token=secrets.token_hex(16), conn=None, input=[0.0, 0.0, False, False])
+            while len(game.players) < MAX_PLAYERS:  # thiếu người thì máy vào thế, tập xong tự rời phòng
+                add_bot(extra=True)
             game.practice(cls)
+    elif t == "roll" and game.phase == "order":
+        game.first_roll(game.players.index(p))
     elif t == "roll" and mine and game.phase == "roll":
         game.roll()
-    elif t == "skip" and game.cur is p:
+    elif t == "skip" and (game.cur is p or game.cur.get("bot") and sum(q["on"] and not q.get("bot") for q in game.players) == 1):  # chơi một mình thì qua luôn được thẻ của máy
         game.skip()
     elif t == "fork" and mine:
         game.take(m.get("way"))
@@ -188,6 +355,22 @@ def handle(conn, m):
         game.use_item(m.get("slot"), m.get("target"))
     elif t == "buy" and mine and game.phase == "buy":
         game.decide(m.get("yes") is True)
+    elif t == "ask" and mine:
+        game.ask_last(m.get("tile"), m.get("amount"))
+    elif t == "reply":
+        game.reply(game.players.index(p), m.get("yes") is True)
+    elif t == "price":
+        game.mark(game.players.index(p), m.get("add"))
+    elif t == "bid":
+        game.bid(game.players.index(p), m.get("amount"))
+    elif t == "fold":
+        game.fold(game.players.index(p))
+    elif t == "rose":
+        game.pluck(game.players.index(p), m.get("k"))
+    elif t == "accuse" and mine:
+        game.accuse(m.get("who"), m.get("k"))
+    elif t == "build" and mine:
+        game.build(m.get("tile"))
     elif t == "repay" and mine:
         game.repay()
     elif t == "job" and game.phase == "jobs":
@@ -211,18 +394,27 @@ async def client(reader, writer):
             writer.write(b"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
                          b"Sec-WebSocket-Accept: " + accept + b"\r\n\r\n")
             conns.add(conn)
-            conn.send({"t": "hello", "items": ITEMS, "minis": [[c.id, c.name] for c in MINIGAMES],
-                       "url": f"http://{lan_ip()}:{PORT}"})
+            ips = lan_ips()
+            conn.send({"t": "hello", "items": [ITEMS, {k: (name, text or ITEMS[k][1], ITEMS[k][2]) for k, (name, text) in anhquoc.ITEMS.items()}], "minis": [[[c.id, c.name] for c in pool] for pool in (MINIGAMES, CASTLE_GAMES)],
+                       "medals": [[k, *v] for k, v in MEDALS.items()], "tags": {**hoso.TAGS, hoso.TITLES[-1][0]: None}, "songs": {kind: [quote(path) for path in songs(kind)] for kind in NHAC}, "tune": tune(),
+                       "url": f"http://{ips[0]}:{PORT}", "wifi": f"http://{ips[1]}:{PORT}" if conn.home and ips[1:] else None})  # wifi: Radmin không có trên điện thoại nên điện thoại vào bằng mạng nhà
             conn.send(avatar_msg())
             game.dirty = True
             async for m in conn.messages():
                 if isinstance(m, dict):
                     handle(conn, m)
         else:
-            name, mime = FILES.get(path, (None, "text/plain"))
-            body = (HERE / name).read_bytes() if name else b"404"
-            writer.write(f"HTTP/1.1 {'200 OK' if name else '404 Not Found'}\r\nContent-Type: {mime}; charset=utf-8\r\n"
-                         f"Content-Length: {len(body)}\r\nCache-Control: no-cache\r\nConnection: close\r\n\r\n".encode() + body)
+            name, mime = FILES.get(path) or next((s[unquote(path)] for s in map(songs, NHAC) if unquote(path) in s), None) or (None, "text/plain")
+            asked = dict(re.findall(r"^(if-none-match|accept-encoding):\s*(.*?)\r?$", head.lower(), re.M))
+            tag, body, zipped = "", b"404", False
+            if name:  # luồng riêng: nén file lớn không làm khựng ván đang chơi
+                tag, body, zipped = await asyncio.to_thread(fetch, name, mime, asked.get("if-none-match", ""), "gzip" in asked.get("accept-encoding", ""))
+            status = "404 Not Found" if not name else "304 Not Modified" if body is None else "200 OK"
+            lines = [f"HTTP/1.1 {status}", f"Content-Type: {mime}; charset=utf-8", "Cache-Control: no-cache", "Vary: Accept-Encoding", "Connection: close"]
+            lines += [f"ETag: {tag}"] * bool(tag) + ["Content-Encoding: gzip"] * zipped
+            if body is not None:
+                lines.append(f"Content-Length: {len(body)}")
+            writer.write("\r\n".join(lines).encode() + b"\r\n\r\n" + (body or b""))
             await writer.drain()
     except (asyncio.IncompleteReadError, asyncio.LimitOverrunError, TimeoutError, OSError, ValueError, IndexError):
         pass  # kết nối đứt hoặc gửi dữ liệu hỏng
@@ -233,6 +425,8 @@ async def client(reader, writer):
             p.update(on=False, conn=None, input=[0.0, 0.0, False, False])
             if game.phase == "lobby" and p in game.players:
                 game.players.remove(p)
+                if all(q.get("bot") for q in game.players):  # không để máy ngồi một mình giữ phòng
+                    game.players.clear()
             game.dirty = True
         writer.close()
 
@@ -253,25 +447,37 @@ async def loop():
             empty_since = now
         elif game.phase != "lobby" and now - empty_since > 120:
             game.reset()
+        score()
         if game.dirty:
             game.dirty = False
             send_state()
         if game.phase in ("intro", "mini"):
-            broadcast(game.snapshot())
+            frame = game.snapshot()
+            for c in list(conns):
+                c.send({**frame, "own": game.peek(game.players.index(c.player) if c.player in game.players else -1)})
 
 
-def lan_ip():
+def lan_ips():
+    """Địa chỉ để mời bạn bè: của Radmin VPN (luôn là 26.x.x.x) nếu đang bật, rồi của mạng nhà."""
+    try:
+        radmin = [ip for ip in socket.gethostbyname_ex(socket.gethostname())[2] if ip.startswith("26.")]
+    except OSError:
+        radmin = []
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
         try:
             s.connect(("192.0.2.1", 9))  # UDP: không gửi gói nào, chỉ hỏi card mạng
-            return s.getsockname()[0]
+            home = [s.getsockname()[0]]
         except OSError:
-            return "localhost"
+            home = []
+    return [*radmin[:1], *(ip for ip in home if ip not in radmin)] or ["localhost"]
 
 
 async def main():
+    for folder in NHAC.values():
+        folder.mkdir(parents=True, exist_ok=True)
+    hoso.backup()
     server = await asyncio.start_server(client, "0.0.0.0", PORT)
-    print(f"Máy này:          http://localhost:{PORT}\nBạn bè cùng mạng: http://{lan_ip()}:{PORT}\nCtrl+C để tắt.", flush=True)
+    print(f"Máy này:          http://localhost:{PORT}\nBạn bè cùng mạng: {' hoặc '.join(f'http://{ip}:{PORT}' for ip in lan_ips())}\nCtrl+C để tắt.", flush=True)
     async with server:
         await loop()
 
