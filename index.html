@@ -340,7 +340,9 @@ button.seat.empty { cursor: var(--nut), pointer; font-weight: 700; color: var(--
 .tag.t1 { background: linear-gradient(100deg, #3a2466, #7a4bc4 45%, #3a2466); color: #ffe9b0; box-shadow: inset 0 0 0 1.5px #e9bd55; }
 .tag.t2 { background: linear-gradient(100deg, #7d1420, #e0523a 45%, #7d1420); color: #fff3c9; box-shadow: inset 0 0 0 1.5px #ffd34d; }
 #profile .body > .tag { font-size: 16px; padding: 2px 16px; border-radius: 12px; }
-.seat .tag { justify-self: start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 11px; padding: 0 5px; }
+.seat .tag { max-width: 100%; font-size: 11px; line-height: 1.25; padding: 1px 7px; white-space: normal; }
+.pl .tag { align-self: start; justify-self: start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 11.5px; line-height: 1.4; }
+#card > .tag { margin-top: -5px; }
 .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
 #me .tags button { padding: 2px; border-radius: 11px; background: none; box-shadow: none; } #me .tags button[aria-disabled=true] { opacity: .45; }
 #me :is(.tags, .shelf) button[aria-pressed=true] { box-shadow: 0 0 0 3px var(--accent); }

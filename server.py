@@ -389,7 +389,7 @@ async def client(reader, writer):
                          b"Sec-WebSocket-Accept: " + accept + b"\r\n\r\n")
             conns.add(conn)
             conn.send({"t": "hello", "items": [ITEMS, {k: (name, text or ITEMS[k][1], ITEMS[k][2]) for k, (name, text) in anhquoc.ITEMS.items()}], "minis": [[[c.id, c.name] for c in pool] for pool in (MINIGAMES, CASTLE_GAMES)],
-                       "medals": [[k, *v] for k, v in MEDALS.items()], "tags": hoso.TAGS, "songs": {kind: [quote(path) for path in songs(kind)] for kind in NHAC}, "tune": tune(),
+                       "medals": [[k, *v] for k, v in MEDALS.items()], "tags": {**hoso.TAGS, hoso.TITLES[-1][0]: None}, "songs": {kind: [quote(path) for path in songs(kind)] for kind in NHAC}, "tune": tune(),
                        "url": f"http://{lan_ip()}:{PORT}"})
             conn.send(avatar_msg())
             game.dirty = True

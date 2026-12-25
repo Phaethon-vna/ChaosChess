@@ -152,7 +152,7 @@ Ván nào kết thúc mà còn từ hai người cũng có lễ trao danh hiệu
 
 "Lội ngược dòng", "Đế vương" và "Tốc chiến tốc thắng" cần bàn từ ba người, tính cả máy.
 
-**Tag cạnh tên.** Trong hồ sơ, mở **Tag và tủ danh hiệu** rồi bấm vào một danh hiệu đã đạt hoặc một tag để đeo, bấm lần nữa để tháo. Tag "Tân Binh", "Dân Chơi", "Đại Gia", "Cú Đêm", "Vui Là Chính" có sẵn. Gom đủ số danh hiệu cuối ván thì mở thêm: "Bạch Nguyệt Quang" (2), "Vạn Người Mê" (5), "Kẻ Được Chọn" (8), "Quý Tộc Cuối Cùng" (12), "Nhất Dạ Đế Vương" (18), "Độc Cô Cầu Bại" (25), "Huyền Thoại Sống" (40).
+**Tag cạnh tên.** Trong hồ sơ, mở **Tag và tủ danh hiệu** rồi bấm vào một danh hiệu đã đạt hoặc một tag để đeo, bấm lần nữa để tháo. Cả bàn thấy tag trên đầu nhân vật (phòng chờ, bục nhận giải và khi tới lượt), trong bảng người chơi, trên thẻ của lượt đó và ở bảng kết quả. Tag "Tân Binh", "Dân Chơi", "Đại Gia", "Cú Đêm", "Vui Là Chính" có sẵn. Gom đủ số danh hiệu cuối ván thì mở thêm: "Bạch Nguyệt Quang" (2), "Vạn Người Mê" (5), "Kẻ Được Chọn" (8), "Quý Tộc Cuối Cùng" (12), "Nhất Dạ Đế Vương" (18), "Độc Cô Cầu Bại" (25), "Huyền Thoại Sống" (40).
 
 ## Mỗi lượt đi
 
