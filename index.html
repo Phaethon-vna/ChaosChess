@@ -97,12 +97,12 @@ input[type=text], select { width: 100%; border: 1px solid var(--line); border-ra
 #dices { flex-wrap: wrap; }
 #dices img { width: 31px; height: 31px; border-radius: 8px; vertical-align: middle; }
 #looks .line > b:has(+ #dices) { width: auto; }
-#rolled { position: fixed; right: 17.5vh; bottom: 31vh; transform: translateX(50%); z-index: 3; pointer-events: none; display: grid; justify-items: center; min-width: 92px; padding: 5px 14px 7px; border-radius: 20px; background: var(--paper); border: 3px solid var(--c); box-shadow: 0 1px 2px #1d162e1f, 0 8px 24px #1d162e2e; line-height: 1.1; text-align: center; }
-#rolled small { max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
-#rolled .sum { font-size: 34px; font-weight: 800; animation: rise .3s cubic-bezier(.3, 1.6, .5, 1); }
-#rolled img { width: 24px; height: 24px; border-radius: 6px; margin: 1px 2px; vertical-align: middle; box-shadow: 0 1px 2px #1d162e60; }
-#rolled em { font-style: normal; font-weight: 800; color: light-dark(#b8431f, #edab96); }
-#rolled.pair { background: light-dark(#ffe9a8, #5c4d1f); }
+#rolled { position: fixed; right: 17.5vh; bottom: 31.5vh; transform: translateX(50%); z-index: 3; pointer-events: none; display: flex; align-items: center; gap: 8px; padding: 5px 14px; border-radius: 14px; background: var(--paper); box-shadow: 0 1px 2px #1d162e24, 0 8px 24px #1d162e40; line-height: 1.2; white-space: nowrap; }
+#rolled::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+#rolled small { max-width: 110px; overflow: hidden; text-overflow: ellipsis; font-size: 14px; font-weight: 700; } #rolled b { font-size: 14px; color: light-dark(#6d6780, #bdb5cc); }
+#rolled b.sum { order: 3; font-size: 25px; line-height: 1.1; font-weight: 800; color: var(--ink); animation: rise .3s cubic-bezier(.3, 1.6, .5, 1); }
+#rolled span { display: flex; gap: 4px; } #rolled img { width: 24px; height: 24px; border-radius: 6px; box-shadow: 0 1px 2px #1d162e60; }
+#rolled em { order: 4; font-style: normal; font-size: 13px; font-weight: 800; padding: 1px 8px; border-radius: 8px; background: #ffc63d; color: #4a3200; }
 #looks .go .main { flex: 1; }
 .pic { width: 1.5em; height: 1.5em; object-fit: contain; vertical-align: -.42em; }
 #join:not([hidden]) ~ :is(#rolled, #chatBtn, #mics, #chat, .say, #twistNow, #flip, #ticker, #econ, #recent, #players, #deeds, #top, #bag, #card, #visit, #action, #count, #log, #pause) { display: none !important; } /* ván đang chơi dở thì không đè lên màn vào phòng */
@@ -178,7 +178,6 @@ body:has(#chat:not([hidden])) #mics { display: none; }
 #chat .faces, #chat .lines { display: none; padding: 0 12px; }
 #chat.tray { height: auto; max-height: calc(100dvh - 90px); } #chat.tray ol { flex: 0 1 130px; } #chat.tray ol:empty { display: none; }
 @media (max-height: 500px) { #chat.tray :is(.voice, .head, .lines) { display: none !important; } }
-#action .btns:has(> .site) { display: grid; grid-template-columns: 1fr 1fr; max-height: 46dvh; overflow-y: auto; } .btns > .site { text-align: left; } .btns:has(> .site) > button:last-child { grid-column: 1 / -1; position: sticky; bottom: 0; }
 #chat.tray .faces { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; padding-top: 8px; border-top: 1px solid var(--line); }
 #chat.tray .lines { display: flex; flex-wrap: wrap; gap: 5px; padding-top: 7px; }
 #chat .faces button { padding: 2px; border-radius: 13px; background: light-dark(#fff, #2a2334); box-shadow: 0 1px 2px #1d162e1f; }
@@ -326,7 +325,6 @@ body.bare > :not(#view, #fps, #setup, #help) { visibility: hidden; } body.bare >
 .keys kbd { display: grid; place-items: center; min-width: 38px; height: 38px; padding: 0 12px; font: 800 16px "Baloo 2", sans-serif; background: light-dark(#fff, #2a2334); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 4px 0 var(--line); transition: transform .06s; }
 .wasd kbd { padding: 0; }
 .keys kbd.on { background: light-dark(#ffb938, #705625); border-color: #e8961e; box-shadow: 0 1px 0 #e8961e; transform: translateY(3px); }
-#action .site { border-left: 10px solid var(--c); }
 #action .btns .face { width: 36px; height: 36px; }
 .face.wait { filter: grayscale(1); opacity: .45; }
 #action { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); width: min(440px, 94vw); padding: 14px; text-align: center; display: grid; gap: 10px; overflow: hidden; }
@@ -335,8 +333,7 @@ body.bare > :not(#view, #fps, #setup, #help) { visibility: hidden; } body.bare >
 :is(#action, #card) .btns > button { flex: 1 1 auto; } :is(#action, #card) .btns > .main { flex: 3 1 170px; } :is(#action, #card) .btns > .way { flex: 1 0 100%; } /* các nút tự giãn cho đầy hàng nên hai mép luôn thẳng */
 #action .btns > button:not(.main, .way) { padding: 9px 12px; }
 .cap { margin-left: 8px; padding: 0 7px; border-radius: 7px; font: 800 .78em/1.6 "Baloo 2", sans-serif; background: light-dark(#1d162e1f, #ffffff24); } .main > .cap { background: #ffffff40; }
-#action .btns > .wish:not(.site) { flex-basis: 40%; }
-#action .ask { display: flex; align-items: center; gap: 8px; } #action .ask > span { flex: none; font-size: 14px; font-weight: 700; color: light-dark(#6d6780, #cdc0b6); }
+#action .btns > .wish { flex-basis: 40%; }
 #action .ask button { flex: 1 1 0; min-width: 0; padding: 7px 8px; border-radius: 11px; font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; } #action .ask button::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 7px; border-radius: 50%; background: var(--c); }
 #action select { width: auto; }
 #action.lobby { width: min(720px, 94vw); max-width: none; gap: 12px; padding: 14px 18px 18px; max-height: 70vh; overflow-y: auto; }
@@ -611,8 +608,8 @@ body.prizing::after { content: ""; position: fixed; inset: 0; z-index: 3; backgr
   #menu:has(#logBtn:not([hidden])) .tools { border: 0; padding: 0; }
   #menu button { min-width: 31px; height: 34px; } #menu .facts { padding: 0 0 0 4px; }
   .pl .goals { gap: 0; } .pl .goals .pic { width: 18px; height: 18px; }
-  #action:not(.lobby, .over, .intro, .career) { bottom: 10px; width: 94vw; max-width: 460px; padding: 10px 14px; max-height: 60dvh; overflow-y: auto; }
-  #rolled { right: 88px; bottom: calc(var(--bar, 90px) + 92px + 19vh); }
+  #action:not(.lobby, .over, .intro, .career, .dock, .calm) { bottom: 10px; width: 94vw; max-width: 460px; padding: 10px 14px; max-height: 60dvh; overflow-y: auto; }
+  #rolled { right: 10px; transform: none; bottom: calc(var(--bar, 90px) + 92px + 19vh); }
   .heroes button { padding: 4px 0; min-width: 0; border-width: 2px; font-size: 12px; } .heroes img { width: 100%; height: auto; }
   #action.intro { left: 50%; right: auto; top: auto; bottom: 12px; transform: translateX(-50%); width: 94vw; gap: 5px; padding: 10px 12px; font-size: 15px; }
   body[data-phase=intro] #players { display: none; }
@@ -668,16 +665,16 @@ body.prizing::after { content: ""; position: fixed; inset: 0; z-index: 3; backgr
 @media (prefers-reduced-motion: reduce) { @keyframes float { 0%, 90% { opacity: 1; } 100% { opacity: 0; } } }
 #bag { position: fixed; left: 12px; bottom: 18px; display: flex; gap: 8px; }
 #bag:is(:hover, :focus-within) { z-index: 7; } /* bảng giải thích món đồ nằm trên nút chat */
-#bag.remind::before { content: attr(data-hint); position: absolute; left: 0; bottom: 100%; margin-bottom: 8px; padding: 2px 14px; border-radius: 14px; background: var(--accent); color: #fff; font-weight: 800; font-size: 17px; white-space: nowrap; animation: nudge .7s ease-in-out infinite alternate; }
+#bag.remind::before { content: attr(data-hint); position: absolute; left: 0; bottom: 100%; margin-bottom: 9px; padding: 2px 11px; border-radius: 10px; background: #1d162ecc; color: #fff; font-weight: 700; font-size: 13.5px; white-space: nowrap; }
 #bag.remind .slot:not(:disabled, [aria-disabled=true]) { animation: glow .7s ease-in-out infinite alternate; }
 @keyframes nudge { to { translate: 0 -5px; } }
 @keyframes glow { to { box-shadow: 0 0 0 5px #ffb300, 0 4px 14px #ffb300; } }
 .slot { position: relative; width: 78px; height: 78px; padding: 0; font-size: 31px; background: var(--paper); border: 1px solid var(--rim); border-radius: 22px; box-shadow: 0 1px 2px #1d162e1f, 0 8px 24px #1d162e2e; }
 @media (min-width: 801px) and (max-width: 1340px) { .slot { width: 66px; height: 66px; } .slot .pic { width: 54px; height: 54px; } } /* khỏi chui xuống dưới khung nút */
-.slot:disabled { background: light-dark(#ffffff77, #2f273b77); box-shadow: none; opacity: 1; }
+.slot:disabled { display: none; } /* ô trống thì khỏi chiếm chỗ */
 .slot[aria-disabled=true] { filter: saturate(.5); cursor: var(--tro), help; }
 .slot.picked { box-shadow: 0 0 0 4px var(--accent); }
-.slot kbd { position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%); font: 800 15px/1.3 "Baloo 2", sans-serif; background: var(--deep); color: #fff; border-radius: 7px; padding: 0 8px; white-space: nowrap; }
+.slot kbd, .tool kbd, .lot kbd { position: absolute; left: 5px; top: 5px; min-width: 19px; font: 800 12px/19px "Baloo 2", sans-serif; background: light-dark(#332d47, #ece8f5); color: light-dark(#fff, #231e30); border-radius: 6px; padding: 0 5px; text-align: center; white-space: nowrap; }
 .slot .tip { position: absolute; z-index: 1; left: 0; bottom: 86px; width: 210px; padding: 8px 12px; border-radius: 12px; background: var(--deep); color: #fff; font: 500 14px/1.3 "Baloo 2", sans-serif; text-align: left; white-space: normal; visibility: hidden; pointer-events: none; }
 .slot .tip b { display: block; font-size: 16px; }
 .slot:hover .tip, .slot:focus-visible .tip { visibility: visible; }
@@ -728,6 +725,36 @@ table { border-collapse: collapse; width: 100%; text-align: left; }
 td { padding: 5px 8px; border-top: 1px solid var(--line); font-weight: 700; }
 td:last-child { text-align: right; }
 .dot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; margin-right: 8px; vertical-align: -1px; }
+/* cụm nút trong lượt: một hàng ô cao bằng túi đồ, không nền */
+#action.dock { display: flex; justify-content: center; gap: 10px; width: max-content; max-width: 94vw; bottom: 18px; padding: 0; overflow: visible; background: none; border: 0; box-shadow: none; backdrop-filter: none; }
+#action .roll { position: relative; display: flex; align-items: center; gap: 7px; height: 78px; padding: 0 20px 2px 18px; border-radius: 20px; overflow: hidden; font-size: 21px; font-weight: 800; box-shadow: inset 0 1px 0 #ffffff66, 0 2px 4px #1d162e40, 0 12px 26px #c0401d66; }
+.roll img { width: 34px; height: 34px; border-radius: 9px; box-shadow: 0 3px 7px #7a1f0a80; rotate: -9deg; } .roll img + img { rotate: 8deg; margin: 9px 6px 0 -6px; }
+.roll kbd { margin-left: 5px; padding: 0 7px; border-radius: 7px; font: 800 14px/22px "Baloo 2", sans-serif; background: #ffffff38; }
+.roll #bar { position: absolute; inset: auto 0 0; height: 5px; border-radius: 0; background: #7a1f0a4d; } .roll #bar i { background: #ffe1a8; }
+.tool { position: relative; display: grid; justify-items: center; align-content: center; min-width: 78px; height: 78px; padding: 3px 8px 5px; border-radius: 20px; background: var(--paper); border: 1px solid var(--rim); box-shadow: 0 1px 2px #1d162e24, 0 8px 24px #1d162e38; font-size: 13px; line-height: 1.15; }
+.tool .pic { width: 48px; height: 48px; margin: -2px 0 1px; filter: drop-shadow(0 3px 2px #1d162e33); }
+.tool i { position: absolute; right: -5px; top: -6px; min-width: 22px; padding: 0 6px; border-radius: 11px; background: var(--accent); color: #fff; font: 800 13px/22px "Baloo 2", sans-serif; }
+#action.calm { width: max-content; min-width: 190px; padding: 8px 18px 10px 10px; border-radius: 18px; } #action.calm p { display: flex; align-items: center; justify-content: center; gap: 9px; font-weight: 700; } #action.calm .face { width: 32px; height: 32px; border-width: 2px; }
+/* bảng xây nhà và hỏi mua */
+.ptop { display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; } .ptop b { display: block; font-size: 19px; line-height: 1.2; } .ptop small { font-size: 13.5px; color: light-dark(#6d6780, #bdb5cc); }
+.ptop button { flex: none; width: 34px; height: 34px; padding: 0; border-radius: 11px; }
+#action:has(.lots) { width: min(520px, 94vw); }
+.lots { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; max-height: min(330px, 44dvh); margin: 0 -4px; padding: 1px 4px 3px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #c9c2d6 transparent; }
+.lot { position: relative; display: flex; align-items: center; gap: 9px; padding: 6px 12px 6px 6px; border-radius: 15px; text-align: left; overflow: hidden; }
+.lot .pic { width: 50px; height: 50px; padding: 3px; border-radius: 11px; background: color-mix(in srgb, var(--c) 60%, #fff0); } .lot > div { flex: 1; min-width: 0; line-height: 1.2; } .lot b, .lot small { display: block; overflow: hidden; text-overflow: ellipsis; } .lot b { font-size: 15.5px; } .lot small { font-size: 12.5px; font-weight: 500; color: light-dark(#6d6780, #bdb5cc); } .lot em { font-style: normal; font-weight: 800; font-size: 17px; }
+.lot kbd { left: 3px; top: 3px; font-size: 11px; line-height: 16px; min-width: 16px; padding: 0 4px; }
+.steps { display: flex; gap: 3px; margin-top: 3px; } .steps i { width: 15px; height: 5px; border-radius: 3px; background: light-dark(#332d4726, #ffffff2b); } .steps .on { background: light-dark(#6d6780, #bdb5cc); } .steps .new { background: var(--accent); }
+/* thẻ mua đất */
+body #card.deed { width: 340px; min-height: 0; margin-left: -170px; padding: 0 20px 14px; gap: 12px; justify-items: stretch; border-radius: 24px; background: var(--paper); overflow: hidden auto; }
+@media (min-width: 801px) and (min-height: 501px) { body #card.deed { margin-top: -205px; } }
+.dtop { display: flex; align-items: center; gap: 12px; margin: 0 -20px; padding: 12px 18px 12px 14px; text-align: left; color: #332d47; background: linear-gradient(100deg, color-mix(in srgb, var(--c) 72%, #fff), var(--c)); } .dtop > div { flex: 1; min-width: 0; } .dtop > .pic { width: 84px; height: 84px; filter: drop-shadow(0 6px 5px #1d162e4d); } .dtop h2 { font-size: 25px; overflow-wrap: anywhere; } .dtop span { font-weight: 700; } #card .dtop .face { width: 38px; height: 38px; border-width: 2px; }
+.rents { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 7px; align-items: end; } .rents div { display: grid; gap: 3px; font-size: 14px; line-height: 1.1; color: light-dark(#6d6780, #bdb5cc); } .rents b { font-variant-numeric: tabular-nums; } .rents i { height: calc(8px + 62px * var(--h)); border-radius: 7px 7px 3px 3px; background: light-dark(#332d471f, #ffffff24); } .rents small { height: 27px; font-size: 12px; }
+.rents .now { color: var(--ink); } .rents .now i { background: linear-gradient(#f5744a, #e6552d); } .rents .now b { font-size: 16.5px; }
+#card .set { display: flex; align-items: center; gap: 6px; font-size: 14px; } .set span { margin-right: auto; } .set i { width: 26px; height: 14px; border-radius: 5px; background: var(--o, light-dark(#332d471f, #ffffff24)); } .set .this { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--accent); margin: 0 3px; }
+#card.deed p { font-size: 14.5px; line-height: 1.35; } #card.deed .hint { font-size: 13.5px; margin-top: -4px; } #card.deed .peek { justify-self: center; margin-top: -4px; }
+@media (max-width: 800px) { #action .roll { flex: 1; min-width: 0; max-width: 260px; justify-content: center; height: 60px; font-size: 17px; padding: 0 8px 2px; } .roll img { width: 29px; height: 29px; } .tool { flex: none; min-width: 56px; height: 60px; border-radius: 16px; font-size: 11.5px; padding: 2px 6px 3px; } .tool .pic { width: 34px; height: 34px; } #action.dock { gap: 7px; width: 94vw; bottom: 12px; } .lots { grid-template-columns: 1fr; } }
+@media (max-height: 500px) { #action.dock { max-width: 60vw; bottom: 8px; } #action .roll { height: 50px; font-size: 16px; } .tool { height: 50px; min-width: 54px; font-size: 11px; } .tool .pic { width: 27px; height: 27px; }
+  body #card.deed { padding: 0 16px 8px; gap: 7px; } .dtop { margin: 0 -16px; padding: 5px 14px 5px 12px; } .dtop > .pic { width: 46px; height: 46px; } .dtop h2 { font-size: 20px; } .rents i { height: calc(6px + 32px * var(--h)); } .rents small { height: 25px; font-size: 11px; } #card.deed .btns button { padding-block: 5px; } }
 </style>
 <script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>

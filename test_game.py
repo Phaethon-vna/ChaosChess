@@ -1316,6 +1316,25 @@ def test_castle_build():
     assert g.sites() == []  # bến xe và công xưởng thì không xây được
 
 
+def test_ladder():
+    """Bảng tiền thuê trên thẻ mua và bảng xây nhà khớp với tiền thuê thật, và xem bảng thì không làm đổi ván."""
+    for g in (started(), castle_game()):
+        lands = [i for i, t in enumerate(g.tiles) if t.get("group") == next(t["group"] for t in g.tiles if t["type"] == "land" and "kind" not in t)]
+        g.turn, i = 0, lands[0]
+        for j in lands[1:]:
+            g.owner[j] = 0
+        g.twist = "strike"  # tình huống của vòng này không tính vào bảng
+        before = g.owner[:], g.level[:], g.twist
+        table = g.ladder(i)
+        assert (g.owner, g.level, g.twist) == before
+        g.owner[i], g.twist = 0, None
+        for k, rent in enumerate(table):
+            g.level[i] = k
+            assert g.rent(i) == rent
+        g.level[i], g.phase, g.players[0]["money"] = 0, "roll", 9000
+        assert [i, *table[:2]] in [[s[0], *s[2:]] for s in g.public()["sites"]]
+
+
 def test_castle_rent():
     """Thuê theo số nhà, đất trống đủ bộ gấp đôi; bến xe gấp đôi theo số bến; công xưởng theo xúc xắc; không giảm cho người nghèo, không thuế nhập cảnh."""
     g = castle_game()
