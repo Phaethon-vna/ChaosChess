@@ -2961,7 +2961,7 @@ Object.assign(ARENAS, {
     mesh(box(17, 0.08, 14), "#4a3d38", 0, 0.03, -3, g).castShadow = false;
     for (const s of [-1, 1]) for (let k = 0; k < 6; k++) { const m = mesh(box(0.45, 3.2 - Math.abs(k - 2.5) * 0.35, 0.5), "#6a4a34", s * 8.6, 1.3, 3 - k * 2.4, g); m.rotation.z = s * 0.35; }
     flatDisc(g, new THREE.PlaneGeometry(19, 2.8), "#7fb069", 0.5, 0.05).position.z = 8.8;
-    const big = placard(g, 8, 0, 4.6, -8.5), tags = S.players.map(() => placard(g, 2.2, 0, 0, 0)), cards = [];
+    const big = placard(g, 8, 0, 3.2, -8.5), tags = S.players.map(() => placard(g, 2.2, 0, 0, 0)), cards = [];
     const wipe = () => cards.splice(0).forEach(dispose);
     let state = "", trip = 0;
     return ([now_, left, round, path, rest, purse, inside, told], dt, now) => {
@@ -2985,7 +2985,7 @@ Object.assign(ARENAS, {
         if (p) m.position.set(p.x, p.y + 3.2, p.z);
       });
       if (!inside.includes(S.you)) return S.you < 0 ? "" : "Bạn đang ở ngoài an toàn";
-      return state === "think" ? (snap.own ? "Đã chọn RÚT, bấm Space nữa để ở lại" : `Space để rút · vàng rơi: ${rest}`) : `Đang ôm ${purse[S.you]} vàng`;
+      return state === "think" || state === "show" ? (snap.own ? "Đã chọn RÚT, bấm Space nữa để ở lại" : `Space để rút · vàng rơi: ${rest}`) : `Đang ôm ${purse[S.you]} vàng`;
     };
   },
   fence(g) {

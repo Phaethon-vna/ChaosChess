@@ -1174,7 +1174,7 @@ class Barrow(Mini):
     lucky = False
     desc = "Cả bọn chui vào mộ thuyền của vua Anglo-Saxon. Mỗi bước hoặc gặp vàng, chia đều cho ai còn ở trong, hoặc gặp điềm xấu. Điềm xấu nào hiện lần thứ hai thì mộ sập, ai còn ở trong mất trắng! Bấm Space để ôm vàng rút lui ở bước tới, kẻ rút lui một mình còn hốt luôn vàng rơi."
     goal = "Mang về nhiều vàng nhất"
-    dur, elimination, TRIPS, THINK, REVEAL, END = 125, False, 3, 3.0, 1.6, 3.0
+    dur, elimination, TRIPS, THINK, REVEAL, END = 80, False, 3, 2.0, 0.9, 2.0  # lật lá xong là bấm được ngay, nên mỗi bước có gần 3 giây để chọn
     GOLD, OMENS = (4, 5, 7, 9, 11, 13, 14, 15, 17, 20, 22, 25), ("ghost", "bat", "tomb", "meteor")
 
     def setup(self):
@@ -1188,9 +1188,10 @@ class Barrow(Mini):
         self.cards = self.rng.sample([*self.GOLD, *self.OMENS * 3], len(self.GOLD) + 3 * len(self.OMENS))
         self.path, self.rest, self.purse, self.told = [], 0, [0] * n, [0] * n  # các lá đã lật; vàng lẻ rơi lại; vàng đang ôm; vừa mang ra được bao nhiêu
         self.inside, self.pick = {i for i, _ in self.here}, [False] * n
-        self.state, self.left = "walk", 1.6
+        self.state, self.left = "walk", 1.0
 
     def flip(self):
+        self.pick = [False] * len(self.bodies)
         card, seen = self.cards.pop(), self.path[:]
         self.path.append(card)
         self.state, self.left = "show", self.REVEAL
@@ -1223,10 +1224,12 @@ class Barrow(Mini):
             self.trip = 0
             self.deal()
         for i, b in self.here:
-            if b.act and self.state == "think" and i in self.inside:
+            if b.act and self.state in ("show", "think") and i in self.inside:
                 b.act, self.pick[i] = 0.0, not self.pick[i]
             b.x, b.z, b.fx, b.fz = (i - (n - 1) / 2) * (2.6 if i in self.inside else 4.4), 2.6 if i in self.inside else 8.6, 0, -1
         self.left -= dt
+        if self.state == "think" and all(self.pick[i] for i in self.inside):
+            self.left = 0  # ai cũng rút rồi thì khỏi đếm tiếp
         if self.t > self.dur - 0.2 and self.state != "bust":
             self.leave(sorted(self.inside))
         if self.left > 0:
@@ -1234,7 +1237,7 @@ class Barrow(Mini):
         if self.state == "walk":
             self.flip()
         elif self.state == "show":
-            self.state, self.left, self.pick, self.told = "think", self.THINK, [False] * n, [0] * n
+            self.state, self.left = "think", self.THINK
         elif self.state == "think":
             self.leave([i for i in sorted(self.inside) if self.pick[i]])
             if self.inside and self.cards:

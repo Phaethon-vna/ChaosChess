@@ -753,6 +753,18 @@ def test_castle_minigames_three():
         m.step(1 / 30, still)
         assert m.state == want
     assert m.purse == [0] * 4 and [b.score for b in m.bodies] == [0, 4, 0, 0]
+    # Lá vừa lật là bấm rút được ngay, và ai cũng rút rồi thì khỏi đợi hết giờ
+    m = plain("barrow")
+    m.step(1 / 30, still)
+    m.cards, m.left = [9, 8], 0.01
+    m.step(1 / 30, still)
+    assert m.state == "show"
+    m.step(1 / 30, [(0, 0, True, False)] * 4)
+    assert all(m.pick)
+    m.left = 0.01
+    m.step(1 / 30, still)
+    m.step(1 / 30, still)
+    assert m.state == "home" and [b.score for b in m.bodies] == [2] * 4
     # Rào đất: đi một vòng về nhà thì được cả phần bên trong; giẫm rào người khác thì họ mất rào
     m = plain("fence")
     a, b, *_ = m.bodies
