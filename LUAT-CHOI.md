@@ -40,7 +40,7 @@ Chủ phòng chỉnh số vòng thành **Không giới hạn**. Ván không có 
 
 ### Chế độ Trung Cổ
 
-Chủ phòng chọn **Trung Cổ** thay cho **Ba đảo**, rồi mỗi người chọn một vai: Hiệp sĩ, Pháp sư, Chiến binh, Cung thủ hoặc Đạo tặc. Vai chỉ khác hình dáng, không ai được trùng ai. Trong ván Trung Cổ, vai này thay cho con thú và ảnh PNG, kể cả trong mini game. Bàn cờ là một vòng khép kín 52 ô quanh lâu đài, xếp theo kiểu cờ tỷ phú cổ điển, không giới hạn số vòng. Có 30 ô đất chia thành mười bộ màu, bộ nào cũng 3 ô, từ Suffolk $120 tới Windsor $1000, cùng 4 bến xe ngựa, Kent, Thames, 4 ô Cáo thị (giống ô Cơ hội) và 4 ô Số phận (rút bộ bài Cuộc đời). Bốn góc là Cổng London, Ngục Newgate, Southwark và Sheriff Nottingham (bắt vào ngục). Tên đất, thẻ, nghề, vật phẩm và tình huống đều kể theo chuyện nước Anh ngày xưa.
+Chủ phòng chọn **Trung Cổ** thay cho **Ba đảo**, rồi mỗi người chọn một vai: Hiệp sĩ, Pháp sư, Chiến binh, Cung thủ hoặc Đạo tặc. Vai chỉ khác hình dáng, không ai được trùng ai. Trong ván Trung Cổ, vai này thay cho con thú, kể cả trong mini game. Bàn cờ là một vòng khép kín 52 ô quanh lâu đài, xếp theo kiểu cờ tỷ phú cổ điển, không giới hạn số vòng. Có 30 ô đất chia thành mười bộ màu, bộ nào cũng 3 ô, từ Suffolk $120 tới Windsor $1000, cùng 4 bến xe ngựa, Kent, Thames, 4 ô Cáo thị (giống ô Cơ hội) và 4 ô Số phận (rút bộ bài Cuộc đời). Bốn góc là Cổng London, Ngục Newgate, Southwark và Sheriff Nottingham (bắt vào ngục). Tên đất, thẻ, nghề, vật phẩm và tình huống đều kể theo chuyện nước Anh ngày xưa.
 
 **Làm được một trong hai việc sau là thắng ngay:**
 

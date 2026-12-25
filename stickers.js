@@ -1,4 +1,4 @@
-/* Emoji cho chat nhanh: ảnh chụp chính nhân vật của người gửi, vẽ đè nét mặt lên. Người dùng ảnh PNG thì lấy cục bông có tai làm nền. */
+/* Emoji cho chat nhanh: ảnh chụp chính nhân vật của người gửi, vẽ đè nét mặt lên. Hiệp sĩ và Bangboo thì lấy cục bông có tai làm nền. */
 const INK = "#3f3038", TEAR = "#5ac0ff", TAU = Math.PI * 2;
 const L = 69, R = 131; // hoành độ hai mắt trong khung 200 x 200; cả bộ thú dùng chung khuôn nên con nào cũng vậy
 // độ cao của mắt và của miệng từng con, theo thứ tự ANIMALS
@@ -55,7 +55,7 @@ export const OLD_PHRASES = ["Chỉ là vết xước!", "Nộp thuế đây!", "
 export const STICKERS = FACES.map(([name]) => name);
 
 const canvasOf = (size) => Object.assign(document.createElement("canvas"), { width: size, height: size });
-/** Nền cho người dùng ảnh PNG: cục bông tròn có tai. */
+/** Nền cho hiệp sĩ và Bangboo: cục bông tròn có tai. */
 function fluff() {
   const canvas = canvasOf(200);
   c = canvas.getContext("2d", { willReadFrequently: true });

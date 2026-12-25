@@ -38,7 +38,6 @@ input[type=text], select { width: 100%; border: 2px solid var(--line); border-ra
 #chars button { padding: 4px 2px 6px; line-height: 1.1; font-size: 14px; min-width: 0; border-radius: 20px; background: linear-gradient(#fff, #fbeed6); box-shadow: 0 3px 0 #5b463626; transition: transform .12s; }
 #chars button:hover { transform: translateY(-3px); }
 #chars img { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; }
-#chars .plus { display: grid; place-items: center; width: 100%; aspect-ratio: 1; font-size: 44px; color: var(--accent); }
 #chars button[aria-pressed=true] { background: linear-gradient(#ffe9c4, #ffc977); box-shadow: 0 0 0 4px var(--accent); }
 #looks { align-self: end; justify-self: center; width: min(560px, 100%); display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 #looks .name { display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: center; }
@@ -556,7 +555,6 @@ td:last-child { text-align: right; }
     <div class="line"><b><label for="name">Tên</label></b><input type="text" id="name" maxlength="14" autocomplete="off" placeholder="Tên của bạn"></div>
     <div class="go"><button type="button" id="luck">Ngẫu nhiên</button><button class="main" id="enter">Vào phòng</button></div>
     <p id="error" role="alert"></p>
-    <input type="file" id="file" accept="image/png" hidden>
   </div>
 </form>
 <form id="gate" class="panel" hidden>
@@ -623,6 +621,7 @@ td:last-child { text-align: right; }
   <p><b>Nhạc cả phòng</b> Chủ phòng dán link SoundCloud trong Cài đặt ⚙&#xFE0E;, cả phòng cùng nghe suốt ván, kể cả trong mini game.</p>
   <p><b>Nhạc của bạn</b> Vào Cài đặt ⚙&#xFE0E;, mục Nhạc của tôi, chọn file nhạc trên máy bạn cho bàn cờ và cho mini game. Mỗi người nghe nhạc của mình.</p>
   <p><b>Rớt mạng</b> Mở lại trang và nhập đúng tên cũ là chơi tiếp.</p>
+  <p class="hint" id="credits"></p>
   <button class="main" type="button">Đã hiểu</button>
 </div>
 <div id="profile" class="panel" role="dialog" aria-label="Hồ sơ người chơi" hidden><div class="body"></div><button class="main" type="button">Đóng</button></div>

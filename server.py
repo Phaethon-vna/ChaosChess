@@ -31,7 +31,6 @@ PORT = int(os.environ.get("PORT", 8000))
 MAX_MSG, MAX_PLAYERS, CHARS = 64_000, 4, len(list((HERE / "pets").glob("*.glb")))
 COLORS, SKINS, HATS, GEARS, DICE = 6, 4, 18, 11, 8  # số màu đội và số bộ xúc xắc trong client.js; số kiểu lông, mũ, đồ đeo trong chars.js
 SAYS, SAY_GAP = 20, 1.2  # số emoji và câu nhanh trong stickers.js; số giây tối thiểu giữa hai lần gửi của một người
-PNG = re.compile(r"data:image/png;base64,[A-Za-z0-9+/]+={0,2}")
 
 BOTS = ["Merlin", "Robin Hood", "Morgan", "Arthur"]  # tên máy chơi
 
@@ -124,8 +123,7 @@ def broadcast(obj):
 
 
 def avatar_msg():
-    return {"t": "avatars", "png": {p["av"]: p["png"] for p in game.players if p["png"]},
-            "photo": {p["av"]: data for p in game.players if (data := hoso.photo(p.get("user")))},
+    return {"t": "avatars", "photo": {p["av"]: data for p in game.players if (data := hoso.photo(p.get("user")))},
             "card": {p["av"]: hoso.show(p["user"]) for p in game.players if p.get("user")}}
 
 
@@ -168,11 +166,8 @@ def clean_name(m, n):
 
 def looks(m, me=None, user=""):
     """Ngoại hình đã kiểm tra từ tin của client. av mới để mọi máy dựng lại hình."""
-    png = m.get("png")
-    if not (isinstance(png, str) and len(png) < 40_000 and PNG.fullmatch(png)):
-        png = None
     return dict(char=option(m.get("char"), CHARS), skin=option(m.get("skin"), SKINS), hat=option(m.get("hat"), HATS), gear=option(m.get("gear"), GEARS), dice=option(m.get("dice"), DICE),
-                color=free_color(option(m.get("color"), COLORS), me), png=png, boo=hoso.boo(user, m.get("boo")), av=secrets.token_hex(4))
+                color=free_color(option(m.get("color"), COLORS), me), boo=hoso.boo(user, m.get("boo")), av=secrets.token_hex(4))
 
 
 def add_bot(**extra):
@@ -217,7 +212,7 @@ def account(conn, m):
 
 def keep_look(p):
     if p.get("user"):
-        hoso.dress(p["user"], {k: p[k] for k in ("char", "skin", "hat", "gear", "color", "dice", "hero", "png", "boo")})
+        hoso.dress(p["user"], {k: p[k] for k in ("char", "skin", "hat", "gear", "color", "dice", "hero", "boo")})
 
 
 def score():
