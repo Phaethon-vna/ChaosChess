@@ -2,8 +2,12 @@
 import copy
 import json
 import math
+import os
 import random
+import tempfile
 from pathlib import Path
+
+os.environ["HOSO"] = os.path.join(tempfile.mkdtemp(), "ho-so.json")  # kiểm tra không được đụng vào hồ sơ thật
 
 import anhquoc
 import game
@@ -2338,7 +2342,7 @@ def test_bots_play_every_minigame():
 def test_intro_demo_and_practice():
     g = Game(random.Random(1))
     g.add_player("A")
-    g.add_player("Máy", bot=True)
+    g.add_player("Máy", bot=True, extra=True)
     g.practice(next(c for c in MINIGAMES if c.id == "coins"))
     assert g.phase == "intro" and g.players[1]["ready"]
     now = 0.0
@@ -2459,6 +2463,149 @@ def test_quick_chat():
     server.handle(b, {"t": "say", "k": server.SAYS - 1})
     assert a.got[-1] == (1, server.SAYS - 1)
     server.game, server.conns = Game(), old
+
+
+class Guest:
+    """Kết nối giả: nhớ mọi tin máy chủ gửi về."""
+    def __init__(self):
+        self.player = self.writer = None
+        self.user, self.got = "", []
+
+    def send(self, m):
+        self.got.append(m)
+
+    def last(self, t):
+        return next(m for m in reversed(self.got) if m["t"] == t)
+
+
+def test_bots_play_whole_match():
+    """Một người với ba máy: máy tự quyết mọi việc trên bàn, không lượt nào của máy hết giờ, ván nào cũng tới đích."""
+    import bots
+    thinking = {"jobs", "order", "roll", "fork", "buy", "price", "bid", "ask", "rose"}
+    for castle in (True, False):
+        g = Game(random.Random(7))
+        for i in range(4):
+            g.add_player(f"M{i}", bot=True)
+        g.start(12, castle)
+        g.rules["mini"] = 0  # bàn cờ thôi, mini game có bài riêng
+        now, seen = 0.0, set()
+        for _ in range(200_000):
+            if g.phase == "over":
+                break
+            now += 0.25
+            if g.phase in thinking and g.total > 5 and not (g.phase == "order" and all(g.first)):
+                assert now < g.deadline, g.phase
+                seen.add(g.phase)
+            g.tick(now, 0.25)
+        assert g.phase == "over" and {"jobs", "order", "roll", "buy"} <= seen
+    g = Game(random.Random(1))
+    g.add_player("Người")
+    g.add_player("Máy", bot=True)
+    g.start(10, True)
+    g.tick(5, 0.1)
+    assert g.players[0]["pick"] and not g.players[1]["pick"]  # máy chọn phần máy, không chọn giùm người
+    assert bots.PACE < 2
+
+
+def test_bots_in_lobby():
+    """Chủ phòng thêm bớt máy; người thật tới thì máy nhường ghế và nhường vai; hết người thì máy cũng về."""
+    import server
+    was, server.game = server.game, Game(random.Random(1))
+    g = server.game
+    a, b = Guest(), Guest()
+    server.handle(a, {"t": "join", "name": "An", "color": 0})
+    server.handle(a, {"t": "start"})
+    assert g.phase == "lobby"  # một mình thì chưa chơi được
+    for _ in range(5):
+        server.handle(a, {"t": "bot"})
+    assert len(g.players) == 4 and len({p["color"] for p in g.players}) == len({p["name"] for p in g.players}) == 4
+    held = g.players[1]["hero"]
+    server.handle(a, {"t": "hero", "k": held})
+    assert a.player["hero"] == held and len({p["hero"] for p in g.players}) == 4
+    for bad in (0, 9, -1, "1", True, None):  # không đuổi được người, số lạ thì bỏ qua
+        server.handle(a, {"t": "bot", "kick": bad})
+    assert len(g.players) == 4
+    server.handle(a, {"t": "bot", "kick": 2})
+    assert len(g.players) == 3
+    server.handle(a, {"t": "bot"})
+    server.handle(b, {"t": "join", "name": "Bình"})
+    assert len(g.players) == 4 and b.player in g.players and sum(bool(p.get("bot")) for p in g.players) == 2
+    server.handle(b, {"t": "bot", "kick": 1})  # không phải chủ phòng
+    assert len(g.players) == 4
+    server.handle(a, {"t": "practice", "id": "coins"})
+    assert g.phase == "intro"
+    g.reset()
+    assert len(g.players) == 4  # máy của phòng ở lại sau ván
+    a.player["on"] = b.player["on"] = False
+    g.reset()
+    assert g.players == []
+    server.game = was
+
+
+def test_accounts():
+    """Hồ sơ: mật mã chỉ lưu bản băm, tên có chủ thì khách không mượn được, nhớ máy, thành tích, danh hiệu."""
+    import hoso
+    import server
+    was, server.game, hoso.book = server.game, Game(random.Random(1)), {}
+    say = lambda c, t, **m: server.handle(c, {"t": t, **m})
+    a, b = Guest(), Guest()
+    for word in ("abc", "x" * 65, None, 12345):
+        say(a, "signup", name="An", word=word)
+        assert a.got.pop()["t"] == "denied" and not hoso.book
+    say(a, "signup", name=" An ", word="thu-mot-hai")
+    token, me = a.last("me")["token"], a.last("me")["me"]
+    raw = hoso.FILE.read_text("utf8")
+    assert me["name"] == "An" and "thu-mot-hai" not in raw and token not in raw and not {"hash", "salt", "tokens"} & set(me)
+    say(b, "signup", name="AN", word="khac-han")
+    assert b.last("denied")
+    say(b, "join", name="an")  # khách mượn tên có chủ
+    assert b.player is None and b.last("error")
+    for _ in range(hoso.TRIES):
+        say(b, "signin", name="An", word="sai-roi")
+    say(b, "signin", name="An", word="thu-mot-hai")  # sai nhiều lần thì đúng cũng phải chờ
+    assert b.user == "" and "chờ" in b.last("denied")["text"]
+    hoso.fails.clear()
+    say(a, "join", name="Tên khác", char=3, dice=2, hero=4)
+    assert a.player["name"] == "An" and a.player["title"] == "Dân thường" and (a.player["dice"], a.player["hero"]) == (2, 4)
+    say(a, "look", name="Đổi", char=5, dice=99)
+    assert a.player["name"] == "An" and hoso.load()["an"]["look"]["char"] == 5 and a.player["dice"] == 0
+    say(a, "title", k=3)  # chưa thắng ván nào
+    assert a.player["title"] == "Dân thường"
+    for bad in ("", "x", None, 5, "y" * 200):
+        c = Guest()
+        say(c, "resume", token=bad)
+        assert c.user == "" and c.last("me")["me"] is None
+    say(b, "resume", token=token)
+    assert b.last("me")["me"]["look"]["char"] == 5
+    old = a.player
+    a.writer = type("W", (), {"close": lambda self: None})()
+    say(b, "join")  # cùng hồ sơ vào từ máy khác: về đúng chỗ cũ
+    assert b.player is old and a.player is None and len(server.game.players) == 1
+    say(b, "bot")
+    g = server.game
+    g.start(10)
+    g.drill, g.phase = True, "over"
+    server.score()
+    assert hoso.book["an"]["games"] == 0  # tập mini game không tính
+    g.drill, g.champ, b.player["wins"], b.player["orders"] = False, [0, ""], 2, 1
+    server.score()
+    server.score()
+    assert [hoso.book["an"][k] for k in hoso.STATS] == [1, 0, 1, 2, 1]  # thắng máy đếm riêng, mỗi ván một lần
+    g.scored, g.players[1]["bot"] = False, False
+    server.score()
+    assert hoso.book["an"]["wins"] == 1 and b.last("me")["new"] == ["Hiệp sĩ"]
+    say(b, "title", k=3)
+    assert b.player["title"] == "Hiệp sĩ" == g.public()["players"][0]["title"]
+    assert not any(k in json.dumps(g.public()) for k in ("tokens", "salt", hoso.book["an"]["hash"]))
+    b.player = None
+    say(b, "signout", token=token)
+    assert b.user == "" and hoso.resume(token) == ""
+    token = hoso.remember("an")
+    assert not hoso.reset("Lạ", "moi-tinh") and not hoso.reset("An", "x") and hoso.reset("An", "moi-tinh")
+    assert hoso.resume(token) == "" and hoso.sign_in("An", "thu-mot-hai")[0] == "" and hoso.sign_in("an", "moi-tinh")[0] == "an"
+    hoso.FILE.write_text("{hỏng", "utf8")
+    assert hoso.load() == {} and list(hoso.FILE.parent.glob("ho-so.hong-*"))  # file hỏng được cất lại
+    server.game, hoso.book = was, {}
 
 
 def test_change_look_in_lobby():

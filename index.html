@@ -29,7 +29,7 @@ input[type=text], select { width: 100%; border: 2px solid var(--line); border-ra
 
 #join { position: fixed; inset: 0; padding: 20px; display: grid; grid-template-columns: minmax(0, 480px) minmax(0, 1fr); gap: 20px; pointer-events: none; }
 #join > * { pointer-events: auto; min-width: 0; }
-#roster { display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 12px; min-height: 0; max-height: 100%; align-self: start; }
+#roster { display: grid; grid-template-rows: auto auto auto minmax(0, 1fr); gap: 12px; min-height: 0; max-height: 100%; align-self: start; }
 #room { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-height: 32px; }
 #room .face { width: 32px; height: 32px; border-width: 2px; }
 #chars { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; align-content: start; overflow: auto; padding: 4px; margin: -4px; }
@@ -58,9 +58,32 @@ input[type=text], select { width: 100%; border: 2px solid var(--line); border-ra
 #join.castle :is(#chars, .pet), #join:not(.castle) #cast { display: none; } /* bàn Trung Cổ chọn vai thay cho con vật */
 #cast button[aria-pressed=true] { --c: var(--accent); }
 #looks .go { display: flex; gap: 10px; }
+#join.gated > * { visibility: hidden; }
+#gate { position: fixed; left: 40px; top: 50%; transform: translateY(-50%); width: min(420px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow: auto; display: grid; gap: 8px; }
+#gate label { font-weight: 700; margin-top: 4px; }
+#gate input { width: 100%; border: 2px solid var(--line); border-radius: 12px; padding: 9px 12px; background: #fff; }
+#gate .go { display: grid; grid-template-columns: 1.3fr 1fr; gap: 10px; }
+#gate:not([hidden]) ~ #menu { visibility: hidden; }
+#denied { color: #b3261e; font-weight: 700; min-height: 1.35em; }
+#me { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; padding: 8px 12px; border-radius: 18px; background: #fff; border: 3px solid var(--line); }
+#me .row { display: flex; align-items: center; gap: 8px; width: 100%; }
+#me .row > b { font-size: 19px; white-space: nowrap; }
+#me select { flex: 1; min-width: 0; padding: 5px 8px; }
+#me button { padding: 6px 12px; font-size: 15px; }
+#me .stats { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 14px; }
+#name:disabled { opacity: .7; }
+#dices { flex-wrap: wrap; }
+#dices img { width: 31px; height: 31px; border-radius: 8px; vertical-align: middle; }
+#looks .line > b:has(+ #dices) { width: auto; }
+#rolled { position: fixed; right: 17.5vh; bottom: 31vh; transform: translateX(50%); z-index: 3; pointer-events: none; display: grid; justify-items: center; min-width: 92px; padding: 5px 14px 7px; border-radius: 20px; background: var(--paper); border: 3px solid var(--c); box-shadow: 0 4px 0 #5b463633; line-height: 1.1; text-align: center; }
+#rolled small { max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+#rolled .sum { font-size: 34px; font-weight: 800; animation: rise .3s cubic-bezier(.3, 1.6, .5, 1); }
+#rolled img { width: 24px; height: 24px; border-radius: 6px; margin: 1px 2px; vertical-align: middle; box-shadow: 0 1px 2px #5b463660; }
+#rolled em { font-style: normal; font-weight: 800; color: #b8431f; }
+#rolled.pair { background: #ffe9a8; }
 #looks .go .main { flex: 1; }
 .pic { width: 1.5em; height: 1.5em; object-fit: contain; vertical-align: -.42em; }
-#join:not([hidden]) ~ :is(#chatBtn, #chat, .say, #twistNow, #flip, #ticker, #econ, #recent, #players, #deeds, #top, #bag, #card, #visit, #action, #count, #log, #pause) { display: none !important; } /* ván đang chơi dở thì không đè lên màn vào phòng */
+#join:not([hidden]) ~ :is(#rolled, #chatBtn, #chat, .say, #twistNow, #flip, #ticker, #econ, #recent, #players, #deeds, #top, #bag, #card, #visit, #action, #count, #log, #pause) { display: none !important; } /* ván đang chơi dở thì không đè lên màn vào phòng */
 .hint { font-size: 14px; color: #7d6756; font-weight: 500; }
 #error:empty { display: none; }
 #error { color: #b3261e; font-weight: 700; }
@@ -232,6 +255,8 @@ input[type=text], select { width: 100%; border: 2px solid var(--line); border-ra
 .seat > div { min-width: 0; }
 .seat .hint { white-space: nowrap; }
 .seat .face { width: 42px; height: 42px; }
+.seat { position: relative; } .seat .hint { overflow: hidden; text-overflow: ellipsis; display: block; } .seat .kick { margin-left: auto; padding: 0; width: 28px; height: 28px; flex: none; border-radius: 50%; box-shadow: none; }
+button.seat.empty { cursor: pointer; font-weight: 700; color: var(--accent); }
 .seat.empty { justify-content: center; border-style: dashed; background: none; padding: 4px; color: #8a7462; }
 .rounds { display: flex; padding: 4px; gap: 3px; border-radius: 20px; background: var(--line); }
 .rounds button { box-shadow: none; background: none; padding: 6px 13px; border-radius: 16px; }
@@ -456,7 +481,7 @@ body.visiting #card { visibility: hidden; }
 #twistNow.low { top: auto; bottom: 110px; transform-origin: 50% 100%; }
 @keyframes twshrink { to { scale: .6; } } /* hiện thật to lúc đầu trận, sau đó thu lại để không che sân */
 #twistNow small { display: block; font-size: clamp(15px, 1.6vw, 20px); font-weight: 700; white-space: normal; }
-.pips { font-size: 34px; line-height: 1; }
+.pips { font-size: 34px; line-height: 1; } td.pips { display: table-cell; white-space: nowrap; } td.pips img { width: 30px; height: 30px; border-radius: 8px; margin: 0 2px; vertical-align: middle; box-shadow: 0 1px 3px #5b463660; }
 .jobs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; width: 100%; }
 .jobs button { display: flex; align-items: center; gap: 10px; text-align: left; line-height: 1.2; white-space: normal; }
 .jobs span { flex: 1; } .jobs small { display: block; font-size: 13px; font-weight: 500; }
@@ -485,6 +510,7 @@ td:last-child { text-align: right; }
 <form id="join" hidden>
   <div id="roster" class="panel">
     <h1>Cờ Tỷ Phú Đại Chiến</h1>
+    <div id="me"></div>
     <div id="room" class="hint"></div>
     <div id="chars" role="group" aria-label="Chọn nhân vật"></div>
     <div id="cast" class="heroes" role="group" aria-label="Chọn nhân vật"></div>
@@ -494,12 +520,24 @@ td:last-child { text-align: right; }
     <div class="line"><b class="pet">Lông</b><div id="skins" class="swatches pet" role="group" aria-label="Kiểu lông"></div><b>Đội</b><div id="colors" class="swatches" role="group" aria-label="Màu đội"></div></div>
     <div class="line pet"><b>Mũ</b><div id="hats" class="wear" role="group" aria-label="Mũ"></div></div>
     <div class="line pet"><b>Đeo</b><div id="gears" class="wear" role="group" aria-label="Đồ đeo"></div></div>
+    <div class="line"><b>Xúc xắc</b><div id="dices" class="wear" role="group" aria-label="Bộ xúc xắc"></div></div>
     <div class="line"><b><label for="name">Tên</label></b><input type="text" id="name" maxlength="14" autocomplete="off" placeholder="Tên của bạn"></div>
     <div class="go"><button type="button" id="luck">Ngẫu nhiên</button><button class="main" id="enter">Vào phòng</button></div>
     <p id="error" role="alert"></p>
     <input type="file" id="file" accept="image/png" hidden>
   </div>
 </form>
+<form id="gate" class="panel" hidden>
+  <h1>Cờ Tỷ Phú Đại Chiến</h1>
+  <p>Đăng nhập để giữ nhân vật, bộ xúc xắc, danh hiệu và số trận thắng của bạn.</p>
+  <label for="user">Tên</label><input type="text" id="user" maxlength="14" autocomplete="username" required>
+  <label for="word">Mật mã</label><input type="password" id="word" minlength="4" maxlength="64" autocomplete="current-password" required>
+  <p id="denied" role="alert"></p>
+  <div class="go"><button class="main" id="signin">Đăng nhập</button><button id="signup">Tạo hồ sơ</button></div>
+  <button type="button" id="guest">Chơi khách</button>
+  <p class="hint">Đặt mật mã riêng cho game này, đừng dùng lại mật khẩu thật. Hồ sơ nằm trên máy chủ phòng, quên mật mã thì nhờ chủ phòng.</p>
+</form>
+<div id="rolled" hidden></div>
 
 <div id="players"></div>
 <div id="top" aria-live="polite"><div class="panel" hidden></div></div>
@@ -507,6 +545,8 @@ td:last-child { text-align: right; }
 <div id="help" class="panel" role="dialog" aria-label="Luật chơi" hidden>
   <h2>Chơi thế nào?</h2>
   <p><b>Thắng</b> Giàu nhất khi hết vòng, hoặc là người duy nhất chưa phá sản.</p>
+  <p><b>Chơi một mình</b> Ở phòng chờ, bấm <b>+ Thêm máy</b> vào ghế trống. Khi chỉ có bạn với máy, Enter qua luôn thẻ của máy.</p>
+  <p><b>Hồ sơ</b> Đăng nhập bằng tên và mật mã thì giữ được nhân vật, xúc xắc, danh hiệu và số lần thắng. Thắng máy và thắng bạn bè đếm riêng.</p>
   <p><b>Tùy chỉnh ván</b> Ở phòng chờ, chủ phòng bấm <b>Tùy chỉnh ván</b> để chọn số vòng, vốn đầu ván, thời gian mỗi lượt, bao nhiêu vòng một mini game; bàn Trung Cổ còn chọn được số bộ màu để thắng, có thời loạn hay không, có mật lệnh hay không. Các con số bên dưới là mức mặc định.</p>
   <p><b>Bàn Trung Cổ</b> Cờ tỷ phú quanh lâu đài: một vòng 52 ô, mười bộ màu, mỗi bộ 3 ô, không giới hạn vòng. Thắng khi làm được một trong hai việc. <b>Hai bộ màu</b>: vừa nắm đủ hai bộ là thắng luôn, không cần xây nhà. <b>Gia đình hạnh phúc</b>: cùng lúc đã kết hôn, có hai con, quán đang mở, có một khách sạn và $10000 tiền mặt. Số phần trăm dưới tên là tiến độ gia đình, đủ 100% là thắng. <b>Ô Số phận</b> rút bộ bài Cuộc đời: có lá đẩy tiến độ lên, có lá kéo xuống, có lá giành vợ chồng, con hay quán của người đang dẫn đầu, có lá để một đối thủ quyết số phận nhà bạn. Ai sắp thắng thì cả bàn được báo trước. Người duy nhất chưa phá sản cũng thắng.</p>
   <p><b>Chiếm đất ở Trung Cổ</b> Dừng ở đất người khác thì trả thuê, rồi đưa chủ thêm gấp đôi giá trị đất và nhà là lấy luôn, chủ không cản được. Bộ đã đủ màu thì không ai chiếm được. Ô vừa bị chiếm được yên 2 vòng.</p>

@@ -825,10 +825,13 @@ class Game:
 
     def reset(self):
         """Về phòng chờ; chỉ giữ người còn kết nối."""
-        self.players = [p for p in self.players if p["on"] and not p.get("bot")]
+        self.players = [p for p in self.players if p["on"] and not p.get("extra")]  # extra: máy vào cho đủ người lúc tập mini game
+        if all(p.get("bot") for p in self.players):  # không còn ai thì máy cũng về
+            self.players = []
+        self.scored = False  # máy chủ đã ghi thành tích của ván này vào hồ sơ chưa
         self.phase, self.turn, self.round, self.rounds, self.endless, self.cap = "lobby", 0, 1, 10, False, 0
         self.lay(self.castle)  # ván sau vẫn bàn đang chọn
-        self.dice, self.doubles, self.msg, self.icon = [1, 1], 0, "", ""
+        self.dice, self.thrown, self.doubles, self.msg, self.icon = [1, 1], 0, 0, "", ""  # thrown: số lần đã đổ, để máy khách biết lúc nào phải lăn xúc xắc
         self.mini, self.result, self.offer = None, None, None
         self.tales, self.tale = [], ""  # Trung Cổ: chồng bài Cuộc đời còn lại, tên lá vừa rút
         self.later = []  # Trung Cổ: chuyện nhà chờ hồi kết: [vòng, lá, người, số con hoặc tên bạn đời hoặc tiền, chủ nợ]
@@ -904,8 +907,13 @@ class Game:
         return p
 
     def pick_hero(self, p, k):
-        """Phòng chờ bàn Trung Cổ: đổi vai, mỗi vai một người."""
-        if self.phase == "lobby" and type(k) is int and 0 <= k < HEROES and all(q["hero"] != k for q in self.players):
+        """Phòng chờ bàn Trung Cổ: đổi vai, mỗi vai một người; máy đang giữ vai đó thì nhường."""
+        if self.phase != "lobby" or type(k) is not int or not 0 <= k < HEROES:
+            return
+        held = next((q for q in self.players if q["hero"] == k and q is not p), None)
+        if held is None or held.get("bot"):
+            if held:
+                held["hero"] = p["hero"]
             p["hero"] = k
             self.dirty = True
 
@@ -959,6 +967,7 @@ class Game:
         while not self.first[i] or sum(self.first[i]) in taken:
             self.first[i] = [self.rng.randint(1, 6), self.rng.randint(1, 6)]
         self.dice, self.dirty = self.first[i], True
+        self.thrown += 1
         if all(self.first):
             self.turn, *self.queue = sorted(range(len(self.first)), key=lambda k: -sum(self.first[k]))
             self.msg = f"{self.cur['name']} đổ {sum(self.first[self.turn])}, đi trước!"
@@ -1269,6 +1278,8 @@ class Game:
             return
         if self.phase == "intro":
             self.step_demo(dt)
+        elif self.phase in THINK and self.deadline is not None:
+            bots.board(self)
         if self.deadline is not None and now >= self.deadline:
             then, self.deadline = self.then, None
             then()
@@ -1312,6 +1323,7 @@ class Game:
             self.msg = f"{p['name']} nộp ${BAIL} ra ngục"
             return
         self.dice, self.meet, p["immune"] = [self.rng.randint(1, 6), self.rng.randint(1, 6)], None, False
+        self.thrown += 1
         if self.dice[0] == self.dice[1]:
             p.update(skip="", tries=0)
             self.msg = f"{p['name']} đổ đôi {self.dice[0]}, thoát ngục!"
@@ -1502,6 +1514,7 @@ class Game:
         p["immune"], self.meet = False, None
         self.tipsy = self.twist == "drunk" and self.rng.random() < 0.5
         self.dice = [self.rng.randint(1, 6), self.rng.randint(1, 6)]
+        self.thrown += 1
         self.doubles = self.doubles + 1 if self.dice[0] == self.dice[1] else 0
         p["stats"]["doubles"] += self.doubles > 0
         if self.doubles:
@@ -3686,11 +3699,11 @@ class Game:
         self.surprise()
 
     def public(self):
-        keys = ("name", "char", "hero", "skin", "hat", "gear", "color", "av", "money", "pos", "skip", "fly", "out", "on", "ready", "job", "salary", "married", "kids", "shop", "debt", "due", "revived", "back", "immune", "items", "boost", "titles", "wins", "hints", "orders")
+        keys = ("name", "char", "hero", "skin", "hat", "gear", "color", "dice", "title", "av", "money", "pos", "skip", "fly", "out", "on", "bot", "ready", "job", "salary", "married", "kids", "shop", "debt", "due", "revived", "back", "immune", "items", "boost", "titles", "wins", "hints", "orders")
         out = {
             "phase": self.phase, "turn": self.turn, "round": min(self.round, self.limit or self.round), "rounds": self.rounds, "limit": self.limit, "rules": self.rules,
             "levels": {k: [RULES[k][self.castle], *RULES[k][2]] for k in self.rules} if self.phase == "lobby" else None, "endless": self.endless, "long": self.long, "castle": self.castle,
-            "drill": self.drill, "paused": self.paused, "left": max(0, self.deadline - self.now) if self.deadline is not None else None, "total": self.total,
+            "drill": self.drill, "thrown": self.thrown, "paused": self.paused, "left": max(0, self.deadline - self.now) if self.deadline is not None else None, "total": self.total,
             "tiles": self.tiles, "dice": self.dice, "first": self.first, "msg": self.msg, "icon": self.icon, "art": self.art, "tale": self.tale, "meet": self.meet, "at": self.at, "path": self.path, "owner": self.owner, "level": self.level,
             "treasure": [self.treasure, self.pot], "used": self.used, "heat": self.heat(), "era": self.era and [*ERAS[self.era][:3]], "rose": self.rose and {"bet": self.rose["bet"], "done": list(self.rose["picks"]), "shown": [self.rose["picks"].get(i) for i in range(len(self.players))] if self.rose["shown"] else None}, "stake": self.stake() if self.phase not in ("lobby", "over") else None, "year": anhquoc.YEARS.get(self.twist) if self.castle else None, "again": self.again, "tribute": self.tribute, "twist": self.twist and [self.twist, *self.story(self.twist), *(ISLES[self.twist][4:] if self.twist in ISLES else [])], "locked": self.locked, "bets": self.bets, "fx": self.fx, "offer": self.offer, "wish": self.wishes(), "sites": self.sites(), "result": self.result,
             "rent": [self.rent(i) if o >= 0 else 0 for i, o in enumerate(self.owner)], "times": self.times if self.castle else None, "fine": self.fine, "told": self.cur["told"] == self.round if self.phase == "roll" else True, "litter": list(self.litter.items()), "spot": self.spot, "index": self.history + [self.index()], "champ": self.champ, "threats": self.alerts if self.phase not in ("lobby", "over") else [],

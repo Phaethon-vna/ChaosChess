@@ -1,6 +1,6 @@
 # Cờ Tỷ Phú Đại Chiến
 
-Bàn cờ tỷ phú 3D cho 2–4 người, hết mỗi vòng cả nhóm vào một mini game để giành tiền.
+Bàn cờ tỷ phú 3D cho 1–4 người (thiếu người thì thêm máy chơi cùng), hết mỗi vòng cả nhóm vào một mini game để giành tiền.
 
 **Mới chơi? Đọc [Luật chơi và cách thắng](LUAT-CHOI.md)** (5 phút).
 
@@ -22,7 +22,13 @@ Bàn cờ tỷ phú 3D cho 2–4 người, hết mỗi vòng cả nhóm vào m�
 - Thử trên máy chủ phòng trước: `http://localhost:8000`. Không lên thì `start.bat` chưa chạy.
 - Máy chủ phòng vào được mà bạn bè không vào được: thường do tường lửa. Mở *Windows Security → Firewall → Allow an app through firewall* và cho phép Python ở cả Private lẫn Public (mạng Radmin hay bị coi là Public).
 - Địa chỉ phải bắt đầu bằng `http://`, không phải `https://`.
-- Phòng không có mật khẩu: ai có địa chỉ và chung mạng đều vào được, nên chỉ gửi cho người quen.
+- Vào phòng không cần mật khẩu, hồ sơ chỉ để giữ nhân vật và thành tích: ai có địa chỉ và chung mạng đều vào được, nên chỉ gửi cho người quen.
+
+## Chơi một mình và hồ sơ
+- **Máy chơi:** ở phòng chờ, chủ phòng bấm **+ Thêm máy** vào ghế trống, tối đa ba máy. Máy tự mua đất, xây nhà, đấu giá, dùng đồ và chơi mini game. Bạn bè vào lúc phòng đã đầy thì một máy nhường ghế. Khi chỉ có một người thật, bấm Enter để qua luôn thẻ của máy.
+- **Hồ sơ:** nhập tên và mật mã (4–64 ký tự) rồi bấm **Tạo hồ sơ**; lần sau trình duyệt tự nhớ. Hồ sơ giữ nhân vật, bộ xúc xắc, danh hiệu và số ván, số lần thắng bạn bè, thắng máy, nhất mini game, mật lệnh đã xong. Không muốn thì bấm **Chơi khách**.
+- Hồ sơ nằm trong `ho-so.json` trên máy chủ phòng, không lên GitHub, mật mã chỉ lưu bản băm. Trang chạy bằng `http` nên đường truyền không mã hóa: đặt mật mã riêng, đừng dùng lại mật khẩu thật. Quên mật mã thì chủ phòng tắt máy chủ, chạy `python hoso.py` để đặt lại, rồi mở lại.
+- **Xúc xắc:** tám bộ để chọn ở màn chọn nhân vật; tới lượt ai thì khay hiện bộ của người đó. Bộ cẩm thạch là [Low Poly 3D Dice Set](https://eddex.itch.io/low-poly-3d-dice-set-game-assets) của eddex, giấy phép [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), giữ nguyên bản.
 
 ## Điều khiển
 Cần internet để tải three.js và font. Điều khiển: WASD/mũi tên để chạy, Space để nhảy hoặc lao, Shift để lao trong các game có địa hình. Enter để bấm nút chính (đổ xúc xắc, mua, sẵn sàng); cũng có thể giữ chuột vào xúc xắc để lắc rồi thả ra. Nút ⚙ (phím O) mở Cài đặt: âm lượng, toàn màn hình, giới hạn khung hình, đồ họa nhẹ máy và đổi phím. Lăn chuột để phóng to, thu nhỏ bàn cờ.
@@ -75,4 +81,4 @@ Cần internet để tải three.js và font. Điều khiển: WASD/mũi tên đ
 
 ## Sửa game
 - `game.py`: bàn cờ, giá đất, thẻ Cơ hội, tiền thưởng. `minigames.py`: các mini game và biến tấu; `castlegames.py`: mini game riêng của bàn Trung Cổ. `anhquoc.py`: tên và lời kể kiểu nước Anh xưa của bàn Trung Cổ; luật chủ phòng chỉnh được ở phòng chờ (số vòng, vốn, thời gian, mini game, số bộ để thắng, thời loạn) nằm trong bảng `RULES` của `game.py`.
-- `sound.js`: tiếng môi trường, hiệu ứng và nhạc mini game tổng hợp bằng WebAudio; nhạc bàn cờ là file CC0 trong `music/`. Người chơi tự chọn nhạc trên máy mình trong Cài đặt: file cất ở trình duyệt, không qua máy chủ. Nhạc chung cho cả phòng: chủ phòng dán link SoundCloud trong Cài đặt (phát bằng thanh của SoundCloud, link cất ở `nhac/soundcloud.txt`), hoặc thả file (mp3, ogg, m4a, wav, flac) vào `nhac/ban-co`, `nhac/mini-game` và `nhac/chu-de` (phòng chờ, vòng cuối, màn kết thúc) rồi tải lại trang; thư mục này không lên GitHub, chỉ nên bỏ nhạc bạn có quyền chia sẻ. `stickers.js`: emoji và câu chat nhanh. `client.js`: phần vẽ 3D. `server.py`: mạng. Kiểm tra: `python test_game.py`
+- `sound.js`: tiếng môi trường, hiệu ứng và nhạc mini game tổng hợp bằng WebAudio; nhạc bàn cờ là file CC0 trong `music/`. Người chơi tự chọn nhạc trên máy mình trong Cài đặt: file cất ở trình duyệt, không qua máy chủ. Nhạc chung cho cả phòng: chủ phòng dán link SoundCloud trong Cài đặt (phát bằng thanh của SoundCloud, link cất ở `nhac/soundcloud.txt`), hoặc thả file (mp3, ogg, m4a, wav, flac) vào `nhac/ban-co`, `nhac/mini-game` và `nhac/chu-de` (phòng chờ, vòng cuối, màn kết thúc) rồi tải lại trang; thư mục này không lên GitHub, chỉ nên bỏ nhạc bạn có quyền chia sẻ. `stickers.js`: emoji và câu chat nhanh. `client.js`: phần vẽ 3D. `dice.js`: khay và các bộ xúc xắc. `bots.py`: máy chơi mini game và bàn cờ. `hoso.py`: hồ sơ, danh hiệu. `server.py`: mạng. Kiểm tra: `python test_game.py`

@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { castBody, kitSize, kitTone, loadCast, loadKit, moves, placeKit, propGeometry } from "./props.js";
 import { ANIMALS, GEARS, HATS, HEROES, SKINS, buildAnimal, buildHero, loadAnimals } from "./chars.js";
 import { applyVolume, audio, own, setMusic, setOwn, setShared, sfx, startAudio } from "./sound.js";
+import { DICE, ROLL, Tray, buildDie, faceUrl, loadDice, setFace } from "./dice.js";
 import { STICKERS, PHRASES, OLD_PHRASES, stickerBase, stickerUrl, drawSticker } from "./stickers.js";
 
 const $ = (s) => document.querySelector(s);
@@ -1261,25 +1262,9 @@ function showTip(i, x, y) {
   tip.style.transform = `translate(${Math.min(x + 16, innerWidth - 240)}px, ${Math.max(8, y - 62)}px)`;
 }
 
-const tray = new THREE.Group(); // khay xúc xắc gắn vào camera, luôn ở góc phải dưới màn hình
-camera.add(tray);
+const dicer = new Tray(camera), tray = dicer.group; // khay xúc xắc gắn vào camera, luôn ở góc phải dưới màn hình
 scene.add(camera);
-tray.rotation.x = 0.85;
-tray.scale.setScalar(0.4);
-mesh(cyl(2.2, 2.2, 0.1), "#fff0d0", 0, -0.09, 0, tray);
-const dice = [0, 1].map((k) => {
-  const faces = [1, 6, 2, 5, 3, 4].map((n) => mat("#ffffff", { map: canvasTexture(128, 128, (c) => {
-    c.fillStyle = "#fff"; c.fillRect(0, 0, 128, 128);
-    c.fillStyle = n === 1 ? "#d8433b" : "#5b4636";
-    const a = 32, b = 64, e = 96;
-    const at = { 1: [[b, b]], 2: [[a, a], [e, e]], 3: [[a, a], [b, b], [e, e]], 4: [[a, a], [a, e], [e, a], [e, e]], 5: [[a, a], [a, e], [b, b], [e, a], [e, e]], 6: [[a, a], [a, b], [a, e], [e, a], [e, b], [e, e]] };
-    for (const [x, y] of at[n]) { c.beginPath(); c.arc(x, y, n === 1 ? 19 : 13, 0, 7); c.fill(); }
-  }) }));
-  return mesh(box(1.1, 1.1, 1.1), faces, k * 1.8 - 0.9, 0.5, 0, tray);
-});
-const DIE_ROT = { 1: [0, 0, Math.PI / 2], 2: [0, 0, 0], 3: [-Math.PI / 2, 0, 0], 4: [Math.PI / 2, 0, 0], 5: [Math.PI, 0, 0], 6: [0, 0, -Math.PI / 2] };
-tray.traverse((o) => (o.castShadow = o.receiveShadow = false));
-let diceStart = -9;
+let diceStart = -9, thrower = 0, rolledBy = -1; // thrower: người vừa đổ hoặc sắp đổ, khay hiện bộ xúc xắc của người đó; rolledBy: hai mặt đang nằm trên khay là của ai
 
 // giữ chuột (hoặc ngón tay) trên xúc xắc để lắc, thả ra để ném
 const diceHit = mesh(box(4, 2, 2.4), "#ffffff", 0, 0.8, 0, tray); // vùng bấm rộng hơn xúc xắc cho dễ trúng
@@ -1287,6 +1272,8 @@ diceHit.visible = false;
 const ray = new THREE.Raycaster();
 let shaking = false;
 const canRoll = () => entered && S?.phase === "roll" && S.turn === S.you;
+const oneHuman = () => S.players.filter((p) => p.on && !p.bot).length === 1; // chơi một mình với máy
+const canSkip = () => S.turn === S.you || (S.players[S.turn]?.bot && oneHuman());
 const canThrow = () => canRoll() || (entered && S?.phase === "order" && S.first[S.you] === null);
 const onDice = (e) => {
   ray.setFromCamera(new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2), camera);
@@ -1338,6 +1325,20 @@ const resetView = (to = "auto") => { eye = to; zoom = 1; moved.set(0, 0, 0); };
 /** Bắt đầu tự kéo hoặc lăn chuột: giữ nguyên khung đang thấy rồi chỉnh từ đó. */
 const keepView = () => { if (eye !== "free") { zoom = autoZoom; moved.set(0, 0, 0); eye = "free"; } };
 view.addEventListener("wheel", (e) => { if (!entered || !board.visible) return; keepView(); zoom = Math.min(wideZoom + 0.3, Math.max(0.7, zoom * (e.deltaY > 0 ? 1.12 : 0.89))); }, { passive: true });
+
+let rolledKey = "";
+/** Bảng nhỏ trên khay: ai đổ, hai mặt, tổng, có ra đôi không. */
+function showRoll(p, rolling, mine) {
+  const box = $("#rolled"), fresh = rolledBy === thrower && !rolling, key = `${thrower},${fresh},${S.thrown},${rolling},${mine},${shaking},${p?.name}`;
+  box.hidden = !p || ["over", "count", "jobs", "lobby"].includes(S.phase) || (S.phase === "show" && S.icon === "twist");
+  if (key === rolledKey) return;
+  rolledKey = key;
+  const [a, b] = S.dice, pair = a === b;
+  box.classList.toggle("pair", !mine && fresh && pair);
+  box.style.setProperty("--c", COLORS[thrower]);
+  box.replaceChildren(el("small", { textContent: mine ? "Tới lượt bạn" : p?.name ?? "" }), ...(mine ? [el("b", { textContent: shaking ? "Thả ra để ném!" : "Giữ để lắc" })]
+    : !fresh ? [el("b", { textContent: rolling ? "…" : "sắp đổ" })] : [el("b", { className: "sum", textContent: a + b }), el("span", {}, ...[a, b].map((n) => el("img", { src: faceUrl(p?.dice ?? 0, n), alt: n }))), ...(pair ? [el("em", { textContent: "Đôi!" })] : [])]));
+}
 
 /* ---------- sân mini game: mỗi game trả về hàm cập nhật ---------- */
 // mỗi game một chủ đề: land là vùng đất (0 cỏ, 1 tím, 2 tuyết), floor là hai màu sàn + hoa văn, wall là hàng rào, props là cảnh vật quanh sân. deep: sân lơ lửng trên cao
@@ -3398,6 +3399,7 @@ function connect() {
   ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
   ws.onopen = () => {
     const token = sessionStorage.token;
+    if (localStorage.pass) send({ t: "resume", token: localStorage.pass });
     if (token) send({ t: "rejoin", token });
     else showJoin(true);
   };
@@ -3411,6 +3413,8 @@ function connect() {
     else if (m.t === "rejoin_failed") { delete sessionStorage.token; showJoin(true); }
     else if (m.t === "say") showSay(m.i, m.k);
     else if (m.t === "tune") { setTune(m.url); tuneNote = m.bad ? "Link này không dùng được. Mở playlist trên soundcloud.com rồi chép link ở thanh địa chỉ." : ""; if (!$("#setup").hidden) drawSettings(); }
+    else if (m.t === "me") onMe(m);
+    else if (m.t === "denied") $("#denied").textContent = m.text;
     else if (m.t === "error") $("#error").textContent = m.text;
   };
   ws.onclose = () => { banner("Mất kết nối, đang thử lại…"); setTimeout(connect, 1500); };
@@ -3437,7 +3441,7 @@ function stateSounds(old, s) {
   if (s.players.some((p, i) => old.players[i]?.out && !p.out)) sfx("box_shield"); // hồi sinh
   if (s.players.some((p, i) => old.players[i] && ((p.out && !old.players[i].out) || p.debt > old.players[i].debt))) sfx("bankrupt");
   const me = s.players[s.you], was = old.players[s.you], changed = s.phase !== old.phase;
-  if ((changed && old.phase === "roll" && s.phase === "move") || (s.phase === "order" && s.first.filter(Boolean).length > old.first.filter(Boolean).length)) sfx("dice");
+  if (s.thrown > old.thrown) sfx("dice");
   if (changed && s.phase === "roll" && s.turn === s.you) sfx("turn");
   if (changed && s.phase === "fork" && s.turn === s.you) sfx("fork");
   if (s.phase === "show" && s.icon && (changed || s.icon !== old.icon || s.again !== old.again) && old.phase !== "roll") sfx(s.icon === "twist" ? `tw_${s.twist[0]}` : s.icon === "gojail" ? "jail" : s.icon);
@@ -3523,7 +3527,12 @@ function onState(s) {
   S = s;
   s.players.forEach((p, i) => (COLORS[i] = TEAM[p.color ?? i][1]));
   stateAt = performance.now() / 1000;
-  if ((s.phase !== "roll" && prev?.phase === "roll") || (s.phase === "order" && prev?.first.filter(Boolean).length !== s.first.filter(Boolean).length)) diceStart = stateAt;
+  const threw = prev && s.thrown > prev.thrown;
+  if (threw) diceStart = stateAt;
+  if (s.phase === "order") thrower = threw ? Math.max(0, s.first.findIndex((d, i) => d && !prev.first[i])) : s.you >= 0 && !s.first[s.you] ? s.you : thrower;
+  else if (threw || s.phase === "roll") thrower = s.turn; // hết lượt thì giữ nguyên xúc xắc của người vừa đổ cho tới lượt sau
+  if (threw) rolledBy = thrower;
+  if (thrower >= s.players.length) thrower = 0;
   const prevMap = mapKey;
   dress(s);
   const key = mapKey;
@@ -3544,7 +3553,7 @@ function onState(s) {
       arena = { id, group, live: decorate(group, s.mini.half), update: ARENAS[id](group), terrain: s.mini.map && buildTerrain(group, s.mini.map), hazards: buildHazards(group) };
     }
   }
-  if (s.phase === "jobs") drilling = false;
+  if (s.phase === "jobs") { drilling = false; freshTitles = []; }
   if (s.phase === "over" && prev && prev.phase !== "over") overAt = stateAt;
   if (!entered && s.you >= 0 && s.phase !== "lobby") showJoin(false); // đang đổi nhân vật thì chủ phòng bắt đầu
   if (!entered) renderRoom();
@@ -3554,7 +3563,7 @@ function onState(s) {
   if (prev && s.path && s.path.n !== prev.path?.n) {
     const a = avatars[s.path.who];
     a.route.push(...s.path.tiles);
-    if (prev.phase === "roll") a.hold = stateAt + 0.9; // chờ xúc xắc dừng
+    if (prev.phase === "roll") a.hold = stateAt + ROLL; // chờ xúc xắc dừng
   }
   if (String(s.mines) !== String(prev?.mines)) {
     [...mineMarks.children].forEach(dispose);
@@ -4060,7 +4069,7 @@ function renderCard() {
   } else if (sale) kids.push(...saleBox(o), bar());
   else {
     kids.push(el("p", { className: "hint", textContent: info }), el("b", { textContent: S.msg }));
-    if (S.turn === S.you && t) kids.push(btn("Tiếp ⏎", { t: "skip" }));
+    if (canSkip() && t) kids.push(btn("Tiếp ⏎", { t: "skip" }));
   }
   kids.push(hide);
   c.style.setProperty("--c", item ? TILE_BG.event : t ? tileColor(t) : TILE_BG.chance);
@@ -4130,15 +4139,15 @@ function renderHud() {
   if (S.phase === "lobby" && S.you >= 0) {
     const host = S.host === S.you;
     kids.push(el("div", { className: "seats" }, ...[0, 1, 2, 3].map((i) => {
-      if (!S.players[i]) return el("div", { className: "seat empty", textContent: "Ghế trống" });
-      const tag = i === S.host ? (i === S.you ? "Bạn là chủ" : "Chủ phòng") : i === S.you ? "Bạn" : "";
-      const s = el("div", { className: "seat" }, faceOf(i), el("div", {}, el("b", { textContent: name(i) }), tag ? el("span", { className: "hint", textContent: tag }) : ""));
+      if (!S.players[i]) return host ? Object.assign(btn("+ Thêm máy", { t: "bot" }), { type: "button", className: "seat empty", title: "Máy ngồi vào ghế này và chơi cả ván; bạn bè tới thì máy nhường ghế" }) : el("div", { className: "seat empty", textContent: "Ghế trống" });
+      const p = S.players[i], tag = [p.bot ? "Máy chơi" : i === S.host ? (i === S.you ? "Bạn là chủ" : "Chủ phòng") : i === S.you ? "Bạn" : "", p.title].filter(Boolean).join(" · ");
+      const s = el("div", { className: "seat" }, faceOf(i), el("div", {}, el("b", { textContent: name(i) }), tag ? el("span", { className: "hint", textContent: tag, title: tag }) : ""), p.bot && host ? Object.assign(btn("✕", { t: "bot", kick: i }), { type: "button", className: "kick", ariaLabel: `Mời ${p.name} ra`, title: "Mời máy này ra" }) : "");
       s.style.setProperty("--c", COLORS[i]);
       return s;
     })));
     const edit = el("button", { type: "button", textContent: "Đổi nhân vật", onclick: () => showJoin(true) });
     if (S.castle && !(host && tuning)) kids.push(el("div", { className: "heroes", role: "group", ariaLabel: "Chọn nhân vật" }, ...HEROES.map(([, title], k) => {
-      const owner = S.players.findIndex((p) => p.hero === k), b = el("button", { type: "button", ariaPressed: owner === S.you, disabled: owner >= 0 && owner !== S.you, title: owner >= 0 && owner !== S.you ? `${name(owner)} đã chọn` : title, onclick: () => send({ t: "hero", k }) }, castReady ? heroPic(k) : "", title);
+      const owner = S.players.findIndex((p) => p.hero === k && !p.bot), b = el("button", { type: "button", ariaPressed: owner === S.you, disabled: owner >= 0 && owner !== S.you, title: owner >= 0 && owner !== S.you ? `${name(owner)} đã chọn` : title, onclick: () => send({ t: "hero", k }) }, castReady ? heroPic(k) : "", title);
       if (owner >= 0) b.style.setProperty("--c", COLORS[owner]);
       return b;
     })));
@@ -4150,7 +4159,7 @@ function renderHud() {
       kids.push(tuning ? rulesPanel() : rulesHint(), btns(go, ...(tuning ? [el("button", { type: "button", textContent: "Về mặc định", disabled: Object.entries(S.rules).every(([k, v]) => v === S.levels[k][0]), onclick: () => send({ t: "rule" }) })] : [])));
       kids.push(btns(el("button", { type: "button", textContent: tuning ? "Đóng tùy chỉnh" : "Tùy chỉnh ván", ariaExpanded: tuning, onclick: () => { tuning = !tuning; renderHud(); } }), edit, el("button", { type: "button", textContent: drilling ? "Đóng danh sách" : "Tập mini game", ariaExpanded: drilling, onclick: () => { drilling = !drilling; renderHud(); } })));
       if (drilling) kids.push(el("div", { className: "drills" }, ...(MINIS[S.castle ? 1 : 0] ?? []).map(([id, title]) => { const b = btn(title, { t: "practice", id }); b.style.setProperty("--c", THEMES[id].floor[0]); return b; })));
-      if (go.disabled) kids.push(el("p", { className: "hint", textContent: "Cần ít nhất 2 người để bắt đầu" }));
+      if (go.disabled) kids.push(el("p", { className: "hint", textContent: "Chơi một mình thì thêm máy vào ghế trống, hoặc chờ bạn bè vào" }));
     } else kids.push(rulesHint(), el("p", { textContent: `Chờ ${name(S.host)} bắt đầu…` }), btns(edit));
     if (S.players.length < 4) {
       const box = el("input", { type: "text", readOnly: true, value: inviteUrl, ariaLabel: "Địa chỉ mời bạn bè", onfocus: () => box.select() });
@@ -4174,7 +4183,7 @@ function renderHud() {
     const list = S.players.map((_, i) => i).sort((a, b) => (done ? total(b) - total(a) : 0));
     kids.push(el("h2", { textContent: done ? S.msg : "Đổ xúc xắc chọn thứ tự" }), el("p", { className: "hint", textContent: done ? "Thứ tự đi vòng đầu, từ trên xuống" : "Tổng cao nhất đi trước" }),
       el("table", {}, ...list.map((i, k) => el("tr", {}, el("td", { textContent: done ? `#${k + 1}` : "" }), el("td", {}, faceOf(i), ` ${name(i)}`),
-        el("td", { className: "pips", textContent: S.first[i] ? S.first[i].map((d) => "⚀⚁⚂⚃⚄⚅"[d - 1]).join("") : "" }), el("td", { textContent: total(i) || "đang chờ…" })))));
+        el("td", { className: "pips", }, ...(S.first[i] ?? []).map((d) => el("img", { src: faceUrl(S.players[i].dice ?? 0, d), alt: d }))), el("td", { textContent: total(i) || "đang chờ…" })))));
     if (S.you >= 0 && !S.first[S.you]) kids.push(btns(btn("Đổ xúc xắc ⏎", { t: "roll" }, true)));
     kids.push(bar());
   } else if (S.phase === "roll") {
@@ -4247,10 +4256,11 @@ function renderHud() {
       const d = el("div", { className: `rank${k ? "" : " first"}` }, el("strong", { textContent: k + 1 }), faceOf(i), el("div", {},
         el("div", { className: "row" }, el("span", { className: "duo" }, ...nameTag(p)), el("span", { textContent: p.out ? "Phá sản" : (p.worth < 0 ? "−$" : "$") + Math.abs(p.worth) })),
         p.out ? "" : stackBar(wealth(i), Math.max(0, p.worth / top)),
-        el("div", { className: "prizes" }, ...(p.wins ? [prize("crown", `${p.wins} mini game`)] : []), ...p.titles.map((t) => prize("award", t)))));
+        el("div", { className: "prizes" }, ...(p.title ? [prize("crown", p.title)] : []), ...(p.wins ? [prize("crown", `${p.wins} mini game`)] : []), ...p.titles.map((t) => prize("award", t)))));
       d.style.animationDelay = `${(rank.length - 1 - k) * REVEAL - late}s`; // hiện từ người cuối lên người nhất, khớp với bục
       return d;
     }), el("div", { className: "legend" }, ...WEALTH.map(([title, c]) => { const s = el("i"); s.style.setProperty("--s", c); return el("span", {}, s, title); })));
+    if (freshTitles.length) kids.push(el("p", { className: "champ" }, pic("award"), ` Danh hiệu mới của bạn: ${freshTitles.join(", ")}`));
     kids.push(S.host === S.you ? btns(btn("Chơi ván mới", { t: "again" }, true)) : el("p", { className: "hint", textContent: `Chờ ${name(S.host)} mở ván mới…` }));
   }
   if (held >= 0 && $("#players").matches(":hover")) watch(held); // đang rê chuột thì giữ nguyên thông tin, cập nhật số mới
@@ -4274,16 +4284,54 @@ function renderHud() {
 
 /* ---------- màn hình vào phòng ---------- */
 const look = { skin: +(localStorage.skin ?? 0) % SKINS.length, hat: +(localStorage.hat ?? 0) % HATS.length, gear: +(localStorage.gear ?? 0) % GEARS.length };
-let myChar = +(localStorage.char ?? 0) % ANIMALS.length, myPng = localStorage.png || null, myColor = +(localStorage.color ?? 0) % TEAM.length, preview = null;
+let myChar = +(localStorage.char ?? 0) % ANIMALS.length, myPng = localStorage.png || null, myColor = +(localStorage.color ?? 0) % TEAM.length, myDice = +(localStorage.dice ?? 0) % DICE.length, preview = null;
 let myHero = 0; // vai đang chọn khi phòng để bàn Trung Cổ, thay cho con vật
 let spin = 0.35, spinning = false, danceUntil = 0; // góc xoay của nhân vật trên bục
+let me = null, freshTitles = []; // me: hồ sơ đang đăng nhập, null là chơi khách
+/** Máy chủ báo hồ sơ của mình: vừa đăng nhập, vừa đăng xuất, đổi danh hiệu hoặc xong một ván. */
+function onMe(m) {
+  const first = !me && m.me;
+  me = m.me;
+  if (m.token) localStorage.pass = m.token;
+  if (!me) delete localStorage.pass;
+  if (m.new?.length) { freshTitles = m.new; renderHud(); }
+  if (first) {
+    const { char, skin, hat, gear, color, dice, hero, png } = me.look;
+    if (char != null) { Object.assign(look, { skin, hat, gear }); myChar = char; myColor = color; myDice = dice ?? 0; myPng = png; if (S?.players[S.you]?.hero == null) myHero = hero ?? myHero; }
+    $("#name").value = me.name;
+    $("#word").value = "";
+  }
+  if (!entered) { gate(); renderRoom(); if (first) pick(); }
+}
+/** Chưa đăng nhập và chưa chọn chơi khách thì hiện bảng đăng nhập trước. */
+function gate() {
+  const open = !entered && !me && !localStorage.pass && !sessionStorage.guest && !(S?.you >= 0);
+  $("#gate").hidden = !open;
+  $("#join").classList.toggle("gated", open);
+}
+function renderMe() {
+  const inside = S?.you >= 0, box = $("#me"), STAT = { games: "ván", wins: "thắng bạn bè", solo: "thắng máy", minis: "nhất mini game", orders: "mật lệnh" };
+  $("#name").disabled = !!me;
+  $("#name").title = me ? "Tên đi theo hồ sơ" : "";
+  if (!me) return box.replaceChildren(el("span", { className: "hint", textContent: "Đang chơi khách, thành tích không được lưu" }), inside ? "" : el("button", { type: "button", textContent: "Đăng nhập", onclick: () => { delete sessionStorage.guest; gate(); $("#user").focus(); } }));
+  const pickTitle = el("select", { ariaLabel: "Danh hiệu", onchange: (e) => send({ t: "title", k: +e.target.value }) }, ...me.titles.map(([title, stat, need, got], k) => el("option", { value: k, disabled: !got, selected: k === me.title, textContent: got ? title : `${title} (${me.stats[stat]}/${need} ${STAT[stat]})` })));
+  box.replaceChildren(el("div", { className: "row" }, el("b", { textContent: me.name }), pickTitle, inside ? "" : el("button", { type: "button", textContent: "Đăng xuất", onclick: () => { send({ t: "signout", token: localStorage.pass }); delete sessionStorage.guest; } })),
+    el("div", { className: "stats" }, ...Object.entries(STAT).map(([k, text]) => el("span", {}, el("b", { textContent: me.stats[k] }), ` ${text}`))));
+}
+$("#gate").onsubmit = (e) => {
+  e.preventDefault();
+  $("#denied").textContent = "";
+  send({ t: e.submitter?.id === "signup" ? "signup" : "signin", name: $("#user").value, word: $("#word").value });
+};
+$("#guest").onclick = () => { sessionStorage.guest = 1; $("#denied").textContent = ""; gate(); renderRoom(); };
 function showJoin(on) {
   entered = !on;
   $("#join").hidden = !on;
+  gate();
   if (preview) { dispose(preview.group); preview = null; }
   if (on) { myHero = S?.players[S.you]?.hero ?? myHero; renderRoom(); pick(); }
 }
-const heroTaken = (k) => !!S?.players.some((p, i) => i !== S.you && p.hero === k);
+const heroTaken = (k) => !!S?.players.some((p, i) => i !== S.you && !p.bot && p.hero === k);
 /** Ai đang ở trong phòng, màu nào, vai nào đã có chủ. */
 function renderRoom() {
   const inside = S?.players ?? [], editing = S?.you >= 0, taken = new Set(inside.flatMap((p, i) => (i === S.you ? [] : [p.color]))), late = S && S.phase !== "lobby";
@@ -4293,7 +4341,8 @@ function renderRoom() {
   $("#join").classList.toggle("castle", castle);
   if (castle) $("#cast").replaceChildren(...HEROES.map(([, title], k) => el("button", { type: "button", disabled: heroTaken(k), ariaPressed: k === myHero, title: heroTaken(k) ? "Đã có người chọn" : title, onclick: () => { myHero = k; renderRoom(); pick(true); } }, castReady ? heroPic(k) : "", title)));
   if (preview && (lost || flip)) pick();
-  $("#enter").textContent = editing ? "Xong" : "Vào phòng";
+  $("#enter").textContent = editing ? "Xong" : me ? "Vào phòng" : "Vào phòng (khách)";
+  renderMe();
   $("#room").replaceChildren(...(late ? ["Ván đang chơi. Vừa rớt mạng thì nhập đúng tên cũ để vào lại."] : inside.length ? ["Đang ở phòng:", ...inside.map((_, i) => faceOf(i))] : ["Bạn là người đầu tiên vào phòng"]));
   [...$("#colors").children].forEach((b, i) => { b.disabled = taken.has(i); b.title = TEAM[i][0] + (b.disabled ? " (đã có người chọn)" : ""); });
 }
@@ -4302,12 +4351,19 @@ function pick(happy) {
   preview = new Avatar("preview", { char: myChar, hero: myHero, ...look }, -1, myPng);
   mesh(cyl(1.25, 1.4, 0.3, 48), TEAM[myColor][1], 0, -0.15, 0, preview.group);
   mesh(cyl(1.1, 1.1, 0.04, 48), "#fff6e0", 0, 0.005, 0, preview.group);
+  [5, 6].forEach((n, k) => { // bộ xúc xắc của mình nằm cạnh chân
+    const box = new THREE.Group(), die = buildDie(myDice);
+    setFace(die, myDice, n, 0.4 - k * 0.7);
+    box.add(die); box.scale.setScalar(0.4); box.position.set(k ? 0.82 : -0.72, 0.25, k ? 0.62 : 0.74);
+    preview.group.add(box);
+  });
   if (happy) { danceUntil = performance.now() / 1000 + 1.5; sfx("voice", myChar); }
   const press = (box, k) => [...$(box).children].forEach((b, i) => b.setAttribute("aria-pressed", i === k));
   press("#chars", myPng ? ANIMALS.length : myChar);
   $("#chars").children[myPng ? ANIMALS.length : myChar]?.scrollIntoView({ block: "nearest", inline: "nearest" });
   for (const k in look) { press(`#${k}s`, myPng ? -1 : look[k]); $(`#${k}s`).classList.toggle("off", !!myPng); }
   press("#colors", myColor);
+  press("#dices", myDice);
   if (S?.castle) { $("#who").textContent = HEROES[myHero][1]; $("#look").textContent = `đội ${TEAM[myColor][0]}`; return; }
   $("#who").textContent = myPng ? "Ảnh của bạn" : ANIMALS[myChar][1];
   $("#look").textContent = [myPng ? "Từ ảnh PNG" : SKINS[look.skin][0], ...(myPng ? [] : [HATS[look.hat], GEARS[look.gear]].filter((x) => x[1]).map((x) => x[0])), `đội ${TEAM[myColor][0]}`].join(" · ");
@@ -4322,9 +4378,11 @@ $("#luck").onclick = () => {
   const free = TEAM.map((_, i) => i).filter((i) => !$("#colors").children[i].disabled), any = (n) => (Math.random() * n) | 0;
   Object.assign(look, { skin: any(SKINS.length), hat: any(HATS.length), gear: any(GEARS.length) });
   myColor = free[any(free.length)];
+  myDice = any(DICE.length);
   step(1 + any(ANIMALS.length - 1));
 };
 $("#colors").append(...TEAM.map(([name, c], i) => { const b = el("button", { type: "button", ariaLabel: `Màu ${name}`, onclick: () => { myColor = i; pick(); } }); b.style.setProperty("--c", c); return b; }));
+$("#dices").append(...DICE.map(([name], i) => el("button", { type: "button", title: name, ariaLabel: `Xúc xắc ${name}`, onclick: () => { myDice = i; pick(); sfx("dice"); } }, el("img", { src: faceUrl(i, 5), alt: "" }))));
 const option = (k, i, name, ...kids) => el("button", { type: "button", title: name, ariaLabel: name, onclick: () => { look[k] = i; myPng = null; pick(true); } }, ...kids);
 $("#skins").append(...SKINS.map(([name, c], i) => { const b = option("skin", i, `Lông ${name}`); b.style.setProperty("--c", c ?? "conic-gradient(#f0a35e, #fff3df, #8b6b55, #f7c6d0, #f0a35e)"); return b; }));
 for (const [k, list] of [["hat", HATS], ["gear", GEARS]]) $(`#${k}s`).append(...list.map(([name, key], i) => option(k, i, name, key ? pic(key) : "✕")));
@@ -4342,9 +4400,9 @@ $("#file").onchange = async (e) => {
 $("#join").onsubmit = (e) => {
   e.preventDefault();
   $("#error").textContent = "";
-  Object.assign(localStorage, { name: $("#name").value, char: myChar, ...look, color: myColor, png: myPng ?? "" });
+  Object.assign(localStorage, { name: $("#name").value, char: myChar, ...look, color: myColor, dice: myDice, png: myPng ?? "" });
   const editing = S?.you >= 0;
-  send({ t: editing ? "look" : "join", name: $("#name").value, char: myChar, ...look, color: myColor, png: myPng, hero: S?.castle ? myHero : null });
+  send({ t: editing ? "look" : "join", name: $("#name").value, char: myChar, ...look, color: myColor, dice: myDice, png: myPng, hero: S?.castle ? myHero : null });
   if (editing) { showJoin(false); renderHud(); }
 };
 
@@ -4532,7 +4590,7 @@ addEventListener("keydown", (e) => {
     if (S.phase === "mini" && S.mini.dash && !e.repeat && !S.players[S.you]?.out) { send({ t: "dash" }); dashSound(); }
   } else if (e.code === "Enter" || e.code === "NumpadEnter") {
     if (document.body.classList.contains("visiting")) { e.preventDefault(); return e.repeat || endVisit(); } // thẻ chưa hiện thì Enter chỉ tắt cảnh ghé nhà, không lỡ tay chọn
-    if (!e.repeat && S.phase === "show" && S.turn === S.you && performance.now() / 1000 - stateAt > 0.7) {
+    if (!e.repeat && S.phase === "show" && canSkip() && performance.now() / 1000 - stateAt > 0.7) {
       e.preventDefault();
       if (peek) return togglePeek();
       const b = $("#card:not([hidden]) button:not(.peek)");
@@ -4733,18 +4791,15 @@ function frame() {
   booms.splice(0, booms.length, ...booms.filter((b) => b.t < 1));
 
   tray.visible = !lobby && !inMini;
-  tray.position.set(3.28 * camera.aspect - 1.15, -2.25, -9);
-  dice.forEach((d, k) => {
-    const t = (now - diceStart) / 0.9;
-    if (t < 1) { d.rotation.set(now * 13 + k, now * 17, now * 11); d.position.y = 0.6 + Math.sin(Math.PI * t) * 3; }
-    else if (shaking && canThrow()) {
-      d.rotation.set(now * 19 + k * 2, now * 23, now * 16);
-      d.position.y = 1.5 + Math.sin(now * 35 + k * 2) * 0.25;
-    } else if (S?.dice) {
-      d.rotation.set(...DIE_ROT[S.dice[k]]);
-      d.position.y = 0.5 + (canThrow() ? Math.abs(Math.sin(now * 4 + k * 0.5)) * 0.3 : 0); // nhún nhảy mời bấm
-    }
-  });
+  dicer.place(3.28 * camera.aspect - 1.12, -2.28, -9, shaking && canThrow(), now);
+  if (S?.phase === "order" && now - diceStart > ROLL + 0.8 && S.first[S.you] === null) thrower = S.you; // xem người khác đổ xong thì khay lại chờ mình
+  if (tray.visible && S?.dice) {
+    const p = S.players[thrower], rolling = now - diceStart < ROLL, mine = canThrow() && thrower === S.you;
+    dicer.theme(!!S.castle);
+    dicer.owner(p?.dice ?? 0, COLORS[thrower] ?? "#fff", now);
+    dicer.update(now, diceStart, S.dice, shaking && mine, mine);
+    showRoll(p, rolling, mine);
+  } else $("#rolled").hidden = true;
 
   const far = Math.max(1, 1.5 / camera.aspect); // màn hình hẹp thì lùi xa hơn
   if (inMini) {
@@ -4755,8 +4810,8 @@ function frame() {
     wantLook.set(side + px * 0.6, -0.3, 1.8 + down + pz * 0.8);
   }
   else if (!entered) { // dời tâm nhìn để nhân vật nằm giữa khoảng trống mà hai bảng chừa lại
-    const side = innerWidth > 800, box = $("#looks").getBoundingClientRect(), list = $("#roster").getBoundingClientRect();
-    const top = side ? 0 : $("#menu").getBoundingClientRect().bottom, bottom = side ? box.top : list.top;
+    const side = innerWidth > 800, gated = !$("#gate").hidden, box = $("#looks").getBoundingClientRect(), list = $("#roster").getBoundingClientRect();
+    const top = side ? 0 : $("#menu").getBoundingClientRect().bottom, bottom = gated ? innerHeight : side ? box.top : list.top;
     frameStage([side ? list.right : 0, top, innerWidth, bottom], 0, 1.05, 0, 4.3); // vừa đủ lọt cả con vật lẫn bục
   }
   else if (lobby) { // chừa chỗ cho bảng bên dưới, hoặc bên phải khi kết thúc ván
@@ -4804,7 +4859,7 @@ function frame() {
   renderer.render(scene, camera);
 }
 // chờ font để chữ trên ô đất đúng kiểu, tối đa 3 giây
-await Promise.all([loadAnimals(), loadKit()]).catch((e) => { banner("Không tải được hình trong game, hãy tải lại trang"); throw e; });
+await Promise.all([loadAnimals(), loadKit(), loadDice()]).catch((e) => { banner("Không tải được hình trong game, hãy tải lại trang"); throw e; });
 plantStage();
 $("#chars").append(...ANIMALS.map(([, n], i) => el("button", { type: "button", onclick: () => { myChar = i; myPng = null; pick(true); } }, facePic(i), n)),
   el("button", { type: "button", title: "Ảnh PNG thành mô hình 3D. Đẹp nhất với nền trong suốt hoặc nền một màu.", onclick: () => $("#file").click() }, el("span", { className: "plus", textContent: "+" }), "Ảnh PNG"));

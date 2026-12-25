@@ -14,6 +14,7 @@ from pathlib import Path
 from urllib.parse import quote, unquote
 
 import anhquoc
+import hoso
 from game import ITEMS, Game
 from castlegames import CASTLE_GAMES
 from minigames import MINIGAMES
@@ -21,16 +22,18 @@ from minigames import MINIGAMES
 HERE = Path(__file__).parent
 MIME = {".png": "image/png", ".glb": "model/gltf-binary", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".opus": "audio/ogg", ".m4a": "audio/mp4", ".wav": "audio/wav", ".flac": "audio/flac"}
 FILES = {"/": ("index.html", "text/html"), "/client.js": ("client.js", "text/javascript"), "/props.js": ("props.js", "text/javascript"),
-         "/chars.js": ("chars.js", "text/javascript"), "/sound.js": ("sound.js", "text/javascript"), "/stickers.js": ("stickers.js", "text/javascript"),
+         "/chars.js": ("chars.js", "text/javascript"), "/sound.js": ("sound.js", "text/javascript"), "/dice.js": ("dice.js", "text/javascript"), "/stickers.js": ("stickers.js", "text/javascript"),
          **{"/" + p.relative_to(HERE).as_posix(): (p.relative_to(HERE), MIME[p.suffix])
             for d in ("pets", "kit", "music") for p in (HERE / d).rglob("*.*") if p.suffix in MIME}}
 NHAC = {"board": HERE / "nhac" / "ban-co", "mini": HERE / "nhac" / "mini-game", "theme": HERE / "nhac" / "chu-de"}  # nhạc chủ phòng tự thả vào cho cả phòng nghe; git bỏ qua thư mục này
 TUNE = HERE / "nhac" / "soundcloud.txt"  # link SoundCloud chủ phòng dán lần cuối
 PORT = int(os.environ.get("PORT", 8000))
 MAX_MSG, MAX_PLAYERS, CHARS = 64_000, 4, len(list((HERE / "pets").glob("*.glb")))
-COLORS, SKINS, HATS, GEARS = 6, 4, 18, 11  # số màu đội trong client.js; số kiểu lông, mũ, đồ đeo trong chars.js
+COLORS, SKINS, HATS, GEARS, DICE = 6, 4, 18, 11, 8  # số màu đội và số bộ xúc xắc trong client.js; số kiểu lông, mũ, đồ đeo trong chars.js
 SAYS, SAY_GAP = 20, 1.2  # số emoji và câu nhanh trong stickers.js; số giây tối thiểu giữa hai lần gửi của một người
 PNG = re.compile(r"data:image/png;base64,[A-Za-z0-9+/]+={0,2}")
+
+BOTS = ["Merlin", "Robin Hood", "Morgan", "Arthur"]  # tên máy chơi
 
 # shortcut: một server = một phòng, thêm mã phòng khi cần nhiều nhóm chơi cùng lúc
 game = Game()
@@ -39,7 +42,7 @@ conns = set()
 
 class Conn:
     def __init__(self, reader, writer):
-        self.reader, self.writer, self.player = reader, writer, None
+        self.reader, self.writer, self.player, self.user = reader, writer, None, ""  # user: khóa hồ sơ đã đăng nhập
 
     def send(self, obj):
         if self.writer.is_closing():
@@ -122,7 +125,7 @@ def attach(conn, p):
         p["conn"].player = None
         p["conn"].writer.close()
     p.update(conn=conn, on=True, input=[0.0, 0.0, False, False])
-    conn.player = p
+    conn.player, conn.user = p, p.get("user", "")
     conn.send({"t": "joined", "token": p["token"]})
     broadcast(avatar_msg())
     game.dirty = True
@@ -139,7 +142,7 @@ def free_color(want, me=None):
 
 
 def clean_name(m, n):
-    return " ".join(str(m.get("name", "")).split())[:14] or f"Người chơi {n}"
+    return " ".join(str(m.get("name", "")).encode("utf8", "ignore").decode().split())[:14] or f"Người chơi {n}"
 
 
 def looks(m, me=None):
@@ -147,26 +150,95 @@ def looks(m, me=None):
     png = m.get("png")
     if not (isinstance(png, str) and len(png) < 40_000 and PNG.fullmatch(png)):
         png = None
-    return dict(char=option(m.get("char"), CHARS), skin=option(m.get("skin"), SKINS), hat=option(m.get("hat"), HATS), gear=option(m.get("gear"), GEARS),
+    return dict(char=option(m.get("char"), CHARS), skin=option(m.get("skin"), SKINS), hat=option(m.get("hat"), HATS), gear=option(m.get("gear"), GEARS), dice=option(m.get("dice"), DICE),
                 color=free_color(option(m.get("color"), COLORS), me), png=png, av=secrets.token_hex(4))
+
+
+def add_bot(**extra):
+    name = next(n for n in BOTS if all(p["name"] != n for p in game.players))
+    any_look = {k: secrets.randbelow(n) for k, n in (("char", CHARS), ("skin", SKINS), ("hat", HATS), ("gear", GEARS), ("color", COLORS), ("dice", DICE))}
+    game.add_player(name, bot=True, **looks(any_look), token=secrets.token_hex(16), conn=None, input=[0.0, 0.0, False, False], **extra)
+
+
+def drop_bot(k):
+    if type(k) is int and 0 <= k < len(game.players) and game.players[k].get("bot"):
+        game.players.pop(k)
+        game.dirty = True
+
+
+def account(conn, m):
+    """Đăng nhập, tạo hồ sơ, nhớ máy, đăng xuất. Chỉ làm khi chưa ngồi vào phòng."""
+    t, token = m["t"], None
+    if t == "resume":
+        conn.user = hoso.resume(m.get("token"))
+        if not conn.user:
+            return conn.send({"t": "me", "me": None})
+    elif t == "signout":
+        if conn.user:
+            hoso.forget(conn.user, m.get("token"))
+        conn.user = ""
+        return conn.send({"t": "me", "me": None})
+    else:
+        name = clean_name(m, 0) if str(m.get("name", "")).strip() else ""
+        user, bad = (hoso.sign_up if t == "signup" else hoso.sign_in)(name, m.get("word")) if name else ("", "Chưa nhập tên")
+        if bad:
+            return conn.send({"t": "denied", "text": bad})
+        conn.user, token = user, hoso.remember(user)
+    conn.send({"t": "me", "me": hoso.card(conn.user), "token": token})
+
+
+def keep_look(p):
+    if p.get("user"):
+        hoso.dress(p["user"], {k: p[k] for k in ("char", "skin", "hat", "gear", "color", "dice", "hero", "png")})
+
+
+def score():
+    """Ván thật vừa kết thúc: cộng thành tích vào hồ sơ những người đã đăng nhập, mỗi ván một lần."""
+    if game.phase != "over" or game.drill or game.scored:
+        return
+    game.scored = True
+    best = game.champ[0] if game.champ else game.leader()
+    solo = sum(not p.get("bot") for p in game.players) < 2
+    for k, p in enumerate(game.players):
+        if p.get("user"):
+            new = hoso.add(p["user"], games=1, minis=p["wins"], orders=p["orders"], **{"solo" if solo else "wins": int(k == best)})
+            if p["conn"]:
+                p["conn"].send({"t": "me", "me": hoso.card(p["user"]), "new": new})
 
 
 def join(conn, m):
     if conn.player:
         return
-    name = clean_name(m, len(game.players) + 1)
+    user = getattr(conn, "user", "")
+    seat = user and next((q for q in game.players if q.get("user") == user), None)
+    if seat:  # hồ sơ này đang có chỗ: về đúng chỗ cũ, máy cũ phải vào lại từ đầu
+        seat["token"] = secrets.token_hex(16)
+        return attach(conn, seat)
+    name = hoso.book[user]["name"] if user else clean_name(m, len(game.players) + 1)
+    if not user and name.casefold() in hoso.book:
+        return conn.send({"t": "error", "text": "Tên này là của một hồ sơ. Hãy đăng nhập, hoặc chọn tên khác"})
+    if game.phase == "lobby" and len(game.players) >= MAX_PLAYERS:  # người thật tới thì một máy nhường ghế
+        drop_bot(next((k for k in reversed(range(len(game.players))) if game.players[k].get("bot")), -1))
     gone = next((q for q in game.players if not q["on"] and q["name"].casefold() == name.casefold()), None)
     if game.phase != "lobby" and gone:  # lỡ đóng tab: nhập lại đúng tên cũ là chơi tiếp
         return attach(conn, gone)
     if game.phase != "lobby" or len(game.players) >= MAX_PLAYERS:
         return conn.send({"t": "error", "text": "Ván đang chơi. Nếu bạn vừa rớt mạng, nhập đúng tên cũ để vào lại" if game.phase != "lobby" else "Phòng đã đủ 4 người"})
-    p = game.add_player(name, **looks(m), token=secrets.token_hex(16), conn=None)
+    p = game.add_player(name, **looks(m), token=secrets.token_hex(16), conn=None, user=user, title=hoso.title(user))
     game.pick_hero(p, m.get("hero"))
+    keep_look(p)
     attach(conn, p)
 
 
 def handle(conn, m):
     t, p = m.get("t"), conn.player
+    if t in ("signin", "signup", "resume", "signout"):
+        return None if p else account(conn, m)
+    if t == "title" and conn.user:
+        hoso.wear(conn.user, m.get("k"))
+        if p:
+            p["title"], game.dirty = hoso.title(conn.user), True
+        return conn.send({"t": "me", "me": hoso.card(conn.user)})
     if t == "join":
         return join(conn, m)
     if t == "rejoin":
@@ -201,8 +273,10 @@ def handle(conn, m):
     elif t == "tap" and game.phase == "mini" and isinstance(m.get("k"), str) and len(m["k"]) == 1:
         game.mini.tap(game.players.index(p), m["k"])
     elif t == "look" and game.phase == "lobby":  # đổi nhân vật khi đang chờ
-        p.update(looks(m, p), name=clean_name(m, game.players.index(p) + 1))
+        name = clean_name(m, game.players.index(p) + 1)
+        p.update(looks(m, p), name=p["name"] if p.get("user") or name.casefold() in hoso.book else name)  # có hồ sơ thì tên đi theo hồ sơ
         game.pick_hero(p, m.get("hero"))
+        keep_look(p)
         broadcast(avatar_msg())
         game.dirty = True
     elif t == "start" and host and game.phase == "lobby" and len(game.players) >= 2:
@@ -214,18 +288,23 @@ def handle(conn, m):
         game.dirty = True
     elif t == "hero":
         game.pick_hero(p, m.get("k"))
+        keep_look(p)
+    elif t == "bot" and host and game.phase == "lobby":
+        if "kick" in m:
+            drop_bot(m["kick"])
+        elif len(game.players) < MAX_PLAYERS:
+            add_bot()
     elif t == "practice" and host and game.phase == "lobby":
         cls = next((c for c in (CASTLE_GAMES if game.castle else MINIGAMES) if c.id == m.get("id")), None)
         if cls:
-            for k in range(1, MAX_PLAYERS - len(game.players) + 1):  # thiếu người thì máy vào thế, tập xong tự rời phòng
-                game.add_player(f"Máy {k}", bot=True, char=secrets.randbelow(CHARS), skin=secrets.randbelow(SKINS), hat=secrets.randbelow(HATS), gear=secrets.randbelow(GEARS), color=free_color(secrets.randbelow(COLORS)), png=None, av=secrets.token_hex(4),
-                                token=secrets.token_hex(16), conn=None, input=[0.0, 0.0, False, False])
+            while len(game.players) < MAX_PLAYERS:  # thiếu người thì máy vào thế, tập xong tự rời phòng
+                add_bot(extra=True)
             game.practice(cls)
     elif t == "roll" and game.phase == "order":
         game.first_roll(game.players.index(p))
     elif t == "roll" and mine and game.phase == "roll":
         game.roll()
-    elif t == "skip" and game.cur is p:
+    elif t == "skip" and (game.cur is p or game.cur.get("bot") and sum(q["on"] and not q.get("bot") for q in game.players) == 1):  # chơi một mình thì qua luôn được thẻ của máy
         game.skip()
     elif t == "fork" and mine:
         game.take(m.get("way"))
@@ -295,6 +374,8 @@ async def client(reader, writer):
             p.update(on=False, conn=None, input=[0.0, 0.0, False, False])
             if game.phase == "lobby" and p in game.players:
                 game.players.remove(p)
+                if all(q.get("bot") for q in game.players):  # không để máy ngồi một mình giữ phòng
+                    game.players.clear()
             game.dirty = True
         writer.close()
 
@@ -315,6 +396,7 @@ async def loop():
             empty_since = now
         elif game.phase != "lobby" and now - empty_since > 120:
             game.reset()
+        score()
         if game.dirty:
             game.dirty = False
             send_state()

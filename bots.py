@@ -619,3 +619,117 @@ def play(m, i, clumsy=False):
         return (-x, -z, act, dash) if m.mut == "reverse" else (x, z, act, dash)
     x, z, act, dash = globals().get(m.id, wander)(m, i, b)
     return (-x, -z, act, dash) if m.mut == "reverse" else (x, z, act, dash)
+
+
+# ---- máy chơi bàn cờ ----
+PACE = 1.2  # máy nghĩ chừng này giây rồi mới làm, để người chơi kịp thấy
+
+
+def board(g):
+    """Ván đang chờ máy thì làm đúng một việc thay máy, qua cùng những hàm người chơi dùng. Gọi mỗi khung hình."""
+    since, rng, me = g.now - g.deadline + g.total, g.rng, g.turn
+    ai = [i for i, p in enumerate(g.players) if p.get("bot") and not p["out"]]
+    if since < PACE or not ai:
+        return
+    if g.phase == "jobs":
+        for i in ai:
+            g.first_job(g.players[i], rng.randrange(3))
+    elif g.phase == "order":
+        i = next((i for i in ai if not g.first[i]), None)
+        if i is not None and since > PACE + 0.7 * ai.index(i):  # lần lượt từng máy
+            g.first_roll(i)
+    elif g.phase == "rose":
+        for i in ai:
+            g.pluck(i, rng.randrange(2))
+    elif g.phase == "ask" and g.offer["host"] in ai:
+        g.reply(g.offer["host"], agree(g))
+    elif g.phase == "price" and g.offer["host"] in ai:
+        g.mark(g.offer["host"], rng.choice((0, 25, 50)))
+    elif g.phase == "bid":
+        i = next((i for i in g.offer["can"] if i in ai), None)
+        if i is not None:
+            g.bid(i, g.offer["need"]) if g.offer["need"] <= worth_to(g, i) else g.fold(i)
+    elif me in ai and g.phase == "fork":
+        g.take(max(range(len(g.offer["ways"])), key=lambda k: landing(g, g.offer["ways"][k]["end"])))
+    elif me in ai and g.phase == "buy":
+        g.decide(wants(g))
+    elif me in ai and g.phase == "roll":
+        turn(g)
+
+
+def turn(g):
+    """Trước khi đổ xúc xắc: trả nợ, xây nhà, hỏi mua mảnh cuối, tố giác, dùng đồ; mỗi lần gọi làm một việc."""
+    p, me, rng = g.cur, g.turn, g.rng
+    if p["debt"] and p["money"] > p["debt"] + 800:
+        g.repay()
+    can = [x for x in g.sites() if p["money"] - x[1] > 700]
+    if can:
+        return g.build(max(can, key=lambda x: x[1])[0])
+    last = [w for w in g.wishes() if p["money"] - w[1] > 600]
+    if last and rng.random() < 0.5:
+        return g.ask_last(*rng.choice(last))
+    for k, q in enumerate(g.players):
+        left = [n for n, h in enumerate(q["hints"]) if not h[1]]
+        if k != me and len(left) in (1, 2) and p["money"] > 1500 and rng.random() < 0.4:  # còn hai dòng nghi vấn trở xuống mới dám tố
+            g.accuse(k, rng.choice(left))
+            if g.phase != "roll":
+                return
+    foes = [i for i, q in enumerate(g.players) if i != me and not q["out"] and not q["immune"]]
+    for slot in range(len(p["items"])):
+        if rng.random() < 0.5:
+            g.use_item(slot, max(foes, key=lambda i: (g.solid(i) if g.castle else 0, g.worth(i))) if foes else None)
+            if g.phase != "roll":
+                return
+    g.roll()
+
+
+def landing(g, end):
+    """Rẽ lối này thì dừng ở chỗ tốt cỡ nào."""
+    if end < 0 or g.tiles[end]["type"] != "land" or g.owner[end] == g.turn:
+        return 0
+    return 1 if g.owner[end] < 0 else -g.rent(end)
+
+
+def danger(g, k):
+    """Bàn Trung Cổ: người k chỉ còn thiếu một bộ màu là thắng."""
+    return g.castle and g.solid(k) >= g.rules["sets"] - 1
+
+
+def worth_to(g, i):
+    """Giá cao nhất người i chịu trả trong cuộc đấu giá đang mở."""
+    lots = g.offer.get("fire") or [g.offer["tile"]]
+    mine = {j for js in g.sets(i)[1].values() for j in js}
+    return min(g.players[i]["money"] * 0.75, sum(g.value(j) * (4 if j in mine else 1.9) for j in lots))
+
+
+def agree(g):
+    """Chủ nhà trả lời: bán mảnh cuối của bộ màu, hay lá Cuộc đời hỏi tới mình."""
+    o, rng = g.offer, g.rng
+    if "plea" not in o:
+        return not danger(g, g.turn) and rng.random() < 0.4
+    if o["life"] == "physic":
+        return g.players[o["host"]]["money"] > 2 * o["plea"]
+    return o["life"] == "romeo" or rng.random() < 0.2  # nhường con, nhường bạn đời thì hiếm khi
+
+
+def wants(g):
+    """Người đang tới lượt có nhận lời mời trên thẻ không."""
+    o, p, rng = g.offer, g.cur, g.rng
+    if "bail" in o:
+        return p["money"] > 1500
+    if "jobs" in o:
+        return False  # hết quyền chọn thì game bốc đại một nghề
+    left = p["money"] - o["cost"]
+    if "life" in o:
+        if o["life"] in ("doctor", "ransom", "widow"):
+            return True
+        if o["life"] in ("sellpub", "indenture"):
+            return left < 500
+        if o["life"] in ("marry", "child", "shop", "house", "study", "insure"):
+            return left > 400
+        return left > 800 and rng.random() < 0.5
+    if "rent" in o:  # đất người khác: đáng lấy khi đủ bộ cho mình hoặc phá bộ của người sắp thắng
+        host = g.owner[o["tile"]]
+        near = o["tile"] in {j for js in g.sets(g.turn)[1].values() for j in js}
+        return left - o["rent"] > 300 and rng.random() < (0.85 if near or danger(g, host) else 0.25)
+    return left > 150

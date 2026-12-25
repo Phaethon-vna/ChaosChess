@@ -9,6 +9,10 @@ Có 2 cách thắng:
 1. **Giàu nhất khi hết vòng.** Tài sản gồm tiền mặt, giá trị đất và nhà, gia đình (vợ chồng, con), trừ đi nợ. Chủ phòng chọn ván dài từ 10 tới 100 vòng.
 2. **Là người cuối cùng chưa phá sản.**
 
+### Chơi một mình
+
+Ở phòng chờ, chủ phòng bấm **+ Thêm máy** vào ghế trống (tối đa ba máy). Máy chơi đúng luật như người. Khi chỉ có một người thật, bấm **Tiếp** (Enter) để qua luôn thẻ của máy. Đăng nhập thì ván thắng máy và ván thắng bạn bè được đếm riêng, và mở dần các danh hiệu.
+
 ### Tùy chỉnh ván
 
 Ở phòng chờ, chủ phòng bấm **Tùy chỉnh ván**, cả phòng đều thấy luật đang chọn. Mỗi bàn nhớ riêng luật của mình và giữ cho các ván sau, tới khi tắt máy chủ. Các con số trong những mục còn lại là mức mặc định.

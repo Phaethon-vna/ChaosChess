@@ -1,0 +1,149 @@
+"""Hồ sơ người chơi: tên và mật mã, ngoại hình, xúc xắc, danh hiệu, thành tích.
+Nằm trong ho-so.json trên máy chủ phòng (git bỏ qua). Mật mã và phiên đăng nhập chỉ lưu bản băm."""
+import hashlib
+import hmac
+import json
+import os
+import secrets
+import time
+from pathlib import Path
+
+FILE = Path(os.environ.get("HOSO", Path(__file__).parent / "ho-so.json"))
+MAX, DEVICES = 200, 6  # số hồ sơ nhiều nhất; mỗi hồ sơ nhớ đăng nhập trên chừng này máy
+WORD = 4, 64  # độ dài mật mã
+TRIES, LOCK = 5, 60  # sai chừng này lần liền thì tên đó phải chờ chừng này giây
+STATS = "games", "wins", "solo", "minis", "orders"  # số ván; thắng bạn bè; thắng máy; nhất mini game; mật lệnh đã xong
+TITLES = [("Dân thường", "games", 0), ("Khách quen", "games", 5), ("Lão làng", "games", 25), ("Hiệp sĩ", "wins", 1), ("Bá tước", "wins", 5),
+          ("Vua một cõi", "wins", 15), ("Khắc tinh của máy", "solo", 3), ("Trùm mini game", "minis", 25), ("Tai mắt hoàng gia", "orders", 10)]
+fails = {}
+
+
+def load():
+    try:
+        return json.loads(FILE.read_text("utf8"))
+    except FileNotFoundError:
+        return {}
+    except ValueError:  # file hỏng: cất sang bên, không ghi đè lên thứ còn cứu được
+        FILE.replace(FILE.with_suffix(f".hong-{int(time.time())}"))
+        return {}
+
+
+book = load()
+
+
+def save():
+    tmp = FILE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(book, indent=1), "utf8")
+    os.replace(tmp, FILE)
+
+
+def digest(word, salt):  # shortcut: băm ngay trong vòng lặp game, khựng khoảng một khung hình; đông người đăng nhập thì đưa sang luồng khác
+    return hashlib.scrypt(word.encode(), salt=bytes.fromhex(salt), n=2 ** 14, r=8, p=1).hex()
+
+
+def seal(token):
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def sign_up(name, word):
+    """Tạo hồ sơ. Trả về (khóa, lỗi), một trong hai là rỗng."""
+    key = name.casefold()
+    if not isinstance(word, str) or not WORD[0] <= len(word) <= WORD[1]:
+        return "", f"Mật mã dài từ {WORD[0]} tới {WORD[1]} ký tự"
+    if key in book:
+        return "", "Tên này đã có hồ sơ, hãy đăng nhập"
+    if len(book) >= MAX:
+        return "", "Máy chủ đã đầy hồ sơ"
+    salt = secrets.token_hex(16)
+    book[key] = {"name": name, "salt": salt, "hash": digest(word, salt), "tokens": [], "look": {}, "title": 0, **dict.fromkeys(STATS, 0)}
+    save()
+    return key, ""
+
+
+def sign_in(name, word):
+    key, now = name.casefold(), time.monotonic()
+    if key not in book:
+        return "", "Chưa có hồ sơ tên này, bấm Tạo hồ sơ"
+    count, until = fails.get(key, (0, 0))
+    if now < until:
+        return "", f"Sai nhiều lần quá, chờ {int(until - now) + 1} giây"
+    me = book[key]
+    if not isinstance(word, str) or len(word) > WORD[1] or not hmac.compare_digest(digest(word, me["salt"]), me["hash"]):
+        count += 1
+        fails[key] = (0, now + LOCK) if count >= TRIES else (count, 0)
+        return "", "Sai mật mã"
+    fails.pop(key, None)
+    return key, ""
+
+
+def remember(key):
+    """Cấp mã nhớ đăng nhập cho một máy."""
+    token = secrets.token_hex(24)
+    book[key]["tokens"] = [*book[key]["tokens"], seal(token)][-DEVICES:]
+    save()
+    return token
+
+
+def resume(token):
+    s = seal(token) if isinstance(token, str) and len(token) < 100 else ""
+    return next((key for key, me in book.items() if s in me["tokens"]), "")
+
+
+def reset(name, word):
+    """Quên mật mã: chủ phòng đặt lại, mọi máy đang nhớ đăng nhập phải nhập lại."""
+    key = name.casefold()
+    if key not in book or not WORD[0] <= len(word) <= WORD[1]:
+        return False
+    salt = secrets.token_hex(16)
+    book[key].update(salt=salt, hash=digest(word, salt), tokens=[])
+    save()
+    return True
+
+
+def forget(key, token):
+    if isinstance(token, str) and len(token) < 100 and seal(token) in book[key]["tokens"]:
+        book[key]["tokens"].remove(seal(token))
+        save()
+
+
+def dress(key, look):
+    if book[key]["look"] != look:
+        book[key]["look"] = look
+        save()
+
+
+def earned(key, k):
+    return book[key][TITLES[k][1]] >= TITLES[k][2]
+
+
+def wear(key, k):
+    """Chọn danh hiệu, chỉ nhận cái đã đạt."""
+    if type(k) is int and 0 <= k < len(TITLES) and earned(key, k):
+        book[key]["title"] = k
+        save()
+
+
+def title(key):
+    return TITLES[book[key]["title"]][0] if key else ""
+
+
+def add(key, **more):
+    """Cộng thành tích sau một ván; trả về tên các danh hiệu vừa đạt."""
+    had = [earned(key, k) for k in range(len(TITLES))]
+    for stat, n in more.items():
+        book[key][stat] += n
+    save()
+    return [TITLES[k][0] for k, old in enumerate(had) if not old and earned(key, k)]
+
+
+def card(key):
+    """Phần gửi cho chính chủ, không kèm mật mã hay mã nhớ."""
+    me = book[key]
+    return {"name": me["name"], "look": me["look"], "title": me["title"], "stats": {k: me[k] for k in STATS},
+            "titles": [[name, stat, need, earned(key, k)] for k, (name, stat, need) in enumerate(TITLES)]}
+
+
+if __name__ == "__main__":  # tắt máy chủ trước, vì máy chủ đang chạy giữ bản riêng trong bộ nhớ
+    import getpass
+    who = input("Tên hồ sơ cần đặt lại mật mã: ").strip()
+    print("Xong." if reset(who, getpass.getpass("Mật mã mới (gõ không hiện chữ): ")) else f"Không được: chưa có hồ sơ tên này, hoặc mật mã không dài {WORD[0]}-{WORD[1]} ký tự.")
