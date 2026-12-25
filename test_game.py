@@ -1499,27 +1499,42 @@ def test_custom_rules():
     assert g.rules["sets"] == 3
     server.handle(a, {"t": "rule"})
     assert g.rules == {k: r[1] for k, r in game.RULES.items()}
-    server.handle(a, {"t": "mode", "castle": True, "mini": False})  # Trung Cổ thong thả
-    assert g.castle and g.rules["mini"] == 0
-    server.handle(a, {"t": "mode", "castle": True, "mini": True})
-    assert g.castle and g.rules["mini"] == game.RULES["mini"][1]
-    rule(a, "mini", 5)
-    server.handle(a, {"t": "mode", "castle": True, "mini": True})
-    assert g.rules["mini"] == 5  # bấm lại nút đang chọn không xóa số đã chỉnh
-    server.handle(a, {"t": "mode", "castle": True, "mini": False})
-    server.handle(a, {"t": "mode", "castle": False, "mini": True})
-    assert g.rules["money"] == 5000 and g.rules["mini"] and not g.castle
+    server.handle(a, {"t": "mode", "castle": True, "calm": True})  # Trung Cổ thong thả
+    assert g.castle and not any(g.rules[k] for k in game.GENTLE) and g.rules["quests"]
+    server.handle(a, {"t": "mode", "castle": True, "calm": False})
+    assert g.castle and g.rules == {k: r[1] for k, r in game.RULES.items()}
+    rule(a, "mini", 0)
+    server.handle(a, {"t": "mode", "castle": True, "calm": False})
+    assert g.rules["mini"] == 0  # bấm lại nút đang chọn không xóa số đã chỉnh
+    server.handle(a, {"t": "mode", "castle": True, "calm": True})
+    server.handle(a, {"t": "mode", "castle": False, "calm": False})
+    assert g.rules["money"] == 5000 and all(g.rules[k] for k in game.GENTLE) and not g.castle
     server.game = Game()
 
 
-def test_calm_order():
-    """Ván không mini game: cứ SHIFT vòng thì người đi đầu xuống chót; ván có mini game thì không đụng tới."""
-    for mini, want in ((0, [1, 2, 0]), (3, [0, 1, 2])):
-        g = castle_game()
-        g.rules["mini"], g.rules["eras"] = mini, 0
-        g.round, g.queue, g.order = game.SHIFT, [], [0, 1, 2]
-        g.next_turn()
-        assert g.round == game.SHIFT + 1 and [*g.queue] == want
+def test_calm_castle():
+    """Trung Cổ thong thả: hết ván không ai có món đồ nào, không mini game, không Thuế người giàu, thứ tự đi giữ nguyên, không có tình huống nói về túi đồ."""
+    for seed in range(6):
+        g, seen, orders = Game(random.Random(seed)), set(), []
+        g.lay(True)
+        for k in game.GENTLE:
+            g.tune(k, 0)
+        for i in range(4):
+            g.add_player(f"P{i}", bot=True)
+        g.start(40, True)
+        for _ in range(60000):
+            if g.phase == "over":
+                break
+            seen.add(g.twist)
+            assert g.tribute is None and g.phase not in ("intro", "mini") and not any(p["items"] for p in g.players)
+            if g.phase == "roll" and g.order and g.order not in orders[-1:]:
+                orders.append(g.order)
+            g.tick(g.deadline)
+        assert g.phase == "over" and not seen & game.BAGGY
+        assert not any(k in ("bare", "used") for k, _ in g.awards)
+        alive = [o for o in orders if len(o) == 4]
+        assert all(o == alive[0] for o in alive)
+        assert "$200" in g.job("Ảo thuật gia")[2] and not g.brief(0, "hit")
 
 
 def test_custom_rules_in_play():

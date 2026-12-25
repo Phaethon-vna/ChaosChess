@@ -477,6 +477,7 @@ body.prizing::after { content: ""; position: fixed; inset: 0; z-index: 3; backgr
   body #bag.remind::before { font-size: 14px; left: 48px; }
   #chat, body:is([data-phase=lobby], [data-phase=over]) #chat { left: 56px; top: 6px; bottom: auto; max-height: calc(100dvh - 12px); overflow-y: auto; }
   #chatBtn { left: 6px; bottom: 66px; width: 42px; height: 42px; }
+  body.nobag #chatBtn { bottom: 10px; }
   #ticker { display: none; }
   #action { bottom: 6px; padding: 8px 12px; gap: 6px; max-width: 48vw; max-height: calc(100dvh - 12px); overflow-y: auto; }
   #action.lobby { width: min(720px, 94vw); max-height: 62dvh; gap: 8px; padding: 8px 12px 10px; }
@@ -538,6 +539,7 @@ body.prizing::after { content: ""; position: fixed; inset: 0; z-index: 3; backgr
   body .slot .tip { bottom: 58px; }
   #chatBtn { left: auto; right: 12px; bottom: calc(var(--bar, 90px) + 24px); width: 50px; height: 50px; }
   #chat { left: 12px; bottom: calc(var(--bar, 90px) + 84px); }
+  body.nobag #econ { bottom: calc(var(--bar, 90px) + 24px); }
   #econ { top: auto; right: auto; left: 12px; bottom: calc(var(--bar, 90px) + 116px); width: 176px; padding: 5px 9px; } #econ svg { height: 26px; }
   body #ticker { left: 10px; right: 10px; bottom: 12px; font-size: 14px; }
   body #twistNow { top: 280px; font-size: 32px; padding: 3px 20px 6px; max-width: 94vw; }
@@ -685,8 +687,8 @@ td:last-child { text-align: right; }
   <p><b>Chơi một mình</b> Ở phòng chờ, bấm <b>+ Thêm máy</b> vào ghế trống. Khi chỉ có bạn với máy, Enter qua luôn thẻ của máy.</p>
   <p><b>Bangboo</b> Đăng nhập rồi thì chọn được hình Bangboo trong hồ sơ, dùng ở cả hai bàn. Cứ chơi 10 ván thì mở thêm một con; bấm con còn khóa để xem còn thiếu mấy ván. Chỉ đổi hình, không đổi luật.</p>
   <p><b>Hồ sơ</b> Đăng nhập bằng tên và mật mã thì giữ được nhân vật, xúc xắc, danh hiệu và số lần thắng. Danh hiệu cuối ván được cất vào tủ, đạt lại thì cộng thêm số lần; loại hiếm chỉ có khi đủ điều kiện, rê chuột vào từng cái để xem. Bấm vào danh hiệu đã đạt hoặc một tag để đeo cạnh tên; gom càng nhiều danh hiệu thì mở càng nhiều tag. Thắng máy và thắng bạn bè đếm riêng. Bấm vào ảnh trong hồ sơ để đổi ảnh đại diện. Mỗi danh hiệu mở được có một khung ảnh, cả bàn đều thấy. Ở phòng chờ, bấm vào ghế để xem hồ sơ của người đó; bấm ghế của mình để viết châm ngôn.</p>
-  <p><b>Tùy chỉnh ván</b> Ở phòng chờ, chủ phòng bấm <b>Tùy chỉnh ván</b> để chọn số vòng, vốn đầu ván, thời gian mỗi lượt, bao nhiêu vòng một mini game; bàn Trung Cổ còn chọn được số bộ màu để thắng, có thời loạn hay không, có mật lệnh hay không. Các con số bên dưới là mức mặc định.</p>
-  <p><b>Trung Cổ thong thả</b> Bàn Trung Cổ không có mini game, chỉ đổ xúc xắc và tính toán, nên chơi được bằng điện thoại. Cứ 3 vòng thì người đi đầu xuống đi cuối.</p>
+  <p><b>Tùy chỉnh ván</b> Ở phòng chờ, chủ phòng bấm <b>Tùy chỉnh ván</b> để chọn số vòng, vốn đầu ván, thời gian mỗi lượt, bao nhiêu vòng một mini game, có túi đồ hay không, có Thuế người giàu hay không; bàn Trung Cổ còn chọn được số bộ màu để thắng, có thời loạn hay không, có mật lệnh hay không. Các con số bên dưới là mức mặc định.</p>
+  <p><b>Trung Cổ thong thả</b> Bàn Trung Cổ không có mini game, không có túi đồ, không có Thuế người giàu. Chỉ đổ xúc xắc và tính toán, nên chơi được bằng điện thoại. Rương cổ và các chỗ khác hay phát đồ thì phát tiền.</p>
   <p><b>Màn cảm ứng</b> Chụm hai ngón để phóng, kéo một ngón để xem chỗ khác. Chạm vào ô đất hoặc tên người chơi để xem, chạm món đồ một lần để đọc rồi chạm lần nữa để dùng. Giữ xúc xắc để lắc, thả ra để ném.</p>
   <p><b>Bàn Trung Cổ</b> Cờ tỷ phú quanh lâu đài: một vòng 52 ô, mười bộ màu, mỗi bộ 3 ô, không giới hạn vòng. Thắng khi làm được một trong hai việc. <b>Hai bộ màu</b>: vừa nắm đủ hai bộ là thắng luôn, không cần xây nhà. <b>Gia đình hạnh phúc</b>: cùng lúc đã kết hôn, có hai con, quán đang mở, có một khách sạn và $10000 tiền mặt. Số phần trăm dưới tên là tiến độ gia đình, đủ 100% là thắng. <b>Ô Số phận</b> rút bộ bài Cuộc đời: có lá đẩy tiến độ lên, có lá kéo xuống, có lá giành vợ chồng, con hay quán của người đang dẫn đầu, có lá để một đối thủ quyết số phận nhà bạn. Ai sắp thắng thì cả bàn được báo trước. Người duy nhất chưa phá sản cũng thắng.</p>
   <p><b>Chiếm đất ở Trung Cổ</b> Dừng ở đất người khác thì trả thuê, rồi đưa chủ thêm gấp đôi giá trị đất và nhà là lấy luôn, chủ không cản được. Bộ đã đủ màu thì không ai chiếm được. Ô vừa bị chiếm được yên 2 vòng.</p>
@@ -722,7 +724,7 @@ td:last-child { text-align: right; }
   <p><b>Phá sản</b> Do nợ quá lâu, hoặc vỡ nợ trong 1/3 cuối ván. Nghỉ 2 vòng rồi được hồi sinh với $1000 tiền nợ, mỗi người một lần. Trong lúc đó chỉ xem mini game chứ không chơi.</p>
   <p><b>Còn 2 người</b> Không cứu trợ, không hồi sinh. Ai vỡ nợ trước là thua.</p>
   <p><b>Túi đồ</b> Dùng trước khi đổ xúc xắc, phím 1 tới 5, mỗi lần đổ một món. Ai vừa bị đánh thì hiện khiên cạnh tên, được miễn đòn cho tới khi đi xong lượt của mình; cố đánh thì mất trắng món đồ.</p>
-  <p><b>Thứ tự đi</b> Đầu ván ai cũng đổ xúc xắc, tổng cao nhất đi trước. Các vòng sau đi theo hạng mini game; vòng không có mini game thì giữ thứ tự cũ. Ván không có mini game thì cứ 3 vòng người đi đầu xuống đi cuối.</p>
+  <p><b>Thứ tự đi</b> Đầu ván ai cũng đổ xúc xắc, tổng cao nhất đi trước. Các vòng sau đi theo hạng mini game; vòng không có mini game thì giữ thứ tự cũ.</p>
   <p><b>Tình huống</b> Đầu mỗi vòng có một chuyện bất ngờ xảy ra với cả bàn: bão, động đất, truy nã, đi lùi... Thỉnh thoảng là chuyện riêng của một đảo, chỉ ai đang đứng ở đó mới dính.</p>
   <p><b>Mini game</b> Sau mỗi vòng (bàn Trung Cổ thì ba vòng một lần, với hai mươi ba trò riêng, chơi hết lượt mới lặp lại), càng về cuối càng khó. Hộp bí ẩn mở ra có thể hên hoặc xui. Ba màn Tận thế, Bò tót và Bão trên băng có vòng lửa khép lại cuối trận, đứng ngoài là cháy. Đa số trận có một biến tấu như Say xỉn, Gió lùa hay Mưa bom. Nhất được thưởng, đi trước và khỏi trả tiền thuê ở lượt đó; giữa ván thưởng gấp rưỡi, cuối ván gấp đôi. Bét bị khóa túi đồ tới mini game sau.</p>
   <p><b>Phím</b> Enter: nút chính, cũng để qua thẻ nhanh. Các phím khác xem và đổi trong Cài đặt ⚙&#xFE0E;.</p>

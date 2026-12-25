@@ -16,7 +16,7 @@ from urllib.parse import quote, unquote
 
 import anhquoc
 import hoso
-from game import ITEMS, MEDALS, RULES, Game
+from game import GENTLE, ITEMS, MEDALS, RULES, Game
 from castlegames import CASTLE_GAMES
 from minigames import MINIGAMES
 
@@ -319,12 +319,14 @@ def handle(conn, m):
         game.start(game.rules["rounds"], game.castle)
     elif t == "rule" and host:
         game.tune(m.get("k"), m.get("v"))
-    elif t == "mode" and host and game.phase == "lobby":  # chọn bàn từ phòng chờ để cả phòng thấy; mini: False là chế độ Trung Cổ không mini game
+    elif t == "mode" and host and game.phase == "lobby":  # chọn bàn từ phòng chờ để cả phòng thấy; calm: Trung Cổ thong thả
         castle = m.get("castle") is True
         if castle is not game.castle:
             game.lay(castle)
-        if castle and (m.get("mini") is False or not game.rules["mini"]):
-            game.tune("mini", 0 if m.get("mini") is False else RULES["mini"][1])
+        calm = m.get("calm") is True
+        if castle and (calm or not any(game.rules[k] for k in GENTLE)):  # đang chỉnh riêng từng luật thì bấm Trung Cổ không xóa mất
+            for k in GENTLE:
+                game.tune(k, 0 if calm else RULES[k][1])
         game.dirty = True
     elif t == "hero":
         game.pick_hero(p, m.get("k"))

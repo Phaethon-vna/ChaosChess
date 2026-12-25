@@ -5,7 +5,7 @@ Bàn cờ tỷ phú 3D cho 1–4 người (thiếu người thì thêm máy chơ
 **Mới chơi? Đọc [Luật chơi và cách thắng](LUAT-CHOI.md)** (5 phút).
 
 ## Cài và chơi với bạn bè
-**Chỉ một người (chủ phòng) phải cài.** Những người còn lại chỉ cần máy tính có trình duyệt và bàn phím. Điện thoại chơi được chế độ **Trung Cổ thong thả** (không có mini game); các chế độ khác cần bàn phím.
+**Chỉ một người (chủ phòng) phải cài.** Những người còn lại chỉ cần máy tính có trình duyệt và bàn phím. Điện thoại chơi được chế độ **Trung Cổ thong thả** (không có mini game, túi đồ và thuế người giàu); các chế độ khác cần bàn phím.
 
 ### Chủ phòng
 1. Cài [Python](https://www.python.org/downloads/) 3.11 trở lên, nhớ tick **Add python.exe to PATH** ở màn hình đầu.

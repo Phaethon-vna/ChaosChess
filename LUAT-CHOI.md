@@ -26,8 +26,10 @@ Có 2 cách thắng:
 | Bộ để thắng (Trung Cổ) | 1, 2, 3, 4 bộ | 2 bộ |
 | Thời loạn (Trung Cổ) | có, không có | có |
 | Mật lệnh | có, không có | Trung Cổ có, Ba đảo không có |
+| Túi đồ | có, không có | có |
+| Thuế người giàu | có, không có | có |
 
-**Trung Cổ thong thả** là bàn Trung Cổ không có mini game, chọn ngay ở phòng chờ, chơi được bằng điện thoại. Ván nào tắt mini game thì cứ 3 vòng người đi đầu xuống đi cuối; ở Ba đảo thì ô Đấu trường thành ô nghỉ.
+**Trung Cổ thong thả** là bàn Trung Cổ không có mini game, không có túi đồ và không có Thuế người giàu, chọn ngay ở phòng chờ, chơi được bằng điện thoại. Chỗ nào hay phát đồ thì phát tiền: rương cổ $100, Học trò Merlin $200. Tình huống xoay quanh túi đồ không xuất hiện. Thứ tự đi giữ nguyên cả ván.
 
 Bàn Trung Cổ mà đặt số vòng thì vẫn thắng sớm được bằng bộ màu hoặc gia đình; hết vòng mà chưa ai thắng thì người giàu nhất thắng.
 

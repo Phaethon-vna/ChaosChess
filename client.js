@@ -3618,7 +3618,10 @@ const RULES = { // luật chủ phòng chỉnh được: tên và cách đọc g
   sets: ["Bộ để thắng", (v) => `${v} bộ`],
   eras: ["Thời loạn", (v) => (v ? "Có" : "Không có")],
   quests: ["Mật lệnh", (v) => (v ? "Có" : "Không có")],
+  items: ["Túi đồ", (v) => (v ? "Có" : "Không có")],
+  tax: ["Thuế người giàu", (v) => (v ? "Có" : "Không có")],
 };
+const GENTLE = ["mini", "items", "tax"]; // các luật Trung Cổ thong thả tắt, giống GENTLE trong game.py
 /** Cách thắng và các luật đang chọn, để cả phòng cùng thấy trước khi vào ván. */
 function rulesHint() {
   const n = S.rules.rounds;
@@ -3652,7 +3655,8 @@ function useSlot(i) {
 function renderBag(show) {
   const items = S.players[S.you]?.items ?? [], locked = bagShut(), ready = canRoll() && !S.used && !locked;
   const usable = ready && items.some((k) => k !== "shield");
-  $("#bag").hidden = !show;
+  $("#bag").hidden = !show || !S.rules.items;
+  document.body.classList.toggle("nobag", !S.rules.items);
   $("#bag").classList.toggle("remind", usable && picked === null); // nhắc dùng đồ trước khi đổ xúc xắc
   $("#bag").dataset.hint = "Dùng đồ trước khi đổ nhé!";
   $("#bag").replaceChildren(...[0, 1, 2, 3, 4].map((i) => {
@@ -4139,11 +4143,11 @@ function renderHud() {
     })));
     if (host) {
       const go = btn("Bắt đầu", { t: "start" }, true);
-      const calm = S.castle && !S.rules.mini;
-      const mode = (castle, mini, name, title) => el("button", { type: "button", textContent: name, title, ariaPressed: S.castle === castle && calm === !mini, onclick: () => send({ t: "mode", castle, mini }) });
+      const calm = S.castle && GENTLE.every((k) => !S.rules[k]);
+      const mode = (castle, gentle, name, title) => el("button", { type: "button", textContent: name, title, ariaPressed: S.castle === castle && calm === gentle, onclick: () => send({ t: "mode", castle, calm: gentle }) });
       go.disabled = S.players.length < 2;
-      kids.push(el("div", { className: "rounds modes", role: "group", ariaLabel: "Bàn cờ" }, mode(false, true, "Ba đảo", "Ba tầng đảo nối nhau, giàu nhất thì thắng"), mode(true, true, "Trung Cổ", "Một vòng khép kín quanh lâu đài, thắng bằng bộ màu hoặc gia đình"), mode(true, false, "Trung Cổ thong thả", "Trung Cổ không có mini game: chỉ đổ xúc xắc và tính toán, chơi được bằng điện thoại")));
-      kids.push(tuning ? rulesPanel() : rulesHint(), btns(go, ...(tuning ? [el("button", { type: "button", textContent: "Về mặc định", disabled: Object.entries(S.rules).every(([k, v]) => v === S.levels[k][0] || (calm && k === "mini")), onclick: () => { send({ t: "rule" }); if (calm) send({ t: "mode", castle: true, mini: false }); } })] : [])));
+      kids.push(el("div", { className: "rounds modes", role: "group", ariaLabel: "Bàn cờ" }, mode(false, false, "Ba đảo", "Ba tầng đảo nối nhau, giàu nhất thì thắng"), mode(true, false, "Trung Cổ", "Một vòng khép kín quanh lâu đài, thắng bằng bộ màu hoặc gia đình"), mode(true, true, "Trung Cổ thong thả", "Trung Cổ không có mini game, túi đồ và thuế người giàu: chỉ đổ xúc xắc và tính toán, chơi được bằng điện thoại")));
+      kids.push(tuning ? rulesPanel() : rulesHint(), btns(go, ...(tuning ? [el("button", { type: "button", textContent: "Về mặc định", disabled: Object.entries(S.rules).every(([k, v]) => v === S.levels[k][0] || (calm && GENTLE.includes(k))), onclick: () => { send({ t: "rule" }); if (calm) send({ t: "mode", castle: true, calm: true }); } })] : [])));
       kids.push(btns(el("button", { type: "button", textContent: tuning ? "Đóng tùy chỉnh" : "Tùy chỉnh ván", ariaExpanded: tuning, onclick: () => { tuning = !tuning; renderHud(); } }), edit, TOUCH ? "" : el("button", { type: "button", textContent: drilling ? "Đóng danh sách" : "Tập mini game", ariaExpanded: drilling, onclick: () => { drilling = !drilling; renderHud(); } })));
       if (drilling) kids.push(el("div", { className: "drills" }, ...(MINIS[S.castle ? 1 : 0] ?? []).map(([id, title]) => { const b = btn(title, { t: "practice", id }); b.style.setProperty("--c", THEMES[id].floor[0]); return b; })));
       if (go.disabled) kids.push(el("p", { className: "hint", textContent: "Chơi một mình thì thêm máy vào ghế trống, hoặc chờ bạn bè vào" }));
