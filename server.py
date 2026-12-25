@@ -22,7 +22,7 @@ from minigames import MINIGAMES
 HERE = Path(__file__).parent
 MIME = {".png": "image/png", ".glb": "model/gltf-binary", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".opus": "audio/ogg", ".m4a": "audio/mp4", ".wav": "audio/wav", ".flac": "audio/flac"}
 FILES = {"/": ("index.html", "text/html"), "/client.js": ("client.js", "text/javascript"), "/props.js": ("props.js", "text/javascript"),
-         "/chars.js": ("chars.js", "text/javascript"), "/sound.js": ("sound.js", "text/javascript"), "/dice.js": ("dice.js", "text/javascript"), "/stickers.js": ("stickers.js", "text/javascript"),
+         "/chars.js": ("chars.js", "text/javascript"), "/sound.js": ("sound.js", "text/javascript"), "/dice.js": ("dice.js", "text/javascript"), "/frames.js": ("frames.js", "text/javascript"), "/stickers.js": ("stickers.js", "text/javascript"),
          **{"/" + p.relative_to(HERE).as_posix(): (p.relative_to(HERE), MIME[p.suffix])
             for d in ("pets", "kit", "music") for p in (HERE / d).rglob("*.*") if p.suffix in MIME}}
 NHAC = {"board": HERE / "nhac" / "ban-co", "mini": HERE / "nhac" / "mini-game", "theme": HERE / "nhac" / "chu-de"}  # nhạc chủ phòng tự thả vào cho cả phòng nghe; git bỏ qua thư mục này
@@ -105,7 +105,8 @@ def broadcast(obj):
 
 
 def avatar_msg():
-    return {"t": "avatars", "png": {p["av"]: p["png"] for p in game.players if p["png"]}}
+    return {"t": "avatars", "png": {p["av"]: p["png"] for p in game.players if p["png"]},
+            "photo": {p["av"]: data for p in game.players if (data := hoso.photo(p.get("user")))}}
 
 
 def send_state():
@@ -224,7 +225,7 @@ def join(conn, m):
         return attach(conn, gone)
     if game.phase != "lobby" or len(game.players) >= MAX_PLAYERS:
         return conn.send({"t": "error", "text": "Ván đang chơi. Nếu bạn vừa rớt mạng, nhập đúng tên cũ để vào lại" if game.phase != "lobby" else "Phòng đã đủ 4 người"})
-    p = game.add_player(name, **looks(m), token=secrets.token_hex(16), conn=None, user=user, title=hoso.title(user))
+    p = game.add_player(name, **looks(m), token=secrets.token_hex(16), conn=None, user=user, **hoso.badge(user))
     game.pick_hero(p, m.get("hero"))
     keep_look(p)
     attach(conn, p)
@@ -237,7 +238,15 @@ def handle(conn, m):
     if t == "title" and conn.user:
         hoso.wear(conn.user, m.get("k"))
         if p:
-            p["title"], game.dirty = hoso.title(conn.user), True
+            p.update(hoso.badge(conn.user))
+            game.dirty = True
+        return conn.send({"t": "me", "me": hoso.card(conn.user)})
+    if t == "photo" and conn.user:
+        if not hoso.set_photo(conn.user, m.get("data")):
+            return conn.send({"t": "error", "text": "Ảnh này không dùng được"})
+        if p:
+            broadcast(avatar_msg())
+            game.dirty = True
         return conn.send({"t": "me", "me": hoso.card(conn.user)})
     if t == "join":
         return join(conn, m)

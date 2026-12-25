@@ -3,6 +3,7 @@ import { castBody, kitSize, kitTone, loadCast, loadKit, moves, placeKit, propGeo
 import { ANIMALS, GEARS, HATS, HEROES, SKINS, buildAnimal, buildHero, loadAnimals } from "./chars.js";
 import { applyVolume, audio, own, setMusic, setOwn, setShared, sfx, startAudio } from "./sound.js";
 import { DICE, ROLL, Tray, buildDie, faceUrl, loadDice, setFace } from "./dice.js";
+import { FRAMES } from "./frames.js";
 import { STICKERS, PHRASES, OLD_PHRASES, stickerBase, stickerUrl, drawSticker } from "./stickers.js";
 
 const $ = (s) => document.querySelector(s);
@@ -3393,7 +3394,7 @@ function boom(x, z, r, y = 0) {
 /* ---------- mạng ---------- */
 const bagShut = () => S.locked === S.you || S.twist?.[0] === "puritan"; // về bét mini game, hoặc Trung Cổ đang cấm Giáng sinh
 const itemOf = (key) => ITEMS[S?.castle ? 1 : 0][key]; // bàn Trung Cổ gọi tên món đồ kiểu khác
-let ITEMS = [{}, {}], MINIS = [], inviteUrl = "", S = null, stateAt = 0, ws, pngs = {}, avatars = [], entered = false;
+let ITEMS = [{}, {}], MINIS = [], inviteUrl = "", S = null, stateAt = 0, ws, pngs = {}, portraits = {}, avatars = [], entered = false;
 const send = (o) => ws?.readyState === 1 && ws.send(JSON.stringify(o));
 function connect() {
   ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
@@ -3408,7 +3409,7 @@ function connect() {
     if (m.t === "mini") { miniSounds(snap, m); m.was = snap?.b; m.at = performance.now() / 1000; snap = m; }
     else if (m.t === "hello") { ITEMS = m.items; MINIS = m.minis; setShared(m.songs); setTune(m.tune); inviteUrl = ["localhost", "127.0.0.1"].includes(location.hostname) ? m.url : location.origin; }
     else if (m.t === "state") onState(m);
-    else if (m.t === "avatars") pngs = m.png;
+    else if (m.t === "avatars") { pngs = m.png; portraits = m.photo; }
     else if (m.t === "joined") { sessionStorage.token = m.token; showJoin(false); }
     else if (m.t === "rejoin_failed") { delete sessionStorage.token; showJoin(true); }
     else if (m.t === "say") showSay(m.i, m.k);
@@ -3478,7 +3479,7 @@ let visitKey = "", visitEnd = 0;
 function playVisit(a, b, tile, price, deal) {
   const box = $("#visit"), t = tiles[tile], owner = deal === "buy" ? a : b, secs = deal ? 2.6 : 3.2; // khớp với thời lượng trong index.html
   const tag = (i) => { const c = el("span", { className: "tag", textContent: S.players[i].name }); c.style.setProperty("--c", COLORS[i]); return c; };
-  const who = (i, side) => el("div", { className: `who ${side}` }, faceOf(i), tag(i));
+  const who = (i, side) => el("div", { className: `who ${side}` }, faceOf(i, true), tag(i));
   const sign = el("div", { className: "sign", textContent: `Nhà ${S.players[owner].name}` });
   const scene = el("div", { className: "scene" }, el("div", { className: "rays" }), el("div", { className: "hill" }), el("div", { className: "city" }, pic(artOf(t)), sign), who(a, "guest"), who(b, "host"));
   if (deal) {
@@ -3598,11 +3599,16 @@ function el(tag, props = {}, ...kids) {
   e.append(...kids);
   return e;
 }
-/** Ảnh đại diện tròn nền màu người chơi. */
-function faceOf(i) {
-  const p = S.players[i], f = el("span", { className: "face", ariaHidden: true }, heroic() ? heroPic(p.hero) : pngs[p.av] ? el("img", { src: pngs[p.av], alt: "" }) : facePic(p.char, p));
-  f.style.setProperty("--c", COLORS[i]);
+/** Lồng ảnh vào vòng tròn: ảnh cá nhân thì phủ kín, có danh hiệu thì thêm khung. */
+function framed(body, photo, frame, color) {
+  const f = el("span", { className: `face${photo ? " shot" : ""}${frame != null ? " framed" : ""}`, ariaHidden: true }, photo ? el("img", { src: photo, alt: "" }) : body, frame != null ? el("img", { className: "frame", src: FRAMES[frame], alt: "" }) : "");
+  f.style.setProperty("--c", color);
   return f;
+}
+/** Ảnh đại diện tròn nền màu người chơi. body: chỉ lấy hình nhân vật, bỏ ảnh cá nhân và khung. */
+function faceOf(i, body) {
+  const p = S.players[i], pet = heroic() ? heroPic(p.hero) : pngs[p.av] ? el("img", { src: pngs[p.av], alt: "" }) : facePic(p.char, p);
+  return framed(pet, body ? null : portraits[p.av], body ? null : p.frame, COLORS[i]);
 }
 const dot = (i) => { const d = el("span", { className: "dot" }); d.style.background = COLORS[i]; return d; };
 function banner(text) {
@@ -4310,14 +4316,40 @@ function gate() {
   $("#join").classList.toggle("gated", open);
 }
 function renderMe() {
-  const inside = S?.you >= 0, box = $("#me"), STAT = { games: "ván", wins: "thắng bạn bè", solo: "thắng máy", minis: "nhất mini game", orders: "mật lệnh" };
+  const inside = S?.you >= 0, box = $("#me"), STAT = { games: "ván", wins: "thắng bạn bè", solo: "thắng máy", minis: "mini game", orders: "mật lệnh" };
   $("#name").disabled = !!me;
   $("#name").title = me ? "Tên đi theo hồ sơ" : "";
   if (!me) return box.replaceChildren(el("span", { className: "hint", textContent: "Đang chơi khách, thành tích không được lưu" }), inside ? "" : el("button", { type: "button", textContent: "Đăng nhập", onclick: () => { delete sessionStorage.guest; gate(); $("#user").focus(); } }));
-  const pickTitle = el("select", { ariaLabel: "Danh hiệu", onchange: (e) => send({ t: "title", k: +e.target.value }) }, ...me.titles.map(([title, stat, need, got], k) => el("option", { value: k, disabled: !got, selected: k === me.title, textContent: got ? title : `${title} (${me.stats[stat]}/${need} ${STAT[stat]})` })));
-  box.replaceChildren(el("div", { className: "row" }, el("b", { textContent: me.name }), pickTitle, inside ? "" : el("button", { type: "button", textContent: "Đăng xuất", onclick: () => { send({ t: "signout", token: localStorage.pass }); delete sessionStorage.guest; } })),
+  const pet = () => (heroic() ? heroPic(myHero) : myPng ? el("img", { src: myPng, alt: "" }) : facePic(myChar, look)), held = box.contains(document.activeElement) ? [...box.querySelectorAll("button")].indexOf(document.activeElement) : -1;
+  const note = el("span", { className: "hint", textContent: me.titles[me.title][0] });
+  const frames = el("div", { className: "frames", role: "group", ariaLabel: "Khung và danh hiệu" }, ...me.titles.map(([title, stat, need, got], k) => {
+    const how = got ? title : `${title}: ${me.stats[stat]}/${need} ${STAT[stat]}`;
+    return el("button", { type: "button", title: how, ariaLabel: how, ariaPressed: k === me.title, ariaDisabled: !got, onclick: () => (got ? send({ t: "title", k }) : (note.textContent = `Chưa mở. ${how}`)) }, el("img", { src: FRAMES[k], alt: "" }));
+  }));
+  const change = el("button", { type: "button", className: "shoot", title: "Đổi ảnh đại diện", ariaLabel: "Đổi ảnh đại diện", onclick: () => $("#photo").click() }, framed(pet(), me.photo, me.title, TEAM[myColor][1]), el("span", { textContent: "Đổi ảnh" }));
+  box.replaceChildren(change, el("div", { className: "who" }, el("b", { textContent: me.name }), note, me.photo ? el("button", { type: "button", textContent: "Xóa ảnh", onclick: () => send({ t: "photo", data: null }) }) : ""), inside ? "" : el("button", { type: "button", textContent: "Đăng xuất", onclick: () => { send({ t: "signout", token: localStorage.pass }); delete sessionStorage.guest; } }), frames,
     el("div", { className: "stats" }, ...Object.entries(STAT).map(([k, text]) => el("span", {}, el("b", { textContent: me.stats[k] }), ` ${text}`))));
+  if (held >= 0) box.querySelectorAll("button")[held]?.focus(); // vẽ lại thì con trỏ bàn phím vẫn ở nút cũ
 }
+/** Cắt vuông ở giữa rồi thu còn 160 x 160; vẽ lại nên tọa độ chụp ảnh và mọi thông tin kèm theo đều mất. */
+async function preparePhoto(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const im = await loadImage(url), side = Math.min(im.width, im.height), c = Object.assign(document.createElement("canvas"), { width: 160, height: 160 }), g = c.getContext("2d");
+    g.fillStyle = "#fff6e0"; g.fillRect(0, 0, 160, 160); // ảnh nền trong suốt
+    g.imageSmoothingQuality = "high";
+    g.drawImage(im, (im.width - side) / 2, (im.height - side) / 2, side, side, 0, 0, 160, 160);
+    for (const q of [0.88, 0.7, 0.5]) { const data = c.toDataURL("image/jpeg", q); if (data.length <= 30000) return data; }
+    throw new Error("Ảnh này nhiều chi tiết quá, thử ảnh khác");
+  } finally { URL.revokeObjectURL(url); }
+}
+$("#photo").onchange = async (e) => {
+  const f = e.target.files[0];
+  e.target.value = "";
+  if (!f) return;
+  $("#error").textContent = "";
+  try { send({ t: "photo", data: await preparePhoto(f) }); } catch (err) { $("#error").textContent = err.message; }
+};
 $("#gate").onsubmit = (e) => {
   e.preventDefault();
   $("#denied").textContent = "";
@@ -4347,6 +4379,7 @@ function renderRoom() {
   [...$("#colors").children].forEach((b, i) => { b.disabled = taken.has(i); b.title = TEAM[i][0] + (b.disabled ? " (đã có người chọn)" : ""); });
 }
 function pick(happy) {
+  if (me) renderMe(); // chưa có ảnh riêng thì hồ sơ hiện mặt nhân vật đang chọn
   if (preview) dispose(preview.group);
   preview = new Avatar("preview", { char: myChar, hero: myHero, ...look }, -1, myPng);
   mesh(cyl(1.25, 1.4, 0.3, 48), TEAM[myColor][1], 0, -0.15, 0, preview.group);

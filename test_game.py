@@ -2596,6 +2596,17 @@ def test_accounts():
     assert hoso.book["an"]["wins"] == 1 and b.last("me")["new"] == ["Hiệp sĩ"]
     say(b, "title", k=3)
     assert b.player["title"] == "Hiệp sĩ" == g.public()["players"][0]["title"]
+    shot = "data:image/jpeg;base64,/9j/4AAQ"
+    for bad in ("", 5, True, "https://x.y/a.png", "data:image/svg+xml;base64,PHN2Zz4=", shot + '" onerror="x', shot + "A" * hoso.PHOTO_MAX):
+        say(b, "photo", data=bad)
+        assert b.last("error") and hoso.photo("an") is None
+    say(b, "photo", data=shot)
+    assert b.last("me")["me"]["photo"] == shot and server.avatar_msg()["photo"] == {b.player["av"]: shot} and g.public()["players"][0]["frame"] == 3
+    say(b, "photo", data=None)
+    assert server.avatar_msg()["photo"] == {}
+    say(Guest(), "photo", data=shot)  # khách không có hồ sơ để cất ảnh
+    source = (server.HERE / "frames.js").read_text("utf8")
+    assert source.count("\n  // ") == len(hoso.TITLES) and all(f"// {name}:" in source for name, *_ in hoso.TITLES)  # danh hiệu nào cũng có khung
     assert not any(k in json.dumps(g.public()) for k in ("tokens", "salt", hoso.book["an"]["hash"]))
     b.player = None
     say(b, "signout", token=token)

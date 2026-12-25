@@ -4,6 +4,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import secrets
 import time
 from pathlib import Path
@@ -15,6 +16,8 @@ TRIES, LOCK = 5, 60  # sai chừng này lần liền thì tên đó phải chờ
 STATS = "games", "wins", "solo", "minis", "orders"  # số ván; thắng bạn bè; thắng máy; nhất mini game; mật lệnh đã xong
 TITLES = [("Dân thường", "games", 0), ("Khách quen", "games", 5), ("Lão làng", "games", 25), ("Hiệp sĩ", "wins", 1), ("Bá tước", "wins", 5),
           ("Vua một cõi", "wins", 15), ("Khắc tinh của máy", "solo", 3), ("Trùm mini game", "minis", 25), ("Tai mắt hoàng gia", "orders", 10)]
+PHOTO = re.compile(r"data:image/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}")
+PHOTO_MAX = 30_000  # số ký tự; client đã thu ảnh còn 160 x 160
 fails = {}
 
 
@@ -127,6 +130,24 @@ def title(key):
     return TITLES[book[key]["title"]][0] if key else ""
 
 
+def badge(key):
+    """Phần cả bàn thấy: danh hiệu và khung đang đeo. Khách thì không có khung."""
+    return {"title": title(key), "frame": book[key]["title"] if key else None}
+
+
+def set_photo(key, data):
+    """Đổi ảnh đại diện, None là xóa. Trả về có nhận hay không."""
+    if data is not None and not (isinstance(data, str) and len(data) <= PHOTO_MAX and PHOTO.fullmatch(data)):
+        return False
+    book[key]["photo"] = data
+    save()
+    return True
+
+
+def photo(key):
+    return book[key].get("photo") if key else None
+
+
 def add(key, **more):
     """Cộng thành tích sau một ván; trả về tên các danh hiệu vừa đạt."""
     had = [earned(key, k) for k in range(len(TITLES))]
@@ -139,7 +160,7 @@ def add(key, **more):
 def card(key):
     """Phần gửi cho chính chủ, không kèm mật mã hay mã nhớ."""
     me = book[key]
-    return {"name": me["name"], "look": me["look"], "title": me["title"], "stats": {k: me[k] for k in STATS},
+    return {"name": me["name"], "look": me["look"], "photo": photo(key), "title": me["title"], "stats": {k: me[k] for k in STATS},
             "titles": [[name, stat, need, earned(key, k)] for k, (name, stat, need) in enumerate(TITLES)]}
 
 
