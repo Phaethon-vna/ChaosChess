@@ -1,4 +1,4 @@
-// Bangboo: hình đặc biệt, mỗi con mở theo một danh hiệu (bảng BOO trong hoso.py). Tải về lúc có người dùng tới.
+// Bangboo: hình đặc biệt, chơi đủ số ván thì mở (bảng BOO trong hoso.py). Tải về lúc có người dùng tới.
 // Mô hình fan làm, giấy phép CC BY 4.0, để trong bangboo/ trên máy chủ phòng; git bỏ qua thư mục này.
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";

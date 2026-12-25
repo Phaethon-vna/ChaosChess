@@ -17,7 +17,7 @@ STATS = "games", "wins", "solo", "minis", "orders"  # số ván; thắng bạn b
 TITLES = [("Dân thường", "games", 0), ("Khách quen", "games", 5), ("Lão làng", "games", 25), ("Hiệp sĩ", "wins", 1), ("Bá tước", "wins", 5),
           ("Vua một cõi", "wins", 15), ("Khắc tinh của máy", "solo", 3), ("Trùm mini game", "minis", 25), ("Tai mắt hoàng gia", "orders", 10),
           ("Proxy huyền thoại", "admin", 1)]  # cái cuối chỉ của chủ máy, xem crown
-BOO = {"eous": 9, "mafia": 8, "lucky": 7, "eggman": 6, "maid": 3, "gloom": 1}  # hình Bangboo và danh hiệu mở nó; tên, tác giả trong boo.js
+BOO = {"eous": None, "gloom": 10, "eggman": 20, "lucky": 30, "maid": 40, "mafia": 50}  # hình Bangboo và số ván phải chơi để mở, None là riêng chủ máy và người khác không thấy trong hàng chọn; tên, tác giả trong boo.js
 BOO_AT = Path(__file__).parent / "bangboo"  # mô hình tải riêng, git bỏ qua; thiếu con nào thì con đó không hiện
 MOTTO = 60  # độ dài câu châm ngôn
 PHOTO = re.compile(r"data:image/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}")
@@ -145,9 +145,13 @@ def claim(key):
         crown(key)
 
 
+def has_boo(key, k):
+    return earned(key, len(TITLES) - 1) if BOO[k] is None else book[key].get("games", 0) >= BOO[k]
+
+
 def boo(key, k):
     """Hình Bangboo người này được dùng, không thì None."""
-    return k if key and isinstance(k, str) and k in BOO and earned(key, BOO[k]) and (BOO_AT / f"{k}.glb").exists() else None
+    return k if key and isinstance(k, str) and k in BOO and has_boo(key, k) and (BOO_AT / f"{k}.glb").exists() else None
 
 
 def title(key):
@@ -197,7 +201,7 @@ def card(key):
     me = book[key]
     return {"name": me["name"], "look": me["look"], "photo": photo(key), "title": me["title"], "stats": {k: me[k] for k in STATS},
             "titles": [[name, stat, need, earned(key, k)] for k, (name, stat, need) in enumerate(TITLES) if stat != "admin" or earned(key, k)],
-            "boos": [[k, need, earned(key, need)] for k, need in BOO.items() if (TITLES[need][1] != "admin" or earned(key, need)) and (BOO_AT / f"{k}.glb").exists()]}
+            "boos": [[k, need, has_boo(key, k)] for k, need in BOO.items() if (need is not None or has_boo(key, k)) and (BOO_AT / f"{k}.glb").exists()]}
 
 
 if __name__ == "__main__":  # tắt máy chủ trước, vì máy chủ đang chạy giữ bản riêng trong bộ nhớ

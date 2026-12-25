@@ -11,7 +11,7 @@ Có 2 cách thắng:
 
 ### Chơi một mình
 
-Ở phòng chờ, chủ phòng bấm **+ Thêm máy** vào ghế trống (tối đa ba máy). Máy chơi đúng luật như người. Khi chỉ có một người thật, bấm **Tiếp** (Enter) để qua luôn thẻ của máy. Đăng nhập thì ván thắng máy và ván thắng bạn bè được đếm riêng, và mở dần các danh hiệu, mỗi danh hiệu kèm một khung ảnh đại diện. Sáu danh hiệu mở thêm hình Bangboo, chỉ đổi hình chứ không đổi luật.
+Ở phòng chờ, chủ phòng bấm **+ Thêm máy** vào ghế trống (tối đa ba máy). Máy chơi đúng luật như người. Khi chỉ có một người thật, bấm **Tiếp** (Enter) để qua luôn thẻ của máy. Đăng nhập thì ván thắng máy và ván thắng bạn bè được đếm riêng, và mở dần các danh hiệu, mỗi danh hiệu kèm một khung ảnh đại diện. Cứ chơi 10 ván thì mở thêm một hình Bangboo; chỉ đổi hình chứ không đổi luật.
 
 ### Tùy chỉnh ván
 
