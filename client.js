@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { castBody, kitSize, kitTone, loadCast, loadKit, moves, placeKit, propGeometry } from "./props.js";
 import { ANIMALS, GEARS, HATS, HEROES, SKINS, buildAnimal, buildHero, loadAnimals } from "./chars.js";
 import { applyVolume, audio, own, setMusic, setOwn, setShared, sfx, startAudio } from "./sound.js";
-import { DICE, ROLL, Tray, buildDie, faceUrl, loadDice, setFace } from "./dice.js";
+import { DICE, ROLL, Tray, buildDie, faceUrl, setFace } from "./dice.js";
 import { FRAMES } from "./frames.js";
 import { STICKERS, PHRASES, OLD_PHRASES, stickerBase, stickerUrl, drawSticker } from "./stickers.js";
 
@@ -4386,7 +4386,7 @@ function pick(happy) {
   mesh(cyl(1.1, 1.1, 0.04, 48), "#fff6e0", 0, 0.005, 0, preview.group);
   [5, 6].forEach((n, k) => { // bộ xúc xắc của mình nằm cạnh chân
     const box = new THREE.Group(), die = buildDie(myDice);
-    setFace(die, myDice, n, 0.4 - k * 0.7);
+    setFace(die, n, 0.4 - k * 0.7);
     box.add(die); box.scale.setScalar(0.4); box.position.set(k ? 0.82 : -0.72, 0.25, k ? 0.62 : 0.74);
     preview.group.add(box);
   });
@@ -4892,7 +4892,7 @@ function frame() {
   renderer.render(scene, camera);
 }
 // chờ font để chữ trên ô đất đúng kiểu, tối đa 3 giây
-await Promise.all([loadAnimals(), loadKit(), loadDice()]).catch((e) => { banner("Không tải được hình trong game, hãy tải lại trang"); throw e; });
+await Promise.all([loadAnimals(), loadKit()]).catch((e) => { banner("Không tải được hình trong game, hãy tải lại trang"); throw e; });
 plantStage();
 $("#chars").append(...ANIMALS.map(([, n], i) => el("button", { type: "button", onclick: () => { myChar = i; myPng = null; pick(true); } }, facePic(i), n)),
   el("button", { type: "button", title: "Ảnh PNG thành mô hình 3D. Đẹp nhất với nền trong suốt hoặc nền một màu.", onclick: () => $("#file").click() }, el("span", { className: "plus", textContent: "+" }), "Ảnh PNG"));

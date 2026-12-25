@@ -1,3 +1,0 @@
-Eddex Dice Set (c) 2024 by eddex, https://eddex.itch.io/low-poly-3d-dice-set-game-assets
-Licensed under CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/
-Used here: D6-Marble.glb, unchanged, saved as dice-marble.glb.

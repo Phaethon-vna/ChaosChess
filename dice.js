@@ -1,6 +1,5 @@
 // Xúc xắc và khay đổ. Mỗi người chơi chọn một bộ; tới lượt ai thì khay hiện bộ của người đó.
 import * as THREE from "three";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
 const PI = Math.PI, SIDE = 1.1;
@@ -8,7 +7,7 @@ export const ROLL = 0.9; // giây từ lúc ném tới lúc dừng; nhân vật 
 /** [tên, màu thân, màu nút, màu nút của mặt 1, thêm cho vật liệu, vân]. Thêm bộ mới thì tăng DICE trong server.py. */
 export const DICE = [
   ["Ngà voi", "#fff6e4", "#4a3a31", "#d8433b", { roughness: 0.45 }],
-  ["Cẩm thạch", "#d9d6d0", "#a8701a", "#a8701a", {}, "marble"], // mô hình của eddex, xem kit/License-dice.txt
+  ["Cẩm thạch", "#efedea", "#96610f", "#96610f", { roughness: 0.22 }, "marble"],
   ["Hồng ngọc", "#c01733", "#ffe6a6", "#ffe6a6", { roughness: 0.18, emissive: "#5a0010", emissiveIntensity: 0.5 }, "gem"],
   ["Lục bảo", "#0e8a58", "#fff0b8", "#fff0b8", { roughness: 0.18, emissive: "#00331c", emissiveIntensity: 0.5 }, "gem"],
   ["Đêm sao", "#1b2050", "#9fe0ff", "#ffe27a", { roughness: 0.3, emissive: "#101a5a", emissiveIntensity: 0.6 }, "stars"],
@@ -17,9 +16,8 @@ export const DICE = [
   ["Kẹo dâu", "#ff9ec4", "#ffffff", "#ffffff", { roughness: 0.35, emissive: "#ff5a96", emissiveIntensity: 0.12 }, "swirl"],
 ];
 const PIPS = { 1: [[64, 64]], 2: [[34, 34], [94, 94]], 3: [[32, 32], [64, 64], [96, 96]], 4: [[36, 36], [36, 92], [92, 36], [92, 92]], 5: [[34, 34], [34, 94], [64, 64], [94, 34], [94, 94]], 6: [[36, 30], [36, 64], [36, 98], [92, 30], [92, 64], [92, 98]] };
-// xoay thế nào thì mặt số đó ngửa lên; con cẩm thạch đánh số khác và chữ số phải xoay thêm cho đứng
+// xoay thế nào thì mặt số đó ngửa lên
 const UP = { 1: [0, 0, PI / 2], 2: [0, 0, 0], 3: [-PI / 2, 0, 0], 4: [PI / 2, 0, 0], 5: [PI, 0, 0], 6: [0, 0, -PI / 2] };
-const STONE = { 1: [2, 3], 2: [1, 2], 3: [4, 0], 4: [3, 1], 5: [6, 1], 6: [5, 1] };
 
 function paint(c, style, n) {
   const [, body, pip, one, , grain] = DICE[style];
@@ -28,11 +26,12 @@ function paint(c, style, n) {
   if (grain === "gem") { c.fillStyle = "#ffffff26"; c.beginPath(); c.moveTo(0, 0); c.lineTo(128, 0); c.lineTo(0, 128); c.fill(); c.fillStyle = "#00000022"; c.beginPath(); c.moveTo(128, 128); c.lineTo(128, 40); c.lineTo(40, 128); c.fill(); }
   if (grain === "stars") for (let i = 0; i < 34; i++) { c.fillStyle = i % 5 ? "#ffffffb0" : "#c9a8ff"; c.beginPath(); c.arc((i * 47 + n * 31) % 128, (i * 83 + n * 17) % 128, i % 7 ? 0.9 : 1.8, 0, 7); c.fill(); }
   if (grain === "swirl") { c.strokeStyle = "#ffd0e2"; c.lineWidth = 13; for (let i = -1; i < 5; i++) { c.beginPath(); c.moveTo(i * 38, 0); c.lineTo(i * 38 + 60, 128); c.stroke(); } }
-  if (grain === "marble") { // chỉ dùng cho hình nhỏ trên nút
-    c.strokeStyle = "#8f8b8655"; c.lineWidth = 4;
-    for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(0, i * 40); c.bezierCurveTo(50, i * 40 + 40, 70, i * 40 - 40, 128, i * 40 + 20); c.stroke(); }
-    c.fillStyle = pip; c.font = "bold 104px Georgia, serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(n, 64, 72);
-    return;
+  if (grain === "marble") { // mây xám mờ, rồi mạch đá mảnh, một mạch vàng
+    const vein = (y, dip, w, color) => { c.strokeStyle = color; c.lineWidth = w; c.beginPath(); c.moveTo(-6, y); c.bezierCurveTo(34, y + dip, 58, y - dip * 0.6, 84, y + dip * 0.7); c.lineTo(134, y + dip * 1.5); c.stroke(); };
+    const s = n * 23;
+    for (let i = 0; i < 3; i++) vein((s + i * 47) % 128 - 20, 30, 20, "#b9b6b338");
+    for (let i = 0; i < 4; i++) vein((s * 2 + i * 37) % 140 - 24, 22 + i * 7, 1.6, "#77737488");
+    vein((s * 3) % 90, 34, 2, "#c9973a");
   }
   for (const [x, y] of PIPS[n]) { // nút lõm: viền trên tối, viền dưới sáng
     const r = n === 1 ? 19 : 12.5;
@@ -50,18 +49,8 @@ const urls = {};
 /** Ảnh phẳng một mặt xúc xắc, để đặt trong nút và bảng. */
 export const faceUrl = (style, n) => (urls[`${style}${n}`] ??= canvas(style, n).toDataURL());
 
-let stone = null;
-export async function loadDice() {
-  stone = (await new GLTFLoader().loadAsync("kit/dice-marble.glb")).scene.getObjectByProperty("isMesh", true);
-  stone.geometry.userData.shared = true;
-}
 export function buildDie(style) {
-  const [, , , , extra, grain] = DICE[style];
-  if (grain === "marble") {
-    const die = new THREE.Mesh(stone.geometry, stone.material.clone());
-    die.scale.setScalar(SIDE / 2); // mẫu gốc dài 2 mỗi cạnh
-    return die;
-  }
+  const extra = DICE[style][4];
   const faces = [1, 6, 2, 5, 3, 4].map((n) => {
     const map = new THREE.CanvasTexture(canvas(style, n));
     map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
@@ -71,9 +60,8 @@ export function buildDie(style) {
 }
 const _q = new THREE.Quaternion(), _t = new THREE.Quaternion(), _e = new THREE.Euler(), Y = new THREE.Vector3(0, 1, 0);
 /** Tư thế để mặt n ngửa lên, xoay thêm yaw quanh trục đứng. */
-export function setFace(die, style, n, yaw = 0) {
-  const [slot, turn] = DICE[style][5] === "marble" ? STONE[n] : [n, 0];
-  die.quaternion.setFromAxisAngle(Y, turn * PI / 2 + yaw).multiply(_t.setFromEuler(_e.set(...UP[slot])));
+export function setFace(die, n, yaw = 0) {
+  die.quaternion.setFromAxisAngle(Y, yaw).multiply(_t.setFromEuler(_e.set(...UP[n])));
 }
 
 /** Khay gỗ lót nỉ, vành mang màu người tới lượt. */
@@ -124,7 +112,7 @@ export class Tray {
     if (style === this.style) return;
     this.style = style;
     this.born = now; // bộ mới nảy lên thay bộ cũ
-    for (const d of this.dice) { d.removeFromParent(); if (!d.geometry.userData.shared) d.geometry.dispose(); for (const m of [d.material].flat()) { if (!d.geometry.userData.shared) m.map.dispose(); m.dispose(); } }
+    for (const d of this.dice) { d.removeFromParent(); d.geometry.dispose(); for (const m of d.material) { m.map.dispose(); m.dispose(); } }
     this.dice = [0, 1].map(() => { const d = buildDie(style); this.group.add(d); return d; });
   }
   /** start: lúc ném; values: hai mặt; shaking: đang giữ để lắc; invite: nhún mời bấm. */
@@ -133,14 +121,13 @@ export class Tray {
     const pop = Math.min(1, (now - (this.born ?? -9)) / 0.25);
     this.dice.forEach((d, k) => {
       const side = k * 2 - 1, luck = Math.sin(start * 91 + k * 37), rest = 0.82 * side, z = luck * 0.22;
-      const unit = d.geometry.userData.shared ? SIDE / 2 : 1;
-      d.scale.setScalar(unit * (0.6 + 0.4 * pop));
+      d.scale.setScalar(0.6 + 0.4 * pop);
       if (shaking) {
         d.rotation.set(now * 19 + k * 2, now * 23, now * 16);
         d.position.set(rest * 0.8 + Math.sin(now * 31 + k) * 0.12, 1.5 + Math.sin(now * 35 + k * 2) * 0.25, Math.cos(now * 27 + k) * 0.12);
         return;
       }
-      setFace(d, this.style, values[k], luck * 0.3);
+      setFace(d, values[k], luck * 0.3);
       if (t < 1) { // bay từ mép khay vào, nảy thấp dần rồi nằm đúng mặt số
         const slow = (1 - t) ** 2, hop = Math.abs(Math.cos(t * PI * 2.5)) * (1 - t) ** 1.4;
         d.position.set(rest + slow * 1.5, SIDE / 2 - 0.045 + hop * 2.7, z + slow * (1.2 + k * 0.6));

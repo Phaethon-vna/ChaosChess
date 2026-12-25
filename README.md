@@ -29,7 +29,7 @@ Bàn cờ tỷ phú 3D cho 1–4 người (thiếu người thì thêm máy chơ
 - **Hồ sơ:** nhập tên và mật mã (4–64 ký tự) rồi bấm **Tạo hồ sơ**; lần sau trình duyệt tự nhớ. Hồ sơ giữ nhân vật, bộ xúc xắc, danh hiệu và số ván, số lần thắng bạn bè, thắng máy, nhất mini game, mật lệnh đã xong. Không muốn thì bấm **Chơi khách**.
 - **Ảnh đại diện và khung:** đăng nhập xong, bấm vào ảnh trong hồ sơ để chọn ảnh khác; trình duyệt tự cắt vuông và thu còn 160 x 160 rồi mới gửi. Ai vào phòng cũng thấy ảnh. Mỗi danh hiệu có một khung riêng, bấm khung đã mở để đeo.
 - Hồ sơ nằm trong `ho-so.json` trên máy chủ phòng, không lên GitHub, mật mã chỉ lưu bản băm. Trang chạy bằng `http` nên đường truyền không mã hóa: đặt mật mã riêng, đừng dùng lại mật khẩu thật. Quên mật mã thì chủ phòng tắt máy chủ, chạy `python hoso.py` để đặt lại, rồi mở lại.
-- **Xúc xắc:** tám bộ để chọn ở màn chọn nhân vật; tới lượt ai thì khay hiện bộ của người đó. Bộ cẩm thạch là [Low Poly 3D Dice Set](https://eddex.itch.io/low-poly-3d-dice-set-game-assets) của eddex, giấy phép [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), giữ nguyên bản.
+- **Xúc xắc:** tám bộ để chọn ở màn chọn nhân vật; tới lượt ai thì khay hiện bộ của người đó.
 
 ## Điều khiển
 Cần internet để tải three.js và font. Điều khiển: WASD/mũi tên để chạy, Space để nhảy hoặc lao, Shift để lao trong các game có địa hình. Enter để bấm nút chính (đổ xúc xắc, mua, sẵn sàng); cũng có thể giữ chuột vào xúc xắc để lắc rồi thả ra. Nút ⚙ (phím O) mở Cài đặt: âm lượng, toàn màn hình, giới hạn khung hình, đồ họa nhẹ máy và đổi phím. Lăn chuột để phóng to, thu nhỏ bàn cờ.
