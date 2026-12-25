@@ -6,7 +6,7 @@ Bản ngắn gọn để đọc trước khi chơi. Trong game, bấm nút **?**
 
 Có 2 cách thắng:
 
-1. **Giàu nhất khi hết vòng.** Tài sản gồm tiền mặt, giá trị đất và nhà, gia đình (vợ chồng, con), trừ đi nợ. Chủ phòng chọn ván dài từ 10 tới 100 vòng.
+1. **Giàu nhất khi hết vòng.** Tài sản gồm tiền mặt, giá trị đất và nhà, gia đình (vợ chồng, con), trừ đi nợ. Chủ phòng chọn ván dài từ 30 tới 100 vòng.
 2. **Là người cuối cùng chưa phá sản.**
 
 ### Chơi một mình
@@ -19,7 +19,7 @@ Có 2 cách thắng:
 
 | Luật | Các mức | Mặc định |
 |---|---|---|
-| Số vòng | 10, 20, 30, 40, 50, 60, 70, 80, 100, không giới hạn | Ba đảo 20, Trung Cổ không giới hạn |
+| Số vòng | 30, 40, 50, 60, 70, 80, 100, không giới hạn | Ba đảo 30, Trung Cổ không giới hạn |
 | Vốn đầu ván | $1000, $1500, $2000, $3000, $4000, $5000, $7000, $10000 | $3000 |
 | Mỗi lượt | 10, 15, 25, 40, 60, 90 giây để đổ xúc xắc; lúc mua đất, ra giá, chọn nghề thì dài ngắn theo cùng tỉ lệ | 25 giây |
 | Mini game | không có, mỗi vòng, hoặc 2, 3, 4, 5 vòng một lần | Ba đảo mỗi vòng, Trung Cổ 3 vòng |
@@ -192,6 +192,7 @@ Ván nào kết thúc mà còn từ hai người cũng có lễ trao danh hiệu
 
 - Bàn có 3 đảo nối nhau bằng cáp treo ($100) và cầu trượt ($50). Đất ở đảo càng cao càng đắt.
 - **Giá đất lên xuống sau mỗi vòng** như cổ phiếu, từ 40% tới 250% giá gốc. Trên ô có mũi tên ▲ là vừa tăng, ▼ là vừa giảm. Tiền thuê và giá mua đều theo giá hiện tại.
+- **Xây từ xa:** tới lượt, trước khi đổ xúc xắc, bấm **Xây nhà** (phím B) để xây một căn ở bất kỳ ô nào của mình, tối đa tới căn thứ 2. Giá gấp đôi so với đứng đúng ô đó mới nâng cấp. Căn thứ 3 thì phải dừng ở đó.
 - Có đủ một bộ màu thì tiền thuê bộ đó tăng gấp đôi. Mỗi căn nhà cũng làm tiền thuê tăng mạnh.
 - Tiền thuê tăng dần theo ván, tới vòng cuối gấp 3 lần đầu ván.
 - Người nghèo hơn chủ đất được giảm tiền thuê, giảm nhiều nhất một nửa.
@@ -218,9 +219,9 @@ Cả bàn chơi một mini game (bàn Trung Cổ thì ba vòng một lần). K�
 
 **Kéo giàu nghèo lại gần nhau:**
 - **Quỹ chung:** người giàu vượt xa mức trung bình góp tiền, chia cho những người còn lại.
-- **Thuế người giàu:** đầu mỗi vòng, người giàu nhất nộp 5% tiền mặt cho người nghèo nhất.
-- **Vặt lông đại gia:** người nghèo nhất nhận một món đồ. Mini game cuối vòng mà họ xếp trên người giàu nhất thì ẵm 10% tiền mặt của người đó. Đủ 4 người thì người giàu thứ ba cũng được vặt người giàu thứ hai, mức 5%.
-- **Ván từ 30 vòng:** hai luật trên chỉ tính trên phần tiền mặt chênh lệch giữa hai người, không tính cả ví.
+- **Thuế người giàu:** đầu mỗi vòng, người giàu nhất nộp cho người nghèo nhất 5% phần tiền mặt chênh lệch giữa hai người.
+- **Vặt lông đại gia:** người nghèo nhất nhận một món đồ. Mini game cuối vòng mà họ xếp trên người giàu nhất thì ẵm 10% phần tiền mặt chênh lệch. Đủ 4 người thì người giàu thứ ba cũng được vặt người giàu thứ hai, mức 5%.
+- **Bàn Trung Cổ:** hai luật trên tính trên cả ví của người giàu.
 
 Sau đó có một **chuyện bất ngờ cho cả vòng**, như bão, động đất, sốt đất, vịt khổng lồ hay UFO. Bảng kinh tế ở góc màn hình cho biết giá đất đang lên hay xuống, và ai đang giữ bao nhiêu phần tài sản.
 
@@ -294,7 +295,11 @@ Theo thống kê từ hàng trăm ván chơi thử:
 | C | Tạm ẩn thẻ để nhìn bàn |
 | V | Đổi góc nhìn: gần, cả đảo, cả bàn |
 | L | Nhật ký (năm việc mới nhất luôn hiện ở góc trái) |
-| T | Chat nhanh |
+| B | Xây nhà |
+| T | Mở khung chat để gõ chữ, thả emoji hoặc vào kênh nói |
+| Alt + số | Ném emoji ngay |
+| N | Bật, tắt mic khi đang trong kênh nói |
+| G | Giữ để nói, khi chọn cách nói này trong khung chat |
 | P | Tạm dừng (chủ phòng) |
 | H | Luật chơi |
 | WASD, Space, Shift | Chạy, nhảy và lao trong mini game |

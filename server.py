@@ -11,10 +11,12 @@ import re
 import secrets
 import socket
 import time
+from collections import deque
 from pathlib import Path
 from urllib.parse import quote, unquote
 
 import anhquoc
+import chungchi
 import hoso
 from game import GENTLE, ITEMS, MEDALS, RULES, Game
 from castlegames import CASTLE_GAMES
@@ -22,26 +24,31 @@ from minigames import MINIGAMES
 
 HERE = Path(__file__).parent
 MIME = {".png": "image/png", ".glb": "model/gltf-binary", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".opus": "audio/ogg", ".m4a": "audio/mp4", ".wav": "audio/wav", ".flac": "audio/flac"}
-FILES = {"/": ("index.html", "text/html"), **{f"/{js}.js": (f"{js}.js", "text/javascript") for js in ("client", "props", "chars", "sound", "dice", "frames", "boo", "stickers")},
+FILES = {"/": ("index.html", "text/html"), **{f"/{js}.js": (f"{js}.js", "text/javascript") for js in ("client", "props", "chars", "sound", "dice", "frames", "boo", "stickers", "voice")},
          **{"/" + p.relative_to(HERE).as_posix(): (p.relative_to(HERE), MIME[p.suffix])
             for d in ("pets", "kit", "music", "bangboo") for p in (HERE / d).rglob("*.*") if p.suffix in MIME}}
 NHAC = {"board": HERE / "nhac" / "ban-co", "castle": HERE / "nhac" / "trung-co", "mini": HERE / "nhac" / "mini-game", "theme": HERE / "nhac" / "chu-de"}  # nhạc chủ phòng tự thả vào cho cả phòng nghe; git bỏ qua thư mục này
 TUNE = HERE / "nhac" / "soundcloud.txt"  # link SoundCloud chủ phòng dán lần cuối
 PORT = int(os.environ.get("PORT", 8000))
+SAFE = PORT + 443  # cổng https, cho ai muốn dùng micro: trình duyệt không cho trang http thu tiếng
 MAX_MSG, MAX_PLAYERS, CHARS = 64_000, 4, len(list((HERE / "pets").glob("*.glb")))
 COLORS, SKINS, HATS, GEARS, DICE = 6, 4, 18, 11, 8  # số màu đội và số bộ xúc xắc trong client.js; số kiểu lông, mũ, đồ đeo trong chars.js
 SAYS, SAY_GAP = 20, 1.2  # số emoji và câu nhanh trong stickers.js; số giây tối thiểu giữa hai lần gửi của một người
+TEXT_MAX, TEXT_GAP = 160, 0.5  # chat gõ chữ: số ký tự nhiều nhất, số giây tối thiểu giữa hai câu
 
 BOTS = ["Merlin", "Robin Hood", "Morgan", "Arthur"]  # tên máy chơi
 
 # shortcut: một server = một phòng, thêm mã phòng khi cần nhiều nhóm chơi cùng lúc
 game = Game()
 conns = set()
+talk = deque(maxlen=60)  # các câu chat gần nhất, để ai vào sau hay tải lại trang vẫn đọc được; phòng trống thì xóa
+safe = False  # cổng https có đang mở không
 
 
 class Conn:
     def __init__(self, reader, writer):
         self.reader, self.writer, self.player, self.user = reader, writer, None, ""  # user: khóa hồ sơ đã đăng nhập
+        self.board = None  # bàn cờ đã gửi cho máy này lần gần nhất
         peer, here = writer.get_extra_info("peername"), writer.get_extra_info("sockname")
         self.home = bool(peer and here) and peer[0] == here[0]  # mở trang ngay trên máy chạy máy chủ
 
@@ -129,10 +136,12 @@ def avatar_msg():
 
 def send_state():
     state = {"t": "state", **game.public()}
+    board = json.dumps(state["tiles"])  # bàn cờ chiếm bốn phần năm gói tin mà cả ván hầu như không đổi: chỉ gửi khi khác lần trước
     state["host"] = next((i for i, p in enumerate(game.players) if p["on"] and not p.get("bot")), 0)
     for c in list(conns):
         you = game.players.index(c.player) if c.player in game.players else -1
-        c.send({**state, "you": you, "mines": [i for i, o in game.mines.items() if o == you], "quest": game.secret(you)})  # mìn và mật lệnh chỉ chủ thấy
+        same, c.board = getattr(c, "board", None) == board, board
+        c.send({**state, "tiles": None if same else state["tiles"], "you": you, "mines": [i for i, o in game.mines.items() if o == you], "quest": game.secret(you)})  # mìn và mật lệnh chỉ chủ thấy
 
 
 def num(v):
@@ -143,9 +152,9 @@ def attach(conn, p):
     if p["conn"] and p["conn"] is not conn:
         p["conn"].player = None
         p["conn"].writer.close()
-    p.update(conn=conn, on=True, input=[0.0, 0.0, False, False])
+    p.update(conn=conn, on=True, voice=None, input=[0.0, 0.0, False, False])
     conn.player, conn.user = p, p.get("user", "")
-    conn.send({"t": "joined", "token": p["token"]})
+    conn.send({"t": "joined", "token": p["token"], "talk": list(talk)})
     broadcast(avatar_msg())
     game.dirty = True
 
@@ -162,6 +171,22 @@ def free_color(want, me=None):
 
 def clean_name(m, n):
     return " ".join(str(m.get("name", "")).encode("utf8", "ignore").decode().split())[:14] or f"Người chơi {n}"
+
+
+def clean_text(v):
+    """Câu chat đã gọt sạch: một dòng, bỏ ký tự điều khiển và ký tự đảo chiều chữ."""
+    text = v.encode("utf8", "ignore").decode() if isinstance(v, str) else ""
+    return " ".join(re.sub("[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]", " ", text).split())[:TEXT_MAX]
+
+
+def speak(p, gap, **what):
+    """Gửi một câu hoặc một emoji của p cho cả phòng, nói dồn dập quá thì bỏ."""
+    now = time.monotonic()
+    if now - p.get("said", -gap) < gap:
+        return
+    p["said"] = now
+    talk.append({"t": "say", "i": game.players.index(p), "name": p["name"], "color": p["color"], **what})
+    broadcast(talk[-1])
 
 
 def looks(m, me=None, user=""):
@@ -286,11 +311,25 @@ def handle(conn, m):
     mine = game.phase in ("roll", "buy", "fork") and game.cur is p
     if t == "pause" and host and game.phase not in ("lobby", "over"):
         return game.pause()
-    if t == "say":  # chat nhanh: chỉ gửi mã có sẵn nên không ai gõ được nội dung tùy ý
-        k, now = m.get("k"), time.monotonic()
-        if type(k) is int and 0 <= k < SAYS and now - p.get("said", -SAY_GAP) >= SAY_GAP:
-            p["said"] = now
-            broadcast({"t": "say", "i": game.players.index(p), "k": k})
+    if t == "say":  # k: mã emoji hoặc câu có sẵn; text: câu tự gõ
+        k, text = m.get("k"), clean_text(m.get("text"))
+        if type(k) is int and 0 <= k < SAYS:
+            speak(p, SAY_GAP, k=k)
+        elif text:
+            speak(p, TEXT_GAP, text=text)
+        return
+    if t == "voice":  # vào hoặc rời kênh nói: mic đang nói, mute tắt mic, ear chỉ nghe. Mã mới thì các máy nối lại từ đầu
+        mode, was = m.get("mode"), p.get("voice")
+        if mode in ("mic", "mute", "ear"):
+            p["voice"] = [was[0] if was and "ear" not in (mode, was[1]) else secrets.token_hex(4), mode]
+        else:
+            p["voice"] = None
+        game.dirty = True
+        return
+    if t == "rtc":  # tiếng nói đi thẳng giữa hai máy, ở đây chỉ chuyển giùm lời mời kết nối
+        to = next((q for q in game.players if q.get("voice") and q["voice"][0] == m.get("to")), None)
+        if to and to is not p and to["conn"] and p.get("voice") and isinstance(m.get("d"), dict):
+            to["conn"].send({"t": "rtc", "from": p["voice"][0], "d": m["d"]})
         return
     if t == "tune" and host:
         url = soundcloud(m.get("url"))
@@ -399,7 +438,7 @@ async def client(reader, writer):
             ips = lan_ips()
             conn.send({"t": "hello", "items": [ITEMS, {k: (name, text or ITEMS[k][1], ITEMS[k][2]) for k, (name, text) in anhquoc.ITEMS.items()}], "minis": [[[c.id, c.name] for c in pool] for pool in (MINIGAMES, CASTLE_GAMES)],
                        "medals": [[k, *v] for k, v in MEDALS.items()], "tags": {**hoso.TAGS, hoso.TITLES[-1][0]: None}, "songs": {kind: [quote(path) for path in songs(kind)] for kind in NHAC}, "tune": tune(),
-                       "url": f"http://{ips[0]}:{PORT}", "wifi": f"http://{ips[1]}:{PORT}" if conn.home and ips[1:] else None})  # wifi: Radmin không có trên điện thoại nên điện thoại vào bằng mạng nhà
+                       "safe": SAFE if safe else None, "url": f"http://{ips[0]}:{PORT}", "wifi": f"http://{ips[1]}:{PORT}" if conn.home and ips[1:] else None})  # wifi: Radmin không có trên điện thoại nên điện thoại vào bằng mạng nhà
             conn.send(avatar_msg())
             game.dirty = True
             async for m in conn.messages():
@@ -424,7 +463,7 @@ async def client(reader, writer):
         conns.discard(conn)
         p = conn.player
         if p and p["conn"] is conn:
-            p.update(on=False, conn=None, input=[0.0, 0.0, False, False])
+            p.update(on=False, conn=None, voice=None, input=[0.0, 0.0, False, False])
             if game.phase == "lobby" and p in game.players:
                 game.players.remove(p)
                 if all(q.get("bot") for q in game.players):  # không để máy ngồi một mình giữ phòng
@@ -450,6 +489,8 @@ async def loop():
         elif game.phase != "lobby" and now - empty_since > 120:
             game.reset()
         score()
+        if not game.players:
+            talk.clear()
         if game.dirty:
             game.dirty = False
             send_state()
@@ -475,10 +516,16 @@ def lan_ips():
 
 
 async def main():
+    global safe
     for folder in NHAC.values():
         folder.mkdir(parents=True, exist_ok=True)
     hoso.backup()
     server = await asyncio.start_server(client, "0.0.0.0", PORT)
+    try:
+        await asyncio.start_server(client, "0.0.0.0", SAFE, ssl=chungchi.context())
+        safe = True
+    except OSError as e:  # cổng bị chiếm hoặc không ghi được file khóa: vẫn chơi bình thường, chỉ thiếu micro cho máy khác
+        print(f"Không mở được cổng https {SAFE} nên bạn bè chưa dùng được micro: {e}")
     print(f"Máy này:          http://localhost:{PORT}\nBạn bè cùng mạng: {' hoặc '.join(f'http://{ip}:{PORT}' for ip in lan_ips())}\nCtrl+C để tắt.", flush=True)
     async with server:
         await loop()

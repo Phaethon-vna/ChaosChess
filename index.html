@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>Chaos Chess</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
@@ -21,14 +21,14 @@ canvas#view { position: fixed; inset: 0; }
 h1, h2, p { margin: 0; }
 h1 { font-size: 34px; line-height: 1.05; font-weight: 800; }
 h2 { font-size: 26px; line-height: 1.1; font-weight: 800; }
-.panel { background: var(--paper); border-radius: 26px; padding: 18px 20px; border: 4px solid #fff; box-shadow: 0 6px 0 #5b463626; }
+.panel { background: linear-gradient(#fffdf7, var(--paper) 40%, #fbecd2); border-radius: 26px; padding: 18px 20px; border: 4px solid #fff; box-shadow: 0 5px 0 #5b463633, 0 14px 34px #2a1f4a3d; }
 button, input, select { font: inherit; color: inherit; }
 a, select, input:not([readonly]) { cursor: var(--nut), pointer; }
 button { white-space: nowrap; border: 0; border-radius: 18px; padding: 10px 18px; font-weight: 700; background: var(--line); cursor: var(--nut), pointer; }
 button { box-shadow: 0 3px 0 #5b463633; touch-action: manipulation; user-select: none; transition: translate .09s, filter .09s; }
 @media (hover: hover) { button:not(:disabled, [aria-disabled=true]):hover { filter: brightness(1.07); translate: 0 -1px; } }
 button:not(:disabled, [aria-disabled=true]):is(:active, .down) { translate: 0 3px; box-shadow: none !important; filter: brightness(.92); transition: none; } /* lún xuống ngay, nhả ra mới nảy từ từ */
-button.main { background: var(--accent); color: #fff; font-size: 19px; box-shadow: 0 4px 0 #b8431f; }
+button.main { background: linear-gradient(#f47a4e, var(--accent) 55%); color: #fff; font-size: 19px; box-shadow: inset 0 2px 0 #ffffff59, 0 4px 0 #b8431f; }
 button:disabled { opacity: .5; cursor: var(--tro), default; }
 :focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
 input[type=text], select { width: 100%; border: 2px solid var(--line); border-radius: 12px; padding: 8px 12px; background: #fff; }
@@ -101,14 +101,14 @@ input[type=text], select { width: 100%; border: 2px solid var(--line); border-ra
 #rolled.pair { background: #ffe9a8; }
 #looks .go .main { flex: 1; }
 .pic { width: 1.5em; height: 1.5em; object-fit: contain; vertical-align: -.42em; }
-#join:not([hidden]) ~ :is(#rolled, #chatBtn, #chat, .say, #twistNow, #flip, #ticker, #econ, #recent, #players, #deeds, #top, #bag, #card, #visit, #action, #count, #log, #pause) { display: none !important; } /* ván đang chơi dở thì không đè lên màn vào phòng */
+#join:not([hidden]) ~ :is(#rolled, #chatBtn, #mics, #chat, .say, #twistNow, #flip, #ticker, #econ, #recent, #players, #deeds, #top, #bag, #card, #visit, #action, #count, #log, #pause) { display: none !important; } /* ván đang chơi dở thì không đè lên màn vào phòng */
 .hint { font-size: 14px; color: #7d6756; font-weight: 500; }
 #error:empty { display: none; }
 #error { color: #b3261e; font-weight: 700; }
 
 #players { position: fixed; left: 12px; top: 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; width: 226px; }
 @media (min-width: 801px) { #players:has(.goals) { width: 282px; } } /* có mốc gia đình, bộ màu và tên bạn đời thì cần rộng hơn */
-.pl { display: flex; align-items: center; gap: 8px; background: var(--paper); border-radius: 30px; padding: 4px 16px 4px 4px; border: 3px solid #fff; box-shadow: 0 4px 0 #5b463626; line-height: 1.2; }
+.pl { display: flex; align-items: center; gap: 8px; background: linear-gradient(90deg, color-mix(in srgb, var(--c, #fff) 20%, var(--paper)), var(--paper) 55%); border-radius: 30px; padding: 4px 16px 4px 4px; border: 3px solid #fff; box-shadow: 0 4px 0 #5b463626, 0 8px 20px #2a1f4a33; line-height: 1.2; transition: translate .25s, box-shadow .25s; }
 .info { flex: 1; min-width: 0; }
 .face { flex: none; display: inline-grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--c); border: 3px solid #fff; overflow: hidden; }
 .face img { width: 112%; height: 112%; object-fit: contain; }
@@ -116,7 +116,7 @@ input[type=text], select { width: 100%; border: 2px solid var(--line); border-ra
 .face.framed { position: relative; overflow: visible; border-color: var(--c); }
 .face.framed img:not(.frame) { width: 100%; height: 100%; border-radius: 50%; }
 .face .frame { position: absolute; left: 50%; top: 50%; width: calc(167% + 10px); height: calc(167% + 10px); max-width: none; transform: translate(-50%, -50%); pointer-events: none; }
-.pl.turn { border-color: var(--c); translate: 10px 0; }
+.pl.turn { border-color: var(--c); translate: 10px 0; box-shadow: 0 4px 0 #5b463633, 0 0 0 3px #fff, 0 0 20px 4px var(--c); }
 .pl.off { opacity: .6; }
 .pl b { display: flex; align-items: center; gap: 3px; min-width: 0; }
 .pl b > :not(.nm), .pl .money { flex: none; }
@@ -135,16 +135,54 @@ input[type=text], select { width: 100%; border: 2px solid var(--line); border-ra
 .owe.late { background: #b3261e; color: #fff; border-radius: 8px; padding: 0 7px; justify-self: start; }
 .pl .hint .pic { width: 23px; height: 23px; margin: -4px 0 -4px 1px; }
 
-#chatBtn { position: fixed; left: 12px; bottom: 150px; width: 56px; height: 56px; padding: 2px; border-radius: 50%; background: var(--paper); border: 3px solid #fff; z-index: 6; }
+.ico { display: inline-grid; place-items: center; width: 1.35em; height: 1.35em; flex: none; vertical-align: -.3em; }
+.ico svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.round { display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border-radius: 50%; flex: none; }
+#mics { position: fixed; left: 76px; bottom: 150px; display: flex; gap: 8px; z-index: 6; }
+#chatBtn { position: fixed; left: 12px; bottom: 150px; }
+#chatBtn, #mics button { width: 56px; height: 56px; padding: 2px; border-radius: 50%; background: var(--paper); border: 3px solid #fff; z-index: 6; }
 #chatBtn img { display: block; width: 100%; height: 100%; }
+#chatBtn i { position: absolute; right: -5px; top: -5px; min-width: 23px; padding: 0 6px; border-radius: 12px; background: var(--accent); color: #fff; font: 800 14px/23px "Baloo 2", sans-serif; } #chatBtn i:empty { display: none; }
 #chatBtn.wait { opacity: .5; }
-#chat { position: fixed; left: 76px; bottom: 150px; width: 336px; max-width: calc(100vw - 24px); padding: 10px; display: grid; gap: 8px; z-index: 6; }
-#chat .faces { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
-#chat .faces button { position: relative; padding: 3px; border-radius: 15px; background: #fff; box-shadow: 0 2px 0 #5b463626; }
+#mics button { font-size: 13px; line-height: 1.05; } #mics #micBtn { display: grid; place-items: center; font-size: 20px; }
+[aria-label="Giữ để nói"] { touch-action: none; } [aria-label="Giữ để nói"]:active { background: #2ba84a !important; color: #fff; }
+#mics #micBtn.mic, .round.mic { background: #2ba84a; color: #fff; } #mics #micBtn.mute, .round.mute { background: #ffd9d2; color: #b3261e; }
+body:has(#chat:not([hidden])) #mics { display: none; }
+#chat .voice .rounds { display: flex; } #chat .voice .rounds button { flex: 1; padding: 5px 8px; font-size: 14.5px; } #chat .voice > [aria-label="Giữ để nói"] { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 9px; font-size: 15px; }
+#chat { position: fixed; left: 76px; bottom: 150px; width: 348px; max-width: calc(100vw - 24px); height: clamp(290px, 100vh - 470px, 480px); padding: 0; display: flex; flex-direction: column; overflow: hidden; z-index: 6; }
+#chat .head { display: flex; align-items: center; padding: 8px 8px 0 16px; font-size: 18px; } #chat .head b { flex: 1; font-weight: 800; }
+#chat .head .round { width: 30px; height: 30px; background: none; box-shadow: none; font-size: 15px; }
+#chat .voice { padding: 6px 12px 8px; border-bottom: 2px solid var(--line); display: grid; gap: 5px; }
+#chat .voice .row { display: flex; align-items: center; gap: 8px; } #chat .voice .who { flex: 1; display: flex; gap: 7px; } #chat .voice .row > .who:empty { display: none; }
+#chat .voice .face { position: relative; width: 38px; height: 38px; overflow: visible; transition: box-shadow .12s; } #chat .voice .face > img { border-radius: 50%; }
+#chat .voice .face .ico { position: absolute; right: -6px; bottom: -5px; width: 19px; height: 19px; padding: 2px; border-radius: 50%; background: #fff; color: var(--ink); }
+#chat .talk { flex: 1; display: flex; align-items: center; justify-content: center; gap: 7px; padding: 7px 12px; background: #dff3dc; color: #1d6b32; }
+#chat .more { justify-self: start; padding: 0 4px; background: none; box-shadow: none; font-size: 13.5px; text-decoration: underline; }
+#chat:has(.move) :is(ol, form, .faces, .lines) { display: none; } #chat:has(.move) { height: auto; }
+#chat .move { display: grid; gap: 8px; font-size: 13.5px; line-height: 1.35; } #chat .move .btns { display: flex; gap: 8px; } #chat .move button { padding: 6px 12px; font-size: 15px; }
+#chat ol { flex: 1; min-height: 0; margin: 0; padding: 8px 12px; list-style: none; overflow-y: auto; overscroll-behavior: contain; user-select: text; scrollbar-width: thin; scrollbar-color: #dcc7a6 transparent; }
+#chat ol:empty::before { content: "Chưa ai nói gì. Mở lời trước đi!"; display: grid; place-items: center; height: 100%; color: #8a7462; font-size: 14.5px; }
+#chat li { display: flex; gap: 8px; margin-top: 8px; font-size: 15px; line-height: 1.3; } #chat li:first-child { margin-top: 0; }
+#chat li .face { width: 32px; height: 32px; border-width: 2px; }
+#chat li .face .frame, #chat .voice .face .frame { display: none; }
+#chat li > div { min-width: 0; display: grid; justify-items: start; gap: 2px; }
+#chat li b { font-size: 13px; line-height: 1.1; }
+#chat li span:not(.face) { padding: 5px 12px; border-radius: 4px 15px 15px; background: #fff; border: 2px solid var(--line); overflow-wrap: anywhere; }
+#chat li.mine span:not(.face) { background: #ffeccd; border-color: #ffd592; }
+#chat li > div > img { width: 62px; height: 62px; }
+#chat li.more { margin-top: 3px; } #chat li.more .face { visibility: hidden; height: 0; } #chat li.more b { display: none; } #chat li.more span:not(.face) { border-radius: 15px; }
+#chat .faces, #chat .lines { display: none; padding: 0 12px; }
+#chat.tray { height: auto; max-height: calc(100dvh - 90px); } #chat.tray ol { flex: 0 1 130px; } #chat.tray ol:empty { display: none; }
+@media (max-height: 500px) { #chat.tray :is(.voice, .head, .lines) { display: none !important; } }
+.btns:has(> .site) { display: grid; grid-template-columns: 1fr 1fr; max-height: 46dvh; overflow-y: auto; } .btns > .site { text-align: left; } .btns:has(> .site) > button:last-child { grid-column: 1 / -1; justify-self: center; }
+#chat.tray .faces { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; padding-top: 8px; border-top: 2px solid var(--line); }
+#chat.tray .lines { display: flex; flex-wrap: wrap; gap: 5px; padding-top: 7px; }
+#chat .faces button { padding: 2px; border-radius: 13px; background: #fff; box-shadow: 0 2px 0 #5b463626; }
 #chat .faces img { display: block; width: 100%; aspect-ratio: 1; }
-#chat .faces kbd { position: absolute; right: 2px; bottom: 0; padding: 0 4px; border-radius: 6px; background: #ffffffd0; font: 700 11px/1.3 "Baloo 2", sans-serif; }
-#chat .lines { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
-#chat .lines button { padding: 6px 4px; font-size: 14px; border-radius: 13px; }
+#chat .lines button { flex: 1 0 auto; padding: 3px 9px; font-size: 13.5px; border-radius: 11px; }
+#chat form { display: flex; gap: 6px; padding: 9px 10px 10px; } #chat form input { min-width: 0; border-radius: 19px; padding: 5px 14px; } #chat form .round { font-size: 17px; }
+.talking, #chat .voice .face.talking { box-shadow: 0 0 0 4px #2ba84a, 0 0 14px #2ba84a; }
+.pl b > .ico { width: 17px; height: 17px; opacity: .8; }
 .say { position: fixed; z-index: 5; display: grid; place-items: center; min-width: 60px; height: 60px; padding: 4px; border-radius: 22px; background: #fff; border: 3px solid var(--c); font-weight: 800; pointer-events: none; animation: say 2.6s cubic-bezier(.3, 1.6, .5, 1) forwards; }
 .say.line { height: auto; padding: 5px 13px; white-space: nowrap; }
 .say img { width: 62px; height: 62px; margin: -6px; }
@@ -174,17 +212,30 @@ input[type=text], select { width: 100%; border: 2px solid var(--line); border-ra
 #menu { position: fixed; right: 12px; top: 12px; padding: 4px 5px 4px 16px; border-radius: 24px; font-weight: 700; display: flex; flex-wrap: wrap; justify-content: flex-end; max-width: 268px; align-items: center; gap: 4px 8px; }
 #menu button { padding: 3px 10px; border-radius: 16px; min-width: 34px; }
 #helpBtn { margin-right: -4px; font-weight: 800; }
-#setup { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(460px, 94vw); max-height: 92vh; overflow: auto; z-index: 11; display: grid; gap: 10px; box-shadow: 0 0 0 100vmax #5b463655; }
-#setup .body { display: grid; gap: 7px; min-width: 0; grid-template-columns: minmax(0, 1fr); }
-#setup h3 { margin: 6px 0 0; font-size: 17px; padding: 0 10px; border-radius: 10px; background: #ffe3a6; justify-self: start; }
-.opt { display: flex; align-items: center; gap: 10px; min-height: 38px; }
-.opt > span { flex: 1; font-weight: 700; }
-.opt input { flex: 1.2; min-width: 0; accent-color: var(--accent); }
-.opt output { width: 32px; text-align: right; font-variant-numeric: tabular-nums; }
-.opt select, .opt button { width: auto; padding: 6px 14px; }
-.binds { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 6px; }
-.binds button { display: flex; justify-content: space-between; align-items: center; padding: 5px 6px 5px 12px; font-size: 14px; }
-.binds kbd { font: 800 14px "Baloo 2", sans-serif; min-width: 34px; padding: 3px 8px; text-align: center; background: #fff; border-radius: 9px; }
+#setup { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, 94vw); height: min(610px, 92dvh); padding: 16px 0 0; overflow: hidden; z-index: 11; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 0 0 100vmax #3d2f4a99; }
+#setup > h2 { padding: 0 22px; }
+#setup nav { display: flex; gap: 4px; margin: 0 20px; padding: 4px; border-radius: 20px; background: var(--line); }
+#setup nav button { flex: 1; padding: 7px 8px; border-radius: 16px; background: none; box-shadow: none; } #setup nav button[aria-selected=true] { background: #fff; box-shadow: 0 2px 0 #5b463633; }
+#setup .body { flex: 1; min-height: 0; overflow-y: auto; padding: 2px 20px 14px; display: grid; gap: 12px; align-content: start; grid-template-columns: minmax(0, 1fr); scrollbar-width: thin; scrollbar-color: #dcc7a6 transparent; }
+#setup section { padding: 9px 14px 7px; border-radius: 20px; background: #fff; border: 2px solid var(--line); }
+#setup h3 { margin: 0 0 2px; font-size: 14px; font-weight: 800; color: #a0552f; }
+#setup .foot { display: flex; justify-content: space-between; gap: 10px; padding: 11px 20px 14px; border-top: 2px solid var(--line); } #setup .foot .main { min-width: 150px; }
+.opt { display: flex; align-items: center; gap: 10px; min-height: 42px; }
+.opt + .opt { border-top: 1px solid var(--line); }
+.opt > span { flex: 1; font-weight: 700; line-height: 1.2; } .opt small { display: block; font-size: 12.5px; font-weight: 500; color: #7d6756; }
+.opt input { flex: 1.3; min-width: 0; } .opt select, .opt > button { width: auto; padding: 6px 14px; } .opt .rounds button { padding: 5px 14px; }
+.opt output { width: 32px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+input[type=range] { appearance: none; height: 26px; margin: 0; background: none; --v: 50%; }
+input[type=range]::-webkit-slider-runnable-track { height: 9px; border-radius: 5px; background: linear-gradient(90deg, var(--accent) var(--v), var(--line) var(--v)); }
+input[type=range]::-webkit-slider-thumb { appearance: none; width: 24px; height: 24px; margin-top: -7.5px; border-radius: 50%; background: #fff; border: 5px solid var(--accent); box-shadow: 0 2px 4px #5b463650; }
+input[type=range]::-moz-range-track { height: 9px; border-radius: 5px; background: linear-gradient(90deg, var(--accent) var(--v), var(--line) var(--v)); }
+input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 5px solid var(--accent); }
+.opt > .switch { position: relative; width: 54px; height: 31px; padding: 0; border-radius: 16px; background: #d9c8b0; box-shadow: inset 0 2px 3px #5b463633; }
+.switch::after { content: ""; position: absolute; left: 4px; top: 4px; width: 23px; height: 23px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px #5b463660; transition: translate .15s; }
+.opt > .switch[aria-checked=true] { background: #2ba84a; } .switch[aria-checked=true]::after { translate: 23px 0; }
+.binds { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 6px; padding: 4px 0 6px; }
+.binds button { display: flex; justify-content: space-between; align-items: center; padding: 5px 6px 5px 12px; font-size: 14.5px; background: #fdf3e1; }
+.binds kbd { font: 800 14px "Baloo 2", sans-serif; min-width: 34px; padding: 3px 8px; text-align: center; background: #fff; border: 2px solid var(--line); border-radius: 9px; }
 .binds .wait { background: #ffb938; }
 #cloud { position: fixed; right: 12px; bottom: 6px; width: 210px; height: 20px; border: 0; border-radius: 8px; background: var(--paper); z-index: 3; }
 #fps { position: fixed; left: 50%; bottom: 4px; transform: translateX(-50%); font-size: 12px; padding: 0 8px; border-radius: 8px; background: #ffffffb0; pointer-events: none; z-index: 12; }
@@ -455,7 +506,7 @@ body.prizing::after { content: ""; position: fixed; inset: 0; z-index: 3; backgr
 @media (max-width: 800px), (max-height: 500px) {
   #card { left: 50%; top: 0; bottom: 0; height: max-content; max-height: calc(100dvh - 16px); margin: auto 0 auto -145px; overflow: hidden auto; }
   body.prizing #card { scale: 1; }
-  body:has(#card:not([hidden])) :is(#rolled, #chatBtn), body[data-phase=jobs] #chatBtn { display: none; }
+  body:has(#card:not([hidden])) :is(#rolled, #chatBtn, #mics), body[data-phase=jobs] :is(#chatBtn, #mics) { display: none; }
   #gate { max-height: calc(100dvh - 16px); overflow-x: hidden; }
   .pl .goals { flex-wrap: wrap; } .pl .goals .lord { white-space: nowrap; font-size: 12px; padding: 0 5px; }
   #hats, #gears { flex-wrap: nowrap; }
@@ -482,7 +533,8 @@ body.prizing::after { content: ""; position: fixed; inset: 0; z-index: 3; backgr
   body #bag.remind::before { font-size: 14px; left: 48px; }
   #chat, body:is([data-phase=lobby], [data-phase=over]) #chat { left: 56px; top: 6px; bottom: auto; max-height: calc(100dvh - 12px); overflow-y: auto; }
   #chatBtn { left: 6px; bottom: 66px; width: 42px; height: 42px; }
-  body.nobag #chatBtn { bottom: 10px; }
+  #mics { left: 54px; bottom: 66px; } #mics button { width: 42px; height: 42px; font-size: 10px; }
+  body.nobag :is(#chatBtn, #mics) { bottom: 10px; }
   #ticker { display: none; }
   #action { bottom: 6px; padding: 8px 12px; gap: 6px; max-width: 48vw; max-height: calc(100dvh - 12px); overflow-y: auto; }
   #action.lobby { width: min(720px, 94vw); max-height: 62dvh; gap: 8px; padding: 8px 12px 10px; }
@@ -491,6 +543,7 @@ body.prizing::after { content: ""; position: fixed; inset: 0; z-index: 3; backgr
   #looks .swatches { flex: 1 0 calc(100% - 56px); }
   #action.over { right: 6px; width: 52vw; max-height: calc(100dvh - 12px); max-width: none; }
   body[data-phase=lobby] #chatBtn { left: auto; right: 6px; top: 48px; bottom: auto; }
+  body[data-phase=lobby] #mics { left: auto; right: 54px; top: 48px; bottom: auto; }
   .heroes img { width: 48px; height: 48px; }
   /* thẻ nằm ngang: hình bên trái, chữ bên phải */
   #card { width: 460px; margin-left: -230px; min-height: 236px; padding: 10px 14px 12px 172px; gap: 5px; align-content: center; background: linear-gradient(90deg, var(--c) 0 158px, var(--paper) 158px); }
@@ -546,6 +599,7 @@ body.prizing::after { content: ""; position: fixed; inset: 0; z-index: 3; backgr
   body .slot .pic { width: 42px; height: 42px; }
   body .slot .tip { bottom: 58px; }
   #chatBtn { left: auto; right: 12px; bottom: calc(var(--bar, 90px) + 24px); width: 50px; height: 50px; }
+  #mics { left: auto; right: 12px; bottom: calc(var(--bar, 90px) + 82px); flex-direction: column-reverse; } #mics button { width: 50px; height: 50px; font-size: 12px; }
   #chat { left: 12px; bottom: calc(var(--bar, 90px) + 84px); }
   body.nobag #econ { bottom: calc(var(--bar, 90px) + 24px); }
   #econ { top: auto; right: auto; left: 12px; bottom: calc(var(--bar, 90px) + 116px); width: 176px; padding: 5px 9px; } #econ svg { height: 26px; }
@@ -553,6 +607,7 @@ body.prizing::after { content: ""; position: fixed; inset: 0; z-index: 3; backgr
   body #twistNow { top: 280px; font-size: 32px; padding: 3px 20px 6px; max-width: 94vw; }
   #flip { gap: 6px; } #flip div { padding: 5px 10px 5px 6px; font-size: 15px; gap: 6px; } #flip kbd { min-width: 34px; height: 34px; font-size: 18px; } #flip b { font-size: 24px; }
   body:is([data-phase=lobby], [data-phase=over], [data-phase=intro], [data-phase=jobs]) #chatBtn { top: 70px; bottom: auto; }
+  body:is([data-phase=lobby], [data-phase=over], [data-phase=intro], [data-phase=jobs]) #mics { top: 70px; right: 70px; bottom: auto; flex-direction: row-reverse; }
   body:is([data-phase=lobby], [data-phase=over], [data-phase=intro], [data-phase=jobs]) #chat { top: 130px; bottom: auto; }
   .seats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #action.lobby { max-height: 62vh; overflow-x: hidden; gap: 9px; padding: 10px 12px 14px; }
@@ -721,13 +776,14 @@ td:last-child { text-align: right; }
   <p><b>Thuế nhập cảnh</b> Đi ngang đất người khác thì đóng 10% tiền thuê. Có bao nhiêu đóng bấy nhiêu, không ai vỡ nợ vì thuế này.</p>
   <p><b>Trả thuê hay đòi mua</b> (bàn Ba đảo) Dừng ở đất người khác thì chọn: trả tiền thuê, hoặc đòi mua cả đất lẫn nhà. Giá sàn gấp đôi giá trị đất, gấp ba nếu đất nằm trong bộ đã đủ màu, và ít nhất gấp rưỡi tiền thuê. Chủ đất cộng thêm 0–100%, rồi cả bàn đấu giá công khai, ai trả cao nhất thì lấy, tiền về tay chủ cũ. Không ai mua thì chủ giữ đất, nộp 1/4 phần đã cộng thêm vào rương, và ô đó được yên 2 vòng. Người đòi mua mà không mua được thì vẫn trả thuê.</p>
   <p><b>Hỏi mua mảnh cuối</b> Đang có 2 trong 3 ô của một bộ màu mà ô còn lại có chủ thì tới lượt mình được hỏi mua ô đó, không cần dừng ở đấy. Giá ít nhất gấp 8 lần giá trị đất. Chủ đất bán hoặc giữ, giữ thì không mất gì. Bị từ chối thì chờ 5 vòng mới được hỏi tiếp. Mỗi người chỉ mua được một lần trong ván.</p>
-  <p><b>Đủ 3 ô cùng màu</b> Tiền thuê gấp đôi. Về lại đất mình thì nâng cấp được.</p>
+  <p><b>Đủ 3 ô cùng màu</b> Tiền thuê gấp đôi.</p>
+  <p><b>Xây nhà</b> (bàn Ba đảo) Tới lượt, trước khi đổ xúc xắc, bấm <b>Xây nhà</b> (B) để xây một căn ở bất kỳ ô nào của mình, tối đa tới căn thứ 2. Về đúng ô đó thì nâng cấp rẻ bằng nửa và lên được căn thứ 3.</p>
   <p><b>Tài sản</b> Vạch màu dưới tên là đất đang có, viền vàng là đủ bộ. Rê chuột hoặc chạm vào tên để xem từng bộ màu: tên thành phố, ô nào còn trống, ô nào ai đang giữ. Trên bàn, ô đã có sáng vòng màu, ô còn thiếu trong bộ sáng vòng trắng. Rê vào một ô đất cũng thấy cả bộ của ô đó.</p>
   <p><b>Chạm mặt</b> Đi ngang hoặc dừng gần người khác là dễ có chuyện: cá cược, đền tiền, đổi đồ, hoặc chỉ ôm nhau.</p>
   <p><b>Đất sinh tiền</b> Mỗi vòng mỗi ô đất tự mang về 1/4 giá đất, mỗi căn nhà thêm 1/4 nữa.</p>
   <p><b>Quỹ chung</b> Cuối vòng, ai giàu vượt xa mức trung bình thì góp một phần tiền mặt, chia đều cho những người còn lại.</p>
-  <p><b>Thuế người giàu</b> Đầu mỗi vòng, người giàu nhất tự động nộp 5% tiền mặt cho người nghèo nhất. Ván từ 30 vòng thì chỉ tính trên phần tiền mặt hơn người đó.</p>
-  <p><b>Vặt lông đại gia</b> Cuối vòng, người nghèo nhất nhận một món đồ. Mini game ngay sau đó, họ xếp hạng cao hơn người giàu nhất thì ẵm 10% tiền mặt của người đó; bằng hoặc thấp hơn thì vặt hụt. Bàn đủ 4 người thì người giàu thứ ba cũng được vặt người giàu thứ hai, mức 5%. Ván từ 30 vòng thì chỉ tính trên phần tiền mặt chênh lệch.</p>
+  <p><b>Thuế người giàu</b> Đầu mỗi vòng, người giàu nhất tự động nộp cho người nghèo nhất 5% phần tiền mặt chênh lệch giữa hai người. Bàn Trung Cổ thì tính trên cả ví.</p>
+  <p><b>Vặt lông đại gia</b> Cuối vòng, người nghèo nhất nhận một món đồ. Mini game ngay sau đó, họ xếp hạng cao hơn người giàu nhất thì ẵm 10% phần tiền mặt chênh lệch; bằng hoặc thấp hơn thì vặt hụt. Bàn đủ 4 người thì người giàu thứ ba cũng được vặt người giàu thứ hai, mức 5%. Bàn Trung Cổ thì tính trên cả ví.</p>
   <p><b>Bán tháo</b> Không đủ tiền trả mà còn đất thì phải bán tháo trước. Cả bàn đấu giá trọn gói, giá khởi điểm 150% giá trị đất, tiền về người bán. Không ai mua thì ngân hàng lấy từng ô với 30% giá trị, tới khi đủ trả.</p>
   <p><b>Vỡ nợ</b> Bán tháo rồi vẫn thiếu thì được cứu trợ $1000, trả lại bằng nút Trả nợ. Trả từng ít cũng được. Cứ 4 vòng chưa trả hết thì nợ tăng thêm $200, quá 1/3 ván thì phải bán tháo đất để trả, vẫn thiếu thì phá sản.</p>
   <p><b>Phá sản</b> Do nợ quá lâu, hoặc vỡ nợ trong 1/3 cuối ván. Nghỉ 2 vòng rồi được hồi sinh với $1000 tiền nợ, mỗi người một lần. Trong lúc đó chỉ xem mini game chứ không chơi.</p>
@@ -737,7 +793,7 @@ td:last-child { text-align: right; }
   <p><b>Tình huống</b> Đầu mỗi vòng có một chuyện bất ngờ xảy ra với cả bàn: bão, động đất, truy nã, đi lùi... Thỉnh thoảng là chuyện riêng của một đảo, chỉ ai đang đứng ở đó mới dính.</p>
   <p><b>Mini game</b> Sau mỗi vòng (bàn Trung Cổ thì ba vòng một lần, với hai mươi ba trò riêng, chơi hết lượt mới lặp lại), càng về cuối càng khó. Hộp bí ẩn mở ra có thể hên hoặc xui. Ba màn Tận thế, Bò tót và Bão trên băng có vòng lửa khép lại cuối trận, đứng ngoài là cháy. Đa số trận có một biến tấu như Say xỉn, Gió lùa hay Mưa bom. Nhất được thưởng, đi trước và khỏi trả tiền thuê ở lượt đó; giữa ván thưởng gấp rưỡi, cuối ván gấp đôi. Bét bị khóa túi đồ tới mini game sau.</p>
   <p><b>Phím</b> Enter: nút chính, cũng để qua thẻ nhanh. Các phím khác xem và đổi trong Cài đặt ⚙&#xFE0E;.</p>
-  <p><b>Chat nhanh</b> Phím T hoặc nút mặt cười, rồi bấm số để thả emoji chọc nhau. Không muốn thấy thì tắt trong Cài đặt.</p>
+  <p><b>Trò chuyện</b> Phím T hoặc nút mặt cười mở khung chat: gõ chữ, thả emoji, vào kênh nói. Trong kênh nói chọn luôn mở mic hoặc giữ phím G để nói; N bật tắt mic. Alt với số ném emoji ngay. Không muốn thấy thì tắt trong Cài đặt.</p>
   <p><b>Nhạc cả phòng</b> Chủ phòng dán link SoundCloud trong Cài đặt ⚙&#xFE0E;, cả phòng cùng nghe suốt ván, kể cả trong mini game.</p>
   <p><b>Nhạc của bạn</b> Vào Cài đặt ⚙&#xFE0E;, mục Nhạc của tôi, chọn file nhạc trên máy bạn cho bàn cờ và cho mini game. Mỗi người nghe nhạc của mình.</p>
   <p><b>Rớt mạng</b> Mở lại trang và nhập đúng tên cũ là chơi tiếp.</p>
@@ -747,7 +803,7 @@ td:last-child { text-align: right; }
 <div id="profile" class="panel" role="dialog" aria-label="Hồ sơ người chơi" hidden><div class="body"></div><button class="main" type="button">Đóng</button></div>
 <div id="orders" class="panel" role="dialog" aria-label="Mật lệnh và tố giác" hidden></div>
 <div id="burn"></div>
-<div id="setup" class="panel" role="dialog" aria-label="Cài đặt" hidden><h2>Cài đặt</h2><div class="body"></div><button class="main" type="button">Xong</button></div>
+<div id="setup" class="panel" role="dialog" aria-label="Cài đặt" hidden><h2>Cài đặt</h2><nav role="tablist" aria-label="Nhóm cài đặt"></nav><div class="body"></div><div class="foot"><button class="reset" type="button">Về mặc định</button><button class="main" type="button">Xong</button></div></div>
 <div id="fps" hidden></div>
 <div id="log" class="panel" hidden><b>Nhật ký</b><ol></ol></div>
 <div id="recent" role="log" aria-label="Vừa xong" hidden><ol></ol></div>
@@ -756,8 +812,9 @@ td:last-child { text-align: right; }
 <div id="bag" hidden></div>
 <div id="card" aria-live="polite" hidden></div>
 <div id="visit" aria-live="polite" hidden></div>
-<button id="chatBtn" data-key="chat" type="button" aria-label="Chat nhanh" aria-expanded="false" hidden></button>
-<div id="chat" class="panel" role="group" aria-label="Chat nhanh" hidden></div>
+<button id="chatBtn" data-key="chat" type="button" aria-label="Trò chuyện" aria-expanded="false" hidden></button>
+<div id="mics" hidden><button id="micBtn" type="button"></button></div>
+<div id="chat" class="panel" role="group" aria-label="Trò chuyện" hidden></div>
 <div id="deeds" class="panel" hidden></div>
 <div id="tip" hidden></div>
 <div id="action" class="panel" hidden></div>
