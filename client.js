@@ -4374,7 +4374,7 @@ function renderMe() {
 /** Hàng Bangboo trong hồ sơ: con đã mở thì bấm để dùng ở cả hai bàn, bấm lần nữa thì thôi. */
 function booRow() {
   if (!me.boos.length) return "";
-  const note = el("p", { className: "hint" }, myBoo ? `${BOOS[myBoo].name}, mô hình của ` : "Bangboo: bấm để dùng thay nhân vật.", myBoo ? el("a", { href: BOOS[myBoo].url, target: "_blank", rel: "noopener", textContent: BOOS[myBoo].by }) : "", myBoo ? " (CC BY 4.0)" : "");
+  const note = el("p", { className: "hint" }, myBoo ? `${BOOS[myBoo].name}, mô hình của ` : "Bangboo: bấm để dùng thay nhân vật.", myBoo ? el("a", { href: BOOS[myBoo].url, target: "_blank", rel: "noopener", textContent: BOOS[myBoo].by }) : "", myBoo && !BOOS[myBoo].own ? " (CC BY 4.0)" : "");
   return el("div", { className: "boos" }, el("div", { role: "group", ariaLabel: "Bangboo" }, ...me.boos.map(([id, need, got]) => {
     const how = got ? BOOS[id].name : `${BOOS[id].name}: đã chơi ${me.stats.games}/${need} ván`;
     return el("button", { type: "button", title: how, ariaLabel: how, ariaPressed: id === myBoo, ariaDisabled: !got, onclick: () => { if (!got) return void (note.textContent = how); myBoo = id === myBoo ? null : id; pick(true); } }, got && booOf({ boo: id }) ? booPic(id) : got ? "…" : "?");

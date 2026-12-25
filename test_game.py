@@ -2661,10 +2661,10 @@ def test_accounts():
     g.phase = "lobby"
     hoso.BOO_AT = hoso.FILE.parent  # Bangboo: chỉ con có file và đã chơi đủ ván mới dùng được, ở cả hai bàn
     hoso.book["an"]["games"] = 10
-    for k in ("eous", "maid", "gloom"):
+    for k in ("eous", "shark", "maid", "gloom"):
         (hoso.BOO_AT / f"{k}.glb").write_bytes(b"")
-    assert hoso.card("an")["boos"] == [["gloom", 10, True], ["maid", 40, False]] and ["eous", None, True] in hoso.card("sau")["boos"]
-    for k, got in (("gloom", "gloom"), ("maid", None), ("eous", None), ("mafia", None), ("../x", None), (["maid"], None), (None, None)):
+    assert hoso.card("an")["boos"] == [["gloom", 10, True], ["maid", 40, False]] and hoso.card("sau")["boos"][:2] == [["eous", None, True], ["shark", None, True]]
+    for k, got in (("gloom", "gloom"), ("maid", None), ("eous", None), ("shark", None), ("mafia", None), ("../x", None), (["maid"], None), (None, None)):
         say(b, "look", boo=k)
         assert b.player["boo"] == got == g.public()["players"][0]["boo"] == hoso.book["an"]["look"]["boo"]
     assert hoso.boo("sau", "eous") == "eous" and hoso.boo("sau", "gloom") is None  # chủ máy có Eous, con khác vẫn phải chơi đủ ván

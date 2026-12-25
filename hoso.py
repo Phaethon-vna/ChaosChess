@@ -24,7 +24,7 @@ STATS = "games", "wins", "solo", "minis", "orders"  # số ván; thắng bạn b
 TITLES = [("Dân thường", "games", 0), ("Khách quen", "games", 5), ("Lão làng", "games", 25), ("Hiệp sĩ", "wins", 1), ("Bá tước", "wins", 5),
           ("Vua một cõi", "wins", 15), ("Khắc tinh của máy", "solo", 3), ("Trùm mini game", "minis", 25), ("Tai mắt hoàng gia", "orders", 10),
           ("Proxy huyền thoại", "admin", 1)]  # cái cuối chỉ của chủ máy, xem crown
-BOO = {"eous": None, "gloom": 10, "eggman": 20, "lucky": 30, "maid": 40, "mafia": 50}  # hình Bangboo và số ván phải chơi để mở, None là riêng chủ máy và người khác không thấy trong hàng chọn; tên, tác giả trong boo.js
+BOO = {"eous": None, "shark": None, "gloom": 10, "eggman": 20, "lucky": 30, "maid": 40, "mafia": 50}  # hình Bangboo và số ván phải chơi để mở, None là riêng chủ máy và người khác không thấy trong hàng chọn; tên, tác giả trong boo.js
 BOO_AT = Path(__file__).parent / "bangboo"  # mô hình tải riêng, git bỏ qua; thiếu con nào thì con đó không hiện
 MOTTO = 60  # độ dài câu châm ngôn
 PHOTO = re.compile(r"data:image/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}")
