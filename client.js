@@ -4330,7 +4330,6 @@ function turnGate(on) {
   joining = on;
   $("#gatename").textContent = $("#gatego").textContent = on ? "Đăng ký" : "Đăng nhập";
   $("#gatewhy").textContent = on ? "Tạo hồ sơ mới để giữ nhân vật, bộ xúc xắc, danh hiệu và số trận thắng." : "Vào lại hồ sơ của bạn.";
-  $("#gatehint").textContent = on ? "Đặt mật mã riêng cho game này, từ 4 ký tự, đừng dùng lại mật khẩu thật. Hồ sơ nằm trên máy chủ phòng." : "Quên mật mã thì nhờ chủ phòng đặt lại.";
   $("#swap").textContent = on ? "Đã có hồ sơ? Đăng nhập" : "Chưa có hồ sơ? Đăng ký";
   $("#word").autocomplete = on ? "new-password" : "current-password";
   $("#denied").textContent = "";
@@ -4601,11 +4600,12 @@ function drawSettings() {
     ...[0, 30, 60, 75, 120, 144, 165, 240].map((n) => el("option", { value: n, textContent: n ? `${n} hình/giây` : "Theo màn hình", selected: n === settings.fps })));
   const host = entered && S && S.host === S.you, play = () => link.value.trim() && send({ t: "tune", url: link.value });
   const link = el("input", { type: "text", value: tune, placeholder: "https://soundcloud.com/…", ariaLabel: "Link SoundCloud", onkeydown: (e) => e.key === "Enter" && play() });
+  const tip = (text) => (text ? el("p", { className: "hint", textContent: text }) : ""); // chỉ báo lỗi hoặc việc phải làm ngay, không giảng giải
   $("#setup .body").replaceChildren(
     el("h3", { textContent: "Âm thanh" }), slider("master", "Âm lượng chung"), slider("music", "Nhạc nền"), slider("sfx", "Hiệu ứng"), slider("ambient", "Tiếng môi trường"), toggle("Tắt tiếng", settings.mute, settings.mute ? "Đang tắt" : "Đang bật", toggleMute),
-    el("h3", { textContent: "Nhạc SoundCloud của phòng" }), el("p", { className: "hint", textContent: tuneNote || (tune ? "Cả phòng đang nghe playlist này." : "Dán link playlist hoặc bài hát trên soundcloud.com, cả phòng cùng nghe.") + (host ? "" : " Vào phòng rồi, chủ phòng mới đổi được.") }),
+    el("h3", { textContent: "Nhạc SoundCloud của phòng" }), tip(tuneNote || (host ? "" : "Chủ phòng chọn cho cả phòng.")),
     host ? row("Link", link, el("button", { type: "button", textContent: "Phát", onclick: play }), ...(tune ? [el("button", { type: "button", textContent: "Bỏ", ariaLabel: "Bỏ nhạc SoundCloud", onclick: () => send({ t: "tune", url: "" }) })] : [])) : "",
-    el("h3", { textContent: "Nhạc của tôi" }), el("p", { className: "hint", textContent: musicNote || "Chọn file nhạc có sẵn trên máy bạn. Chỉ máy này nghe, không gửi cho ai. Không chọn thì nghe nhạc chung của phòng." }),
+    el("h3", { textContent: "Nhạc của tôi" }), tip(musicNote),
     ...[["board", "Bàn cờ"], ["mini", "Mini game"]].map(([kind, label]) => {
       const n = own[kind].length;
       return row(label, el("button", { type: "button", textContent: n ? `${n} bài, chọn lại` : "Chọn file…", title: own[kind].map((f) => f.name).join("\n"), ariaLabel: `Chọn nhạc cho ${label}`, onclick: () => pickMusic(kind) }),
@@ -4613,7 +4613,7 @@ function drawSettings() {
     }),
     el("h3", { textContent: "Hình ảnh" }), toggle("Toàn màn hình", !!document.fullscreenElement, document.fullscreenElement ? "Thoát" : "Bật", toggleFull), row("Giới hạn khung hình", fps),
     toggle("Chat nhanh", settings.chat, settings.chat ? "Đang hiện" : "Đang ẩn", () => { flip("chat")(); if (S) renderHud(); }), toggle("Đồ họa", settings.light, settings.light ? "Nhẹ máy" : "Đẹp", flip("light")), toggle("Hiện số khung hình", settings.meter, settings.meter ? "Đang hiện" : "Đang ẩn", flip("meter")),
-    el("h3", { textContent: "Phím" }), el("p", { className: "hint", textContent: waiting ? `Bấm phím mới cho "${KEY_LABELS[waiting]}", Esc để thôi` : "Bấm vào ô rồi bấm phím mới. Trùng phím thì hai bên đổi cho nhau. Mũi tên luôn dùng để chạy, Enter luôn là nút chính." }),
+    el("h3", { textContent: "Phím" }), tip(waiting && `Bấm phím mới cho "${KEY_LABELS[waiting]}", Esc để thôi`),
     el("div", { className: "binds" }, ...Object.entries(KEY_LABELS).map(([id, label]) => el("button", { type: "button", className: waiting === id ? "wait" : "", onclick: () => { waiting = waiting === id ? null : id; drawSettings(); } }, label, el("kbd", { textContent: waiting === id ? "…" : keyName(settings.keys[id]) })))),
     el("button", { type: "button", textContent: "Về mặc định", onclick: () => { Object.assign(settings, DEFAULTS, { keys: { ...KEYS } }); waiting = null; changed(); } }));
 }
