@@ -43,6 +43,8 @@ conns = set()
 class Conn:
     def __init__(self, reader, writer):
         self.reader, self.writer, self.player, self.user = reader, writer, None, ""  # user: khóa hồ sơ đã đăng nhập
+        peer, here = writer.get_extra_info("peername"), writer.get_extra_info("sockname")
+        self.home = bool(peer and here) and peer[0] == here[0]  # mở trang ngay trên máy chạy máy chủ
 
     def send(self, obj):
         if self.writer.is_closing():
@@ -106,7 +108,8 @@ def broadcast(obj):
 
 def avatar_msg():
     return {"t": "avatars", "png": {p["av"]: p["png"] for p in game.players if p["png"]},
-            "photo": {p["av"]: data for p in game.players if (data := hoso.photo(p.get("user")))}}
+            "photo": {p["av"]: data for p in game.players if (data := hoso.photo(p.get("user")))},
+            "card": {p["av"]: hoso.show(p["user"]) for p in game.players if p.get("user")}}
 
 
 def send_state():
@@ -185,6 +188,8 @@ def account(conn, m):
         if bad:
             return conn.send({"t": "denied", "text": bad})
         conn.user, token = user, hoso.remember(user)
+    if conn.home:
+        hoso.claim(conn.user)
     conn.send({"t": "me", "me": hoso.card(conn.user), "token": token})
 
 
@@ -205,6 +210,7 @@ def score():
             new = hoso.add(p["user"], games=1, minis=p["wins"], orders=p["orders"], **{"solo" if solo else "wins": int(k == best)})
             if p["conn"]:
                 p["conn"].send({"t": "me", "me": hoso.card(p["user"]), "new": new})
+    broadcast(avatar_msg())
 
 
 def join(conn, m):
@@ -241,6 +247,9 @@ def handle(conn, m):
             p.update(hoso.badge(conn.user))
             game.dirty = True
         return conn.send({"t": "me", "me": hoso.card(conn.user)})
+    if t == "motto" and conn.user:
+        hoso.set_motto(conn.user, m.get("text"))
+        return broadcast(avatar_msg()) if p else None
     if t == "photo" and conn.user:
         if not hoso.set_photo(conn.user, m.get("data")):
             return conn.send({"t": "error", "text": "Ảnh này không dùng được"})

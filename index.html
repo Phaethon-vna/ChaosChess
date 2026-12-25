@@ -69,10 +69,10 @@ input[type=text], select { width: 100%; border: 2px solid var(--line); border-ra
 #me .who { flex: 1; min-width: 0; display: grid; justify-items: start; gap: 1px; }
 #me .who b { font-size: 21px; line-height: 1.1; white-space: nowrap; }
 #me .who button { padding: 2px 10px; font-size: 13px; box-shadow: none; }
-#me .shoot { position: relative; padding: 12px 14px 4px; background: none; box-shadow: none; display: grid; justify-items: center; gap: 9px; }
+#me .shoot { position: relative; padding: 20px 14px 0; background: none; box-shadow: none; display: grid; justify-items: center; gap: 13px; }
 #me .shoot .face { width: 66px; height: 66px; }
 #me .shoot > span:last-child { font-size: 13px; padding: 1px 9px; border-radius: 10px; background: var(--line); }
-.frames { width: 100%; display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 3px; }
+.frames { width: 100%; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; }
 #me .frames button { padding: 2px; border-radius: 12px; background: none; box-shadow: none; }
 .frames img { display: block; width: 116%; margin: -8%; }
 #me .frames button[aria-pressed=true] { background: #ffd48a; }
@@ -264,7 +264,20 @@ input[type=text], select { width: 100%; border: 2px solid var(--line); border-ra
 .seats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .seat { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 54px; padding: 4px 10px 4px 4px; border-radius: 28px; background: #fff; border: 3px solid var(--c, var(--line)); text-align: left; line-height: 1.15; }
 .seat b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.seat > div { min-width: 0; }
+.seat .peek { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0; border-radius: 24px; background: none; box-shadow: none; font: inherit; color: inherit; text-align: left; line-height: 1.15; }
+.seat .peek > span:last-child { min-width: 0; }
+.seat .peek:hover b { text-decoration: underline; }
+#profile { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(380px, 94vw); max-height: 94vh; overflow: auto; z-index: 9; display: grid; gap: 14px; justify-items: center; background: linear-gradient(var(--c) 96px, var(--paper) 96px); box-shadow: 0 0 0 100vmax #5b463655; }
+#profile .body { width: 100%; display: grid; gap: 8px; justify-items: center; text-align: center; padding-top: 20px; }
+#profile .face { width: 116px; height: 116px; border-width: 5px; margin-bottom: 18px; }
+#profile h2 { margin: 0; font-size: 27px; line-height: 1.1; }
+#profile .rankname { padding: 2px 14px; border-radius: 12px; background: #ffe7a6; color: #8a5600; font-weight: 800; }
+#profile q { font-style: italic; font-size: 17px; overflow-wrap: anywhere; }
+#profile input { width: 100%; text-align: center; font-style: italic; border: 2px dashed var(--line); border-radius: 12px; padding: 7px 10px; background: #fff; }
+#profile .tiles { width: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+#profile .tiles div { flex: 1 0 28%; padding: 6px 4px; border-radius: 14px; background: #fff; border: 2px solid var(--line); font-size: 13px; }
+#profile .tiles b { display: block; font-size: 22px; line-height: 1.1; }
+#profile .with { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 14px; } #profile .with img { width: 26px; border-radius: 6px; }
 .seat .hint { white-space: nowrap; }
 .seat .face { width: 42px; height: 42px; }
 .seat { position: relative; } .seat .hint { overflow: hidden; text-overflow: ellipsis; display: block; } .seat .kick { margin-left: auto; padding: 0; width: 28px; height: 28px; flex: none; border-radius: 50%; box-shadow: none; }
@@ -559,7 +572,7 @@ td:last-child { text-align: right; }
   <h2>Chơi thế nào?</h2>
   <p><b>Thắng</b> Giàu nhất khi hết vòng, hoặc là người duy nhất chưa phá sản.</p>
   <p><b>Chơi một mình</b> Ở phòng chờ, bấm <b>+ Thêm máy</b> vào ghế trống. Khi chỉ có bạn với máy, Enter qua luôn thẻ của máy.</p>
-  <p><b>Hồ sơ</b> Đăng nhập bằng tên và mật mã thì giữ được nhân vật, xúc xắc, danh hiệu và số lần thắng. Thắng máy và thắng bạn bè đếm riêng. Bấm vào ảnh trong hồ sơ để đổi ảnh đại diện. Mỗi danh hiệu mở được có một khung ảnh, cả bàn đều thấy.</p>
+  <p><b>Hồ sơ</b> Đăng nhập bằng tên và mật mã thì giữ được nhân vật, xúc xắc, danh hiệu và số lần thắng. Thắng máy và thắng bạn bè đếm riêng. Bấm vào ảnh trong hồ sơ để đổi ảnh đại diện. Mỗi danh hiệu mở được có một khung ảnh, cả bàn đều thấy. Ở phòng chờ, bấm vào ghế để xem hồ sơ của người đó; bấm ghế của mình để viết châm ngôn.</p>
   <p><b>Tùy chỉnh ván</b> Ở phòng chờ, chủ phòng bấm <b>Tùy chỉnh ván</b> để chọn số vòng, vốn đầu ván, thời gian mỗi lượt, bao nhiêu vòng một mini game; bàn Trung Cổ còn chọn được số bộ màu để thắng, có thời loạn hay không, có mật lệnh hay không. Các con số bên dưới là mức mặc định.</p>
   <p><b>Bàn Trung Cổ</b> Cờ tỷ phú quanh lâu đài: một vòng 52 ô, mười bộ màu, mỗi bộ 3 ô, không giới hạn vòng. Thắng khi làm được một trong hai việc. <b>Hai bộ màu</b>: vừa nắm đủ hai bộ là thắng luôn, không cần xây nhà. <b>Gia đình hạnh phúc</b>: cùng lúc đã kết hôn, có hai con, quán đang mở, có một khách sạn và $10000 tiền mặt. Số phần trăm dưới tên là tiến độ gia đình, đủ 100% là thắng. <b>Ô Số phận</b> rút bộ bài Cuộc đời: có lá đẩy tiến độ lên, có lá kéo xuống, có lá giành vợ chồng, con hay quán của người đang dẫn đầu, có lá để một đối thủ quyết số phận nhà bạn. Ai sắp thắng thì cả bàn được báo trước. Người duy nhất chưa phá sản cũng thắng.</p>
   <p><b>Chiếm đất ở Trung Cổ</b> Dừng ở đất người khác thì trả thuê, rồi đưa chủ thêm gấp đôi giá trị đất và nhà là lấy luôn, chủ không cản được. Bộ đã đủ màu thì không ai chiếm được. Ô vừa bị chiếm được yên 2 vòng.</p>
@@ -605,6 +618,7 @@ td:last-child { text-align: right; }
   <p><b>Rớt mạng</b> Mở lại trang và nhập đúng tên cũ là chơi tiếp.</p>
   <button class="main" type="button">Đã hiểu</button>
 </div>
+<div id="profile" class="panel" role="dialog" aria-label="Hồ sơ người chơi" hidden><div class="body"></div><button class="main" type="button">Đóng</button></div>
 <div id="orders" class="panel" role="dialog" aria-label="Mật lệnh và tố giác" hidden></div>
 <div id="burn"></div>
 <div id="setup" class="panel" role="dialog" aria-label="Cài đặt" hidden><h2>Cài đặt</h2><div class="body"></div><button class="main" type="button">Xong</button></div>

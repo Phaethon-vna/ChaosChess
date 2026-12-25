@@ -15,7 +15,9 @@ WORD = 4, 64  # độ dài mật mã
 TRIES, LOCK = 5, 60  # sai chừng này lần liền thì tên đó phải chờ chừng này giây
 STATS = "games", "wins", "solo", "minis", "orders"  # số ván; thắng bạn bè; thắng máy; nhất mini game; mật lệnh đã xong
 TITLES = [("Dân thường", "games", 0), ("Khách quen", "games", 5), ("Lão làng", "games", 25), ("Hiệp sĩ", "wins", 1), ("Bá tước", "wins", 5),
-          ("Vua một cõi", "wins", 15), ("Khắc tinh của máy", "solo", 3), ("Trùm mini game", "minis", 25), ("Tai mắt hoàng gia", "orders", 10)]
+          ("Vua một cõi", "wins", 15), ("Khắc tinh của máy", "solo", 3), ("Trùm mini game", "minis", 25), ("Tai mắt hoàng gia", "orders", 10),
+          ("Proxy huyền thoại", "admin", 1)]  # cái cuối chỉ của chủ máy, xem crown
+MOTTO = 60  # độ dài câu châm ngôn
 PHOTO = re.compile(r"data:image/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}")
 PHOTO_MAX = 30_000  # số ký tự; client đã thu ảnh còn 160 x 160
 fails = {}
@@ -116,7 +118,7 @@ def dress(key, look):
 
 
 def earned(key, k):
-    return book[key][TITLES[k][1]] >= TITLES[k][2]
+    return book[key].get(TITLES[k][1], 0) >= TITLES[k][2]
 
 
 def wear(key, k):
@@ -124,6 +126,21 @@ def wear(key, k):
     if type(k) is int and 0 <= k < len(TITLES) and earned(key, k):
         book[key]["title"] = k
         save()
+
+
+def crown(key):
+    """Trao danh hiệu chủ máy cho một hồ sơ, hồ sơ đang giữ thì mất. Cả máy chủ chỉ có một."""
+    for me in book.values():
+        if me.pop("admin", 0) and me["title"] == len(TITLES) - 1:
+            me["title"] = 0
+    book[key].update(admin=1, title=len(TITLES) - 1)
+    save()
+
+
+def claim(key):
+    """Hồ sơ đầu tiên đăng nhập ngay trên máy chạy máy chủ là chủ máy."""
+    if not any(me.get("admin") for me in book.values()):
+        crown(key)
 
 
 def title(key):
@@ -144,6 +161,17 @@ def set_photo(key, data):
     return True
 
 
+def set_motto(key, text):
+    if isinstance(text, str):
+        book[key]["motto"] = " ".join(text.encode("utf8", "ignore").decode().split())[:MOTTO]
+        save()
+
+
+def show(key):
+    """Phần ai cũng xem được khi bấm vào ghế ở phòng chờ."""
+    return {"motto": book[key].get("motto", ""), "stats": {k: book[key][k] for k in STATS}}
+
+
 def photo(key):
     return book[key].get("photo") if key else None
 
@@ -161,10 +189,15 @@ def card(key):
     """Phần gửi cho chính chủ, không kèm mật mã hay mã nhớ."""
     me = book[key]
     return {"name": me["name"], "look": me["look"], "photo": photo(key), "title": me["title"], "stats": {k: me[k] for k in STATS},
-            "titles": [[name, stat, need, earned(key, k)] for k, (name, stat, need) in enumerate(TITLES)]}
+            "titles": [[name, stat, need, earned(key, k)] for k, (name, stat, need) in enumerate(TITLES) if stat != "admin" or earned(key, k)]}
 
 
 if __name__ == "__main__":  # tắt máy chủ trước, vì máy chủ đang chạy giữ bản riêng trong bộ nhớ
     import getpass
-    who = input("Tên hồ sơ cần đặt lại mật mã: ").strip()
-    print("Xong." if reset(who, getpass.getpass("Mật mã mới (gõ không hiện chữ): ")) else f"Không được: chưa có hồ sơ tên này, hoặc mật mã không dài {WORD[0]}-{WORD[1]} ký tự.")
+    who = input("Tên hồ sơ: ").strip()
+    word = getpass.getpass("Mật mã mới (gõ không hiện chữ), bỏ trống nếu muốn trao khung chủ máy cho hồ sơ này: ")
+    if not word and who.casefold() in book:
+        crown(who.casefold())
+        print("Đã trao khung chủ máy.")
+    else:
+        print("Xong." if reset(who, word) else f"Không được: chưa có hồ sơ tên này, hoặc mật mã không dài {WORD[0]}-{WORD[1]} ký tự.")

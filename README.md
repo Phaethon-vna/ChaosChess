@@ -28,6 +28,8 @@ Bàn cờ tỷ phú 3D cho 1–4 người (thiếu người thì thêm máy chơ
 - **Máy chơi:** ở phòng chờ, chủ phòng bấm **+ Thêm máy** vào ghế trống, tối đa ba máy. Máy tự mua đất, xây nhà, đấu giá, dùng đồ và chơi mini game. Bạn bè vào lúc phòng đã đầy thì một máy nhường ghế. Khi chỉ có một người thật, bấm Enter để qua luôn thẻ của máy.
 - **Hồ sơ:** nhập tên và mật mã (4–64 ký tự) rồi bấm **Tạo hồ sơ**; lần sau trình duyệt tự nhớ. Hồ sơ giữ nhân vật, bộ xúc xắc, danh hiệu và số ván, số lần thắng bạn bè, thắng máy, nhất mini game, mật lệnh đã xong. Không muốn thì bấm **Chơi khách**.
 - **Ảnh đại diện và khung:** đăng nhập xong, bấm vào ảnh trong hồ sơ để chọn ảnh khác; trình duyệt tự cắt vuông và thu còn 160 x 160 rồi mới gửi. Ai vào phòng cũng thấy ảnh. Mỗi danh hiệu có một khung riêng, bấm khung đã mở để đeo.
+- **Thẻ hồ sơ:** ở phòng chờ, bấm vào ghế của ai thì xem ảnh, danh hiệu, châm ngôn và thành tích của người đó. Bấm ghế của mình để viết châm ngôn (tối đa 60 ký tự).
+- **Khung chủ máy:** hồ sơ đầu tiên đăng nhập ngay trên máy đang chạy máy chủ được danh hiệu và khung riêng, cả máy chủ chỉ có một. Muốn trao cho hồ sơ khác: tắt máy chủ, chạy `python hoso.py`, nhập tên rồi bỏ trống mật mã.
 - Hồ sơ nằm trong `ho-so.json` trên máy chủ phòng, không lên GitHub, mật mã chỉ lưu bản băm. Trang chạy bằng `http` nên đường truyền không mã hóa: đặt mật mã riêng, đừng dùng lại mật khẩu thật. Quên mật mã thì chủ phòng tắt máy chủ, chạy `python hoso.py` để đặt lại, rồi mở lại.
 - **Xúc xắc:** tám bộ để chọn ở màn chọn nhân vật; tới lượt ai thì khay hiện bộ của người đó.
 

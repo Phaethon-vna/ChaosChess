@@ -2469,7 +2469,7 @@ class Guest:
     """Kết nối giả: nhớ mọi tin máy chủ gửi về."""
     def __init__(self):
         self.player = self.writer = None
-        self.user, self.got = "", []
+        self.user, self.got, self.home = "", [], False
 
     def send(self, m):
         self.got.append(m)
@@ -2604,6 +2604,20 @@ def test_accounts():
     assert b.last("me")["me"]["photo"] == shot and server.avatar_msg()["photo"] == {b.player["av"]: shot} and g.public()["players"][0]["frame"] == 3
     say(b, "photo", data=None)
     assert server.avatar_msg()["photo"] == {}
+    say(b, "motto", text="  Chậm\n mà \ud800 chắc " + "a" * 99)
+    say(b, "motto", text=5)
+    shown = server.avatar_msg()["card"][b.player["av"]]
+    assert shown["motto"].startswith("Chậm mà chắc a") and len(shown["motto"]) == hoso.MOTTO and set(shown) == {"motto", "stats"} and set(shown["stats"]) == set(hoso.STATS)
+    boss, last = len(hoso.TITLES) - 1, hoso.TITLES[-1][0]  # khung chủ máy: chỉ hồ sơ đầu tiên đăng nhập ngay trên máy chủ
+    say(b, "title", k=boss)
+    assert g.public()["players"][0]["frame"] == 3 and last not in json.dumps(hoso.card("an"), ensure_ascii=False)
+    c, d = Guest(), Guest()
+    c.home = d.home = True
+    say(c, "signup", name="Chủ", word="thu-mot-hai")
+    say(d, "signup", name="Sau", word="thu-mot-hai")
+    assert c.last("me")["me"]["title"] == boss and hoso.badge("chủ") == {"title": last, "frame": boss} and not hoso.earned("sau", boss)
+    hoso.crown("sau")
+    assert hoso.badge("chủ")["frame"] == 0 and not hoso.earned("chủ", boss) and hoso.badge("sau")["frame"] == boss
     say(Guest(), "photo", data=shot)  # khách không có hồ sơ để cất ảnh
     source = (server.HERE / "frames.js").read_text("utf8")
     assert source.count("\n  // ") == len(hoso.TITLES) and all(f"// {name}:" in source for name, *_ in hoso.TITLES)  # danh hiệu nào cũng có khung
