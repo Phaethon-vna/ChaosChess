@@ -3419,7 +3419,7 @@ function connect() {
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
     if (m.t === "mini") { miniSounds(snap, m); m.was = snap?.b; m.at = performance.now() / 1000; snap = m; }
-    else if (m.t === "hello") { $("#google").hidden = !m.google; $("#gcode").hidden = true; ITEMS = m.items; MINIS = m.minis; setShared(m.songs); setTune(m.tune); inviteUrl = ["localhost", "127.0.0.1"].includes(location.hostname) ? m.url : location.origin; }
+    else if (m.t === "hello") { ITEMS = m.items; MINIS = m.minis; setShared(m.songs); setTune(m.tune); inviteUrl = ["localhost", "127.0.0.1"].includes(location.hostname) ? m.url : location.origin; }
     else if (m.t === "state") onState(m);
     else if (m.t === "avatars") { pngs = m.png; portraits = m.photo; cards = m.card; renderProfile(); }
     else if (m.t === "joined") { sessionStorage.token = m.token; showJoin(false); }
@@ -3427,7 +3427,6 @@ function connect() {
     else if (m.t === "say") showSay(m.i, m.k);
     else if (m.t === "tune") { setTune(m.url); tuneNote = m.bad ? "Link này không dùng được. Mở playlist trên soundcloud.com rồi chép link ở thanh địa chỉ." : ""; if (!$("#setup").hidden) drawSettings(); }
     else if (m.t === "me") onMe(m);
-    else if (m.t === "google") { $("#gcode").hidden = !m.code; $("#denied").textContent = m.text ?? ""; $("#gcode output").value = m.code ?? ""; if (m.code) { $("#gcode a").href = m.url; $("#gcode a").focus(); } }
     else if (m.t === "denied") $("#denied").textContent = m.text;
     else if (m.t === "error") $("#error").textContent = m.text;
   };
@@ -4403,7 +4402,6 @@ $("#gate").onsubmit = (e) => {
   $("#denied").textContent = "";
   send({ t: e.submitter?.id === "signup" ? "signup" : "signin", name: $("#user").value, word: $("#word").value });
 };
-$("#google").onclick = () => { $("#denied").textContent = ""; send({ t: "google", name: $("#user").value }); };
 $("#guest").onclick = () => { sessionStorage.guest = 1; $("#denied").textContent = ""; gate(); renderRoom(); };
 function showJoin(on) {
   entered = !on;

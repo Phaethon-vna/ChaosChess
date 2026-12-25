@@ -14,7 +14,6 @@ from pathlib import Path
 from urllib.parse import quote, unquote
 
 import anhquoc
-import dangnhap
 import hoso
 from game import ITEMS, Game
 from castlegames import CASTLE_GAMES
@@ -44,7 +43,6 @@ conns = set()
 class Conn:
     def __init__(self, reader, writer):
         self.reader, self.writer, self.player, self.user = reader, writer, None, ""  # user: khóa hồ sơ đã đăng nhập
-        self.google = self.asking = None  # tin có mã Google đang chờ, và việc chờ đó
         peer, here = writer.get_extra_info("peername"), writer.get_extra_info("sockname")
         self.home = bool(peer and here) and peer[0] == here[0]  # mở trang ngay trên máy chạy máy chủ
 
@@ -174,7 +172,7 @@ def drop_bot(k):
 
 def account(conn, m):
     """Đăng nhập, tạo hồ sơ, nhớ máy, đăng xuất. Chỉ làm khi chưa ngồi vào phòng."""
-    t = m["t"]
+    t, token = m["t"], None
     if t == "resume":
         conn.user = hoso.resume(m.get("token"))
         if not conn.user:
@@ -189,34 +187,7 @@ def account(conn, m):
         user, bad = (hoso.sign_up if t == "signup" else hoso.sign_in)(name, m.get("word")) if name else ("", "Chưa nhập tên")
         if bad:
             return conn.send({"t": "denied", "text": bad})
-        return enter(conn, user)
-    enter(conn, conn.user, False)
-
-
-async def google(conn, m):
-    """Đưa mã cho người chơi rồi chờ họ đồng ý trên trang của Google."""
-    def show(code, url, sec):
-        if not url.startswith("https://"):
-            raise ValueError(url)
-        conn.google = {"t": "google", "code": code, "url": url}
-        conn.send(conn.google)
-    alive = lambda: conn in conns and not conn.user and not conn.player
-    try:
-        sub, real = await dangnhap.ask(alive, show)
-        if alive():
-            user, bad = hoso.sign_google(sub, clean_name(m if str(m.get("name", "")).strip() else {"name": real}, len(hoso.book) + 1))
-            if bad:
-                raise dangnhap.Refused(bad)
-            enter(conn, user)
-    except dangnhap.Refused as e:
-        if alive():
-            conn.send({"t": "google", "text": str(e)})
-    finally:
-        conn.google = conn.asking = None
-
-
-def enter(conn, user, new=True):
-    conn.user, token = user, hoso.remember(user) if new else None
+        conn.user, token = user, hoso.remember(user)
     if conn.home:
         hoso.claim(conn.user)
     conn.send({"t": "me", "me": hoso.card(conn.user), "token": token})
@@ -270,12 +241,6 @@ def handle(conn, m):
     t, p = m.get("t"), conn.player
     if t in ("signin", "signup", "resume", "signout"):
         return None if p else account(conn, m)
-    if t == "google":
-        if conn.asking:  # bấm lại thì đưa lại mã cũ, không xin Google thêm
-            return conn.google and conn.send(conn.google)
-        if not p and not conn.user:
-            conn.asking = asyncio.create_task(google(conn, m))
-        return
     if t == "title" and conn.user:
         hoso.wear(conn.user, m.get("k"))
         if p:
@@ -407,7 +372,7 @@ async def client(reader, writer):
             conns.add(conn)
             conn.send({"t": "hello", "items": [ITEMS, {k: (name, text or ITEMS[k][1], ITEMS[k][2]) for k, (name, text) in anhquoc.ITEMS.items()}], "minis": [[[c.id, c.name] for c in pool] for pool in (MINIGAMES, CASTLE_GAMES)],
                        "songs": {kind: [quote(path) for path in songs(kind)] for kind in NHAC}, "tune": tune(),
-                       "url": f"http://{lan_ip()}:{PORT}", "google": bool(dangnhap.keys())})
+                       "url": f"http://{lan_ip()}:{PORT}"})
             conn.send(avatar_msg())
             game.dirty = True
             async for m in conn.messages():
