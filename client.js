@@ -1227,7 +1227,7 @@ view.addEventListener("pointermove", (e) => {
     return;
   }
   const dice = onDice(e);
-  view.style.cursor = shaking ? "grabbing" : dice ? "grab" : "";
+  view.style.cursor = shaking ? "var(--nut), grabbing" : dice ? "var(--nut), grab" : "";
   const hit = !dice && tileAt(e);
   if (hit) showTip(hit.instanceId, e.clientX, e.clientY); else $("#tip").hidden = true;
 });
