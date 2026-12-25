@@ -1458,7 +1458,9 @@ def test_castle_two_sets():
     g.begin_roll()  # mua bán trong lượt người khác cũng thắng luôn
     assert g.champ[0] == 0 and "2 bộ màu" in g.msg
     g.tick(g.deadline)
-    assert g.phase == "over"
+    while g.icon == "award" and g.phase == "show":  # lễ trao danh hiệu rồi mới lên bục
+        g.tick(g.deadline)
+    assert g.phase == "over" and g.champ[0] == 0
 
 
 def test_custom_rules():
@@ -2679,13 +2681,19 @@ def test_accounts():
     g.drill, g.phase = True, "over"
     server.score()
     assert hoso.book["an"]["games"] == 0  # tập mini game không tính
-    g.drill, g.champ, b.player["wins"], b.player["orders"] = False, [0, ""], 2, 1
+    g.drill, g.champ, b.player["wins"], b.player["orders"], b.player["titles"] = False, [0, ""], 2, 1, ["steps", "spy"]
     server.score()
     server.score()
     assert [hoso.book["an"][k] for k in hoso.STATS] == [1, 0, 1, 2, 1]  # thắng máy đếm riêng, mỗi ván một lần
     g.scored, g.players[1]["bot"] = False, False
     server.score()
+    assert hoso.load()["an"]["awards"] == {"steps": 2, "spy": 2} == b.last("me")["me"]["awards"] == server.avatar_msg()["card"][b.player["av"]]["awards"]  # đếm số lần
     assert hoso.book["an"]["wins"] == 1 and b.last("me")["new"] == ["Hiệp sĩ"]
+    for k, got in (("Kẻ Được Chọn", "Khách quen"), ("Chủ Tiệm Random Play", "Khách quen"), ("hits", "Khách quen"), (["spy"], "Khách quen"), ("spy", "Bậc thầy mật lệnh"), ("Bạch Nguyệt Quang", "Bạch Nguyệt Quang"), ("Bạch Nguyệt Quang", "Khách quen")):
+        hoso.book["an"].update(title=1)
+        say(b, "tag", k=k)  # chỉ đeo được cái đã mở, bấm lại thì tháo
+        assert b.player["title"] == got == b.last("me")["me"]["called"], (k, b.player["title"])
+    assert "Chủ Tiệm Random Play" not in [t[0] for t in b.last("me")["me"]["tags"]]
     say(b, "title", k=3)
     assert b.player["title"] == "Hiệp sĩ" == g.public()["players"][0]["title"]
     shot = "data:image/jpeg;base64,/9j/4AAQ"
@@ -2699,7 +2707,7 @@ def test_accounts():
     say(b, "motto", text="  Chậm\n mà \ud800 chắc " + "a" * 99)
     say(b, "motto", text=5)
     shown = server.avatar_msg()["card"][b.player["av"]]
-    assert shown["motto"].startswith("Chậm mà chắc a") and len(shown["motto"]) == hoso.MOTTO and set(shown) == {"motto", "stats"} and set(shown["stats"]) == set(hoso.STATS)
+    assert shown["motto"].startswith("Chậm mà chắc a") and len(shown["motto"]) == hoso.MOTTO and set(shown) == {"motto", "stats", "awards"} and set(shown["stats"]) == set(hoso.STATS)
     boss, last = len(hoso.TITLES) - 1, hoso.TITLES[-1][0]  # khung chủ máy: chỉ hồ sơ đầu tiên đăng nhập ngay trên máy chủ
     say(b, "title", k=boss)
     assert g.public()["players"][0]["frame"] == 3 and last not in json.dumps(hoso.card("an"), ensure_ascii=False)
@@ -2707,7 +2715,7 @@ def test_accounts():
     c.home = d.home = True
     say(c, "signup", name="Chủ", word="thu-mot-hai")
     say(d, "signup", name="Sau", word="thu-mot-hai")
-    assert c.last("me")["me"]["title"] == boss and hoso.badge("chủ") == {"title": last, "frame": boss} and not hoso.earned("sau", boss)
+    assert c.last("me")["me"]["title"] == boss and hoso.badge("chủ") == {"title": last, "frame": boss, "boss": True} and not hoso.badge("sau")["boss"] and not hoso.earned("sau", boss)
     hoso.crown("sau")
     assert hoso.badge("chủ")["frame"] == 0 and not hoso.earned("chủ", boss) and hoso.badge("sau")["frame"] == boss
     g.phase = "lobby"
@@ -2743,6 +2751,12 @@ def test_accounts():
         raise SystemExit("phải báo lỗi")
     except hoso.sqlite3.IntegrityError:
         assert hoso.load()["an"]["name"] == "An"
+    hoso.db.execute("ALTER TABLE players DROP COLUMN tag")
+    hoso.db.execute("ALTER TABLE players DROP COLUMN awards")  # file tạo trước khi có tủ danh hiệu: mở lên tự thêm cột, không mất gì
+    hoso.db.commit()
+    hoso.db.close()
+    old = hoso.load()
+    assert old["an"]["name"] == "An" and old["an"]["games"] and all(p["awards"] == {} for p in old.values())
     hoso.db.close()
     hoso.FILE.write_text("{hỏng" * 300, "utf8")
     assert hoso.load()["an"]["name"] == "An" and list(hoso.FILE.parent.glob("ho-so.hong-*"))  # file hỏng được cất lại, lấy bản sao
@@ -4162,7 +4176,27 @@ def test_awards():
     g = started()
     g.players[1]["out"] = g.players[2]["out"] = True
     g.finish()
-    assert g.phase == "over"  # chỉ còn một người: thắng luôn, không trao giải
+    assert g.phase == "over"  # chỉ còn một người: thắng luôn, không làm lễ
+    assert g.players[0]["titles"] == ["blitz"]  # nhưng danh hiệu vẫn tính
+    def feats(champ=0, **more):
+        g = started()
+        for q in g.players:
+            q.update(money=1000)
+            q["stats"]["used"] = 1
+        g.round, g.champ = 30, [champ, "x"]
+        g.players[0].update({k: v for k, v in more.items() if k in {**g.players[0], "boss": 0}})
+        g.players[0]["stats"].update({k: v for k, v in more.items() if k in g.players[0]["stats"]})
+        g.round = more.get("round", 30)
+        return sorted(k for k, i in g.feats() if i == 0)
+    assert feats() == [] and feats(wins=4) == ["arena"] and feats(wins=3) == []
+    assert feats(low=10) == ["comeback"] and feats(low=9) == [] and feats(1, low=10) == []
+    assert feats(money=3100) == ["empire"] and feats(money=2900) == [] and feats(orders=6) == ["spy"]
+    assert feats(used=0) == ["bare"] and feats(round=20) == ["blitz"] and feats(1, round=20) == []
+    assert feats(boss=True, orders=4, round=50) == ["commission", "night", "proxy"] and feats(orders=4, round=50) == []  # độc quyền: chỉ chủ máy
+    g = started()
+    g.win(1, "thử")
+    g.tick(g.deadline)
+    assert g.icon == "award"  # thắng sớm cũng trao danh hiệu
     assert AWARD_COUNT == 3
 
 

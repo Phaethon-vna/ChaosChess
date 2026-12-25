@@ -276,7 +276,7 @@ input[type=text], select { width: 100%; border: 2px solid var(--line); border-ra
 .seat .peek { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0; border-radius: 24px; background: none; box-shadow: none; font: inherit; color: inherit; text-align: left; line-height: 1.15; }
 .seat .peek > span:last-child { min-width: 0; }
 .seat .peek:hover b { text-decoration: underline; }
-#profile { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(380px, 94vw); max-height: 94vh; overflow: auto; z-index: 9; display: grid; gap: 14px; justify-items: center; background: linear-gradient(var(--c) 96px, var(--paper) 96px); box-shadow: 0 0 0 100vmax #5b463655; }
+#profile { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(480px, 94vw); max-height: 94vh; overflow: auto; z-index: 9; display: grid; gap: 14px; justify-items: center; background: linear-gradient(var(--c) 96px, var(--paper) 96px); box-shadow: 0 0 0 100vmax #5b463655; }
 #profile .body { width: 100%; display: grid; gap: 8px; justify-items: center; text-align: center; padding-top: 20px; }
 #profile .face { width: 116px; height: 116px; border-width: 5px; margin-bottom: 18px; }
 #profile h2 { margin: 0; font-size: 27px; line-height: 1.1; }
@@ -311,8 +311,41 @@ button.seat.empty { cursor: var(--nut), pointer; font-weight: 700; color: var(--
 .rule.new { border-color: #ffb300; background: #fff6dc; }
 .drills { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 7px; }
 .drills button { padding: 7px 6px; font-size: 14px; background: var(--c); overflow: hidden; text-overflow: ellipsis; }
-#action.over { left: auto; right: 24px; top: 50%; bottom: auto; transform: translateY(-50%); width: 400px; gap: 10px; padding: 18px; }
-#action.over h2 { font-size: 28px; }
+#action.over { left: auto; right: 24px; top: 50%; bottom: auto; transform: translateY(-50%); width: 460px; max-height: calc(100vh - 32px); overflow: hidden auto; gap: 9px; padding: 0 18px 18px; align-content: start; }
+#action.over > * { flex: none; }
+#action.over > .btns { position: sticky; bottom: 2px; z-index: 1; } /* màn thấp phải cuộn thì nút vẫn ở đó */
+.king { align-self: stretch; margin: 0 -18px 2px; padding: 12px 18px 14px; display: grid; justify-items: center; gap: 2px; text-align: center; background: repeating-conic-gradient(from 0deg at 50% 130%, #ffd34d 0 9deg, #ffc62e 0 18deg); border-bottom: 4px solid #ffb300; }
+.king .pic { width: 66px; height: 66px; margin: -4px 0 -8px; filter: drop-shadow(0 4px 2px #5b463650); animation: crowned .7s .2s cubic-bezier(.3, 1.6, .5, 1) backwards; }
+#action.over .king h2 { margin: 0; font-size: 30px; }
+.king p { margin: 0; padding: 1px 14px; border-radius: 12px; background: #fffaf0; font-weight: 800; font-size: 15px; }
+@keyframes crowned { from { opacity: 0; transform: translateY(-50px) rotate(-25deg); } }
+#action.over h3 { align-self: stretch; margin: 2px 0 -3px; font-size: 16px; text-align: center; }
+.honors { align-self: stretch; display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.honors > div { display: grid; grid-template-columns: 50px minmax(0, 1fr); align-items: center; gap: 8px; padding: 5px 8px 5px 6px; border-radius: 18px; background: #fff; border-left: 6px solid var(--p); text-align: left; animation: rise .45s cubic-bezier(.3, 1.5, .5, 1) backwards; }
+.honors > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.honors b { display: block; font-size: 14.5px; line-height: 1.15; }
+.honors div div > span { display: flex; align-items: center; gap: 5px; font-size: 13px; white-space: nowrap; }
+.honors .face { width: 20px; height: 20px; border-width: 2px; flex: none; } .honors .face.framed { margin: 5px 4px 1px; }
+.medal { position: relative; display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; background: radial-gradient(#fffbe8, #ffdf8c); box-shadow: inset 0 0 0 3px #d99a1c, 0 2px 0 #5b463633; }
+.medal .pic { width: 40px; height: 40px; }
+.medal.k1 { background: radial-gradient(#f2fbff, #9fd0ff); box-shadow: inset 0 0 0 3px #3f7fd1, 0 2px 0 #5b463633; }
+.medal.k2 { background: radial-gradient(#fff3ec, #ff9d7d); box-shadow: inset 0 0 0 3px #d3402a, 0 0 0 2px #ffd34d; }
+.medal.none { background: var(--line); box-shadow: inset 0 0 0 3px #dcc7a6; } .medal.none .pic { filter: grayscale(1); opacity: .4; }
+.medal i { position: absolute; right: -6px; bottom: -3px; padding: 0 5px; border-radius: 9px; background: #5b4636; color: #fff; font: 800 12px/1.35 "Baloo 2", sans-serif; }
+.kind { padding: 0 12px; border-radius: 10px; background: #3f7fd1; color: #fff; font-weight: 800; font-size: 14px; } .kind.k2 { background: #c93a25; }
+.shelf { width: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px 4px; padding: 8px; border-radius: 16px; background: #fff; border: 2px solid var(--line); }
+.shelf p { grid-column: 1 / -1; margin: 0; font-size: 14px; text-align: center; }
+.shelf > div { display: grid; justify-items: center; align-content: start; gap: 3px; font-size: 12px; line-height: 1.15; text-align: center; }
+.tag { display: inline-block; padding: 0 9px; border-radius: 9px; background: #efe3cd; color: #6b4a2b; font-weight: 800; font-size: 13px; line-height: 1.55; white-space: nowrap; }
+.tag.t1 { background: linear-gradient(100deg, #3a2466, #7a4bc4 45%, #3a2466); color: #ffe9b0; box-shadow: inset 0 0 0 1.5px #e9bd55; }
+.tag.t2 { background: linear-gradient(100deg, #7d1420, #e0523a 45%, #7d1420); color: #fff3c9; box-shadow: inset 0 0 0 1.5px #ffd34d; }
+#profile .body > .tag { font-size: 16px; padding: 2px 16px; border-radius: 12px; }
+.seat .tag { justify-self: start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 11px; padding: 0 5px; }
+.tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+#me .tags button { padding: 2px; border-radius: 11px; background: none; box-shadow: none; } #me .tags button[aria-disabled=true] { opacity: .45; }
+#me :is(.tags, .shelf) button[aria-pressed=true] { box-shadow: 0 0 0 3px var(--accent); }
+.shelf > button { min-width: 0; white-space: normal; display: grid; justify-items: center; align-content: start; gap: 3px; line-height: 1.15; } #me .shelf > button { padding: 3px 1px; border-radius: 12px; background: none; box-shadow: none; color: inherit; font-size: 12px; font-weight: inherit; }
+#me details { width: 100%; } #me summary { font-weight: 800; font-size: 14px; cursor: var(--nut), pointer; } #me .shelf { margin-top: 6px; border: 0; padding: 0; }
 body[data-phase=over] #players { display: none; }
 .rank { display: grid; grid-template-columns: 24px 46px minmax(0, 1fr); align-items: center; gap: 2px 10px; padding: 7px 12px 8px 8px; border-radius: 20px; background: #fff; text-align: left; line-height: 1.2; animation: rise .45s cubic-bezier(.3, 1.5, .5, 1) backwards; }
 .rank.first { background: #ffe9a8; box-shadow: 0 0 0 3px #ffb300; }
@@ -390,6 +423,8 @@ body.visiting #card { visibility: hidden; }
 #card { grid-template-columns: minmax(0, 1fr); } /* chữ dài thì xuống dòng chứ không đẩy thẻ rộng ra */
 #card .btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 #card #bar { width: 100%; }
+body.prizing #card { left: 50%; scale: 1.25; z-index: 5; } /* lễ trao danh hiệu: thẻ ra giữa, nền tối lại */
+body.prizing::after { content: ""; position: fixed; inset: 0; z-index: 3; background: radial-gradient(#2a183000 20%, #2a1830b0); pointer-events: none; }
 #card.flip { animation: flip .5s cubic-bezier(.3, 1.5, .5, 1); }
 #card.flip .art { animation: pop .6s .15s cubic-bezier(.3, 1.8, .5, 1) backwards; }
 #card .art.tcard { position: relative; width: 132px; height: 185px; margin: 2px 0; border-radius: 12px; background: none; transform-style: preserve-3d; } /* lá bài hai mặt theo bộ 3D Card Kit */
@@ -581,7 +616,7 @@ td:last-child { text-align: right; }
   <p><b>Thắng</b> Giàu nhất khi hết vòng, hoặc là người duy nhất chưa phá sản.</p>
   <p><b>Chơi một mình</b> Ở phòng chờ, bấm <b>+ Thêm máy</b> vào ghế trống. Khi chỉ có bạn với máy, Enter qua luôn thẻ của máy.</p>
   <p><b>Bangboo</b> Đăng nhập rồi thì chọn được hình Bangboo trong hồ sơ, dùng ở cả hai bàn. Cứ chơi 10 ván thì mở thêm một con; bấm con còn khóa để xem còn thiếu mấy ván. Chỉ đổi hình, không đổi luật.</p>
-  <p><b>Hồ sơ</b> Đăng nhập bằng tên và mật mã thì giữ được nhân vật, xúc xắc, danh hiệu và số lần thắng. Thắng máy và thắng bạn bè đếm riêng. Bấm vào ảnh trong hồ sơ để đổi ảnh đại diện. Mỗi danh hiệu mở được có một khung ảnh, cả bàn đều thấy. Ở phòng chờ, bấm vào ghế để xem hồ sơ của người đó; bấm ghế của mình để viết châm ngôn.</p>
+  <p><b>Hồ sơ</b> Đăng nhập bằng tên và mật mã thì giữ được nhân vật, xúc xắc, danh hiệu và số lần thắng. Danh hiệu cuối ván được cất vào tủ, đạt lại thì cộng thêm số lần; loại hiếm chỉ có khi đủ điều kiện, rê chuột vào từng cái để xem. Bấm vào danh hiệu đã đạt hoặc một tag để đeo cạnh tên; gom càng nhiều danh hiệu thì mở càng nhiều tag. Thắng máy và thắng bạn bè đếm riêng. Bấm vào ảnh trong hồ sơ để đổi ảnh đại diện. Mỗi danh hiệu mở được có một khung ảnh, cả bàn đều thấy. Ở phòng chờ, bấm vào ghế để xem hồ sơ của người đó; bấm ghế của mình để viết châm ngôn.</p>
   <p><b>Tùy chỉnh ván</b> Ở phòng chờ, chủ phòng bấm <b>Tùy chỉnh ván</b> để chọn số vòng, vốn đầu ván, thời gian mỗi lượt, bao nhiêu vòng một mini game; bàn Trung Cổ còn chọn được số bộ màu để thắng, có thời loạn hay không, có mật lệnh hay không. Các con số bên dưới là mức mặc định.</p>
   <p><b>Bàn Trung Cổ</b> Cờ tỷ phú quanh lâu đài: một vòng 52 ô, mười bộ màu, mỗi bộ 3 ô, không giới hạn vòng. Thắng khi làm được một trong hai việc. <b>Hai bộ màu</b>: vừa nắm đủ hai bộ là thắng luôn, không cần xây nhà. <b>Gia đình hạnh phúc</b>: cùng lúc đã kết hôn, có hai con, quán đang mở, có một khách sạn và $10000 tiền mặt. Số phần trăm dưới tên là tiến độ gia đình, đủ 100% là thắng. <b>Ô Số phận</b> rút bộ bài Cuộc đời: có lá đẩy tiến độ lên, có lá kéo xuống, có lá giành vợ chồng, con hay quán của người đang dẫn đầu, có lá để một đối thủ quyết số phận nhà bạn. Ai sắp thắng thì cả bàn được báo trước. Người duy nhất chưa phá sản cũng thắng.</p>
   <p><b>Chiếm đất ở Trung Cổ</b> Dừng ở đất người khác thì trả thuê, rồi đưa chủ thêm gấp đôi giá trị đất và nhà là lấy luôn, chủ không cản được. Bộ đã đủ màu thì không ai chiếm được. Ô vừa bị chiếm được yên 2 vòng.</p>

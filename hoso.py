@@ -12,6 +12,8 @@ import time
 from contextlib import closing
 from pathlib import Path
 
+from game import MEDALS
+
 FILE = Path(os.environ.get("HOSO", Path(__file__).parent / "ho-so.db"))
 WHERE = FILE.with_name("ho-so-sao-luu.txt")  # một dòng: thư mục chứa bản sao; không có thì để cạnh thư mục game
 SPARE = Path(WHERE.read_text("utf-8-sig").strip()) if WHERE.exists() else FILE.parent.with_name(FILE.parent.name + "-sao-luu")
@@ -24,6 +26,8 @@ STATS = "games", "wins", "solo", "minis", "orders"  # số ván; thắng bạn b
 TITLES = [("Dân thường", "games", 0), ("Khách quen", "games", 5), ("Lão làng", "games", 25), ("Hiệp sĩ", "wins", 1), ("Bá tước", "wins", 5),
           ("Vua một cõi", "wins", 15), ("Khắc tinh của máy", "solo", 3), ("Trùm mini game", "minis", 25), ("Tai mắt hoàng gia", "orders", 10),
           ("Proxy huyền thoại", "admin", 1)]  # cái cuối chỉ của chủ máy, xem crown
+TAGS = {"Tân Binh": 0, "Dân Chơi": 0, "Đại Gia": 0, "Cú Đêm": 0, "Vui Là Chính": 0, "Bạch Nguyệt Quang": 2, "Vạn Người Mê": 5, "Kẻ Được Chọn": 8, "Quý Tộc Cuối Cùng": 12,
+        "Nhất Dạ Đế Vương": 18, "Độc Cô Cầu Bại": 25, "Huyền Thoại Sống": 40, "Chủ Tiệm Random Play": None}  # tag đeo cạnh tên và số danh hiệu cuối ván phải gom để mở, None là riêng chủ máy
 BOO = {"eous": None, "shark": None, "gloom": 10, "eggman": 20, "lucky": 30, "maid": 40, "mafia": 50}  # hình Bangboo và số ván phải chơi để mở, None là riêng chủ máy và người khác không thấy trong hàng chọn; tên, tác giả trong boo.js
 BOO_AT = Path(__file__).parent / "bangboo"  # mô hình tải riêng, git bỏ qua; thiếu con nào thì con đó không hiện
 MOTTO = 60  # độ dài câu châm ngôn
@@ -32,12 +36,14 @@ PHOTO_MAX = 30_000  # số ký tự; client đã thu ảnh còn 160 x 160
 fails = {}
 
 
-COLS = "name", "salt", "hash", "title", "admin", "motto", "photo", "look", *STATS  # look là JSON
+COLS = "name", "salt", "hash", "title", "admin", "motto", "photo", "look", "awards", "tag", *STATS  # tag: tên trong TAGS hoặc khóa trong MEDALS, rỗng thì hiện danh hiệu của khung
+JSON = "look", "awards"  # awards: {khóa trong game.MEDALS: số lần đạt}
 TABLES = """
 CREATE TABLE IF NOT EXISTS players (
     key TEXT PRIMARY KEY, name TEXT NOT NULL, salt TEXT NOT NULL, hash TEXT NOT NULL,
     title INTEGER NOT NULL, admin INTEGER NOT NULL, motto TEXT NOT NULL, photo TEXT, look TEXT NOT NULL,
-    games INTEGER NOT NULL, wins INTEGER NOT NULL, solo INTEGER NOT NULL, minis INTEGER NOT NULL, orders INTEGER NOT NULL);
+    games INTEGER NOT NULL, wins INTEGER NOT NULL, solo INTEGER NOT NULL, minis INTEGER NOT NULL, orders INTEGER NOT NULL,
+    awards TEXT NOT NULL DEFAULT '{}', tag TEXT NOT NULL DEFAULT '');
 CREATE TABLE IF NOT EXISTS devices (token TEXT PRIMARY KEY, player TEXT NOT NULL REFERENCES players(key));
 """
 db = None
@@ -53,6 +59,10 @@ def load():
     db = sqlite3.connect(FILE)
     try:
         db.executescript(TABLES)
+        cols = [row[1] for row in db.execute("PRAGMA table_info(players)")]
+        for col, start in ("awards", "{}"), ("tag", ""):  # file tạo trước khi có tủ danh hiệu và tag
+            if col not in cols:
+                db.execute(f"ALTER TABLE players ADD COLUMN {col} TEXT NOT NULL DEFAULT '{start}'")
         people = {key: {**dict(zip(COLS, row)), "tokens": []} for key, *row in db.execute(f"SELECT key, {', '.join(COLS)} FROM players")}
         for player, token in db.execute("SELECT player, token FROM devices ORDER BY rowid"):
             people[player]["tokens"].append(token)
@@ -63,7 +73,7 @@ def load():
         FILE.replace(FILE.with_suffix(f".hong-{int(time.time())}"))
         return load()
     for me in people.values():
-        me["look"] = json.loads(me["look"])
+        me.update({c: json.loads(me[c]) for c in JSON})
     return people
 
 
@@ -107,7 +117,7 @@ def save(*keys):
     with db:
         for key in keys:
             me = book[key]
-            db.execute(f"INSERT OR REPLACE INTO players (key, {', '.join(COLS)}) VALUES (?{', ?' * len(COLS)})", [key, *(json.dumps(me[c]) if c == "look" else me[c] for c in COLS)])
+            db.execute(f"INSERT OR REPLACE INTO players (key, {', '.join(COLS)}) VALUES (?{', ?' * len(COLS)})", [key, *(json.dumps(me[c]) if c in JSON else me[c] for c in COLS)])
             db.execute("DELETE FROM devices WHERE player = ?", [key])
             db.executemany("INSERT INTO devices (token, player) VALUES (?, ?)", [(token, key) for token in me["tokens"]])
 
@@ -122,7 +132,7 @@ def seal(token):
 
 def fresh(name, salt="", hash=""):
     key = name.casefold()
-    book[key] = {"name": name, "salt": salt, "hash": hash, "tokens": [], "look": {}, "title": 0, "admin": 0, "motto": "", "photo": None, **dict.fromkeys(STATS, 0)}
+    book[key] = {"name": name, "salt": salt, "hash": hash, "tokens": [], "look": {}, "awards": {}, "tag": "", "title": 0, "admin": 0, "motto": "", "photo": None, **dict.fromkeys(STATS, 0)}
     save(key)
     backup()
     return key
@@ -256,13 +266,30 @@ def boo(key, k):
     return k if key and isinstance(k, str) and k in BOO and has_boo(key, k) and (BOO_AT / f"{k}.glb").exists() else None
 
 
+def has_tag(key, tag):
+    awards, need = book[key]["awards"], TAGS.get(tag, 0)
+    if tag not in TAGS:
+        return tag in MEDALS and awards.get(tag, 0) > 0
+    return earned(key, len(TITLES) - 1) if need is None else not book[key]["hash"] or sum(awards.values()) >= need
+
+
+def set_tag(key, tag):
+    """Đeo tag, đeo lại cái đang đeo là tháo. Chỉ nhận cái đã mở."""
+    if isinstance(tag, str) and has_tag(key, tag):
+        book[key]["tag"] = "" if tag == book[key]["tag"] else tag
+        save(key)
+
+
 def title(key):
+    """Chữ hiện cạnh tên: tag đang đeo, không đeo thì danh hiệu của khung."""
+    if key and (tag := book[key]["tag"]) and has_tag(key, tag):
+        return MEDALS[tag][0] if tag in MEDALS else tag
     return TITLES[book[key]["title"]][0] if key else ""
 
 
 def badge(key):
-    """Phần cả bàn thấy: danh hiệu và khung đang đeo. Khách thì không có khung."""
-    return {"title": title(key), "frame": book[key]["title"] if key else None}
+    """Phần đi theo người chơi vào ván: danh hiệu và khung đang đeo, có phải chủ máy không. Khách thì không có khung."""
+    return {"title": title(key), "frame": book[key]["title"] if key else None, "boss": bool(key) and earned(key, len(TITLES) - 1)}
 
 
 def set_photo(key, data):
@@ -282,18 +309,20 @@ def set_motto(key, text):
 
 def show(key):
     """Phần ai cũng xem được khi bấm vào ghế ở phòng chờ."""
-    return {"motto": book[key].get("motto", ""), "stats": {k: book[key][k] for k in STATS}}
+    return {"motto": book[key].get("motto", ""), "stats": {k: book[key][k] for k in STATS}, "awards": book[key]["awards"]}
 
 
 def photo(key):
     return book[key].get("photo") if key else None
 
 
-def add(key, **more):
-    """Cộng thành tích sau một ván; trả về tên các danh hiệu vừa đạt."""
+def add(key, awards=(), **more):
+    """Cộng thành tích và danh hiệu cuối ván; trả về tên các khung vừa mở."""
     had = [earned(key, k) for k in range(len(TITLES))]
     for stat, n in more.items():
         book[key][stat] += n
+    for k in awards:
+        book[key]["awards"][k] = book[key]["awards"].get(k, 0) + 1
     save(key)
     return [TITLES[k][0] for k, old in enumerate(had) if not old and earned(key, k)]
 
@@ -301,7 +330,8 @@ def add(key, **more):
 def card(key):
     """Phần gửi cho chính chủ, không kèm mật mã hay mã nhớ."""
     me = book[key]
-    return {"name": me["name"], "look": me["look"], "photo": photo(key), "title": me["title"], "stats": {k: me[k] for k in STATS},
+    return {"name": me["name"], "look": me["look"], "photo": photo(key), "title": me["title"], "stats": {k: me[k] for k in STATS}, "awards": me["awards"],
+            "tag": me["tag"], "called": title(key), "tags": [[tag, need, has_tag(key, tag)] for tag, need in TAGS.items() if need is not None or has_tag(key, tag)],
             "titles": [[name, stat, need, earned(key, k)] for k, (name, stat, need) in enumerate(TITLES) if stat != "admin" or earned(key, k)],
             "boos": [[k, need, has_boo(key, k)] for k, need in BOO.items() if (need is not None or has_boo(key, k)) and (BOO_AT / f"{k}.glb").exists()]}
 

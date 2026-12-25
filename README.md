@@ -82,7 +82,7 @@ Cần internet để tải three.js và font. Điều khiển: WASD/mũi tên đ
 - Đầu ván ai cũng đổ xúc xắc, tổng cao nhất đi trước.
 - Mini game thưởng $300 / $200 / $100 / $0, giữa ván gấp rưỡi, cuối ván gấp đôi (`PRIZE`). Người nhất khỏi trả tiền thuê và thuế nhập cảnh ở lượt đi ngay sau đó. Thứ tự đi ngay sau đó theo đúng xếp hạng. Người về bét bị khóa túi đồ tới mini game sau (khiên vẫn tự đỡ). Mini game mở giữa vòng: người nhất đi ngay, đã đi rồi thì thêm một lượt. Hết số vòng, ai nhiều tài sản nhất thắng (còn một người chưa phá sản thì thắng luôn).
 - Kho báu: rương vàng ở ô ngẫu nhiên, đi ngang qua hoặc dừng ở đó là lấy được, mỗi vòng chưa ai lấy lại to thêm.
-- Lễ trao giải: hết số vòng thì trao 3 danh hiệu bí mật cho vui (vào tù nhiều nhất, bị phá nhiều nhất...), không kèm tiền, rồi lên bục theo tài sản, kèm thanh màu cho biết tài sản của mỗi người từ đâu ra.
+- Lễ trao danh hiệu: hết ván, kể cả thắng sớm, thì trao 3 danh hiệu ngẫu nhiên (vào tù nhiều nhất, bị phá nhiều nhất...) và các danh hiệu hiếm cho ai đủ điều kiện, không kèm tiền. Hồ sơ đếm số lần đạt từng cái trong Tủ danh hiệu. Danh hiệu đã đạt và tag mở theo số danh hiệu đều đeo được cạnh tên. Danh hiệu độc quyền chỉ hồ sơ chủ máy có. Sau đó lên bục theo tài sản, kèm thanh màu cho biết tài sản của mỗi người từ đâu ra.
 
 ## Sửa game
 - `game.py`: bàn cờ, giá đất, thẻ Cơ hội, tiền thưởng. `minigames.py`: các mini game và biến tấu; `castlegames.py`: mini game riêng của bàn Trung Cổ. `anhquoc.py`: tên và lời kể kiểu nước Anh xưa của bàn Trung Cổ; luật chủ phòng chỉnh được ở phòng chờ (số vòng, vốn, thời gian, mini game, số bộ để thắng, thời loạn) nằm trong bảng `RULES` của `game.py`.

@@ -1251,7 +1251,7 @@ let rolledKey = "";
 /** Bảng nhỏ trên khay: ai đổ, hai mặt, tổng, có ra đôi không. */
 function showRoll(p, rolling, mine) {
   const box = $("#rolled"), fresh = rolledBy === thrower && !rolling, key = `${thrower},${fresh},${S.thrown},${rolling},${mine},${shaking},${p?.name}`;
-  box.hidden = !p || ["over", "count", "jobs", "lobby"].includes(S.phase) || (S.phase === "show" && S.icon === "twist");
+  box.hidden = !p || ["over", "count", "jobs", "lobby"].includes(S.phase) || (S.phase === "show" && ["twist", "award", "champ"].includes(S.icon));
   if (key === rolledKey) return;
   rolledKey = key;
   const [a, b] = S.dice, pair = a === b;
@@ -3316,7 +3316,7 @@ function boom(x, z, r, y = 0) {
 /* ---------- mạng ---------- */
 const bagShut = () => S.locked === S.you || S.twist?.[0] === "puritan"; // về bét mini game, hoặc Trung Cổ đang cấm Giáng sinh
 const itemOf = (key) => ITEMS[S?.castle ? 1 : 0][key]; // bàn Trung Cổ gọi tên món đồ kiểu khác
-let ITEMS = [{}, {}], MINIS = [], inviteUrl = "", S = null, stateAt = 0, ws, portraits = {}, cards = {}, avatars = [], entered = false;
+let ITEMS = [{}, {}], MINIS = [], MEDALS = {}, TAGS = {}, inviteUrl = "", S = null, stateAt = 0, ws, portraits = {}, cards = {}, avatars = [], entered = false;
 const send = (o) => ws?.readyState === 1 && ws.send(JSON.stringify(o));
 function connect() {
   ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
@@ -3331,9 +3331,9 @@ function connect() {
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
     if (m.t === "mini") { miniSounds(snap, m); m.was = snap?.b; m.at = performance.now() / 1000; snap = m; }
-    else if (m.t === "hello") { ITEMS = m.items; MINIS = m.minis; setShared(m.songs); setTune(m.tune); inviteUrl = ["localhost", "127.0.0.1"].includes(location.hostname) ? m.url : location.origin; }
+    else if (m.t === "hello") { ITEMS = m.items; MINIS = m.minis; MEDALS = Object.fromEntries((m.medals ?? []).map(([k, ...v]) => [k, v])); TAGS = m.tags ?? {}; setShared(m.songs); setTune(m.tune); inviteUrl = ["localhost", "127.0.0.1"].includes(location.hostname) ? m.url : location.origin; }
     else if (m.t === "state") onState(m);
-    else if (m.t === "avatars") { portraits = m.photo; cards = m.card; renderProfile(); }
+    else if (m.t === "avatars") { portraits = m.photo; cards = m.card; renderProfile(); if (S?.phase === "over") renderHud(); }
     else if (m.t === "joined") { sessionStorage.token = m.token; showJoin(false); }
     else if (m.t === "rejoin_failed") { delete sessionStorage.token; showJoin(true); }
     else if (m.t === "say") showSay(m.i, m.k);
@@ -3834,7 +3834,7 @@ const LIFE_GOALS = [["heart", "Kết hôn"], ["pacifier", "Có con"], ["chef", "
 /** Bàn Trung Cổ: năm mốc Gia đình hạnh phúc. */
 const HOME_GOALS = [["heart", "Kết hôn"], ["pacifier", "Hai con"], ["chef", "Quán đang mở"], ["hut", "Khách sạn"], ["salary", "Có $10000 tiền mặt"]];
 const HEAT_NAMES = ["Êm đềm", "Nóng dần", "Hỗn loạn!"], pace = () => (S.castle ? S.era?.[1] ?? "Thái bình" : HEAT_NAMES[S.heat]);
-const CARD_TITLE = { champ: "Chiến thắng!", sale: "Bán tháo!", jail: "Ngồi tù", freeze: "Đóng băng", gojail: "Vào tù", salary: "Lĩnh lương", crown: "Sắp thắng!", award: "Giải bí mật", meet: "Chạm mặt" };
+const CARD_TITLE = { champ: "Chiến thắng!", sale: "Bán tháo!", jail: "Ngồi tù", freeze: "Đóng băng", gojail: "Vào tù", salary: "Lĩnh lương", crown: "Sắp thắng!", award: "Lễ trao danh hiệu", meet: "Chạm mặt" };
 /** Bảng kinh tế ở góc màn hình: chỉ số giá đất qua các vòng, nơi lên xuống mạnh nhất, luật đang có hiệu lực, ai đang giữ bao nhiêu phần tài sản. */
 let econOpen = localStorage.econ ? localStorage.econ === "1" : innerWidth > 800, econKey = "";
 function renderEcon(playing) {
@@ -3982,6 +3982,15 @@ function renderCard() {
     c.hidden = peek;
     return true;
   }
+  if (S.icon === "award" && S.prize) {
+    const [name, why, kind] = medalOf(S.prize), p = S.players[S.turn], had = cards[p.av]?.awards;
+    c.style.setProperty("--c", ["#ffd98a", "#8fc7ff", "#ff9a7d"][kind]);
+    c.replaceChildren(el("div", { className: "who" }, faceOf(S.turn), p.name), cardArt(MEDAL_ART[S.prize], kind ? "chaos" : "win"), kind ? el("span", { className: `kind k${kind}`, textContent: KINDS[kind] }) : "",
+      el("h2", { textContent: name }), el("p", { textContent: why[0].toUpperCase() + why.slice(1) }), had ? el("b", { textContent: had[S.prize] ? `Lần thứ ${had[S.prize] + 1}` : "Lần đầu tiên!" }) : "", canSkip() ? btn("Tiếp ⏎", { t: "skip" }) : "", hide);
+    if (cardKey !== `award${S.prize}`) { peek = false; c.classList.remove("flip"); void c.offsetWidth; c.classList.add("flip"); cardKey = `award${S.prize}`; }
+    c.hidden = peek;
+    return true;
+  }
   const item = itemOf(S.icon), meeting = S.icon === "meet" && S.meet != null, slip = S.icon === "peel", land = t?.type === "land" && !item && !meeting && !slip, owner = land ? S.owner[S.at] : -1;
   const info = meeting ? "Đi ngang mặt nhau, và thế là…" : slip ? "Ai vứt ra đây vậy?" : item ? item[1] : land ? (owner < 0 ? `Giá $${S.price[S.at]}${trendText(S.at)}` : `Đất của ${S.players[owner].name}, thuê ${rentText(S.at)}`) : t ? infoOf(t) : "";
   const kids = [
@@ -4072,8 +4081,8 @@ function renderHud() {
     const host = S.host === S.you;
     kids.push(el("div", { className: "seats" }, ...[0, 1, 2, 3].map((i) => {
       if (!S.players[i]) return host ? Object.assign(btn("+ Thêm máy", { t: "bot" }), { type: "button", className: "seat empty", title: "Máy ngồi vào ghế này và chơi cả ván; bạn bè tới thì máy nhường ghế" }) : el("div", { className: "seat empty", textContent: "Ghế trống" });
-      const p = S.players[i], tag = [p.bot ? "Máy chơi" : i === S.host ? (i === S.you ? "Bạn là chủ" : "Chủ phòng") : i === S.you ? "Bạn" : "", p.title].filter(Boolean).join(" · ");
-      const s = el("div", { className: "seat" }, el("button", { type: "button", className: "peek", title: `Xem hồ sơ của ${p.name}`, onclick: () => showProfile(p.av) }, faceOf(i), el("span", {}, el("b", { textContent: name(i) }), tag ? el("span", { className: "hint", textContent: tag }) : "")), p.bot && host ? Object.assign(btn("✕", { t: "bot", kick: i }), { type: "button", className: "kick", ariaLabel: `Mời ${p.name} ra`, title: "Mời máy này ra" }) : "");
+      const p = S.players[i], role = p.bot ? "Máy chơi" : i === S.host ? (i === S.you ? "Bạn là chủ" : "Chủ phòng") : i === S.you ? "Bạn" : "";
+      const s = el("div", { className: "seat" }, el("button", { type: "button", className: "peek", title: `Xem hồ sơ của ${p.name}`, onclick: () => showProfile(p.av) }, faceOf(i), el("span", {}, el("b", { textContent: name(i) }), role ? el("span", { className: "hint", textContent: role }) : "", p.title ? tagOf(p.title) : "")), p.bot && host ? Object.assign(btn("✕", { t: "bot", kick: i }), { type: "button", className: "kick", ariaLabel: `Mời ${p.name} ra`, title: "Mời máy này ra" }) : "");
       s.style.setProperty("--c", COLORS[i]);
       return s;
     })));
@@ -4183,16 +4192,23 @@ function renderHud() {
       S.bets.length ? bets(([a, b, , got]) => (got ? `${name(a)} vặt được $${got} của ${name(b)}!` : `${name(a)} vặt hụt, ${name(b)} còn nguyên bộ lông`)) : "", bar());
   } else if (S.phase === "over") {
     const rank = ranking(), top = Math.max(1, ...S.players.map((p) => p.worth)), late = performance.now() / 1000 - overAt;
-    kids.push(el("h2", { textContent: S.castle ? `${name(rank[0])} lên ngôi vua!` : S.champ ? `${name(rank[0])} thắng sớm!` : `${name(rank[0])} là tỷ phú!` }), ...(S.champ ? [el("p", { className: "champ", textContent: S.champ[1] })] : []), ...rank.map((i, k) => {
+    const honors = rank.flatMap((i) => S.players[i].titles.map((k) => [k, i])).sort((a, b) => medalOf(b[0])[2] - medalOf(a[0])[2]);
+    kids.push(el("div", { className: "king" }, pic("crown"), el("h2", { textContent: S.castle ? `${name(rank[0])} lên ngôi vua!` : S.champ ? `${name(rank[0])} thắng sớm!` : `${name(rank[0])} là tỷ phú!` }), S.champ ? el("p", { textContent: S.champ[1] }) : ""), ...rank.map((i, k) => {
       const p = S.players[i], prize = (key, text) => el("span", {}, pic(key), ` ${text}`);
       const d = el("div", { className: `rank${k ? "" : " first"}` }, el("strong", { textContent: k + 1 }), faceOf(i), el("div", {},
         el("div", { className: "row" }, el("span", { className: "duo" }, ...nameTag(p)), el("span", { textContent: p.out ? "Phá sản" : (p.worth < 0 ? "−$" : "$") + Math.abs(p.worth) })),
         p.out ? "" : stackBar(wealth(i), Math.max(0, p.worth / top)),
-        el("div", { className: "prizes" }, ...(p.title ? [prize("crown", p.title)] : []), ...(p.wins ? [prize("crown", `${p.wins} mini game`)] : []), ...p.titles.map((t) => prize("award", t)))));
+        el("div", { className: "prizes" }, ...(p.title ? [tagOf(p.title)] : []), ...(p.wins ? [prize("colosseum", `${p.wins} mini game`)] : []))));
       d.style.animationDelay = `${(rank.length - 1 - k) * REVEAL - late}s`; // hiện từ người cuối lên người nhất, khớp với bục
       return d;
     }), el("div", { className: "legend" }, ...WEALTH.map(([title, c]) => { const s = el("i"); s.style.setProperty("--s", c); return el("span", {}, s, title); })));
-    if (freshTitles.length) kids.push(el("p", { className: "champ" }, pic("award"), ` Danh hiệu mới của bạn: ${freshTitles.join(", ")}`));
+    if (honors.length) kids.push(el("h3", { textContent: "Danh hiệu ván này" }), el("div", { className: "honors" }, ...honors.map(([k, i], n) => {
+      const [title, why] = medalOf(k), had = cards[S.players[i].av]?.awards?.[k], d = el("div", { title: why }, medal(k, had), el("div", {}, el("b", { textContent: title }), el("span", {}, faceOf(i), name(i))));
+      d.style.setProperty("--p", COLORS[i]);
+      d.style.animationDelay = `${rank.length * REVEAL + n * 0.18 - late}s`; // lên bục xong mới tới danh hiệu
+      return d;
+    })));
+    if (freshTitles.length) kids.push(el("p", { className: "champ" }, pic("award"), ` Mở khung mới: ${freshTitles.join(", ")}`));
     kids.push(S.host === S.you ? btns(btn("Chơi ván mới", { t: "again" }, true)) : el("p", { className: "hint", textContent: `Chờ ${name(S.host)} mở ván mới…` }));
   }
   if (held >= 0 && $("#players").matches(":hover")) watch(held); // đang rê chuột thì giữ nguyên thông tin, cập nhật số mới
@@ -4209,6 +4225,7 @@ function renderHud() {
   for (const name of ["intro", "lobby", "over"]) a.classList.toggle(name, S.phase === name);
   a.classList.toggle("career", S.phase === "jobs");
   document.body.dataset.phase = S.phase;
+  document.body.classList.toggle("prizing", S.phase === "show" && S.icon === "award");
   if (carded && peek) kids.push(btns(el("button", { type: "button", className: "main", textContent: `Hiện lại thẻ (${keyName(settings.keys.peek)})`, onclick: togglePeek })), bar());
   a.hidden = !kids.length;
   a.replaceChildren(...kids);
@@ -4254,12 +4271,33 @@ function gate() {
   $("#join").classList.toggle("gated", open);
 }
 const STAT = { games: "ván", wins: "thắng bạn bè", solo: "thắng máy", minis: "mini game", orders: "mật lệnh" };
+/* Danh hiệu cuối ván. MEDALS do máy chủ gửi: {khóa: [tên, lý do, loại]}, loại 1 hiếm, 2 độc quyền của chủ máy. */
+const KINDS = ["", "Hiếm", "Độc quyền"], medalOf = (k) => MEDALS[k] ?? [k, "", 0];
+const MEDAL_ART = { steps: "go", jail: "jail", rent: "salary", used: "hammer", hits: "punch", doubles: "boost", events: "magnet", kids: "pacifier", arena: "colosseum", comeback: "rocket", empire: "castle", spy: "scroll", blitz: "meteor", bare: "shield", proxy: "crown", commission: "award", night: "lamp" };
+/** Huy hiệu tròn, n là số lần đã đạt: 0 thì mờ đi, từ 2 mới ghi số. */
+const medal = (k, n = 1) => el("span", { className: `medal k${medalOf(k)[2]}${n ? "" : " none"}` }, pic(MEDAL_ART[k] ?? "award"), n > 1 ? el("i", { textContent: `×${n}` }) : "");
+/** Tag cạnh tên: tag sang và danh hiệu hiếm nền tím viền vàng, độc quyền nền đỏ. */
+const tagOf = (text) => {
+  const kind = text in TAGS ? (TAGS[text] === null ? 2 : +(TAGS[text] > 0)) : Object.values(MEDALS).find(([name]) => name === text)?.[2] ?? 0;
+  return el("span", { className: `tag t${kind}`, title: text, textContent: text });
+};
+/** Tủ danh hiệu trong hồ sơ. Loại độc quyền chưa có thì chỉ chủ máy thấy ô trống, người khác không thấy gì. */
+function shelf(awards = {}, boss = false, worn = null) { // worn: tag đang đeo; có thì bấm vào danh hiệu đã đạt để đeo
+  const all = Object.entries(MEDALS).filter(([k, [, , kind]]) => kind < 2 || boss || awards[k]).sort((a, b) => b[1][2] - a[1][2]), got = all.filter(([k]) => awards[k]);
+  if (!all.length) return "";
+  return el("div", { className: "shelf" }, el("p", {}, el("b", { textContent: "Tủ danh hiệu" }), ` ${got.length}/${all.length} loại · ${got.reduce((n, [k]) => n + awards[k], 0)} lần`),
+    ...all.map(([k, [title, why, kind]]) => {
+      const about = `${title}${kind ? ` (${KINDS[kind]})` : ""}: ${why}`, kids = [medal(k, awards[k] ?? 0), title];
+      return worn !== null && awards[k] ? el("button", { type: "button", title: `${about}. Bấm để đeo cạnh tên`, ariaPressed: worn === k, onclick: () => send({ t: "tag", k }) }, ...kids) : el("div", { title: about }, ...kids);
+    }));
+}
+let shelfOpen = false;
 let shown = ""; // av của người đang được xem hồ sơ
 function showProfile(av) {
   const last = shown;
   shown = av;
   renderProfile();
-  if (av) $("#profile .main").focus();
+  if (av) $("#profile .main").focus({ preventScroll: true });
   else [...document.querySelectorAll(".seat .peek")][S.players.findIndex((p) => p.av === last)]?.focus();
 }
 /** Thẻ hồ sơ mở từ ghế ở phòng chờ. Người đó ra khỏi phòng, đổi nhân vật hoặc ván bắt đầu thì tự đóng. */
@@ -4270,28 +4308,35 @@ function renderProfile() {
   if (body.contains(document.activeElement)) return; // đang gõ châm ngôn thì đừng vẽ đè lên
   const p = S.players[i], c = cards[p.av], mine = i === S.you;
   box.style.setProperty("--c", COLORS[i]);
-  body.replaceChildren(faceOf(i), el("h2", { textContent: p.name }), el("span", { className: "rankname", textContent: p.title || (p.bot ? "Máy chơi" : "Khách") }),
+  body.replaceChildren(faceOf(i), el("h2", { textContent: p.name }), p.title ? tagOf(p.title) : el("span", { className: "rankname", textContent: p.bot ? "Máy chơi" : "Khách" }),
     mine && c ? el("input", { type: "text", maxLength: 60, value: c.motto, placeholder: "Viết châm ngôn của bạn", ariaLabel: "Châm ngôn",
       onkeydown: (e) => { if (e.key === "Enter" || e.key === "Escape") $("#profile .main").focus(); }, onchange: (e) => send({ t: "motto", text: e.target.value }) }) : c?.motto ? el("q", { textContent: c.motto }) : "",
     c ? el("div", { className: "tiles" }, ...Object.entries(STAT).map(([k, text]) => el("div", {}, el("b", { textContent: c.stats[k] }), text))) : el("p", { className: "hint", textContent: p.bot ? "Máy không có thành tích, nhưng rất chịu khó mua đất." : "Chơi khách nên thành tích không được lưu." }),
+    c ? shelf(c.awards, mine && isBoss()) : "",
     el("p", { className: "with" }, ...[5, 6].map((n) => el("img", { src: faceUrl(p.dice ?? 0, n), alt: "" })), `Xúc xắc ${DICE[p.dice ?? 0][0]}`));
 }
 $("#profile .main").onclick = () => showProfile("");
 addEventListener("pointerdown", (e) => { if (shown && !e.target.closest("#profile, .seat")) showProfile(""); });
+const isBoss = () => !!me?.titles.some(([, stat]) => stat === "admin"); // hồ sơ chủ máy
 function renderMe() {
   const inside = S?.you >= 0, box = $("#me");
   $("#name").disabled = !!me;
   $("#name").title = me ? "Tên đi theo hồ sơ" : "";
   if (!me) return box.replaceChildren(el("span", { className: "hint", textContent: "Đang chơi khách, thành tích không được lưu" }), inside ? "" : el("button", { type: "button", textContent: "Đăng nhập", onclick: () => { delete sessionStorage.guest; gate(); $("#user").focus(); } }));
   const pet = () => (booOf({ boo: myBoo }) ? booPic(myBoo) : heroic() ? heroPic(myHero) : facePic(myChar, look)), held = box.contains(document.activeElement) ? [...box.querySelectorAll("button")].indexOf(document.activeElement) : -1;
-  const note = el("span", { className: "hint", textContent: me.titles[me.title][0] });
+  const note = el("span", { className: "hint" }, tagOf(me.called));
   const frames = el("div", { className: "frames", role: "group", ariaLabel: "Khung và danh hiệu" }, ...me.titles.map(([title, stat, need, got], k) => {
     const how = got ? title : `${title}: ${me.stats[stat]}/${need} ${STAT[stat]}`;
     return el("button", { type: "button", title: how, ariaLabel: how, ariaPressed: k === me.title, ariaDisabled: !got, onclick: () => (got ? send({ t: "title", k }) : (note.textContent = `Chưa mở. ${how}`)) }, el("img", { src: FRAMES[k], alt: "" }));
   }));
   const change = el("button", { type: "button", className: "shoot", title: "Đổi ảnh đại diện", ariaLabel: "Đổi ảnh đại diện", onclick: () => $("#photo").click() }, framed(pet(), me.photo, me.title, TEAM[myColor][1]), el("span", { textContent: "Đổi ảnh" }));
   box.replaceChildren(change, el("div", { className: "who" }, el("b", { textContent: me.name }), note, me.photo ? el("button", { type: "button", textContent: "Xóa ảnh", onclick: () => send({ t: "photo", data: null }) }) : ""), inside ? "" : el("button", { type: "button", textContent: "Đăng xuất", onclick: () => { send({ t: "signout", token: localStorage.pass }); delete sessionStorage.guest; } }), frames, booRow(),
-    el("div", { className: "stats" }, ...Object.entries(STAT).map(([k, text]) => el("span", {}, el("b", { textContent: me.stats[k] }), ` ${text}`))));
+    el("div", { className: "stats" }, ...Object.entries(STAT).map(([k, text]) => el("span", {}, el("b", { textContent: me.stats[k] }), ` ${text}`))),
+    el("details", { open: shelfOpen, ontoggle: (e) => { shelfOpen = e.target.open; } }, el("summary", { textContent: "Tag và tủ danh hiệu" }),
+      el("div", { className: "tags", role: "group", ariaLabel: "Tag đeo cạnh tên" }, ...me.tags.map(([tag, need, got]) => {
+        const b = el("button", { type: "button", ariaPressed: tag === me.tag, ariaDisabled: !got, title: got ? "Bấm để đeo cạnh tên, bấm lần nữa để tháo" : `Gom đủ ${need} danh hiệu cuối ván để mở`, onclick: () => (got ? send({ t: "tag", k: tag }) : (note.textContent = `${tag}: gom đủ ${need} danh hiệu cuối ván để mở`)) }, tagOf(tag));
+        return b;
+      })), shelf(me.awards, isBoss(), me.tag)));
   if (held >= 0) box.querySelectorAll("button")[held]?.focus(); // vẽ lại thì con trỏ bàn phím vẫn ở nút cũ
 }
 /** Hàng Bangboo trong hồ sơ: con đã mở thì bấm để dùng ở cả hai bàn, bấm lần nữa thì thôi. */

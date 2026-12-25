@@ -139,7 +139,20 @@ Mọi tình huống ở bàn này đều kể theo một chuyện có thật c�
 - **Lạc đường** đánh vào nước đi: đi lùi, say rượu gin, sương khói, Đại Bão, thuốc súng rải đường. *Lịch mất 11 ngày* (1752) đẩy cả bàn tới 11 ô.
 - **Loạn luật** đổi luật thuê và chiếm đất từng vòng. *Thời Vô chủ* (1138): chiếm đất chỉ tốn một nửa giá thường. *Bốn mươi con heo thành Rochester* (1215): bộ đã đủ màu cũng bị chiếm được. *Quốc hội cấm Giáng sinh* (1647): không ai được dùng đồ. *Thuế thân* (1380): ai không đủ $500 thì vào ngục.
 
-Ván hết số vòng thì có 3 danh hiệu bí mật, như "Bao cát" hay "Khách quen nhà tù". Danh hiệu chỉ để vui, không có tiền, nên không làm đổi thứ hạng.
+Ván nào kết thúc mà còn từ hai người cũng có lễ trao danh hiệu: 3 danh hiệu bốc ngẫu nhiên như "Bao cát" hay "Khách quen nhà tù", cộng thêm danh hiệu hiếm cho ai đủ điều kiện. Danh hiệu không kèm tiền nên không đổi thứ hạng. Ai có hồ sơ thì được cất vào **Tủ danh hiệu**, đạt lại thì cộng thêm số lần.
+
+| Danh hiệu hiếm | Điều kiện |
+| --- | --- |
+| Vua đấu trường | Một mình về nhất quá nửa số mini game, ít nhất 4 lần |
+| Lội ngược dòng | Đứng bét từ một phần ba số vòng mà vẫn thắng, ván từ 10 vòng |
+| Đế vương | Thắng và giàu gấp rưỡi cả bàn còn lại gộp lại |
+| Bậc thầy mật lệnh | Xong từ 6 mật lệnh trong một ván |
+| Tốc chiến tốc thắng | Thắng sớm trong 20 vòng đầu |
+| Tay không dựng nghiệp | Thắng mà không dùng món đồ nào, ván từ 10 vòng |
+
+"Lội ngược dòng", "Đế vương" và "Tốc chiến tốc thắng" cần bàn từ ba người, tính cả máy.
+
+**Tag cạnh tên.** Trong hồ sơ, mở **Tag và tủ danh hiệu** rồi bấm vào một danh hiệu đã đạt hoặc một tag để đeo, bấm lần nữa để tháo. Tag "Tân Binh", "Dân Chơi", "Đại Gia", "Cú Đêm", "Vui Là Chính" có sẵn. Gom đủ số danh hiệu cuối ván thì mở thêm: "Bạch Nguyệt Quang" (2), "Vạn Người Mê" (5), "Kẻ Được Chọn" (8), "Quý Tộc Cuối Cùng" (12), "Nhất Dạ Đế Vương" (18), "Độc Cô Cầu Bại" (25), "Huyền Thoại Sống" (40).
 
 ## Mỗi lượt đi
 

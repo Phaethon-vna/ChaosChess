@@ -16,7 +16,7 @@ from urllib.parse import quote, unquote
 
 import anhquoc
 import hoso
-from game import ITEMS, Game
+from game import ITEMS, MEDALS, Game
 from castlegames import CASTLE_GAMES
 from minigames import MINIGAMES
 
@@ -224,7 +224,7 @@ def score():
     solo = sum(not p.get("bot") for p in game.players) < 2
     for k, p in enumerate(game.players):
         if p.get("user"):
-            new = hoso.add(p["user"], games=1, minis=p["wins"], orders=p["orders"], **{"solo" if solo else "wins": int(k == best)})
+            new = hoso.add(p["user"], p["titles"], games=1, minis=p["wins"], orders=p["orders"], **{"solo" if solo else "wins": int(k == best)})
             if p["conn"]:
                 p["conn"].send({"t": "me", "me": hoso.card(p["user"]), "new": new})
     hoso.backup()
@@ -259,8 +259,8 @@ def handle(conn, m):
     t, p = m.get("t"), conn.player
     if t in ("signin", "signup", "resume", "signout", "ticket"):
         return None if p else account(conn, m)
-    if t == "title" and conn.user:
-        hoso.wear(conn.user, m.get("k"))
+    if t in ("title", "tag") and conn.user:
+        (hoso.wear if t == "title" else hoso.set_tag)(conn.user, m.get("k"))
         if p:
             p.update(hoso.badge(conn.user))
             game.dirty = True
@@ -389,7 +389,7 @@ async def client(reader, writer):
                          b"Sec-WebSocket-Accept: " + accept + b"\r\n\r\n")
             conns.add(conn)
             conn.send({"t": "hello", "items": [ITEMS, {k: (name, text or ITEMS[k][1], ITEMS[k][2]) for k, (name, text) in anhquoc.ITEMS.items()}], "minis": [[[c.id, c.name] for c in pool] for pool in (MINIGAMES, CASTLE_GAMES)],
-                       "songs": {kind: [quote(path) for path in songs(kind)] for kind in NHAC}, "tune": tune(),
+                       "medals": [[k, *v] for k, v in MEDALS.items()], "tags": hoso.TAGS, "songs": {kind: [quote(path) for path in songs(kind)] for kind in NHAC}, "tune": tune(),
                        "url": f"http://{lan_ip()}:{PORT}"})
             conn.send(avatar_msg())
             game.dirty = True
