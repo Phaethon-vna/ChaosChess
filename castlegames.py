@@ -898,4 +898,606 @@ class Blaze(Mini):
         return [[round(f, 2) for f in self.fire], self.water, self.told]
 
 
-CASTLE_GAMES = [Dragon, Maze, Tarts, Volley, Plague, Archery, Derby, Table, Auction, Bell, Tower, Siege, Crest, Pilgrims, Thames, Blaze]
+class Powder(Mini):
+    id, name, act = "powder", "Âm mưu thuốc súng", "Đặt thuốc nổ"
+    lucky = False
+    desc = "Đêm 5 tháng 11 năm 1605, dưới hầm Nghị viện. Bấm Space đặt thùng thuốc súng, nó nổ thành hình chữ thập. Phá thùng gỗ được 1 điểm, nổ trúng người khác được 3 điểm, tự nổ trúng mình thì mất 2. Điểm càng cao thì nổ càng xa và đặt được nhiều thùng hơn!"
+    goal = "Nhiều điểm nhất"
+    dur, elimination, speed, half, N, S = 55, False, 6.0, 10.8, 9, 2.4
+    FUSE, FLAME = 2.2, 0.45
+
+    def setup(self):
+        n = self.N
+        self.pillars = {r * n + c for r in range(1, n, 2) for c in range(1, n, 2)}
+        self.nooks = {r * n + c for r in range(n) for c in range(n) if min(r, n - 1 - r) + min(c, n - 1 - c) < 3}  # bốn góc xuất phát luôn thoáng
+        self.crates = {c for c in range(n * n) if c not in self.pillars and c not in self.nooks and self.rng.random() < 0.55}
+        self.kegs, self.flames, self.fresh, self.told = [], [], 2.0, [[0, 0] for _ in self.bodies]  # thùng: [số, ô, giây còn lại, của ai]; lửa: [số, các ô, giây còn lại]
+        for b, c in zip(self.bodies, (0, n * n - 1, n - 1, n * n - n)):
+            b.x, b.z = self.spot(c)
+            b.fx, b.fz = -b.x, -b.z
+        self.build()
+
+    def build(self):
+        self.blocks = [(*self.spot(c), 0.95, 0.95, 0, 2.6) for c in sorted(self.pillars | self.crates)]
+
+    def height(self, x, z):
+        return 0.0  # không ai đứng được trên cột hay thùng, bom rơi tính ở mặt đất
+
+    def spot(self, c):
+        return (c % self.N - (self.N - 1) / 2) * self.S, (c // self.N - (self.N - 1) / 2) * self.S
+
+    def cell(self, b):
+        k = lambda v: min(self.N - 1, max(0, round(v / self.S + (self.N - 1) / 2)))
+        return k(b.z) * self.N + k(b.x)
+
+    def beside(self, c):
+        n = self.N
+        return [c + d for d, ok in ((1, c % n < n - 1), (-1, c % n > 0), (n, c < n * n - n), (-n, c >= n)) if ok]
+
+    def power(self, i):
+        return min(4, 2 + self.bodies[i].score // 6)
+
+    def reach(self, c, far):
+        """Các ô bị lửa quét khi thùng ở ô c nổ xa far ô: cột đá chặn lại, thùng gỗ đầu tiên thì cháy rồi chặn."""
+        out = {c}
+        for d in (1, -1, self.N, -self.N):
+            at = c
+            for _ in range(far):
+                if at + d not in self.beside(at) or at + d in self.pillars:
+                    break
+                at += d
+                out.add(at)
+                if at in self.crates:
+                    break
+        return out
+
+    def blow(self, keg):
+        _, c, _, i = keg
+        self.kegs.remove(keg)
+        cells = self.reach(c, self.power(i))
+        self.uid += 1
+        self.flames.append([self.uid, sorted(cells), self.FLAME])
+        broken = cells & self.crates
+        if broken:
+            self.crates -= broken
+            self.bodies[i].score += len(broken)
+            self.build()
+        for k in self.kegs:
+            if k[1] in cells:
+                k[2] = min(k[2], 0.08)  # nổ dây chuyền
+        for j, b in sorted(self.here, key=lambda p: p[0] == i):  # cộng điểm trúng người khác trước, trừ phần tự nổ mình sau
+            if self.cell(b) not in cells or b.safe:
+                continue
+            b.stun, b.safe, b.vy, b.y = 1.3, 2.8, 6.0, b.y + 0.01
+            self.told[j] = [self.told[j][0] + 1, i]
+            if i == j:
+                b.score = max(0, b.score - 2)
+            else:
+                self.bodies[i].score += 3
+
+    def update(self, dt):
+        for i, b in self.here:
+            c = self.cell(b)
+            if b.act and not b.stun and sum(k[3] == i for k in self.kegs) < self.power(i) - 1 and all(k[1] != c for k in self.kegs):
+                b.act, self.uid = 0.0, self.uid + 1
+                self.kegs.append([self.uid, c, self.FUSE, i])
+        for k in self.kegs:
+            k[2] -= dt
+        while late := next((k for k in self.kegs if k[2] <= 0), None):
+            self.blow(late)
+        self.flames = [[u, c, left - dt] for u, c, left in self.flames if left > dt]
+        self.fresh -= dt
+        if self.fresh <= 0:
+            self.fresh = 1.4
+            busy = {c for _, b in self.here for a in [self.cell(b)] for c in (a, *self.beside(a))} | {k[1] for k in self.kegs} | self.pillars | self.crates | self.nooks
+            free = [c for c in range(self.N ** 2) if c not in busy]
+            if free and len(self.crates) < 20:
+                self.crates.add(self.rng.choice(free))
+                self.build()
+
+    def extra(self):
+        return ["".join("#" if c in self.pillars else "x" if c in self.crates else "." for c in range(self.N ** 2)),
+                [[u, c, round(left, 2), i] for u, c, left, i in self.kegs], [[u, c] for u, c, _ in self.flames], self.told]
+
+
+class Tin(Mini):
+    id, name, act, mutable, fixed = "tin", "Mỏ thiếc Cornwall", "Thả móc", False, True
+    lucky = False
+    desc = "Móc câu đung đưa trên miệng hầm. Bấm Space để thả móc theo hướng nó đang chỉ, trúng món nào thì kéo món đó lên. Đá và vàng tảng nặng nên kéo lâu, ngọc thì nhẹ. Móc nhầm thùng thuốc súng là mất 2 điểm! Cả bốn đào chung một hầm, nhanh tay kẻo hết."
+    goal = "Đào được nhiều điểm nhất"
+    dur, elimination, TOP, SWING, OUT, MOST = 48, False, 8.6, 1.2, 15.0, 18
+    KINDS = {"gem": (6, 0.5, 13, 2), "nugget": (2, 0.6, 9, 5), "lump": (5, 1.0, 4.5, 3), "stone": (1, 0.9, 3.5, 4), "keg": (-2, 0.75, 13, 3)}  # điểm, to cỡ nào, kéo lên nhanh chậm, hay gặp
+
+    def setup(self):
+        n = len(self.bodies)
+        for i, b in enumerate(self.bodies):
+            b.x, b.z, b.fx, b.fz = (i - (n - 1) / 2) * 4.8, self.TOP + 1, 0, -1
+        self.beat, self.hook = [i * 1.6 for i in range(n)], [None] * n  # móc đang bay: [dài bao nhiêu, món đang kéo hoặc None, đang đi ra hay về]
+        self.lode, self.fresh, self.told = [], 0.0, [[0, 0] for _ in range(n)]
+        for _ in range(self.MOST):
+            self.bury()
+
+    def bury(self):
+        kind = self.rng.choices(list(self.KINDS), [k[3] for k in self.KINDS.values()])[0]
+        for _ in range(20):
+            x, z = self.rng.uniform(-9.8, 9.8), self.rng.uniform(-9.8, 4)
+            if all(math.hypot(x - q[2], z - q[3]) > 1.9 for q in self.lode):
+                self.uid += 1
+                return self.lode.append([self.uid, kind, x, z])
+
+    def angle(self, i):
+        return self.SWING * math.sin(self.beat[i])
+
+    def tip(self, i, far):
+        a = self.angle(i)
+        return self.bodies[i].x + math.sin(a) * far, self.TOP - math.cos(a) * far
+
+    def caught(self, x, z):
+        return next((q for q in self.lode if math.hypot(x - q[2], z - q[3]) < self.KINDS[q[1]][1] + 0.3), None)
+
+    def move(self, b, dt, ix, iz, act, dash=False):
+        super().move(b, dt, 0, 0, act)
+
+    def update(self, dt):
+        self.fresh -= dt
+        if self.fresh <= 0 and len(self.lode) < self.MOST:
+            self.fresh = 0.9
+            self.bury()
+        for i, b in self.here:
+            h = self.hook[i]
+            if h is None:
+                self.beat[i] += dt * 1.7 * self.heat ** 0.3
+                if b.act and not b.stun:
+                    b.act, self.hook[i] = 0.0, [0.6, None, True]
+            elif h[2]:
+                h[0] += self.OUT * dt
+                x, z = self.tip(i, h[0])
+                if got := self.caught(x, z):
+                    self.lode.remove(got)
+                    h[1], h[2] = got[1], False
+                elif abs(x) > 10.8 or z < -10.8:
+                    h[2] = False
+            else:
+                h[0] -= dt * (self.KINDS[h[1]][2] if h[1] else self.OUT)
+                if h[0] <= 0.6:
+                    if h[1]:
+                        n = self.KINDS[h[1]][0]
+                        b.score, self.told[i] = max(0, b.score + n), [self.told[i][0] + 1, n]
+                        b.stun = 1.2 if n < 0 else 0.0
+                    self.hook[i] = None
+
+    def collide(self): ...
+
+    def extra(self):
+        r = lambda v: round(v, 2)
+        return [[[r(self.angle(i)), r(h[0]) if h else 0.6, h and h[1]] for i, h in enumerate(self.hook)], [[u, k, r(x), r(z)] for u, k, x, z in self.lode], self.told]
+
+
+class Bowls(Mini):
+    id, name, act, mutable, fixed = "bowls", "Ném bi Plymouth", "Ném", False, True
+    lucky = False
+    desc = "Năm 1588, hạm đội Tây Ban Nha kéo tới mà Francis Drake vẫn đòi ném cho xong ván bi. Trái, Phải để ngắm, Space khi thanh lực vừa ý. Mỗi vòng hai viên, húc văng bi người khác cũng được. Viên nào sát bi trắng nhất thì 5 điểm, nhì 3, ba 1, sát rạt được thêm 2."
+    goal = "Nhiều điểm nhất"
+    dur, elimination, ROUNDS, BALLS, AIM, SHOW, R, DRAG, LINE, EDGE = 85, False, 3, 2, 14.0, 4.0, 0.55, 5.5, 9.0, 10.6
+
+    def setup(self):
+        n = len(self.bodies)
+        for i, b in enumerate(self.bodies):
+            b.x, b.z, b.fx, b.fz = (i - (n - 1) / 2) * 3.6, self.LINE, 0, -1
+        self.round = 0
+        self.deal()
+
+    def deal(self):
+        n = len(self.bodies)
+        self.round += 1
+        self.state, self.left, self.gain = "aim", self.AIM, [0] * n
+        self.aim, self.beat, self.bag = [-b.x * 0.05 for b in self.bodies], [i * 0.9 for i in range(n)], [self.BALLS] * n
+        self.balls = [[0, -1, self.rng.uniform(-4, 4), self.rng.uniform(-7.5, -2), 0.0, 0.0]]  # [số, của ai, x, z, vận tốc x, z]; viên đầu là bi trắng
+
+    def force(self, i):
+        return 0.5 - 0.5 * math.cos(self.beat[i])
+
+    def pace(self, p):
+        return 6 + 10 * p
+
+    def move(self, b, dt, ix, iz, act, dash=False):
+        i = self.bodies.index(b)
+        if self.state == "aim":
+            self.aim[i] = max(-0.75, min(0.75, self.aim[i] + ix * dt * 0.55))
+        super().move(b, dt, 0, 0, act)
+
+    def roll(self, dt):
+        for k in self.balls:
+            v = math.hypot(k[4], k[5])
+            slow = max(0.0, v - self.DRAG * dt) / v if v else 0.0
+            k[4], k[5] = k[4] * slow, k[5] * slow
+            k[2], k[3] = k[2] + k[4] * dt, k[3] + k[5] * dt
+        for a, p in enumerate(self.balls):
+            for q in self.balls[a + 1:]:
+                dx, dz = q[2] - p[2], q[3] - p[3]
+                d = math.hypot(dx, dz) or 0.01
+                if d >= 2 * self.R:
+                    continue
+                nx, nz, push = dx / d, dz / d, self.R - d / 2
+                p[2], p[3], q[2], q[3] = p[2] - nx * push, p[3] - nz * push, q[2] + nx * push, q[3] + nz * push
+                hit = (p[4] - q[4]) * nx + (p[5] - q[5]) * nz
+                if hit > 0:  # hai viên nặng như nhau: trao gần hết vận tốc theo phương va chạm
+                    hit *= 0.95
+                    p[4], p[5], q[4], q[5] = p[4] - nx * hit, p[5] - nz * hit, q[4] + nx * hit, q[5] + nz * hit
+        jack = self.balls[0]
+        if max(abs(jack[2]), abs(jack[3])) > self.EDGE - 1:
+            jack[2:] = [max(1 - self.EDGE, min(self.EDGE - 1, jack[2])), max(1 - self.EDGE, min(self.EDGE - 1, jack[3])), 0.0, 0.0]
+        self.balls = [k for k in self.balls if max(abs(k[2]), abs(k[3])) < self.EDGE]  # lọt rãnh là mất viên đó
+
+    def near(self):
+        """Viên gần bi trắng nhất của từng người cách bao xa; None nếu không còn viên nào."""
+        jack = self.balls[0]
+        return [min((math.hypot(k[2] - jack[2], k[3] - jack[3]) for k in self.balls if k[1] == i), default=None) for i in range(len(self.bodies))]
+
+    def grade(self):
+        far = self.near()
+        rank = sorted(d for d in far if d is not None)
+        return [0 if d is None else (5, 3, 1, 0)[rank.index(d)] + 2 * (d < 1.5) for d in far]
+
+    def update(self, dt):
+        for _ in range(2):
+            self.roll(dt / 2)
+        self.left -= dt
+        still = not any(k[4] or k[5] for k in self.balls)
+        if self.state == "aim":
+            for i, b in self.here:
+                self.beat[i] += dt * 2.6
+                if b.act and self.bag[i] and not b.cool and self.left > 0:
+                    v, a = self.pace(self.force(i)), self.aim[i]
+                    self.uid += 1
+                    self.balls.append([self.uid, i, b.x + math.sin(a) * 1.4, b.z - math.cos(a) * 1.4, math.sin(a) * v, -math.cos(a) * v])
+                    b.act, b.cool, self.beat[i] = 0.0, 0.7, 0.0
+                    self.bag[i] -= 1
+            if still and (self.left <= 0 or not any(self.bag[i] for i, _ in self.here)):
+                self.state, self.left, self.gain = "show", self.SHOW, self.grade()
+                for b, n in zip(self.bodies, self.gain):
+                    b.score += n
+        elif self.left <= 0 and self.round < self.ROUNDS:
+            self.deal()
+        elif self.left <= 0:
+            self.t = self.dur
+
+    def collide(self): ...
+
+    def extra(self):
+        r = lambda v: round(v, 2)
+        return [self.state, round(max(0, self.left), 1), self.round, [r(a) for a in self.aim], [r(self.force(i)) for i in range(len(self.bodies))], self.bag, [[k[0], k[1], r(k[2]), r(k[3])] for k in self.balls], self.gain]
+
+
+class Barrow(Mini):
+    id, name, act, mutable, fixed = "barrow", "Kho báu Sutton Hoo", "Rút lui", False, True
+    lucky = False
+    desc = "Cả bọn chui vào mộ thuyền của vua Anglo-Saxon. Mỗi bước hoặc gặp vàng, chia đều cho ai còn ở trong, hoặc gặp điềm xấu. Điềm xấu nào hiện lần thứ hai thì mộ sập, ai còn ở trong mất trắng! Bấm Space để ôm vàng rút lui ở bước tới, kẻ rút lui một mình còn hốt luôn vàng rơi."
+    goal = "Mang về nhiều vàng nhất"
+    dur, elimination, TRIPS, THINK, REVEAL, END = 125, False, 3, 3.0, 1.6, 3.0
+    GOLD, OMENS = (4, 5, 7, 9, 11, 13, 14, 15, 17, 20, 22, 25), ("ghost", "bat", "tomb", "meteor")
+
+    def setup(self):
+        self.trip = 0
+        self.deal()
+        self.cards = []  # chưa vào trận thì chưa xếp bài, màn diễn mẫu là bản sao nên xếp sẵn sẽ lộ
+
+    def deal(self):
+        n = len(self.bodies)
+        self.trip += 1
+        self.cards = self.rng.sample([*self.GOLD, *self.OMENS * 3], len(self.GOLD) + 3 * len(self.OMENS))
+        self.path, self.rest, self.purse, self.told = [], 0, [0] * n, [0] * n  # các lá đã lật; vàng lẻ rơi lại; vàng đang ôm; vừa mang ra được bao nhiêu
+        self.inside, self.pick = {i for i, _ in self.here}, [False] * n
+        self.state, self.left = "walk", 1.6
+
+    def flip(self):
+        card, seen = self.cards.pop(), self.path[:]
+        self.path.append(card)
+        self.state, self.left = "show", self.REVEAL
+        if card in self.OMENS:
+            if card in seen:
+                for i in self.inside:
+                    self.purse[i], self.bodies[i].stun = 0, 1.5
+                self.state, self.left = "bust", self.END
+            return
+        for i in self.inside:
+            self.purse[i] += card // len(self.inside)
+        self.rest += card % len(self.inside)
+
+    def leave(self, who):
+        extra = self.rest // len(who) if who else 0
+        self.rest -= extra * len(who)
+        self.told = [0] * len(self.bodies)
+        for i in who:
+            self.told[i] = self.purse[i] + extra
+            self.bodies[i].score += self.told[i]
+            self.purse[i] = 0
+        self.inside -= set(who)
+
+    def move(self, b, dt, ix, iz, act, dash=False):
+        super().move(b, dt, 0, 0, act)
+
+    def update(self, dt):
+        n = len(self.bodies)
+        if not self.cards and not self.path:
+            self.trip = 0
+            self.deal()
+        for i, b in self.here:
+            if b.act and self.state == "think" and i in self.inside:
+                b.act, self.pick[i] = 0.0, not self.pick[i]
+            b.x, b.z, b.fx, b.fz = (i - (n - 1) / 2) * (2.6 if i in self.inside else 4.4), 2.6 if i in self.inside else 8.6, 0, -1
+        self.left -= dt
+        if self.t > self.dur - 0.2 and self.state != "bust":
+            self.leave(sorted(self.inside))
+        if self.left > 0:
+            return
+        if self.state == "walk":
+            self.flip()
+        elif self.state == "show":
+            self.state, self.left, self.pick, self.told = "think", self.THINK, [False] * n, [0] * n
+        elif self.state == "think":
+            self.leave([i for i in sorted(self.inside) if self.pick[i]])
+            if self.inside and self.cards:
+                self.flip()
+            else:
+                self.leave(sorted(self.inside)) if self.inside else None
+                self.state, self.left = "home", self.END
+        elif self.trip < self.TRIPS:
+            self.deal()
+        else:
+            self.t = self.dur
+
+    def collide(self): ...
+
+    def secret(self, i):
+        return self.pick[i]  # chỉ mình biết mình sắp rút
+
+    def extra(self):
+        return [self.state, round(max(0, self.left), 1), self.trip, self.path, self.rest, self.purse, sorted(self.inside), self.told]
+
+
+class Fence(Mini):
+    id, name, act = "fence", "Rào đất công", "Lao"
+    lucky = False
+    desc = "Đạo luật Rào đất: khoanh được là của mình! Chạy ra khỏi đất nhà sẽ kéo theo hàng rào, chạy về tới đất nhà thì mọi thứ trong vòng rào thành đất của bạn, kể cả đất người khác. Giẫm lên hàng rào đang kéo dở của ai thì người đó mất rào và bị đuổi về nhà!"
+    goal = "Nhiều đất nhất"
+    dur, elimination, speed, CELLS = 50, False, 6.5, 22
+
+    def setup(self):
+        n = len(self.bodies)
+        self.land, self.trail, self.told = [-1] * self.CELLS ** 2, [set() for _ in range(n)], [[0, 0] for _ in range(n)]
+        for i, (b, (x, z)) in enumerate(zip(self.bodies, _sym(7.5, 7.5))):
+            b.x, b.z, b.fx, b.fz = x, z, -x, -z
+            if not b.ghost:
+                self.plant(i)
+                b.score = self.land.count(i)
+
+    def cell(self, x, z):
+        k = lambda v: min(self.CELLS - 1, max(0, int((v + self.half) * self.CELLS / (2 * self.half))))
+        return k(z) * self.CELLS + k(x)
+
+    def spot(self, c):
+        s = 2 * self.half / self.CELLS
+        return (c % self.CELLS + 0.5) * s - self.half, (c // self.CELLS + 0.5) * s - self.half
+
+    def beside(self, c):
+        n = self.CELLS
+        return [c + d for d, ok in ((1, c % n < n - 1), (-1, c % n > 0), (n, c < n * n - n), (-n, c >= n)) if ok]
+
+    def plant(self, i):
+        b = self.bodies[i]
+        for dx in (-1, 0, 1):
+            for dz in (-1, 0, 1):
+                self.land[self.cell(b.x + dx, b.z + dz)] = i
+
+    def close(self, i):
+        """Đi hết những ô từ ngoài rìa vào được mà không vượt rào; ô còn lại là của người i."""
+        n, mine = self.CELLS, {c for c, o in enumerate(self.land) if o == i} | self.trail[i]
+        line = [c for c in range(n * n) if (c % n in (0, n - 1) or c // n in (0, n - 1)) and c not in mine]
+        out = set(line)
+        for c in line:
+            for d in self.beside(c):
+                if d not in out and d not in mine:
+                    out.add(d)
+                    line.append(d)
+        was = self.land.count(i)
+        self.land = [o if c in out else i for c, o in enumerate(self.land)]
+        self.trail[i] = set()
+        self.told[i] = [self.told[i][0] + 1, self.land.count(i) - was]
+
+    def cut(self, i):
+        b = self.bodies[i]
+        self.trail[i], self.told[i] = set(), [self.told[i][0] + 1, -1]
+        homes = [self.spot(c) for c, o in enumerate(self.land) if o == i]
+        if homes:
+            b.x, b.z = min(homes, key=lambda p: math.hypot(p[0] - b.x, p[1] - b.z))
+        b.vx, b.vz, b.stun, b.safe = 0.0, 0.0, 1.0, 1.6
+
+    def update(self, dt):
+        for i, b in self.here:
+            c = self.cell(b.x, b.z)
+            for j, _ in self.here:
+                if j != i and c in self.trail[j]:
+                    self.cut(j)
+            if self.land[c] != i:
+                self.trail[i].add(c)
+            elif self.trail[i]:
+                self.close(i)
+        for i, b in self.here:
+            if i not in self.land:  # bị khoanh mất sạch đất thì được cắm lại một mảnh nhỏ
+                self.trail[i] = set()
+                self.plant(i)
+        for i, b in self.here:
+            b.score = self.land.count(i)
+
+    def extra(self):
+        return ["".join("." if o < 0 else str(o) for o in self.land), [sorted(t) for t in self.trail], self.told]
+
+
+class Masque(Mini):
+    id, name, act, mutable = "masque", "Vũ hội mặt nạ Vauxhall", "Lột mặt nạ", False
+    lucky = False
+    desc = "Ai cũng đeo mặt nạ giống hệt nhau! Bạn là người có mũi tên trên đầu, chỉ mình bạn thấy. Ghé các vòng hoa để lấy 1 điểm mỗi lần đổi vòng, nhưng nhớ đi đứng như khách. Đứng gần kẻ khả nghi bấm Space: đúng là người chơi thì được 4 điểm, họ mất 2; nhầm khách thật thì bạn mất 1 và lộ mặt!"
+    goal = "Nhiều điểm nhất"
+    dur, elimination, speed, GUESTS, NEAR = 60, False, 4.0, 24, 1.7
+    RINGS = ((0, 0), (-7, -7), (7, -7), (7, 7), (-7, 7))
+
+    def setup(self):
+        rng = self.rng
+        self.guests = [{"x": rng.uniform(-10, 10), "z": rng.uniform(-10, 10), "vx": 0.0, "vz": 0.0, "fx": 0, "fz": 1, "to": None, "way": (0, 0), "left": rng.uniform(0, 1.5)} for _ in range(self.GUESTS)]
+        for b in self.bodies:
+            b.x, b.z, b.hidden = rng.uniform(-10, 10), rng.uniform(-10, 10), True
+            b.fx, b.fz = 0, 1
+        n = len(self.bodies)
+        self.order = [k for k in range(n + self.GUESTS) if k >= n or not self.bodies[k].ghost]  # chỗ thứ mấy trong danh sách gửi đi là ai: dưới n là người chơi
+        rng.shuffle(self.order)
+        self.last, self.told = [None] * n, [0, None, 0, 0.0, 0.0, None]  # vòng hoa vừa ghé; lần lột mặt nạ gần nhất: [số, ai lột, trúng không, x, z, ai bị lột]
+
+    def stroll(self, g, dt):
+        """Khách đi như người bấm phím: tám hướng, lâu lâu mới đổi hướng, tới nơi thì đứng lại một lát."""
+        g["left"] -= dt
+        if g["left"] <= 0:
+            if g["to"] is None:
+                g["to"] = self.rng.choice(self.RINGS) if self.rng.random() < 0.6 else (self.rng.uniform(-10, 10), self.rng.uniform(-10, 10))
+                g["to"] = tuple(v + self.rng.uniform(-1, 1) for v in g["to"])
+            dx, dz = g["to"][0] - g["x"], g["to"][1] - g["z"]
+            if math.hypot(dx, dz) < 1:
+                g["to"], g["way"], g["left"] = None, (0, 0), self.rng.uniform(0.2, 1.6)
+            else:
+                a = round(math.atan2(dz, dx) / (math.pi / 4)) * math.pi / 4
+                g["way"], g["left"] = (math.cos(a), math.sin(a)), self.rng.uniform(0.15, 0.7)
+                g["fx"], g["fz"] = g["way"]
+        k = min(1, self.grip * dt)
+        for v, x, w in (("vx", "x", g["way"][0]), ("vz", "z", g["way"][1])):
+            g[v] += (w * self.speed - g[v]) * k
+            g[x] = max(-self.half, min(self.half, g[x] + g[v] * dt))
+
+    def place(self, k):
+        n = len(self.bodies)
+        if k < n:
+            b = self.bodies[k]
+            return b.x, b.z, b.fx, b.fz
+        g = self.guests[k - n]
+        return g["x"], g["z"], g["fx"], g["fz"]
+
+    def vanish(self, i):
+        """Đổi chỗ với một vị khách ngẫu nhiên: ai đang nhìn theo cũng mất dấu."""
+        k, b = self.rng.randrange(self.GUESTS), self.bodies[i]
+        g = self.guests[k]
+        for a in ("x", "z", "vx", "vz", "fx", "fz"):
+            mine = getattr(b, a)
+            setattr(b, a, g[a])
+            g[a] = mine
+        g["to"], g["left"] = None, 0.6
+        p, q = self.order.index(i), self.order.index(k + len(self.bodies))
+        self.order[p], self.order[q] = self.order[q], self.order[p]
+
+    def suspect(self, i):
+        """Người đứng gần nhất phía trước mặt; máy khách tính y hệt để khoanh sẵn mục tiêu."""
+        b = self.bodies[i]
+        x, z = b.x + b.fx * 0.8, b.z + b.fz * 0.8
+        far, k = min((math.hypot(p[0] - x, p[1] - z), k) for k in self.order if k != i for p in [self.place(k)])
+        return k if far < self.NEAR else None
+
+    def update(self, dt):
+        for g in self.guests:
+            self.stroll(g, dt)
+        for i, b in self.here:
+            ring = next((k for k, (x, z) in enumerate(self.RINGS) if math.hypot(b.x - x, b.z - z) < 1.6), None)
+            if ring is not None and ring != self.last[i]:
+                b.score += self.last[i] is not None
+                self.last[i] = ring
+            if not b.act or b.cool:
+                continue
+            b.act, k = 0.0, self.suspect(i)
+            if k is None:
+                continue
+            hit, (x, z, *_) = k < len(self.bodies), self.place(k)
+            self.told = [self.told[0] + 1, i, int(hit), round(x, 2), round(z, 2), k if hit else None]
+            b.cool = 1.5
+            if hit:
+                b.score += 4
+                self.bodies[k].score = max(0, self.bodies[k].score - 2)
+                self.vanish(k)
+                self.vanish(i)
+            else:
+                b.score -= 1  # âm cũng được, không thì đang 0 điểm cứ lột bừa
+
+    def collide(self): ...  # đụng nhau mà nảy ra thì lộ hết
+
+    def secret(self, i):
+        return None if self.bodies[i].ghost else self.order.index(i)
+
+    def extra(self):
+        return [[[k, *(round(v, 2) for v in self.place(who))] for k, who in enumerate(self.order)], self.told]
+
+
+class Dover(Mini):
+    id, name, act, mutable, fixed = "dover", "Vách đá trắng Dover", "Ghìm cương", False, True
+    lucky = False
+    desc = "Ngựa phi thẳng ra mép vực Dover. Bấm Space một lần để ghìm cương, ngựa còn trượt thêm một đoạn: cỏ khô trượt ngắn, bùn trượt dài. Dừng càng sát mép càng nhiều điểm, rớt xuống biển thì trắng tay!"
+    goal = "Nhiều điểm nhất"
+    dur, elimination, ROUNDS, READ, SHOW, START, EDGE = 70, False, 5, 2.8, 3.2, 10.0, -6.5
+    TURF = (("Cỏ khô, trượt ngắn", 16), ("Cỏ ướt, trượt vừa", 10), ("Bùn lầy, trượt dài", 7))
+
+    def setup(self):
+        self.round = 0
+        self.deal()
+
+    def deal(self):
+        n = len(self.bodies)
+        self.round += 1
+        self.turf, self.top, self.pull = self.rng.randrange(3), self.rng.uniform(9, 13), self.rng.uniform(5, 9)
+        self.state, self.left, self.v, self.gait, self.gain, self.gap = "read", self.READ, [0.0] * n, ["run"] * n, [0] * n, [None] * n
+        for i, b in enumerate(self.bodies):
+            b.x, b.y, b.z, b.vy, b.fx, b.fz = (i - (n - 1) / 2) * 4.6, 0.0, self.START, 0.0, 0, -1
+
+    def floor(self, x, z):
+        return z >= self.EDGE
+
+    def move(self, b, dt, ix, iz, act, dash=False):
+        super().move(b, dt, 0, 0, act)
+
+    def grade(self):
+        rank = sorted(g for g in self.gap if g is not None)
+        return [0 if g is None else (5, 3, 1, 1)[rank.index(g)] + 2 * (g < 0.6) for g in self.gap]
+
+    def update(self, dt):
+        if self.state == "run":
+            brake = self.TURF[self.turf][1]
+            for i, b in self.here:
+                if b.act and self.gait[i] == "run":
+                    self.gait[i] = "slide"
+                self.v[i] = min(self.top, self.v[i] + self.pull * dt) if self.gait[i] == "run" else max(0.0, self.v[i] - brake * dt) if self.gait[i] == "slide" else self.v[i]
+                if self.gait[i] == "stop":
+                    continue
+                b.z = max(-self.half, b.z - self.v[i] * dt)
+                if b.z < self.EDGE:
+                    self.gait[i] = "fall"
+                elif self.gait[i] == "slide" and not self.v[i]:
+                    self.gait[i], self.gap[i] = "stop", b.z - self.EDGE
+            if all(self.gait[i] in ("stop", "fall") for i, _ in self.here):
+                self.state, self.left, self.gain = "show", self.SHOW, self.grade()
+                for b, n in zip(self.bodies, self.gain):
+                    b.score += n
+        else:
+            self.left -= dt
+            if self.left <= 0 and self.state == "read":
+                self.state = "run"
+            elif self.left <= 0 and self.round < self.ROUNDS:
+                self.deal()
+            elif self.left <= 0:
+                self.t = self.dur
+        for b in self.bodies:
+            b.act = 0.0
+            if b.y < -4:  # chìm dưới biển chờ vòng sau, không rơi mãi
+                b.y, b.vy = -4.0, 0.0
+
+    def collide(self): ...
+
+    def extra(self):
+        return [self.state, self.round, self.TURF[self.turf][0], self.gait, [None if g is None else round(g, 2) for g in self.gap], self.gain]
+
+
+CASTLE_GAMES = [Dragon, Maze, Tarts, Volley, Plague, Archery, Derby, Table, Auction, Bell, Tower, Siege, Crest, Pilgrims, Thames, Blaze,
+                Powder, Tin, Bowls, Barrow, Fence, Masque, Dover]

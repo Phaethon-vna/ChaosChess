@@ -602,7 +602,7 @@ def test_castle_quests():
 
 def test_castle_minigames():
     """Bàn Trung Cổ có bộ mini game riêng, không trò nào chung với ba đảo; mỗi trò đúng luật đã ghi."""
-    assert len(CASTLE_GAMES) >= 16 and not {c.id for c in MINIGAMES} & {c.id for c in CASTLE_GAMES}
+    assert len(CASTLE_GAMES) >= 23 and not {c.id for c in MINIGAMES} & {c.id for c in CASTLE_GAMES}
     for castle, pool in ((True, CASTLE_GAMES), (False, MINIGAMES)):
         g, seen = started(4), set()
         g.lay(castle)
@@ -689,6 +689,106 @@ def test_castle_minigames():
             m.tap(i, k), m.tap(i, "l")  # chọn rồi thì không đổi được
         assert m.extra()[5] is None  # chưa ai được biết ai chọn gì
         assert m.share() == want, keys
+
+
+def test_castle_minigames_three():
+    """Bảy trò cho đủ 70 vòng: thuốc súng, mỏ thiếc, ném bi, kho báu, rào đất, vũ hội, vách đá."""
+    still = [(0, 0, False)] * 4
+    press = lambda *who: [(0, 0, k in who) for k in range(4)]
+    # Thuốc súng: cột đá chặn lửa, thùng gỗ đầu tiên cháy; trúng người khác 3 điểm, trúng mình mất 2
+    m = plain("powder")
+    a, b, *_ = m.bodies
+    m.crates, m.fresh = {2}, 99
+    m.build()
+    assert m.reach(0, 4) == {0, 1, 2, 9, 18, 27, 36} and m.reach(1, 4) == {0, 1, 2}
+    m.step(1 / 30, press(0))
+    assert len(m.kegs) == 1 and m.kegs[0][1] == 0
+    m.step(1 / 30, press(0))
+    assert len(m.kegs) == 1  # mỗi người mới có một thùng
+    b.x, b.z = m.spot(9)
+    m.kegs[0][2] = 0.01
+    m.step(1 / 30, still)
+    assert not m.crates and not m.kegs and b.stun and a.stun and a.score == 2  # thùng gỗ 1, trúng người 3, tự nổ mình trừ 2
+    # Mỏ thiếc: móc trúng món gần nhất, kéo lên mới có điểm; thuốc súng thì mất 2
+    m = plain("tin")
+    a = m.bodies[0]
+    m.beat, m.fresh = [0.0] * 4, 99
+    m.lode = [[1, "gem", a.x, 0], [2, "stone", a.x, -5]]
+    m.step(1 / 30, press(0))
+    for _ in range(60):
+        m.step(1 / 30, still)
+    assert a.score == 6 and [q[0] for q in m.lode] == [2] and m.hook[0] is None
+    m.lode, m.beat[0] = [[3, "keg", a.x, 4]], 0.0
+    for k in range(60):
+        m.step(1 / 30, press(0) if k == 0 else still)
+    assert a.score == 4
+    # Ném bi: viên gần bi trắng nhất ăn 5, sát rạt thêm 2, húc trúng thì bi kia lăn đi, ra rìa thì mất
+    m = plain("bowls")
+    m.balls = [[0, -1, 0, 0, 0.0, 0.0], [1, 0, 1.3, 0, 0.0, 0.0], [2, 1, 3, 0, 0.0, 0.0], [3, 2, 0, 5, 0.0, 0.0], [4, 0, 9, 9, 0.0, 0.0]]
+    assert m.grade() == [7, 3, 1, 0]
+    m.balls = [[0, -1, 0, -9, 0.0, 0.0], [1, 0, 0, 5, 0.0, 0.0], [2, 1, 0, 8, 0.0, -12.0]]
+    for _ in range(90):
+        m.roll(1 / 30)
+    assert m.balls[1][3] < 2 and m.balls[2][3] > m.balls[1][3]
+    m.balls.append([3, 3, 10, 0, 9.0, 0.0])
+    m.roll(0.2)
+    assert len(m.balls) == 3
+    # Kho báu: vàng chia đều, rút lui thì giữ được, điềm xấu lần thứ hai thì ai còn ở trong trắng tay
+    m = plain("barrow")
+    assert not m.cards  # màn diễn mẫu không xem trước được bài
+    m.step(1 / 30, still)
+    m.cards, m.left = ["ghost", 9, "ghost", 13], 0.01
+    m.step(1 / 30, still)
+    assert m.purse == [3] * 4 and m.rest == 1
+    m.left = 0.01
+    m.step(1 / 30, still)
+    assert m.state == "think"
+    m.step(1 / 30, press(1))
+    assert m.secret(1) and not m.secret(0)
+    m.left = 0.01
+    m.step(1 / 30, still)
+    assert m.bodies[1].score == 4 and m.inside == {0, 2, 3} and m.path[-1] == "ghost" and m.purse[0] == 3
+    for want in ("think", "show", "think", "bust"):
+        m.left = 0.01
+        m.step(1 / 30, still)
+        assert m.state == want
+    assert m.purse == [0] * 4 and [b.score for b in m.bodies] == [0, 4, 0, 0]
+    # Rào đất: đi một vòng về nhà thì được cả phần bên trong; giẫm rào người khác thì họ mất rào
+    m = plain("fence")
+    a, b, *_ = m.bodies
+    m.land, m.trail[0] = [-1] * 484, {5 * 22 + c for c in range(5, 10)} | {r * 22 + 9 for r in range(5, 10)} | {9 * 22 + c for c in range(5, 10)}
+    for r in range(5, 10):
+        m.land[r * 22 + 5] = 0
+    m.close(0)
+    assert m.land.count(0) == 25 and not m.trail[0]
+    m.trail[1] = {300}
+    a.x, a.z = m.spot(300)
+    m.land[0] = 1
+    m.step(1 / 30, still)
+    assert not m.trail[1] and b.stun and m.cell(b.x, b.z) == 0 and all(i in m.land for i in range(4))
+    # Vũ hội: lột đúng người chơi 4 điểm và cả hai biến vào đám đông, nhầm khách thì mất 1
+    m = plain("masque")
+    a, b, *_ = m.bodies
+    for g in m.guests:
+        g.update(x=-9, z=-9, left=99, way=(0, 0))
+    a.score, b.score, a.fx, a.fz = 3, 3, 1, 0
+    a.x, a.z, b.x, b.z = 4, 0, 5, 0
+    assert len({m.secret(i) for i in range(4)}) == 4 and all(m.order[m.secret(i)] == i for i in range(4))
+    m.step(1 / 30, press(0))
+    assert (a.score, b.score) == (7, 1) and m.told[2] == 1 and b.x == -9 and a.x == -9 and sorted(m.order) == list(range(28))
+    a.cool = b.cool = 0
+    b.x, b.z = 8, 8
+    m.last, a.score = [0] * 4, 0
+    m.step(1 / 30, press(0))
+    assert m.told[0] == 2 and m.told[2] == 0 and a.cool and a.score == -1  # quanh đó toàn khách thật
+    # Vách đá: ghìm rồi còn trượt, dừng sát mép thì nhiều điểm, quá mép thì trắng tay
+    m = plain("dover")
+    m.state, m.turf, m.v = "run", 1, [10.0] * 4
+    for k, b in enumerate(m.bodies):
+        b.z = (-1.2, 0, 3, -5)[k]
+    for k in range(60):
+        m.step(1 / 30, press(0, 1, 2, 3) if k == 0 else still)
+    assert m.state == "show" and m.gait == ["stop"] * 3 + ["fall"] and m.gap[0] < 0.6 and m.gain == [7, 3, 1, 0], (m.gap, m.gain)
 
 
 def test_castle_minigames_two():

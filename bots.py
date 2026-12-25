@@ -12,7 +12,7 @@ def near(b, spots):
 def go(m, b, x, z, act=False, dash=False, stop=0.4):
     dx, dz = x - b.x, z - b.z
     d = math.hypot(dx, dz)
-    if d < stop:
+    if d <= stop:
         return 0, 0, act, dash
     dx, dz = dx / d, dz / d
     if m.blocks and math.hypot(b.vx, b.vz) < 2 and m.t > 0.3:  # kẹt vào khối: lách sang bên và nhảy
@@ -519,6 +519,90 @@ def blaze(m, i, b):
     if abs(to[0] - b.x) > 2 and min(abs(b.z - z) for z in (-9, -3, 3, 9)) > 0.6 and max(abs(b.x), abs(b.z)) < 9:  # ra lối giữa hai dãy nhà rồi mới chạy ngang
         return go(m, b, b.x, min((-9, -3, 3, 9), key=lambda z: abs(z - b.z) + abs(z - to[1]) * 0.5), stop=0.1)
     return go(m, b, *to)
+
+
+def powder(m, i, b):
+    here, hot = m.cell(b), {c for k in m.kegs for c in m.reach(k[1], m.power(k[3]))} | {c for f in m.flames for c in f[1]}
+
+    def way(goal, bad=()):
+        """Ô kế tiếp trên đường ngắn nhất tới một ô thỏa goal."""
+        back, line = {here: None}, [here]
+        for c in line:
+            if goal(c):
+                while back[c] not in (None, here):
+                    c = back[c]
+                return c
+            for d in m.beside(c):
+                if d not in back and d not in m.pillars and d not in m.crates and d not in bad:
+                    back[d] = c
+                    line.append(d)
+
+    if here in hot:
+        to = way(lambda c: c not in hot)
+    else:
+        blast = m.reach(here, m.power(i))
+        prey = blast & m.crates or any(j != i and m.cell(o) in blast for j, o in m.here)
+        if prey and not any(k[3] == i for k in m.kegs) and way(lambda c: c not in blast | hot, hot) is not None and m.rng.random() < 0.3:
+            return 0, 0, True, False
+        to = way(lambda c: any(d in m.crates for d in m.beside(c)), hot) if not any(k[3] == i for k in m.kegs) else here
+    if to is None:
+        return IDLE
+    x, z = m.spot(to)
+    dx, dz = x - b.x, z - b.z
+    d = math.hypot(dx, dz)
+    return (dx / d, dz / d, False, False) if d > 0.2 else IDLE
+
+
+def tin(m, i, b):
+    if m.hook[i]:
+        return IDLE
+    first = next((q for far in range(2, 40) for q in [m.caught(*m.tip(i, far / 2))] if q), None)
+    return 0, 0, first is not None and first[1] not in ("keg", "stone") and m.rng.random() < 0.25, False
+
+
+def bowls(m, i, b):
+    if m.state != "aim" or not m.bag[i] or m.left > m.AIM - 1:
+        return IDLE
+    jack, miss = m.balls[0], ((m.round * 7 + m.bag[i] * 3 + i * 5) % 7 - 3) / 3  # mỗi viên lệch một kiểu
+    dx, dz = jack[2] - b.x, b.z - jack[3]
+    off = math.atan2(dx, dz) + 0.05 * miss - m.aim[i]
+    if abs(off) > 0.02:
+        return max(-1, min(1, off * 12)), 0, False, False
+    want = math.sqrt(2 * m.DRAG * max(1, math.hypot(dx, dz) - 1.4)) + 0.4 * miss
+    return 0, 0, abs(m.pace(m.force(i)) - want) < 0.5, False
+
+
+def barrow(m, i, b):
+    if m.state != "think" or i not in m.inside or m.pick[i] or m.left > 1.5:
+        return IDLE
+    return 0, 0, len(m.path) + sum(c in m.OMENS for c in m.path) > 1 + (i + m.trip - 1) % 4 * 2, False
+
+
+def fence(m, i, b):
+    line = m.trail[i]
+    prey = near(b, [m.spot(c) for j, t in enumerate(m.trail) if j != i for c in t])
+    if prey and math.hypot(prey[0] - b.x, prey[1] - b.z) < 3.5:
+        return go(m, b, *prey, stop=0)
+    if len(line) < 9 + 2 * i:  # đi vòng qua những điểm đổi theo giờ, đủ dài thì về nhà khép rào
+        a = int(m.t / 1.1) * 2.4 + i * 1.7
+        return go(m, b, math.cos(a) * 8.5, math.sin(a) * 8.5, stop=0)
+    return go(m, b, *near(b, [m.spot(c) for c, o in enumerate(m.land) if o == i]), stop=0)
+
+
+def masque(m, i, b):
+    ring = m.RINGS[(int(m.t / 4.5) * (i + 2) + i) % 5]
+    prey = m.suspect(i)
+    if prey is not None and m.rng.random() < (0.05 if prey < len(m.bodies) else 0.002):  # tinh mắt hơn đoán bừa, nhưng vẫn có lúc nhầm
+        return 0, 0, True, False
+    if m.t * 0.7 % 1 < 0.15 or math.hypot(ring[0] - b.x, ring[1] - b.z) < 1:
+        return IDLE
+    a = round(math.atan2(ring[1] - b.z, ring[0] - b.x) / (math.pi / 4)) * math.pi / 4
+    return math.cos(a), math.sin(a), False, False
+
+
+def dover(m, i, b):
+    slide = m.v[i] ** 2 / (2 * m.TURF[m.turf][1])
+    return 0, 0, m.state == "run" and b.z - slide < m.EDGE + ((m.round * 5 + i * 3) % 8) * 0.35 - 0.1, False
 
 
 def play(m, i, clumsy=False):

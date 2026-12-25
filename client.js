@@ -1403,6 +1403,13 @@ Object.assign(THEMES, Object.fromEntries(Object.entries({ // trò riêng của b
   pilgrims: { floor: ["#b3a37c", "#a6966f", "cracks"], wall: "fence-straight" },
   thames: { floor: [...TURF, "check"], wall: "fence-straight" },
   blaze: { floor: ["#8f8377", "#83776c", "cracks"], wall: "fence-straight" },
+  powder: { floor: ["#7d7681", "#736c77", "check"], wall: "fence-straight" },
+  tin: { floor: ["#8a6f58", "#7f654f", "cracks"], wall: "fence-straight" },
+  bowls: { floor: [...TURF, "stripes"], wall: "hedge" },
+  barrow: { floor: ["#7f8f62", "#75855a", "cracks"], wall: "fence-straight" },
+  fence: { floor: [...TURF, "check"], wall: "hedge" },
+  masque: { floor: ["#8b7f9c", "#80748f", "check"], wall: "hedge" },
+  dover: { floor: [...TURF, "check"], wall: "fence-straight" },
 }).map(([id, look]) => [id, { land: 0, old: 1, sky: "#aab6c4", ground: "#7f8f63", props: ["crowd", "tree-pine", "rocks", "tree-pine-small"], ...look }])));
 let theme = THEMES.crumble;
 const pickOne = (list) => list[(Math.random() * list.length) | 0];
@@ -2847,6 +2854,240 @@ Object.assign(ARENAS, {
     };
   },
 });
+/** Một chỗ cố định cho shout, khi không có nhân vật nào để bám theo. */
+const at3 = (x, y, z) => ({ position: new THREE.Vector3(x, y, z) });
+Object.assign(ARENAS, {
+  powder(g) {
+    square(g);
+    const N = 9, s = 2.4, spot = (c) => [(c % N - 4) * s, (((c / N) | 0) - 4) * s]; // khớp lớp Powder
+    const cells = Array.from({ length: N * N }, (_, c) => c), pillars = cells.filter((c) => c % N % 2 && ((c / N) | 0) % 2);
+    batch(box(1.9, 1.5, 1.9), "#8d8690", pillars, (o, c) => { const [x, z] = spot(c); o.position.set(x, 0.75, z); }, g);
+    batch(box(2.05, 0.25, 2.05), "#b3acb8", pillars, (o, c) => { const [x, z] = spot(c); o.position.set(x, 1.55, z); }, g);
+    const body = box(1.75, 1.35, 1.75), band = box(1.85, 0.2, 1.85), wood = mat("#a8754a"), dark = mat("#7a5236");
+    const crates = cells.map((c) => { if (pillars.includes(c)) return null; const m = new THREE.Group(), [x, z] = spot(c); m.position.set(x, 0, z); mesh(body, wood, 0, 0.68, 0, m); for (const y of [0.25, 1.15]) mesh(band, dark, 0, y, 0, m); g.add(m); return m; });
+    const kegs = pool(g, ([, c, , i]) => { const m = new THREE.Group(), [x, z] = spot(c); m.position.set(x, 0, z); propAt("kegs", 1.5, 0, 0, 0, m); flatDisc(m, new THREE.RingGeometry(0.85, 1.05, 28), COLORS[i], 0.9, 0.06); m.userData.spark = mesh(ball(0.14), mat("#ffd04d", { emissive: "#ff7a00", emissiveIntensity: 1 }), 0, 1.5, 0, m); return m; });
+    const fires = pool(g, ([, list]) => { const m = new THREE.Group(); for (const c of list) { const [x, z] = spot(c); mesh(box(2, 1.3, 2), mat("#ffb02e", { emissive: "#ff5a00", emissiveIntensity: 0.9, transparent: true, opacity: 0.85 }), x, 0.65, z, m).castShadow = false; } sfx("boom"); return m; });
+    const was = [];
+    return ([map, bombs, flames, told], dt, now) => {
+      crates.forEach((m, c) => { if (m) m.visible = map[c] === "x"; });
+      kegs(bombs, (m, [, , left]) => { m.scale.setScalar(1 + Math.sin(now * (left < 0.8 ? 30 : 12)) * 0.07); m.userData.spark.visible = Math.sin(now * 40) > 0; });
+      fires(flames, (m) => (m.scale.y = 0.8 + Math.sin(now * 50) * 0.2));
+      told.forEach(([k, by], i) => { if (was[i] != null && k > was[i] && avatars[i]) { shout(avatars[i].group, by === i ? "Tự nổ mình! −2" : "Dính thuốc nổ!", false); if (by !== i && avatars[by]) shout(avatars[by].group, "+3", true); } was[i] = k; });
+      return "Space đặt thùng rồi chạy khỏi hình chữ thập";
+    };
+  },
+  tin(g) {
+    square(g);
+    const TOP = 8.6, n = S.players.length; // khớp lớp Tin
+    mesh(box(22, 0.5, 0.5), "#7a5236", 0, 0.25, TOP - 0.1, g);
+    const LOOK = {
+      gem: (m) => mesh(new THREE.OctahedronGeometry(0.6), mat("#4fd6e8", { emissive: "#1d8fb8", emissiveIntensity: 0.5, flatShading: true }), 0, 0.65, 0, m),
+      nugget: (m) => mesh(new THREE.IcosahedronGeometry(0.55), mat("#ffc93c", { emissive: "#a86a00", emissiveIntensity: 0.3, flatShading: true }), 0, 0.45, 0, m),
+      lump: (m) => mesh(new THREE.IcosahedronGeometry(1.05), mat("#ffc93c", { emissive: "#a86a00", emissiveIntensity: 0.3, flatShading: true }), 0, 0.8, 0, m),
+      stone: (m) => mesh(new THREE.IcosahedronGeometry(0.9), mat("#77707f", { flatShading: true }), 0, 0.65, 0, m),
+      keg: (m) => { propAt("kegs", 1.4, 0, 0, 0, m); flatDisc(m, new THREE.RingGeometry(0.75, 0.95, 28), "#e23b3b", 0.9, 0.05); },
+    };
+    const make = (kind) => { const m = new THREE.Group(); LOOK[kind](m); return m; };
+    const lode = pool(g, ([, kind, x, z]) => { const m = make(kind); m.position.set(x, 0, z); return m; });
+    const hooks = S.players.map((_, i) => {
+      const x = (i - (n - 1) / 2) * 4.8, claw = new THREE.Group(), rope = mesh(box(0.12, 0.12, 1), COLORS[i], x, 0.7, 0, g);
+      mesh(new THREE.TorusGeometry(0.4, 0.11, 8, 20, 4.2), mat(COLORS[i], { emissive: COLORS[i], emissiveIntensity: 0.3 }), 0, 0, 0, claw).rotation.x = Math.PI / 2;
+      g.add(claw);
+      mesh(cyl(0.45, 0.45, 0.9), "#5b4636", x, 0.6, TOP, g).rotation.z = Math.PI / 2;
+      const load = Object.fromEntries(Object.keys(LOOK).map((k) => { const m = make(k); g.add(m); return [k, m]; }));
+      return { x, claw, rope, load };
+    }), was = [];
+    return ([list, items, told], dt) => {
+      lode(items, () => {});
+      hooks.forEach((h, i) => {
+        const [a, len, load] = list[i], there = !!snap.b[i]?.[3], x = h.x + Math.sin(a) * len, z = TOP - Math.cos(a) * len;
+        h.rope.visible = h.claw.visible = there;
+        const p = h.claw.position;
+        p.x += (x - p.x) * 0.6; p.z += (z - p.z) * 0.6; p.y = 0.7;
+        h.claw.rotation.y = -a;
+        const dx = p.x - h.x, dz = p.z - TOP;
+        h.rope.position.set(h.x + dx / 2, 0.7, TOP + dz / 2);
+        h.rope.scale.z = Math.hypot(dx, dz) || 0.01;
+        h.rope.rotation.y = Math.atan2(dx, dz);
+        for (const k in h.load) { h.load[k].visible = there && k === load; h.load[k].position.set(p.x, 0.1, p.z); }
+        const [k, points] = told[i];
+        if (was[i] != null && k > was[i] && avatars[i]) {
+          shout(avatars[i].group, points < 0 ? "Bùm! −2" : `+${points}`, points > 0);
+          if (points < 0) boom(h.x, TOP, 1.6); else if (i === S.you) sfx(points > 4 ? "treasure" : "coin");
+        }
+        was[i] = k;
+      });
+      return "Space thả móc · ngọc 6, vàng to 5, vàng nhỏ 2, đá 1";
+    };
+  },
+  bowls(g) {
+    square(g);
+    const n = S.players.length, big = placard(g, 7, 0, 3.4, -9), tags = S.players.map(() => placard(g, 2.6, 0, 0, 0));
+    const lanes = S.players.map((_, i) => {
+      const m = new THREE.Group(), aim_ = new THREE.Group();
+      m.position.set((i - (n - 1) / 2) * 3.6, 0, 9);
+      g.add(m); m.add(aim_);
+      for (let k = 0; k < 9; k++) mesh(box(0.16, 0.05, 0.5), mat(COLORS[i], { transparent: true, opacity: 0.85 - k * 0.07 }), 0, 0.06, -1.6 - k * 0.9, aim_).castShadow = false;
+      mesh(box(0.55, 0.06, 2.3), "#3b2a20", 1.25, 0.08, -0.6, m);
+      const bar = mesh(box(0.4, 0.1, 1), mat("#ffb02e", { emissive: "#ff7a00", emissiveIntensity: 0.5 }), 1.25, 0.13, 0, m);
+      const spare = [0, 1].map((k) => mesh(ball(0.32), COLORS[i], -1.1, 0.32, -0.3 + k * 0.75, m));
+      return { m, aim_, bar, spare };
+    });
+    const balls = pool(g, ([, who, x, z]) => { const m = new THREE.Group(); m.position.set(x, 0, z); mesh(ball(0.55), who < 0 ? mat("#ffffff", { emissive: "#ffffff", emissiveIntensity: 0.25 }) : COLORS[who], 0, 0.55, 0, m); if (who < 0) flatDisc(m, new THREE.RingGeometry(1.38, 1.5, 40), "#ffd04d", 0.9, 0.05); return m; });
+    let state = "", many = 0;
+    return ([now_, left, round, aims, force, bag, list, gain], dt) => {
+      if (now_ !== state) { if (now_ === "show") sfx("era"); state = now_; }
+      if (list.length > many && many) sfx("drop");
+      many = list.length;
+      big(state === "aim" ? `Vòng ${round}/3 · ${Math.ceil(left)}s` : `Vòng ${round}/3 xong`);
+      balls(list, (m, [, , x, z]) => { m.position.x += (x - m.position.x) * 0.5; m.position.z += (z - m.position.z) * 0.5; });
+      lanes.forEach((q, i) => {
+        q.m.visible = !!snap.b[i]?.[3];
+        const on = state === "aim" && bag[i] > 0;
+        q.aim_.visible = q.bar.visible = on;
+        q.aim_.rotation.y = -aims[i];
+        q.bar.scale.z = Math.max(0.03, force[i] * 2.2);
+        q.bar.position.z = 0.5 - (force[i] * 2.2) / 2;
+        q.spare.forEach((m, k) => (m.visible = k < bag[i]));
+        const p = avatars[i]?.group.position, m = tags[i](state === "show" && q.m.visible ? `+${gain[i]}` : "", gain[i] ? "#1d7a3c" : "#b3261e");
+        if (p) m.position.set(p.x, p.y + 3.2, p.z);
+      });
+      return state === "show" ? "" : bag[S.you] ? "Trái, Phải để ngắm · Space để ném theo thanh lực" : "Chờ mọi người ném xong";
+    };
+  },
+  barrow(g) {
+    square(g);
+    const OMEN = { ghost: "Hồn ma", bat: "Đàn dơi", tomb: "Quan tài mở", meteor: "Đá rơi" }; // khớp lớp Barrow
+    mesh(box(17, 0.08, 14), "#4a3d38", 0, 0.03, -3, g).castShadow = false;
+    for (const s of [-1, 1]) for (let k = 0; k < 6; k++) { const m = mesh(box(0.45, 3.2 - Math.abs(k - 2.5) * 0.35, 0.5), "#6a4a34", s * 8.6, 1.3, 3 - k * 2.4, g); m.rotation.z = s * 0.35; }
+    flatDisc(g, new THREE.PlaneGeometry(19, 2.8), "#7fb069", 0.5, 0.05).position.z = 8.8;
+    const big = placard(g, 8, 0, 4.6, -8.5), tags = S.players.map(() => placard(g, 2.2, 0, 0, 0)), cards = [];
+    const wipe = () => cards.splice(0).forEach(dispose);
+    let state = "", trip = 0;
+    return ([now_, left, round, path, rest, purse, inside, told], dt, now) => {
+      if (round !== trip || path.length < cards.length) { wipe(); trip = round; }
+      while (cards.length < path.length) {
+        const k = cards.length, card = path[k], m = new THREE.Group(), omen = OMEN[card];
+        m.position.set((k % 7 - 3) * 2.3, 0, -7.2 + ((k / 7) | 0) * 2.7);
+        mesh(box(2, 0.12, 2), omen ? "#a8323a" : "#d9b25a", 0, 0.12, 0, m);
+        propAt(omen ? card : "hoard", omen ? 1.5 : 0.9 + card / 28, 0, 0.2, 0, m);
+        const tag = placard(m, omen ? 2.2 : 1.7, 0, 2.3, 0.5);
+        tag(omen ?? `${card} vàng`, omen ? "#b3261e" : "#8a5a00");
+        g.add(m); cards.push(m);
+        if (k || snap.time > 1) sfx(omen ? "red" : "coin");
+      }
+      if (now_ !== state) { if (now_ === "bust") { boom(0, 0, 4); sfx("lose"); } state = now_; }
+      const last = path.at(-1);
+      big(state === "walk" ? `Chuyến ${round || 1}/3` : state === "bust" ? `Lại ${OMEN[last]?.toLowerCase()}! Mộ sập` : state === "home" ? "Ai cũng ra ngoài rồi" : state === "think" ? `Ở hay rút? ${Math.ceil(left)}` : OMEN[last] ? `Điềm xấu: ${OMEN[last]}` : `Gặp ${last} vàng`);
+      S.players.forEach((_, i) => {
+        const p = avatars[i]?.group.position, there = !!snap.b[i]?.[3], home = inside.includes(i);
+        const m = tags[i](!there ? "" : home ? `Ôm ${purse[i]}` : told[i] ? `+${told[i]}` : "", home ? "#8a5a00" : "#1d7a3c");
+        if (p) m.position.set(p.x, p.y + 3.2, p.z);
+      });
+      if (!inside.includes(S.you)) return S.you < 0 ? "" : "Bạn đang ở ngoài an toàn";
+      return state === "think" ? (snap.own ? "Đã chọn RÚT, bấm Space nữa để ở lại" : `Space để rút · vàng rơi: ${rest}`) : `Đang ôm ${purse[S.you]} vàng`;
+    };
+  },
+  fence(g) {
+    square(g);
+    const N = 22, s = (2 * S.mini.half) / N, e = S.mini.half, ids = Array.from({ length: N * N }, (_, c) => c), spot = (c) => [(c % N + 0.5) * s - e, (((c / N) | 0) + 0.5) * s - e]; // khớp lớp Fence
+    const floor = batch(box(s * 0.96, 0.08, s * 0.96), "#ffffff", ids, (o, c) => { const [x, z] = spot(c); o.position.set(x, 0.02, z); return "#a9bd84"; }, g);
+    floor.castShadow = false;
+    const posts = batch(box(s * 0.7, 0.55, s * 0.7), "#ffffff", ids, () => "#ffffff", g);
+    posts.frustumCulled = false;
+    const was = [], WHITE = new THREE.Color("#ffffff");
+    let key = "";
+    return ([land, trails, told]) => {
+      if (land !== key) {
+        key = land;
+        ids.forEach((c) => floor.setColorAt(c, _c.set(land[c] === "." ? ((c % N) + ((c / N) | 0)) % 2 ? "#a9bd84" : "#a1b57d" : COLORS[land[c]])));
+        floor.instanceColor.needsUpdate = true;
+      }
+      let n = 0;
+      trails.forEach((list, i) => list.forEach((c) => {
+        const [x, z] = spot(c);
+        _o.position.set(x, 0.3, z); _o.rotation.set(0, 0, 0); _o.scale.setScalar(1); _o.updateMatrix();
+        posts.setMatrixAt(n, _o.matrix); posts.setColorAt(n++, _c.set(COLORS[i]).lerp(WHITE, 0.35));
+      }));
+      posts.count = n;
+      posts.instanceMatrix.needsUpdate = posts.instanceColor.needsUpdate = true;
+      told.forEach(([k, got], i) => {
+        if (was[i] != null && k > was[i] && avatars[i]) { if (got < 0) shout(avatars[i].group, "Đứt rào!", false); else if (got > 5) shout(avatars[i].group, `+${got} ô`, true); if (i === S.you) sfx(got < 0 ? "lose" : got > 5 ? "treasure" : "coin"); }
+        was[i] = k;
+      });
+      return trails[S.you]?.length ? "Chạy về đất nhà để khép rào!" : "Chạy ra ngoài để bắt đầu kéo rào";
+    };
+  },
+  masque(g) {
+    square(g);
+    const RINGS = [[0, 0], [-7, -7], [7, -7], [7, 7], [-7, 7]]; // khớp lớp Masque
+    for (const [x, z] of RINGS) { zoneMark(g, x, z, 1.6, "#e8b6d0"); for (let k = 0; k < 8; k++) mesh(ball(0.17), k % 2 ? "#c8203c" : "#fff4ea", x + Math.cos(k * 0.785) * 1.6, 0.2, z + Math.sin(k * 0.785) * 1.6, g); }
+    const MAX = 32, all = Array.from({ length: MAX }, (_, k) => k), TINT = ["#5a4a78", "#4a5f7d", "#7d4a5c", "#4f6b56"];
+    const parts = [ // [hình, màu, cao, ra trước, áo có màu riêng]
+      [cyl(0.2, 0.62, 1.25, 12), "#ffffff", 0.63, 0, 1], [ball(0.36), "#f2cfa6", 1.5, 0], [box(0.6, 0.24, 0.2), "#ffd04d", 1.56, 0.29], [cyl(0.56, 0.56, 0.07, 18), "#2b2430", 1.76, 0], [cyl(0.3, 0.36, 0.42, 14), "#2b2430", 1.98, 0],
+    ].map(([geo, color, y, out, dyed]) => { const m = batch(geo, color, all, (o, k) => (dyed ? TINT[k % 4] : null), g); m.frustumCulled = false; return { m, y, out }; });
+    const arrow = mesh(new THREE.ConeGeometry(0.6, 1.2, 4), mat("#ffd04d", { emissive: "#ff9a00", emissiveIntensity: 0.7 }), 0, 0, 0, g), mark = flatDisc(g, new THREE.RingGeometry(0.75, 0.98, 32), "#e23b3b", 0.95, 0.09);
+    arrow.rotation.x = Math.PI;
+    const seen = [];
+    let last = null;
+    return ([list, told], dt, now) => {
+      const own = snap.own;
+      avatars.forEach((a) => (a.group.visible = false)); // ai cũng thành khách đeo mặt nạ
+      list.forEach(([k, x, z, fx, fz]) => {
+        const q = (seen[k] ??= { x, z, a: 0 }), far = Math.hypot(x - q.x, z - q.z), turn = Math.atan2(fx, fz) - q.a;
+        const hop = far > 0.03 ? Math.abs(Math.sin(now * 11 + k)) * 0.1 : 0;
+        q.x += (x - q.x) * 0.4; q.z += (z - q.z) * 0.4; q.a += Math.atan2(Math.sin(turn), Math.cos(turn)) * 0.3;
+        for (const { m, y, out } of parts) {
+          _o.position.set(q.x + Math.sin(q.a) * out, y + hop, q.z + Math.cos(q.a) * out); _o.rotation.set(0, q.a, 0); _o.scale.setScalar(1); _o.updateMatrix();
+          m.setMatrixAt(k, _o.matrix);
+        }
+      });
+      for (const { m } of parts) { m.count = list.length; m.instanceMatrix.needsUpdate = true; }
+      const me = own != null ? list[own] : null;
+      arrow.visible = !!me; mark.visible = false;
+      if (me) {
+        arrow.position.set(seen[own].x, 3 + Math.sin(now * 5) * 0.15, seen[own].z);
+        let far = 1.7, hit = null; // giống hàm suspect của máy chủ
+        for (const [k, x, z] of list) { const d = Math.hypot(x - me[1] - me[3] * 0.8, z - me[2] - me[4] * 0.8); if (k !== own && d < far) { far = d; hit = k; } }
+        if (hit !== null) { mark.visible = true; mark.position.set(seen[hit].x, 0.09, seen[hit].z); }
+      }
+      const [n, who, good, x, z, victim] = told;
+      if (last != null && n > last) {
+        shout(at3(x, 0, z), good ? `${S.players[who].name} lột trúng ${S.players[victim].name}!` : `${S.players[who].name} nhầm người!`, !!good);
+        sfx(who === S.you ? (good ? "treasure" : "nope") : victim === S.you ? "lose" : "pop");
+      }
+      last = n;
+      return "Đi như khách, ghé các vòng hoa · Space lột mặt nạ người có vòng đỏ";
+    };
+  },
+  dover(g) {
+    const EDGE = -6.5, n = S.players.length, half = S.mini.half, w = 2 * half + 2.4, deep = half + 1.2 - EDGE; // khớp lớp Dover
+    mesh(box(w, 5, deep), [mat("#f1ede2"), mat("#f1ede2"), mat(theme.floor[0]), mat("#d8d2c2"), mat("#f1ede2"), mat("#fffaf0")], 0, -2.5, EDGE + deep / 2, g);
+    const sea = mesh(new THREE.PlaneGeometry(60, 6.4), mat("#4f7f96", { roughness: 0.25 }), 0, -0.75, EDGE - 3.2, g);
+    sea.rotation.x = -Math.PI / 2;
+    mesh(box(w, 0.06, 0.28), "#fffaf0", 0, 0.03, EDGE + 0.14, g);
+    mesh(box(w, 0.05, 0.12), "#e23b3b", 0, 0.05, EDGE + 0.6, g);
+    const lanes = S.players.map((_, i) => { const x = (i - (n - 1) / 2) * 4.6; mesh(box(2.8, 0.04, 10 - EDGE), mat(COLORS[i], { transparent: true, opacity: 0.3 }), x, 0.01, (10 + EDGE) / 2, g).castShadow = false; return x; });
+    const horses = S.players.map(() => propAt("hobby", 2.6, 0, 0, 0, g)), big = placard(g, 8.5, 0, 4.2, -9), tags = S.players.map(() => placard(g, 2.9, 0, 0, 0)), was = [];
+    let state = "";
+    return ([now_, round, turf, gait, gap, gain], dt, now) => {
+      if (now_ !== state) { if (now_ === "run") sfx("go"); if (now_ === "show") sfx("era"); state = now_; }
+      big(`Vòng ${round}/5 · ${turf}`);
+      horses.forEach((m, i) => {
+        const p = avatars[i]?.group.position, there = !!p && !!snap.b[i]?.[3];
+        m.visible = there;
+        const t = tags[i](there && state === "show" ? (gap[i] == null ? "Tõm!" : `${gap[i].toFixed(2)}m +${gain[i]}`) : "", gap[i] == null ? "#b3261e" : "#1d7a3c");
+        if (!there) return;
+        m.position.set(p.x, p.y + 0.05 + (gait[i] === "run" && state === "run" ? Math.abs(Math.sin(now * 14)) * 0.14 : 0), p.z - 0.9);
+        m.rotation.y = Math.PI;
+        t.position.set(p.x, Math.max(0, p.y) + 3.2, p.z);
+        if (was[i] && was[i] !== gait[i]) { if (gait[i] === "fall") { shout(avatars[i].group, "Tõm!", false); sfx("splat"); } else if (gait[i] === "slide" && i === S.you) sfx("ready"); }
+        was[i] = gait[i];
+      });
+      return state === "read" ? "Xem mặt cỏ mà canh" : state === "show" ? "" : gait[S.you] === "run" ? "Space để ghìm cương!" : "";
+    };
+  },
+});
 let arena = null, snap = null;
 const booms = [];
 /** Vật phẩm bay từ người dùng tới mục tiêu rồi nổ; món tự dùng thì hiện trên đầu. */
@@ -3121,7 +3362,9 @@ Object.assign(ARENAS, {
 const shouts = [];
 function shout(group, text, good) {
   const m = new THREE.Sprite(new THREE.SpriteMaterial({ depthTest: false, map: canvasTexture(512, 96, (c) => {
-    c.font = "800 62px 'Baloo 2', sans-serif"; c.textAlign = "center"; c.lineJoin = "round"; c.lineWidth = 14;
+    let px = 66;
+    do c.font = `800 ${(px -= 4)}px 'Baloo 2', sans-serif`; while (px > 24 && c.measureText(text).width > 480);
+    c.textAlign = "center"; c.lineJoin = "round"; c.lineWidth = 14;
     c.strokeStyle = good ? "#1d8a3e" : "#b3261e"; c.fillStyle = "#ffffff";
     c.strokeText(text, 256, 68); c.fillText(text, 256, 68);
   }) }));
@@ -3173,7 +3416,7 @@ function connect() {
   ws.onclose = () => { banner("Mất kết nối, đang thử lại…"); setTimeout(connect, 1500); };
 }
 
-const SCORE_SOUND = { coins: "coin", snowball: "splat", balloon: "pump", moles: "bonk", simon: "coin", chicks: "chirp", redlight: "coin", shells: "coin", dizzy: "ready", gifts: "coin", glass: "ready", draw: "coin", pairs: "coin", ghosts: "coin", dragon: "coin", maze: "coin", tarts: "coin", archery: "coin", table: "coin", bell: "coin", crest: "coin", pilgrims: "pop", thames: "treasure" };
+const SCORE_SOUND = { coins: "coin", snowball: "splat", balloon: "pump", moles: "bonk", simon: "coin", chicks: "chirp", redlight: "coin", shells: "coin", dizzy: "ready", gifts: "coin", glass: "ready", draw: "coin", pairs: "coin", ghosts: "coin", dragon: "coin", maze: "coin", tarts: "coin", archery: "coin", table: "coin", bell: "coin", crest: "coin", pilgrims: "pop", thames: "treasure", powder: "coin", dover: "coin", bowls: "coin" };
 function miniSounds(old, m) {
   if (!old || S?.phase !== "mini") return;
   const me = m.b[S.you], was = old.b[S.you], id = S.mini.id;
@@ -4458,7 +4701,7 @@ function frame() {
   }
   if (S?.phase === "mini" && snap) {
     banner(S.mini.id === "bell" ? [S.mini.name, arena?.hint].filter(Boolean).join(" · ") : `${S.mini.name} · ${Math.max(0, Math.ceil(snap.dur - Math.max(0, snap.time)))}s${snap.zone != null ? " · Sinh tử!" : snap.time > snap.dur * 0.6 ? " · Tăng tốc!" : ""}${typeof arena?.hint === "string" && arena.hint ? ` · ${arena.hint}` : ""}`);
-    const unit = { coins: " xu", paint: " ô", hill: " điểm", crown: " điểm", redlight: "%", snowball: " điểm", goals: " mạng", balloon: " điểm", moles: " điểm", chicks: " gà", simon: " điểm", chop: " điểm", shells: " điểm", dizzy: " lần", snowroll: " cm", gifts: " quà", toilet: " mạng", lava: " mạng", lights: " mạng", tug: " sức", draw: " điểm", glass: " lần", spicy: " điểm", dance: " điểm", beat: " điểm", echo: " điểm", pairs: " điểm", ghosts: " điểm", cook: " điểm", dragon: " vàng", maze: " hoa", tarts: " bánh", volley: " mạng", plague: " điểm", archery: " điểm", derby: "%", table: " vàng", auction: "$", bell: " điểm", tower: " tầng", siege: " điểm", crest: " điểm", pilgrims: " người", thames: " lượt", blaze: " điểm" }[S.mini.id];
+    const unit = { coins: " xu", paint: " ô", hill: " điểm", crown: " điểm", redlight: "%", snowball: " điểm", goals: " mạng", balloon: " điểm", moles: " điểm", chicks: " gà", simon: " điểm", chop: " điểm", shells: " điểm", dizzy: " lần", snowroll: " cm", gifts: " quà", toilet: " mạng", lava: " mạng", lights: " mạng", tug: " sức", draw: " điểm", glass: " lần", spicy: " điểm", dance: " điểm", beat: " điểm", echo: " điểm", pairs: " điểm", ghosts: " điểm", cook: " điểm", dragon: " vàng", maze: " hoa", tarts: " bánh", volley: " mạng", plague: " điểm", archery: " điểm", derby: "%", table: " vàng", auction: "$", bell: " điểm", tower: " tầng", siege: " điểm", crest: " điểm", pilgrims: " người", thames: " lượt", blaze: " điểm", powder: " điểm", tin: " điểm", bowls: " điểm", barrow: " vàng", fence: " ô", masque: " điểm", dover: " điểm" }[S.mini.id];
     snap.b.forEach((b, i) => { const m = $(`#m${i}`); if (m) m.textContent = S.players[i]?.out ? "Phá sản" : unit ? (unit === "%" && b[4] > 99 ? "Về đích" : unit === "$" ? signed(b[4]) : b[4] + unit) : b[3] ? "Còn sống" : "Bị loại"; });
   }
   $("#burn").style.opacity = (racing && snap.b[S.you]?.[3] && snap.b[S.you][12]) || 0; // càng sắp cháy viền màn hình càng đỏ

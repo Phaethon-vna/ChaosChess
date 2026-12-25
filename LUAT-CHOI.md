@@ -98,8 +98,15 @@ Trước vòng 25, ô Số phận có 50% ra lá đưa tới mốc còn thiếu,
 | Đoàn hành hương Canterbury | Không dừng chân được. Gom người lạc đường nối đuôi theo, đâm vào đuôi đoàn khác thì mất nửa đoàn |
 | Nhảy thuyền sông Thames | Nhảy từ thuyền này sang thuyền kia, mỗi lần qua sông 1 điểm, rớt nước thì về bờ cũ |
 | Cháy nhà Pudding Lane | Múc nước ở giếng, chạy sát nhà cháy để dập. Lửa nhỏ 1 điểm, lửa lớn 2 điểm, để lâu thì nhà sập và lửa lan |
+| Âm mưu thuốc súng | Space đặt thùng nổ hình chữ thập. Phá thùng gỗ 1 điểm, nổ trúng người khác 3 điểm, tự nổ mình mất 2. Càng nhiều điểm thì nổ càng xa, đặt được nhiều thùng hơn |
+| Mỏ thiếc Cornwall | Móc câu đung đưa, Space để thả. Ngọc 6 điểm, vàng to 5, vàng nhỏ 2, đá 1, thùng thuốc súng mất 2. Món nặng thì kéo lâu |
+| Ném bi Plymouth | Trái, Phải để ngắm, Space khi thanh lực vừa ý. Ba vòng, mỗi vòng hai viên. Sát bi trắng nhất 5 điểm, nhì 3, ba 1, sát rạt thêm 2 |
+| Kho báu Sutton Hoo | Mỗi bước vào sâu thì gặp vàng chia đều hoặc điềm xấu. Space để ôm vàng rút lui. Một điềm xấu hiện lần thứ hai thì ai còn ở trong trắng tay |
+| Rào đất công | Chạy ra khỏi đất nhà để kéo rào, chạy về thì cả vùng bên trong thành của mình. Giẫm lên rào đang kéo của ai thì người đó mất rào |
+| Vũ hội mặt nạ Vauxhall | Ai cũng giống hệt nhau, chỉ mình thấy mũi tên trên đầu mình. Ghé vòng hoa mới 1 điểm. Lột đúng người chơi 4 điểm, họ mất 2, nhầm khách thì mất 1 và lộ mặt |
+| Vách đá trắng Dover | Space để ghìm ngựa, ngựa còn trượt tùy mặt cỏ. Sát mép nhất 5 điểm, nhì 3, còn lại 1, cách mép chưa tới 0,6 m thêm 2, rớt biển thì trắng tay |
 
-Mười sáu trò xoay hết một lượt rồi mới gặp lại trò đầu, tức khoảng 48 vòng, và hai lần gặp cùng một trò luôn cách nhau đủ 16 trận.
+Hai mươi ba trò xoay hết một lượt rồi mới gặp lại trò đầu, tức khoảng 70 vòng, và hai lần gặp cùng một trò luôn cách nhau đủ 23 trận.
 
 - **Chiếm đất:** dừng ở đất người khác thì trả tiền thuê, rồi đưa thêm gấp đôi giá trị đất và nhà là lấy luôn, chủ không cản được và không có đấu giá. Tiền về hết cho chủ cũ. Bộ đã đủ màu (cả đủ bốn bến xe, đủ hai công xưởng) thì không ai chiếm được. Ô vừa bị chiếm được yên 2 vòng.
 - **Hỏi mua mảnh cuối** của một bộ đang gom: từ 2 lần giá trị đất, thay vì 8 lần, và không giới hạn số lần mua được trong ván.
