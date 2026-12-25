@@ -1,4 +1,4 @@
-# Luật chơi Cờ Tỷ Phú Đại Chiến
+# Luật chơi Chaos Chess
 
 Bản ngắn gọn để đọc trước khi chơi. Trong game, bấm nút **?** để xem lại.
 

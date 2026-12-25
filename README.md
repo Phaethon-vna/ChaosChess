@@ -1,4 +1,4 @@
-# Cờ Tỷ Phú Đại Chiến
+# Chaos Chess
 
 Bàn cờ tỷ phú 3D cho 1–4 người (thiếu người thì thêm máy chơi cùng), hết mỗi vòng cả nhóm vào một mini game để giành tiền.
 
