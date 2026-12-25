@@ -67,6 +67,8 @@ input[type=text], select { width: 100%; border: 2px solid var(--line); border-ra
 #gate label { font-weight: 700; margin-top: 4px; }
 #gate input { width: 100%; border: 2px solid var(--line); border-radius: 12px; padding: 9px 12px; background: #fff; }
 #gate .go { display: grid; grid-template-columns: 1.3fr 1fr; gap: 10px; }
+#gcode { display: grid; gap: 6px; padding: 10px 12px; border: 2px solid var(--line); border-radius: 14px; text-align: center; } #gcode[hidden] { display: none; } #gcode p { margin: 0; }
+#gcode output { font: 800 26px/1.2 ui-monospace, monospace; letter-spacing: 2px; user-select: all; } #gcode a { font-weight: 800; }
 #gate:not([hidden]) ~ #menu { visibility: hidden; }
 #denied { color: #b3261e; font-weight: 700; min-height: 1.35em; }
 #me { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; padding: 8px 12px; border-radius: 18px; background: #fff; border: 3px solid var(--line); }
@@ -564,6 +566,8 @@ td:last-child { text-align: right; }
   <label for="word">Mật mã</label><input type="password" id="word" minlength="4" maxlength="64" autocomplete="current-password" required>
   <p id="denied" role="alert"></p>
   <div class="go"><button class="main" id="signin">Đăng nhập</button><button id="signup">Tạo hồ sơ</button></div>
+  <button type="button" id="google" hidden>Đăng nhập bằng Google</button>
+  <div id="gcode" hidden><p>Mở trang Google, nhập mã này rồi chọn tài khoản. Xong thì quay lại đây, game tự vào.</p><output></output><a target="_blank" rel="noopener">Mở trang Google</a><p class="hint">Game chỉ dùng tên Google của bạn, không đọc được thư. Lần đầu, muốn tên khác thì gõ vào ô Tên trước khi bấm nút Google.</p></div>
   <button type="button" id="guest">Chơi khách</button>
   <p class="hint">Đặt mật mã riêng cho game này, đừng dùng lại mật khẩu thật. Hồ sơ nằm trên máy chủ phòng, quên mật mã thì nhờ chủ phòng.</p>
 </form>
@@ -577,7 +581,7 @@ td:last-child { text-align: right; }
   <p><b>Thắng</b> Giàu nhất khi hết vòng, hoặc là người duy nhất chưa phá sản.</p>
   <p><b>Chơi một mình</b> Ở phòng chờ, bấm <b>+ Thêm máy</b> vào ghế trống. Khi chỉ có bạn với máy, Enter qua luôn thẻ của máy.</p>
   <p><b>Bangboo</b> Đăng nhập rồi thì chọn được hình Bangboo trong hồ sơ, dùng ở cả hai bàn. Cứ chơi 10 ván thì mở thêm một con; bấm con còn khóa để xem còn thiếu mấy ván. Chỉ đổi hình, không đổi luật.</p>
-  <p><b>Hồ sơ</b> Đăng nhập bằng tên và mật mã thì giữ được nhân vật, xúc xắc, danh hiệu và số lần thắng. Thắng máy và thắng bạn bè đếm riêng. Bấm vào ảnh trong hồ sơ để đổi ảnh đại diện. Mỗi danh hiệu mở được có một khung ảnh, cả bàn đều thấy. Ở phòng chờ, bấm vào ghế để xem hồ sơ của người đó; bấm ghế của mình để viết châm ngôn.</p>
+  <p><b>Hồ sơ</b> Đăng nhập bằng tên và mật mã (hoặc Google, nếu chủ phòng đã bật) thì giữ được nhân vật, xúc xắc, danh hiệu và số lần thắng. Thắng máy và thắng bạn bè đếm riêng. Bấm vào ảnh trong hồ sơ để đổi ảnh đại diện. Mỗi danh hiệu mở được có một khung ảnh, cả bàn đều thấy. Ở phòng chờ, bấm vào ghế để xem hồ sơ của người đó; bấm ghế của mình để viết châm ngôn.</p>
   <p><b>Tùy chỉnh ván</b> Ở phòng chờ, chủ phòng bấm <b>Tùy chỉnh ván</b> để chọn số vòng, vốn đầu ván, thời gian mỗi lượt, bao nhiêu vòng một mini game; bàn Trung Cổ còn chọn được số bộ màu để thắng, có thời loạn hay không, có mật lệnh hay không. Các con số bên dưới là mức mặc định.</p>
   <p><b>Bàn Trung Cổ</b> Cờ tỷ phú quanh lâu đài: một vòng 52 ô, mười bộ màu, mỗi bộ 3 ô, không giới hạn vòng. Thắng khi làm được một trong hai việc. <b>Hai bộ màu</b>: vừa nắm đủ hai bộ là thắng luôn, không cần xây nhà. <b>Gia đình hạnh phúc</b>: cùng lúc đã kết hôn, có hai con, quán đang mở, có một khách sạn và $10000 tiền mặt. Số phần trăm dưới tên là tiến độ gia đình, đủ 100% là thắng. <b>Ô Số phận</b> rút bộ bài Cuộc đời: có lá đẩy tiến độ lên, có lá kéo xuống, có lá giành vợ chồng, con hay quán của người đang dẫn đầu, có lá để một đối thủ quyết số phận nhà bạn. Ai sắp thắng thì cả bàn được báo trước. Người duy nhất chưa phá sản cũng thắng.</p>
   <p><b>Chiếm đất ở Trung Cổ</b> Dừng ở đất người khác thì trả thuê, rồi đưa chủ thêm gấp đôi giá trị đất và nhà là lấy luôn, chủ không cản được. Bộ đã đủ màu thì không ai chiếm được. Ô vừa bị chiếm được yên 2 vòng.</p>

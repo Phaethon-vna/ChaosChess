@@ -2470,6 +2470,7 @@ class Guest:
     def __init__(self):
         self.player = self.writer = None
         self.user, self.got, self.home = "", [], False
+        self.google = self.asking = None
 
     def send(self, m):
         self.got.append(m)
@@ -2540,6 +2541,51 @@ def test_bots_in_lobby():
     g.reset()
     assert g.players == []
     server.game = was
+
+
+def test_google():
+    """Đăng nhập Google: chờ đồng ý, vào lại đúng hồ sơ, tên trùng thì thêm số, chỉ lưu bản băm, từ chối thì báo."""
+    import asyncio
+    import dangnhap
+    import hoso
+    import server
+    was, server.game, hoso.book, old = server.game, Game(random.Random(1)), {}, (dangnhap.call, dangnhap.keys)
+    start = {"device_code": "d", "user_code": "ABCD-EFGH", "verification_url": "https://www.google.com/device", "expires_in": 60, "interval": 0}
+
+    def go(answers, name="", leave=False, sub="1234567"):
+        c, left = Guest(), list(answers)
+        dangnhap.call = lambda url, token="", **form: {"sub": sub, "given_name": "An"} if token else start if url == dangnhap.CODE else left.pop(0)
+
+        async def run():
+            server.conns.add(c)
+            server.handle(c, {"t": "google", "name": name})
+            server.handle(c, {"t": "google"})  # bấm hai lần chỉ một lượt hỏi
+            if leave:
+                server.conns.discard(c)
+            await c.asking
+        asyncio.run(run())
+        server.conns.discard(c)
+        return c
+
+    try:
+        dangnhap.keys = lambda: None
+        assert "chưa bật" in go([]).last("google")["text"] and not hoso.book
+        dangnhap.keys = lambda: ("id", "bi-mat")
+        ok, wait = {"access_token": "tk"}, {"error": "authorization_pending"}
+        a = go([wait, wait, ok])
+        assert a.user == "an" and a.last("google")["code"] == "ABCD-EFGH" and a.last("me")["token"]
+        assert not a.asking and "1234567" not in hoso.FILE.read_text("utf8") and "google" not in a.last("me")["me"]
+        assert go([ok], name="Khác").user == "an" and len(hoso.book) == 1  # cùng tài khoản thì về hồ sơ cũ
+        assert go([ok], sub="2").user == "an 2" and go([ok], name="Bình", sub="3").user == "bình"
+        assert hoso.sign_in("An", "")[1] == "Hồ sơ này đăng nhập bằng Google"
+        for bad in ("access_denied", "expired_token"):
+            c = go([wait, {"error": bad}])
+            assert not c.user and c.last("google")["text"]
+        c = go([ok], leave=True, sub="4")  # đóng trang giữa chừng thì không tạo hồ sơ
+        assert not c.user and len(hoso.book) == 3
+    finally:
+        dangnhap.call, dangnhap.keys = old
+        server.game, hoso.book = was, {}
 
 
 def test_accounts():

@@ -52,6 +52,28 @@ def seal(token):
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+def fresh(name, salt="", hash="", **more):
+    key = name.casefold()
+    book[key] = {"name": name, "salt": salt, "hash": hash, "tokens": [], "look": {}, "title": 0, **dict.fromkeys(STATS, 0), **more}
+    save()
+    return key
+
+
+def sign_google(sub, name):
+    """Hồ sơ của một tài khoản Google, chưa có thì tạo; chỉ lưu bản băm của mã số tài khoản. Tên đã có chủ thì thêm số."""
+    mark = seal(f"google:{sub}")
+    key = next((k for k, me in book.items() if me.get("google") == mark), "")
+    if key:
+        return key, ""
+    if len(book) >= MAX:
+        return "", "Máy chủ đã đầy hồ sơ"
+    free, n = name, 1
+    while free.casefold() in book:
+        n += 1
+        free = f"{name[:13 - len(str(n))]} {n}"
+    return fresh(free, google=mark), ""
+
+
 def sign_up(name, word):
     """Tạo hồ sơ. Trả về (khóa, lỗi), một trong hai là rỗng."""
     key = name.casefold()
@@ -62,9 +84,7 @@ def sign_up(name, word):
     if len(book) >= MAX:
         return "", "Máy chủ đã đầy hồ sơ"
     salt = secrets.token_hex(16)
-    book[key] = {"name": name, "salt": salt, "hash": digest(word, salt), "tokens": [], "look": {}, "title": 0, **dict.fromkeys(STATS, 0)}
-    save()
-    return key, ""
+    return fresh(name, salt, digest(word, salt)), ""
 
 
 def sign_in(name, word):
@@ -75,6 +95,8 @@ def sign_in(name, word):
     if now < until:
         return "", f"Sai nhiều lần quá, chờ {int(until - now) + 1} giây"
     me = book[key]
+    if not me["hash"]:
+        return "", "Hồ sơ này đăng nhập bằng Google"
     if not isinstance(word, str) or len(word) > WORD[1] or not hmac.compare_digest(digest(word, me["salt"]), me["hash"]):
         count += 1
         fails[key] = (0, now + LOCK) if count >= TRIES else (count, 0)
