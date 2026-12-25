@@ -1316,6 +1316,25 @@ def test_castle_build():
     assert g.sites() == []  # bến xe và công xưởng thì không xây được
 
 
+def test_ladder():
+    """Bảng tiền thuê trên thẻ mua và bảng xây nhà khớp với tiền thuê thật, và xem bảng thì không làm đổi ván."""
+    for g in (started(), castle_game()):
+        lands = [i for i, t in enumerate(g.tiles) if t.get("group") == next(t["group"] for t in g.tiles if t["type"] == "land" and "kind" not in t)]
+        g.turn, i = 0, lands[0]
+        for j in lands[1:]:
+            g.owner[j] = 0
+        g.twist = "strike"  # tình huống của vòng này không tính vào bảng
+        before = g.owner[:], g.level[:], g.twist
+        table = g.ladder(i)
+        assert (g.owner, g.level, g.twist) == before
+        g.owner[i], g.twist = 0, None
+        for k, rent in enumerate(table):
+            g.level[i] = k
+            assert g.rent(i) == rent
+        g.level[i], g.phase, g.players[0]["money"] = 0, "roll", 9000
+        assert [i, *table[:2]] in [[s[0], *s[2:]] for s in g.public()["sites"]]
+
+
 def test_castle_rent():
     """Thuê theo số nhà, đất trống đủ bộ gấp đôi; bến xe gấp đôi theo số bến; công xưởng theo xúc xắc; không giảm cho người nghèo, không thuế nhập cảnh."""
     g = castle_game()
@@ -1510,6 +1529,37 @@ def test_custom_rules():
     server.handle(a, {"t": "mode", "castle": False, "calm": False})
     assert g.rules["money"] == 5000 and all(g.rules[k] for k in game.GENTLE) and not g.castle
     server.game = Game()
+
+
+def test_parliament():
+    """Trung Cổ không mini game: cứ VOTE_GAP vòng cả bàn chọn một trong hai tình huống; phiếu kín tới lúc đếm, mỗi người một phiếu."""
+    def open_house(at=6, mini=0, era="war"):
+        g = castle_game()
+        g.rules.update(mini=mini)
+        g.eras, g.round, g.turn, g.queue = [era, "war", "fire", "broke", "lawless"], at, 0, [1, 2]
+        g.surprise(True)
+        return g
+    assert open_house().phase == "vote" and open_house(7).phase == open_house(mini=3).phase == open_house(era="roses").phase == "show"
+    for picks, want in (((0, 0, 1), 0), ((1, 0, 1), 1), ((None, 1, None), 1), ((0, 1, None), None), ((None,) * 3, None)):
+        g = open_house()
+        a, b = keys = g.motion["keys"]
+        assert a != b and {a, b} <= set(game.ERAS["war"][3])
+        for k, c in enumerate(picks):
+            for bad in (2, "0", True, None):
+                g.vote(k, bad)
+            if c is not None:
+                g.vote(k, c)
+                g.vote(k, 1 - c)  # đã bỏ thì không đổi được
+                assert g.public()["motion"]["done"][-1] == k and not g.public()["motion"]["shown"]
+        assert g.motion["picks"] == {k: c for k, c in enumerate(picks) if c is not None}
+        g.tick(g.now if None not in picks else g.deadline)
+        assert g.phase == "show" and g.icon == "twist" and g.twist in (keys if want is None else [keys[want]]) and g.twist not in g.deck
+        shown = g.public()["motion"]["shown"]
+        assert ("bốc thăm" in shown) == (want is None) and all((f"P{k}" in shown) == (c is not None) for k, c in enumerate(picks))
+    g = open_house()
+    g.players[2]["out"] = True
+    g.vote(2, 0)
+    assert not g.motion["picks"]
 
 
 def test_calm_castle():
@@ -2006,10 +2056,10 @@ def test_toll():
 
 
 def test_poor_plucks_rich():
-    """Người nghèo nhất nhận một món đồ; phải xếp trên người giàu nhất ở mini game cuối vòng mới ẵm 10% tiền mặt."""
+    """Người nghèo nhất nhận một món đồ; phải xếp trên người giàu nhất ở mini game cuối vòng mới ẵm 10% phần tiền mặt chênh lệch."""
     game.AID = 0.1
     try:
-        for full, places, take in ((False, [0, 2, 1], 900), (True, [1, 0, 2], 900), (True, [2, 0, 1], 0), (True, [1, 0, 1], 0)):
+        for full, places, take in ((False, [0, 2, 1], 850), (True, [1, 0, 2], 850), (True, [2, 0, 1], 0), (True, [1, 0, 1], 0)):
             g = started()
             a, b, c = g.players
             g.levy = lambda: ""
@@ -2035,7 +2085,7 @@ def test_poor_plucks_rich():
         assert g.bets == [[2, 1, 0.1, 0], [3, 0, 0.05, 0]]
         g.mini = type("M", (), {"stake": False, "places": lambda self: [3, 0, 2, 1]})()
         g.end_mini()
-        assert [b[3] for b in g.bets] == [0, 200] and [p["money"] for p in g.players] == [3800, 9300, 600, 2400]
+        assert [b[3] for b in g.bets] == [0, 100] and [p["money"] for p in g.players] == [3900, 9300, 600, 2300]
         g.players[0]["money"] = g.players[3]["money"] = 2000
         g.payday()
         assert g.bets == [[2, 1, 0.1, 0]]
@@ -2044,43 +2094,42 @@ def test_poor_plucks_rich():
 
 
 def test_rich_tax():
-    """Đầu mỗi vòng, người giàu nhất nộp 5% tiền mặt cho người nghèo nhất; ai cũng bằng nhau thì thôi."""
+    """Đầu mỗi vòng, người giàu nhất nộp người nghèo nhất 5% phần tiền mặt chênh lệch; ai cũng bằng nhau thì thôi."""
     old, game.RICH_TAX = game.RICH_TAX, 0.05
     try:
         g = started(4)
         for p, money in zip(g.players, (4000, 9000, 500, 100)):
             p.update(money=money)
         g.players[3]["out"] = True
-        assert g.tax_rich() == [1, 2, 450] and [p["money"] for p in g.players] == [4000, 8550, 950, 100]
+        assert g.tax_rich() == [1, 2, 425] and [p["money"] for p in g.players] == [4000, 8575, 925, 100]
         for p in g.players:
             p["money"] = 1000
         assert g.tax_rich() is None
         g.players[0]["money"], g.round, g.msg = 3000, 3, ""
         g.surprise()
-        assert g.tribute[0] == 0 and g.tribute[2] == 150
+        assert g.tribute[0] == 0 and g.tribute[2] == 100
         g.tick(999), g.tick(9999)
         assert "Thuế người giàu" in g.msg or g.phase != "roll"
     finally:
         game.RICH_TAX = old
 
 
-def test_long_game_takes_from_the_gap():
-    """Ván từ 30 vòng: thuế người giàu và vặt lông tính trên phần tiền mặt chênh lệch; ván ngắn và Vô hạn tính trên cả ví."""
+def test_islands_take_from_the_gap():
+    """Ba đảo: thuế người giàu và vặt lông tính trên phần tiền mặt chênh lệch, ván dài hay Vô hạn cũng vậy; Trung Cổ tính trên cả ví."""
     game.AID, game.RICH_TAX = 0.1, 0.05
     try:
-        for rounds, endless, tax, take in ((20, False, 450, 900), (30, False, 400, 800), (40, False, 400, 800), (30, True, 450, 900)):
+        for castle, endless, tax, take in ((True, False, 450, 900), (False, False, 400, 800), (False, True, 400, 800)):
             g = started()
-            g.rounds, g.endless, g.levy = rounds, endless, lambda: ""
+            g.castle, g.endless, g.levy = castle, endless, lambda: ""
             cash = lambda *m: [p.update(money=k, salary=0) for p, k in zip(g.players, m)]
             cash(1000, 4000, 9000)
             assert g.tax_rich() == [2, 0, tax] and [p["money"] for p in g.players] == [1000 + tax, 4000, 9000 - tax]
             cash(1000, 4000, 9000)
             g.payday()
-            assert g.public()["long"] == ("chênh lệch" in g.msg) == (tax == 400)
+            assert ("chênh lệch" in g.msg) == (not castle)
             g.mini = type("M", (), {"stake": False, "places": lambda self: [0, 2, 1]})()
             g.end_mini()
             assert g.bets == [[0, 2, 0.1, take]]
-        g.endless = False
         cash(2000, 2500, 1000)  # người giàu nhất nhờ đất mà ít tiền mặt hơn thì không có gì để lấy
         g.players[2]["kids"] = 9
         g.payday()
@@ -2498,6 +2547,156 @@ def test_quick_chat():
     server.handle(b, {"t": "say", "k": server.SAYS - 1})
     assert a.got[-1] == (1, server.SAYS - 1)
     server.game, server.conns = Game(), old
+    server.talk.clear()
+
+
+def test_say_text():
+    """Chat gõ chữ: cắt dài, gọt ký tự lạ, bỏ câu rỗng; người vào sau nhận lại các câu cũ; phòng trống thì xóa."""
+    import server
+    assert server.clean_text("  chào\n\x00 cả\u202e nhà ") == "chào cả nhà" and len(server.clean_text("a" * 999)) == server.TEXT_MAX
+    assert [server.clean_text(v) for v in (None, 5, ["x"], "\ud800", " \n ")] == [""] * 5
+    a, b = Guest(), Guest()
+    server.game, old = Game(random.Random(1)), server.conns
+    server.conns = {a, b}
+    server.talk.clear()
+    try:
+        server.handle(a, {"t": "join", "name": "A"})
+        for text in ("<b>chào</b>", "dồn dập", " "):
+            server.handle(a, {"t": "say", "text": text})
+        said = [m for m in b.got if m["t"] == "say"]
+        assert [(m["i"], m["name"], m["text"]) for m in said] == [(0, "A", "<b>chào</b>")]
+        server.handle(b, {"t": "join", "name": "B"})
+        assert [m for m in b.got if m["t"] == "joined"][-1]["talk"] == said
+    finally:
+        server.game, server.conns = Game(), old
+        server.talk.clear()
+
+
+def test_voice_relay():
+    """Kênh nói: chỉ chuyển lời mời giữa hai người cùng trong kênh; tắt mic giữ mã cũ, đổi giữa nghe và nói thì đổi mã."""
+    import server
+    a, b, c = Guest(), Guest(), Guest()
+    server.game, old = Game(random.Random(1)), server.conns
+    server.conns = {a, b, c}
+    try:
+        for k, name in ((a, "A"), (b, "B"), (c, "C")):
+            server.handle(k, {"t": "join", "name": name})
+        for k, mode in ((a, "mic"), (b, "ear")):
+            server.handle(k, {"t": "voice", "mode": mode})
+        va, vb = a.player["voice"], b.player["voice"]
+        assert [va[1], vb[1], c.player.get("voice")] == ["mic", "ear", None] and server.game.public()["players"][0]["voice"] == va
+        heard = lambda k: [m for m in k.got if m["t"] == "rtc"]
+        server.handle(a, {"t": "rtc", "to": vb[0], "d": {"ice": 1}})
+        assert heard(b) == [{"t": "rtc", "from": va[0], "d": {"ice": 1}}]
+        server.handle(c, {"t": "rtc", "to": vb[0], "d": {}})  # đứng ngoài kênh
+        server.handle(a, {"t": "rtc", "to": va[0], "d": {}})  # tự gọi mình
+        server.handle(a, {"t": "rtc", "to": vb[0], "d": "x"})
+        server.handle(a, {"t": "rtc", "to": ["x"], "d": {}})
+        assert len(heard(b)) == 1 and not heard(a) and not heard(c)
+        server.handle(a, {"t": "voice", "mode": "mute"})
+        server.handle(b, {"t": "voice", "mode": "mic"})
+        assert a.player["voice"] == [va[0], "mute"] and b.player["voice"][0] != vb[0]
+        server.handle(a, {"t": "voice", "mode": ""})
+        assert a.player["voice"] is None
+    finally:
+        server.game, server.conns = Game(), old
+
+
+def test_board_sent_once():
+    """Bàn cờ chỉ gửi khi khác lần trước, người mới vào thì vẫn nhận đủ."""
+    import server
+    a, b = Guest(), Guest()
+    server.game, old = Game(random.Random(1)), server.conns
+    server.conns = {a}
+    boards = lambda k: [bool(m["tiles"]) for m in k.got if m["t"] == "state"]
+    try:
+        server.send_state(), server.send_state()
+        server.conns.add(b)
+        server.send_state()
+        assert boards(a) == [True, False, False] and boards(b) == [True]
+        server.game.tiles[1]["name"] = "Nơi khác"
+        server.send_state()
+        assert boards(a)[-1] and boards(b)[-1]
+    finally:
+        server.game, server.conns = Game(), old
+
+
+def test_build_from_afar():
+    """Ba đảo: tới lượt xây được một căn ở ô bất kỳ của mình, tối đa căn thứ 2, đắt gấp đôi đứng tại chỗ."""
+    g = started()
+    mine = [i for i, t in enumerate(g.tiles) if t["type"] == "land"][:4]
+    for i, level in zip(mine, (0, 1, 2, 0)):
+        g.owner[i], g.level[i] = 0, level
+    g.owner[mine[3]] = 1
+    g.turn, g.players[0]["money"] = 0, 50000
+    g.begin_roll()
+    g.twist = None
+    assert sorted(g.sites()) == sorted([i, g.price(i)] for i in mine[:2])
+    for bad in (mine[2], mine[3], -1, "1", None):
+        g.build(bad)
+    assert g.players[0]["money"] == 50000
+    cost = g.price(mine[1])
+    g.build(mine[1])
+    assert g.level[mine[1]] == 2 and g.players[0]["money"] == 50000 - cost and g.sites() == []
+    g.begin_roll()
+    g.twist = "blackout"
+    assert g.sites() == []
+    g.twist = None
+    assert [i for i, _ in g.sites()] == [mine[0]]
+
+
+def english():
+    """Từ điển trong en.js."""
+    import re
+    return {json.loads(m[1]): json.loads(m[2]) for m in re.finditer(r'^  ("(?:[^"\\]|\\.)*"): ("(?:[^"\\]|\\.)*"),\r?$', Path("en.js").read_text("utf8"), re.M)}
+
+
+def test_english_covers_everything():
+    """Câu tiếng Việt nào hiện ra màn hình cũng có bản tiếng Anh, và đủ chỗ điền."""
+    import ast
+    import re
+    en, vi, found = english(), re.compile("[À-ÖØ-ỹ]"), set()
+    hidden = {"Aấ$", "Tiếng Việt", ")(?! Bàn Tròn)"}  # không phải câu để đọc
+    for f in ("game", "anhquoc", "minigames", "castlegames", "bots", "hoso", "server"):
+        tree, skip = ast.parse(Path(f + ".py").read_text("utf8")), set()
+        for n in ast.walk(tree):
+            body = getattr(n, "body", None)
+            if isinstance(body, list) and body and isinstance(body[0], ast.Expr):
+                skip.add(id(body[0].value))  # chú thích đầu hàm
+            if isinstance(n, ast.Call) and getattr(n.func, "id", "") in ("print", "getpass", "input"):
+                skip |= {id(k) for k in ast.walk(n)}  # chữ ở cửa sổ máy chủ
+            if isinstance(n, ast.JoinedStr) and id(n) not in skip:
+                skip |= {id(v) for v in n.values}
+                found.add("".join(v.value if isinstance(v, ast.Constant) else "{}" for v in n.values))
+        found |= {n.value for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in skip}
+        if f == "game":
+            found |= {anhquoc.say(x) for x in found if "{}" in x}  # bàn Trung Cổ đổi chữ
+    for f in ("client", "stickers", "dice", "voice", "chars"):
+        code = re.sub(r"/\*.*?\*/|(^|\s)//[^\n]*", " ", Path(f + ".js").read_text("utf8"), flags=re.S)
+        found |= set(re.findall(r'"([^"\n\\]*)"', code))
+    lost = sorted(x for x in {re.sub("^· ", "", x.strip()) for x in found if vi.search(x)} - hidden if x not in en and not x.startswith("Mật mã mới"))
+    assert not lost, lost[:20]
+    hole = re.compile(r"\{\d*\}")
+    bad = [k for k, v in en.items() if sorted(hole.sub("{}", x) for x in re.findall(r"\{\w*\}", k)) != sorted(hole.sub("{}", x) for x in re.findall(r"\{\w*\}", v)) and "Titanic" not in k]
+    assert not bad, bad[:9]
+
+
+def test_self_signed_certificate():
+    """Chứng chỉ https tự tạo dùng được, mở lại thì dùng tiếp file cũ, file hỏng thì tạo lại."""
+    import pathlib
+    import tempfile
+    import chungchi
+    with tempfile.TemporaryDirectory() as d:
+        file = pathlib.Path(d) / "https.pem"
+        assert chungchi.context(file).cert_store_stats() and file.exists()
+        first = file.read_bytes()
+        chungchi.context(file)
+        assert file.read_bytes() == first
+        file.write_text("hỏng", "utf8")
+        chungchi.context(file)
+        assert b"PRIVATE KEY" in file.read_bytes()
+    import server
+    assert "/https.pem" not in server.FILES
 
 
 class Guest:
@@ -2516,7 +2715,7 @@ class Guest:
 def test_bots_play_whole_match():
     """Một người với ba máy: máy tự quyết mọi việc trên bàn, không lượt nào của máy hết giờ, ván nào cũng tới đích."""
     import bots
-    thinking = {"jobs", "order", "roll", "fork", "buy", "price", "bid", "ask", "rose"}
+    thinking = {"jobs", "order", "roll", "fork", "buy", "price", "bid", "ask", "rose", "vote"}
     for castle in (True, False):
         g = Game(random.Random(7))
         for i in range(4):
@@ -2741,7 +2940,15 @@ def test_accounts():
     say(b, "motto", text="  Chậm\n mà \ud800 chắc " + "a" * 99)
     say(b, "motto", text=5)
     shown = server.avatar_msg()["card"][b.player["av"]]
-    assert shown["motto"].startswith("Chậm mà chắc a") and len(shown["motto"]) == hoso.MOTTO and set(shown) == {"motto", "stats", "awards"} and set(shown["stats"]) == set(hoso.STATS)
+    assert shown["motto"].startswith("Chậm mà chắc a") and len(shown["motto"]) == hoso.MOTTO and set(shown) == {"motto", "stats", "awards", "cover"} and set(shown["stats"]) == set(hoso.STATS)
+    for games, k, got in (2, "rung", ""), (3, "rung", "rung"), (3, "bien", "rung"), (3, "proxy", "rung"), (3, ["rung"], "rung"), (3, "rung", ""), (10, "bien", "bien"):
+        hoso.book["an"]["games"] = games
+        say(b, "cover", k=k)  # ảnh nền: đủ thành tích mới nhận, bấm lại thì bỏ
+        assert b.last("me")["me"]["cover"] == got == server.avatar_msg()["card"][b.player["av"]]["cover"], (games, k)
+    assert "proxy" not in [c[0] for c in b.last("me")["me"]["covers"]] and hoso.load()["an"]["cover"] == "bien"
+    hoso.book["an"]["games"] = 9
+    assert hoso.add("an", games=1) == [hoso.COVERS["bien"][0]]
+    assert all(f"/nen/{k}.{'svg' if k == 'proxy' else 'jpg'}" in server.FILES for k in hoso.COVERS)
     boss, last = len(hoso.TITLES) - 1, hoso.TITLES[-1][0]  # khung chủ máy: chỉ hồ sơ đầu tiên đăng nhập ngay trên máy chủ
     say(b, "title", k=boss)
     assert g.public()["players"][0]["frame"] == 3 and last not in json.dumps(hoso.card("an"), ensure_ascii=False)

@@ -234,6 +234,7 @@ const SFX = {
   flush: () => { hiss(1.3, { from: 2400, to: 260, v: 0.28, kind: "bandpass" }); tone(240, 1, { to: 70, type: "sine", v: 0.12, at: 0.2 }); },
   fart: () => { for (let i = 0; i < 9; i++) tone(120 - i * 4 + (i % 2) * 22, 0.06, { type: "sawtooth", v: 0.15, at: i * 0.05 }); },
   sudden: () => { for (let i = 0; i < 3; i++) { tone(466, 0.22, { type: "sawtooth", v: 0.1, at: i * 0.3 }); tone(330, 0.22, { type: "sawtooth", v: 0.09, at: i * 0.3 }); } thud(0, 0.4); },
+  thunder: () => { hiss(0.25, { from: 5000, to: 700, v: 0.3, at: 0.35, bus: audio.ambient }); hiss(3, { from: 420, to: 60, v: 0.75, at: 0.45, attack: 0.08, bus: audio.ambient }); tone(62, 2.2, { to: 34, type: "sine", v: 0.5, at: 0.45, bus: audio.ambient }); },
   boom: () => { hiss(0.5, { from: 1200, to: 60, v: 0.5 }); tone(130, 0.4, { to: 38, type: "sine", v: 0.5 }); },
   jump: () => tone(280, 0.16, { to: 640, v: 0.18 }),
   land: () => { tone(170, 0.08, { to: 80, type: "sine", v: 0.2 }); hiss(0.05, { from: 900, v: 0.1 }); },
@@ -358,7 +359,7 @@ export function schedule(state, until) {
     if (fill && song.drums.length > 2) DRUMS[k % 2 ? "B" : "b"](at, bus);
   }
 }
-let playing = null, wanted = null, calm = 0;
+let playing = null, wanted = null, calm = 0, damp = 0;
 /** Nhạc người chơi tự chọn từ máy mình, chỉ phát trên máy này, không gửi đi đâu: {name, url}. board: bàn cờ và phòng chờ; mini: mini game. Có bài thì thay hẳn nhạc của game. */
 export const own = { board: [], mini: [] };
 const CASTLE = ["gate", "calm", "unrest", "tense", "feast"]; // khung cảnh của bàn Trung Cổ
@@ -432,6 +433,7 @@ function tick() {
     if (playing.next < t) playing.next = t + 0.05; // vừa từ tab khác quay lại
     if (!settings.mute && settings.music) schedule(playing, t + 0.2);
   }
+  if (audio.wet && t > damp && !settings.mute && settings.ambient) { damp = t + 2.4; hiss(4, { from: 2400, to: 2000, v: 0.2 * audio.wet, kind: "bandpass", q: 0.4, attack: 1.4, bus: audio.ambient }); } // mưa rơi
   if (t > calm && !settings.mute && settings.ambient && wanted.place >= 0) calm = t + ambience(wanted.place);
 }
 /** Tiếng môi trường của từng đảo; trả về số giây tới lần kế tiếp. */

@@ -638,6 +638,9 @@ def board(g):
         i = next((i for i in ai if not g.first[i]), None)
         if i is not None and since > PACE + 0.7 * ai.index(i):  # lần lượt từng máy
             g.first_roll(i)
+    elif g.phase == "vote":
+        for i in ai:
+            g.vote(i, rng.randrange(2))
     elif g.phase == "rose":
         for i in ai:
             g.pluck(i, rng.randrange(2))

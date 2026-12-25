@@ -1,10 +1,14 @@
 import * as THREE from "three";
 import { castBody, kitSize, kitTone, loadCast, loadKit, moves, placeKit, propGeometry } from "./props.js";
 import { ANIMALS, GEARS, HATS, HEROES, SKINS, buildAnimal, buildHero, loadAnimals } from "./chars.js";
+import { forecast, makeSky } from "./sky.js";
+import { cardName, isStrong, makeFilm } from "./film.js";
+import { keepNames, speak, tr } from "./lang.js";
 import { applyVolume, audio, own, setMusic, setOwn, setShared, sfx, startAudio } from "./sound.js";
 import { DICE, ROLL, Tray, buildDie, faceUrl, setFace } from "./dice.js";
 import { FRAMES } from "./frames.js";
 import { BOOS, askBoo, booReady, buildBoo } from "./boo.js";
+import { canTalk, joinVoice, leaveVoice, linked, onRtc, pressTalk, resumeVoice, setHold, setVoiceSend, setVoiceVolume, syncVoice, talking, toggleMic, voice } from "./voice.js";
 import { STICKERS, PHRASES, OLD_PHRASES, stickerBase, stickerUrl, drawSticker } from "./stickers.js";
 
 const $ = (s) => document.querySelector(s);
@@ -15,10 +19,10 @@ const GROUPS = ["#d3a679", "#9bd5f0", "#f7adc9", "#ffc07a", "#f58f80", "#fbe07a"
 
 
 /* ---------- cài đặt ---------- */
-const KEYS = { up: "KeyW", left: "KeyA", down: "KeyS", right: "KeyD", act: "Space", dash: "ShiftLeft", view: "KeyV", log: "KeyL", pause: "KeyP", help: "KeyH", mute: "KeyM", full: "KeyF", setup: "KeyO", chat: "KeyT", peek: "KeyC" }; // phím mặc định
+const KEYS = { up: "KeyW", left: "KeyA", down: "KeyS", right: "KeyD", act: "Space", dash: "ShiftLeft", view: "KeyV", log: "KeyL", pause: "KeyP", help: "KeyH", mute: "KeyM", full: "KeyF", setup: "KeyO", chat: "KeyT", mic: "KeyN", talk: "KeyG", peek: "KeyC", hide: "KeyX" }; // phím mặc định
 const TOUCH = matchMedia("(pointer: coarse)").matches; // điện thoại, máy tính bảng
 const slim = () => innerWidth <= 800 && innerHeight > 500; // màn hẹp cầm dọc; cầm ngang thì dùng bố cục máy tính thu gọn
-const DEFAULTS = { master: 80, music: 80, sfx: 100, ambient: 70, mute: false, fps: 0, light: TOUCH, meter: false, escFull: false, chat: true };
+const DEFAULTS = { master: 80, music: 80, sfx: 100, ambient: 70, voice: 100, mute: false, fps: 0, light: TOUCH, rich: null, meter: false, escFull: false, chat: true, hold: false, lang: "vi", dark: "light", sky: "auto", weather: true };
 const settings = (() => {
   let saved = {};
   try { saved = JSON.parse(localStorage.settings ?? "{}"); } catch { /* dữ liệu hỏng thì dùng mặc định */ }
@@ -85,22 +89,33 @@ function clockTicks(now) {
 }
 
 /* ---------- cảnh 3D ---------- */
-const renderer = new THREE.WebGLRenderer({ canvas: $("#view"), antialias: true });
+const renderer = new THREE.WebGLRenderer({ canvas: $("#view"), antialias: true, powerPreference: "high-performance" }); // máy hai card thì xin dùng card rời
+const card = cardName(renderer);
+settings.rich ??= !TOUCH && isStrong(card); // lần đầu vào: có card rời thì bật sẵn mức Rực rỡ
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.shadowMap.autoUpdate = false; // bóng đổ vẽ lại theo nhịp trong frame()
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(DUSKY);
 const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 400);
-const glow = new THREE.HemisphereLight("#eef1ff", "#a59ab8", 1.6);
-scene.add(glow);
-const sun = new THREE.DirectionalLight("#ffe6c4", 2.0);
-const GLOOM = "#4b5060"; // bàn Trung Cổ: trời xám chì, nắng lạnh
-function setMood(gloom) {
-  glow.color.set(gloom ? "#b9bfcc" : "#eef1ff"); glow.groundColor.set(gloom ? "#4a4550" : "#a59ab8"); glow.intensity = gloom ? 1.9 : 1.6;
-  sun.color.set(gloom ? "#d3d6e0" : "#ffe6c4"); sun.intensity = gloom ? 1.7 : 2;
+const air = makeSky(scene, { reduced: () => matchMedia("(prefers-reduced-motion: reduce)").matches }), { sun } = air;
+/* Tình huống nào kéo theo trời nấy */
+const TWIST_SKY = { storm: "storm", lightning: "storm", blizzard: "snow", fog: "fog", tailwind: "wind" };
+/** Chọn giờ và thời tiết cho cảnh đang thấy. Đồ họa nhẹ máy thì trời đứng yên một kiểu. */
+function setAir() {
+  if (arena) return air.set({ scope: arena.id, color: _c.set(theme.sky).lerp(new THREE.Color(DUSKY), 0.45).getHex(), near: [1.3, 3.2] }); // trời trò nào cũng ngả sang chiều sương
+  const castle = !!S?.castle, board = !!S && entered && !["lobby", "over"].includes(S.phase), twist = S?.twist?.[0];
+  let hour = "dusk", weather = "clear";
+  if (fancy()) {
+    if (board) [hour, weather] = forecast(S.round, S.players.map((p) => p.name).join());
+    if (board && TWIST_SKY[twist]) weather = TWIST_SKY[twist];
+    if (settings.sky !== "auto") hour = settings.sky;
+    else if (board && twist === "blackout") hour = "night";
+    if (!settings.weather) weather = "clear";
+  }
+  air.set({ scope: `${board}${castle}`, hour, weather, gloomy: castle, near: castle ? [1.3, 3.2] : [4, 12] });
 }
+const fancy = () => !settings.light && strain < 3;
 const SUN = new THREE.Vector3(8, 22, 10);
 const LOW_SUN = new THREE.Vector3(15, 18, 9); // nắng xiên trong mini game: bóng dài làm rõ cao thấp
 sun.position.copy(SUN);
@@ -108,13 +123,14 @@ sun.castShadow = true;
 sun.shadow.normalBias = 0.05; // mặt nghiêng không tự đổ bóng thành vằn
 sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -19, right: 19, top: 19, bottom: -19 });
-scene.add(sun, sun.target);
 
 const resize = () => {
   renderer.setSize(innerWidth, innerHeight);
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
+  film?.resize();
 };
+let film = null, filming = false; // dây chuyền hậu kỳ của mức Rực rỡ
 addEventListener("resize", resize);
 resize();
 
@@ -195,6 +211,7 @@ class Avatar {
   }
   /** Vẽ tên trên đầu; cưới hay chia tay thì vẽ lại. Dài quá thì cắt bằng dấu ba chấm. */
   rename(name, mate = "", tag = "") {
+    tag = tr(tag);
     if (`${name}${mate}|${tag}` === this.name) return;
     this.name = `${name}${mate}|${tag}`;
     const tall = tag ? 102 : 64; // có tag thì tấm biển cao thêm một dòng, chân biển vẫn sát đầu nhân vật
@@ -411,7 +428,10 @@ const PLANTS = [
 const rand = (x, z, k) => Math.abs(Math.sin(x * 12.9 + z * 78.2 + k * 37.7) * 43758.5) % 1;
 const SEA_SIZE = { palmtree: 2.1, parasol: 1.5, coral: 1.1, starfish: 0.6, shell: 0.5, beachball: 0.55, sailboat: 1.7, buoy: 0.8, lamp: 1.9, deadtree: 2.1, tomb: 0.85 };
 /** Trồng một loại cảnh vật ở nhiều chỗ: món của bộ Platformer Kit hoặc đồ tự dựng. */
+let lampLight = null; // quầng sáng của đèn đường, chỉ thấy khi trời tối
+const lamps = [];
 function plant(kind, spots, parent) {
+  if (kind === "@lamp" && parent === map) lamps.push(...spots.map(([x, y, z]) => [x, y + SEA_SIZE.lamp * 0.9, z]));
   if (kind[0] !== "@") return placeKit(kind, spots, parent);
   return [batch(propGeometry(kind.slice(1), true), propMat(), spots, (o, [x, y, z, , turn]) => { o.position.set(x, y, z); o.rotation.y = turn; o.scale.setScalar(SEA_SIZE[kind.slice(1)] * (0.85 + rand(x, z, 11) * 0.3)); }, parent)];
 }
@@ -429,7 +449,7 @@ function decor(points, tier, parent, low = () => false) { // low: chỗ chỉ đ
 // sân khấu phòng chờ
 const stage = new THREE.Group();
 scene.add(stage);
-mesh(cyl(16, 16, 0.4, 48), "#5f9482", 0, -0.35, 0, stage);
+mesh(cyl(48, 48, 0.4, 64), "#5f9482", 0, -0.35, 0, stage); // đủ rộng để không thấy mép
 mesh(cyl(4.6, 4.6, 0.1, 48), "#d9d3df", 0, -0.12, 0, stage);
 /** Bục trao giải: chỗ đứng của hạng 1 tới 4 [x, độ cao], người hạng 4 đứng dưới đất. */
 const PLACES = [[0, 1.5], [-2.3, 1], [2.3, 0.6], [4.5, 0]];
@@ -477,6 +497,15 @@ function ghostStage() {
   put("phonebox", 2.3, -3.6, -4, 0.35);
   put("tomb", 1.2, 3.1, -3.6, -0.3); put("tomb", 0.95, 4.3, -4.6, 0.2); put("tomb", 1.05, -5.6, -3.1, 0.5);
   put("deadtree", 3.4, 5.6, -5.6, 0.6); put("deadtree", 3, -6.6, -5.4, 2);
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ depthWrite: false, transparent: true, map: canvasTexture(256, 256, (c) => { // trăng rằm có quầng
+    const g = c.createRadialGradient(128, 128, 46, 128, 128, 126);
+    g.addColorStop(0, "rgba(255, 238, 200, .55)"); g.addColorStop(1, "rgba(255, 238, 200, 0)");
+    c.fillStyle = g; c.fillRect(0, 0, 256, 256);
+    c.fillStyle = "#fff3d2"; c.beginPath(); c.arc(128, 128, 50, 0, 6.3); c.fill();
+    c.fillStyle = "#f0dcae"; for (const [x, y, r] of [[112, 112, 10], [144, 128, 7], [122, 150, 8], [148, 102, 5]]) { c.beginPath(); c.arc(x, y, r, 0, 6.3); c.fill(); }
+  }) }));
+  halo.position.set(-5.4, 4.5, -13); halo.scale.setScalar(5.6);
+  stage.add(halo);
   const posts = [[-7.4, -1.4], [-2.1, -4.7], [2.4, -5], [7.4, -1.6]];
   for (const [x, z] of posts) put("lamp", 3, x, z);
   const glow = posts.map(([x, z]) => { const m = mesh(ball(0.42), mat("#ffd98a", { emissive: "#ffb84d", transparent: true, opacity: 0.45, depthWrite: false }), x, 2.62, z, stage); m.castShadow = false; return m; });
@@ -778,9 +807,11 @@ function buildSkyline() {
 }
 function moveWeather(now) {
   if (skyline) {
+    skyline.clouds.material.emissiveIntensity = air.cloudGlow;
     skyline.clouds.position.set(Math.sin(now * 0.05) * 5, 0, Math.cos(now * 0.04) * 2);
     for (const b of skyline.balloons) { const { x, y, i } = b.userData; b.position.set(x + Math.sin(now * 0.15 + i) * 1.5, y + Math.sin(now * 0.6 + i * 2) * 0.5, b.position.z); b.rotation.y = now * 0.1 + i; }
   }
+  if (lampLight) { lampLight.visible = !settings.light; lampLight.material.opacity = air.night * (0.92 + Math.sin(now * 7) * 0.05); }
   if (!weather) return;
   sky.uTime.value = now;
   sky.uScale.value = renderer.domElement.height / (2 * Math.tan((camera.fov * Math.PI) / 360));
@@ -881,7 +912,9 @@ function moveCast(now, dt) {
 /** Quầng sáng cam quanh lửa đuốc, chỉ là ảnh cộng màu chứ không phải đèn thật. */
 function haloes(at) {
   const map2 = canvasTexture(64, 64, (c) => { const r = c.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, "#ffb060"); r.addColorStop(0.35, "#8a4212"); r.addColorStop(1, "#000000"); c.fillStyle = r; c.fillRect(0, 0, 64, 64); });
-  map.add(new THREE.Points(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(at.flat(), 3)), new THREE.PointsMaterial({ map: map2, size: 3.8, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })));
+  const lights = new THREE.Points(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(at.flat(), 3)), new THREE.PointsMaterial({ map: map2, size: 3.8, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+  map.add(lights);
+  return lights;
 }
 /** Đường lát đá, lâu đài trong hào nước, làng quanh hào và tường thành bọc ngoài. */
 function buildCastle(free) {
@@ -951,15 +984,15 @@ function tileFace(t, owner, rent, price = t.price, trend = 0) {
     if (t.build) { c.fillStyle = tileColor(t); c.fillRect(0, 0, 256, 100); c.fillStyle = "#4a3a2c"; c.fillRect(0, 100, 256, 6); } // bàn Trung Cổ: dải màu của bộ ở đầu ô như cờ tỷ phú
     if (t.type === "go") for (let k = 0; k < 16; k++) for (const [x, y] of [[k * 16, 0], [k * 16, 240], [0, k * 16], [240, k * 16]]) { c.fillStyle = (k + (x + y) / 16) % 2 ? "#2f2a3a" : "#ffffff"; c.fillRect(x, y, 16, 16); } // viền caro như vạch xuất phát
     c.textAlign = "center"; c.textBaseline = "middle";
-    const text = (s, y, size, color) => { c.font = `800 ${size}px 'Baloo 2', sans-serif`; c.fillStyle = color; c.fillText(s, 128, y, 230); };
+    const text = (s, y, size, color) => { c.font = `800 ${size}px 'Baloo 2', sans-serif`; c.fillStyle = color; c.fillText(s, 128, y, 230); }, name = tr(t.name);
     if (t.type === "land") {
       c.fillStyle = owner < 0 ? "#fffaf0" : COLORS[owner]; c.fillRect(0, 168, 256, 88);
-      text(t.name, 138, 54, "#33261e");
+      text(name, 138, 54, "#33261e");
       text((trend > 0 ? "▲" : trend < 0 ? "▼" : "") + (owner >= 0 ? rent : cash(price)), 203, 60, owner >= 0 ? "#ffffff" : trend > 0 ? "#1d7f39" : trend < 0 ? "#c2352c" : "#33261e");
     } else { // tên dài thì xuống dòng ở khoảng trắng gần giữa nhất, để chữ vẫn to
-      const cuts = [...t.name].flatMap((x, k) => (x === " " ? [k] : [])).sort((a, b) => Math.abs(a - t.name.length / 2) - Math.abs(b - t.name.length / 2));
-      if (t.name.length < 8 || !cuts.length) text(t.name, 176, 60, "#33261e");
-      else { text(t.name.slice(0, cuts[0]), 138, 52, "#33261e"); text(t.name.slice(cuts[0] + 1), 187, 52, "#33261e"); }
+      const cuts = [...name].flatMap((x, k) => (x === " " ? [k] : [])).sort((a, b) => Math.abs(a - name.length / 2) - Math.abs(b - name.length / 2));
+      if (name.length < 8 || !cuts.length) text(name, 176, 60, "#33261e");
+      else { text(name.slice(0, cuts[0]), 138, 52, "#33261e"); text(name.slice(cuts[0] + 1), 187, 52, "#33261e"); }
     }
   });
 }
@@ -1047,6 +1080,7 @@ function buildBoard() {
   cast = [];
   if (S.castle) kitTone.setRGB(0.5, 0.2, 0.13); // kéo xanh lá về màu cỏ úa
   sea = null;
+  lamps.length = 0;
   const mid = (k) => (Math.min(...tiles.map((t) => t[k])) + Math.max(...tiles.map((t) => t[k]))) / 2, mx = mid("x"), mz = mid("z");
   place = (x, y, z) => [(x - mx) * STEP, y, (z - mz) * STEP]; // ô lưới -> tọa độ, giữa bàn là gốc
   spots = tiles.map((t) => place(t.x, t.tier * RISE, t.z));
@@ -1061,6 +1095,8 @@ function buildBoard() {
     decor(free, tier, map, (x, z) => spots.some((s) => Math.abs(s[0] - x) < 1 && z > s[2] && z - s[2] < STEP * 1.3)); // cây ngay phía trước sẽ che chữ trên ô
   }
   buildSkyline();
+  lampLight = lamps.length ? haloes(lamps) : null;
+  if (lampLight) lampLight.material.size = 6;
   kitTone.set("#ffffff");
   // mũi tên chỉ chiều đi, nằm ở khe giữa hai ô; cứ 4 ô một mũi, riêng ngã rẽ thì lối nào cũng có
   const arrows = tiles.flatMap((t, i) => (i % 4 && t.next.length < 2 ? [] : t.next.map((j) => [spots[i], spots[j]])));
@@ -1100,7 +1136,7 @@ function buildGate(t, x, y, z) {
     c.fillStyle = "#e8432a"; c.beginPath(); c.roundRect(4, 4, 504, 120, 28); c.fill();
     c.strokeStyle = "#ffffff"; c.lineWidth = 8; c.stroke();
     c.font = "800 74px 'Baloo 2', sans-serif"; c.fillStyle = "#ffffff"; c.textAlign = "center"; c.textBaseline = "middle";
-    c.fillText(t.name.toUpperCase(), 256, 70, 470);
+    c.fillText(tr(t.name).toUpperCase(), 256, 70, 470);
   });
   const banner = mesh(box(2 * W + 0.7, 0.8, 0.16), [mat("#c9341e"), mat("#c9341e"), mat("#c9341e"), mat("#c9341e"), mat("#ffffff", { map: sign }), mat("#c9341e")], 0, H - 0.05, 0, g);
   banner.rotation.x = -0.25; // ngả về phía máy quay cho dễ đọc
@@ -2158,7 +2194,7 @@ Object.assign(ARENAS, {
   },
   draw(g) {
     square(g);
-    const WORDS = ["BẮN!", "BÁNH MÌ!", "BẮP RANG!", "BẠN ƠI!", "BẮT TAY!", "BÁN VÉ SỐ!"]; // chữ đầu là lệnh thật
+    const WORDS = ["BẮN!", "BÁNH MÌ!", "BẮP RANG!", "BẠN ƠI!", "BẮT TAY!", "BÁN VÉ SỐ!"].map(tr); // chữ đầu là lệnh thật
     const faces = WORDS.map((w, k) => canvasTexture(640, 320, (c) => { c.fillStyle = "#fff6e6"; c.fillRect(0, 0, 640, 320); c.font = "800 130px 'Baloo 2', sans-serif"; c.fillStyle = "#d8433b"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(w, 320, 172, 590); }));
     mesh(box(10.8, 5.8, 0.4), "#c9744c", 0, 3.5, -5.6, g);
     for (const x of [-4.4, 4.4]) mesh(cyl(0.22, 0.26, 4, 10), "#a85c3a", x, 1.2, -5.9, g);
@@ -2553,6 +2589,7 @@ function placard(g, w, x, y, z, ink = "#3b2a20", paper = "#fff6e6") {
   g.add(m);
   let was = null;
   return (text, color = ink) => {
+    text = tr(text);
     m.visible = !!text;
     if (!text || was === text + color) return m;
     was = text + color;
@@ -3140,7 +3177,7 @@ function arrowTile(c, x, y, size, key, look = {}) {
   if (ARROW[k]) {
     c.rotate({ u: 0, r: 1, d: 2, l: 3 }[k] * Math.PI / 2);
     c.beginPath(); c.moveTo(0, -s * 0.66); c.lineTo(s * 0.6, 0); c.lineTo(s * 0.24, 0); c.lineTo(s * 0.24, s * 0.64); c.lineTo(-s * 0.24, s * 0.64); c.lineTo(-s * 0.24, 0); c.lineTo(-s * 0.6, 0); c.fill();
-    if (red) { c.rotate(-{ u: 0, r: 1, d: 2, l: 3 }[k] * Math.PI / 2); c.font = `800 ${size * 0.24}px 'Baloo 2', sans-serif`; c.fillStyle = "#ffe14d"; c.fillText("NGƯỢC", 0, s * 1.34); }
+    if (red) { c.rotate(-{ u: 0, r: 1, d: 2, l: 3 }[k] * Math.PI / 2); c.font = `800 ${size * 0.24}px 'Baloo 2', sans-serif`; c.fillStyle = "#ffe14d"; c.fillText(tr("NGƯỢC"), 0, s * 1.34); }
   } else { c.font = `800 ${size * 0.62}px 'Baloo 2', sans-serif`; c.fillText(k === "x" ? "☠" : "?", 0, size * 0.06); }
   c.restore();
 }
@@ -3170,7 +3207,7 @@ function danceFloor(g, at, draw, loud = true) {
     c.fillStyle = "#2b2140e0"; c.beginPath(); c.roundRect(2, 2, 756, 186, 24); c.fill();
     const hint = draw(c, x, me, now, dt);
     word.t += dt;
-    if (word.t < 0.7) { c.globalAlpha = Math.min(1, (0.7 - word.t) * 4); c.font = "800 34px 'Baloo 2', sans-serif"; c.textAlign = "center"; c.lineWidth = 8; c.lineJoin = "round"; c.strokeStyle = word.good ? "#1d8a3e" : "#b3261e"; c.fillStyle = "#ffffff"; c.strokeText(word.text, 380, 34 - word.t * 12); c.fillText(word.text, 380, 34 - word.t * 12); c.globalAlpha = 1; }
+    if (word.t < 0.7) { c.globalAlpha = Math.min(1, (0.7 - word.t) * 4); c.font = "800 34px 'Baloo 2', sans-serif"; c.textAlign = "center"; c.lineWidth = 8; c.lineJoin = "round"; c.strokeStyle = word.good ? "#1d8a3e" : "#b3261e"; c.fillStyle = "#ffffff"; c.strokeText(tr(word.text), 380, 34 - word.t * 12); c.fillText(tr(word.text), 380, 34 - word.t * 12); c.globalAlpha = 1; }
     return hint;
   };
 }
@@ -3213,7 +3250,7 @@ Object.assign(ARENAS, {
         const left = flows.get(id)(t, x, dt, -1);
         if (!hit.includes(me)) arrowTile(c, X(left), 107, 58, key, { alpha: left < -0.1 ? 0.4 : 1 });
       }
-      if (streak[me] > 2) { c.font = "800 26px 'Baloo 2', sans-serif"; c.textAlign = "right"; c.fillStyle = "#ffe14d"; c.fillText(`Liên tiếp ${streak[me]}`, 736, 172); }
+      if (streak[me] > 2) { c.font = "800 26px 'Baloo 2', sans-serif"; c.textAlign = "right"; c.fillStyle = "#ffe14d"; c.fillText(tr(`Liên tiếp ${streak[me]}`), 736, 172); }
       return "Bấm đúng lúc phím chạm vòng tròn, đầu lâu thì đừng bấm";
     }, false);
   },
@@ -3322,9 +3359,66 @@ Object.assign(ARENAS, {
   },
 });
 
+/* Bụi, lấp lánh và vòng sáng: một mẻ hạt dùng chung, hết đời thì nhường chỗ cho hạt mới. Mỗi hạt: [x, y, z, vx, vy, vz, tuổi, đời, cỡ, sức rơi] */
+const specks = Array.from({ length: 260 }, () => null), hoops = [];
+const speckMesh = batch(new THREE.OctahedronGeometry(1), mat("#ffffff", { roughness: 0.6 }), specks, (o) => { o.scale.setScalar(0); return "#ffffff"; }, scene);
+speckMesh.castShadow = speckMesh.receiveShadow = speckMesh.frustumCulled = false;
+let speckAt = 0;
+/** Bắn n hạt từ một chỗ. push: văng ngang, lift: văng lên, pull: sức rơi. */
+function sprinkle([x, y, z], n, colors, { push = 2, lift = 4, pull = 9, size = 0.09, life = 0.8 } = {}) {
+  if (!fancy()) return;
+  for (let k = 0; k < n; k++) {
+    const a = Math.random() * 6.28, r = push * (0.4 + Math.random() * 0.6), i = speckAt++ % specks.length;
+    specks[i] = [x + Math.cos(a) * 0.3, y, z + Math.sin(a) * 0.3, Math.cos(a) * r, lift * (0.5 + Math.random() * 0.5), Math.sin(a) * r, 0, life * (0.6 + Math.random() * 0.4), size * (0.6 + Math.random() * 0.8), pull];
+    speckMesh.setColorAt(i, _c.set(colors[k % colors.length]));
+  }
+  speckMesh.instanceColor.needsUpdate = true;
+}
+/** Vòng sáng loang ra trên một ô. */
+function hoop([x, y, z], color, size = 2.4) {
+  if (!fancy()) return;
+  const m = mesh(new THREE.RingGeometry(0.86, 1, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false }), x, y + 0.2, z, scene);
+  m.castShadow = false;
+  hoops.push({ m, t: 0, size });
+}
+function moveSpecks(dt) {
+  let any = false;
+  specks.forEach((p, i) => {
+    if (!p) return;
+    any = true;
+    p[6] += dt; p[4] -= p[9] * dt;
+    for (let k = 0; k < 3; k++) p[k] += p[k + 3] * dt;
+    const left = 1 - p[6] / p[7];
+    _o.position.set(p[0], p[1], p[2]); _o.rotation.set(p[6] * 5, i, 0); _o.scale.setScalar(Math.max(0, left) ** 0.6 * p[8]); _o.updateMatrix();
+    speckMesh.setMatrixAt(i, _o.matrix);
+    if (left <= 0) specks[i] = null;
+  });
+  speckMesh.visible = any;
+  if (any) speckMesh.instanceMatrix.needsUpdate = true;
+  for (const k of hoops) {
+    k.t += dt / 0.8;
+    k.m.scale.setScalar(0.5 + (k.size - 0.5) * (1 - (1 - Math.min(1, k.t)) ** 3));
+    k.m.material.opacity = Math.max(0, 1 - k.t) * 0.9;
+    if (k.t >= 1) dispose(k.m);
+  }
+  hoops.splice(0, hoops.length, ...hoops.filter((k) => k.t < 1));
+}
+/** So hai trạng thái liền nhau để bắn hiệu ứng: đất đổi chủ, lên nhà, có tiền. */
+function celebrate(prev, s) {
+  if (prev.tiles !== s.tiles && prev.tiles.length !== s.tiles.length) return;
+  const got = s.owner.map((o, i) => i).filter((i) => s.owner[i] !== prev.owner[i] && s.owner[i] >= 0), built = s.level.map((l, i) => i).filter((i) => s.level[i] > prev.level[i]);
+  if (got.length < 5) for (const i of got) { hoop(spots[i], COLORS[s.owner[i]]); sprinkle(spots[i], 14, [COLORS[s.owner[i]], "#fff3c4"]); } // tráo cả bàn thì thôi, kẻo rối
+  if (built.length < 5) for (const i of built) { hoop(spots[i], "#ffd04d", 2); sprinkle(spots[i], s.level[i] > 4 ? 34 : 12, ["#ffd04d", "#fff3c4", "#ff9d5c"], { lift: s.level[i] > 4 ? 7 : 4.5 }); }
+  s.players.forEach((p, i) => {
+    const gain = p.money - (prev.players[i]?.money ?? p.money), at = avatars[i]?.group.position;
+    if (gain >= 200 && at) sprinkle([at.x, at.y + 1.6, at.z], Math.min(16, 5 + (gain / 250) | 0), ["#ffc933", "#ffe27a"], { push: 1.6, lift: 5, pull: 12, size: 0.13, life: 0.9 });
+  });
+}
+
 /** Chữ to bay lên từ đầu nhân vật. */
 const shouts = [];
 function shout(group, text, good) {
+  text = tr(text);
   const m = new THREE.Sprite(new THREE.SpriteMaterial({ depthTest: false, map: canvasTexture(512, 96, (c) => {
     let px = 66;
     do c.font = `800 ${(px -= 4)}px 'Baloo 2', sans-serif`; while (px > 24 && c.measureText(text).width > 480);
@@ -3361,22 +3455,33 @@ const send = (o) => ws?.readyState === 1 && ws.send(JSON.stringify(o));
 function connect() {
   ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
   ws.onopen = () => {
-    const token = sessionStorage.token;
+    if (location.hash.startsWith("#qua=")) { // vừa từ trang http sang để dùng micro, xem goSafe
+      try {
+        const { local, seat, guest } = JSON.parse(decodeURIComponent(location.hash.slice(5)));
+        for (const k of ["settings", "pass", "name", "char", "color", "skin", "hat", "gear", "dice", "econ"]) if (typeof local[k] === "string") localStorage[k] = local[k];
+        if (typeof seat === "string") { sessionStorage.token = seat; sessionStorage.moved = 1; }
+        if (guest) sessionStorage.guest = guest;
+      } catch { /* link hỏng thì vào như người mới */ }
+      history.replaceState(null, "", location.pathname);
+      return location.reload(); // cài đặt và ngoại hình chỉ đọc lúc mở trang
+    }
     const ticket = location.hash.match(/^#ve=(\w+)$/)?.[1]; // vé vào hồ sơ Admin, xem ticket trong hoso.py
     if (ticket) { history.replaceState(null, "", location.pathname); delete localStorage.pass; send({ t: "ticket", token: ticket }); }
     else if (localStorage.pass) send({ t: "resume", token: localStorage.pass });
+    const token = sessionStorage.token;
     if (token) send({ t: "rejoin", token });
     else showJoin(true);
   };
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
     if (m.t === "mini") { miniSounds(snap, m); m.was = snap?.b; m.at = performance.now() / 1000; snap = m; }
-    else if (m.t === "hello") { ITEMS = m.items; MINIS = m.minis; MEDALS = Object.fromEntries((m.medals ?? []).map(([k, ...v]) => [k, v])); TAGS = m.tags ?? {}; setShared(m.songs); setTune(m.tune); inviteUrl = ["localhost", "127.0.0.1"].includes(location.hostname) ? m.url : location.origin; phoneUrl = m.wifi ?? ""; }
-    else if (m.t === "state") onState(m);
+    else if (m.t === "hello") { ITEMS = m.items; MINIS = m.minis; MEDALS = Object.fromEntries((m.medals ?? []).map(([k, ...v]) => [k, v])); TAGS = m.tags ?? {}; setShared(m.songs); setTune(m.tune); inviteUrl = ["localhost", "127.0.0.1"].includes(location.hostname) ? m.url : location.origin; phoneUrl = m.wifi ?? ""; safePort = m.safe ?? 0; }
+    else if (m.t === "state") { m.tiles ??= S.tiles; onState(m); } // bàn cờ không đổi thì máy chủ không gửi lại
     else if (m.t === "avatars") { portraits = m.photo; cards = m.card; renderProfile(); if (S?.phase === "over") renderHud(); }
-    else if (m.t === "joined") { sessionStorage.token = m.token; showJoin(false); }
-    else if (m.t === "rejoin_failed") { delete sessionStorage.token; showJoin(true); }
-    else if (m.t === "say") showSay(m.i, m.k);
+    else if (m.t === "joined") { sessionStorage.token = m.token; showJoin(false); $("#chat ol").replaceChildren(); backlog = m.talk; resumeVoice(); }
+    else if (m.t === "rejoin_failed") { delete sessionStorage.token; showJoin(true); if (sessionStorage.moved) $("#join").requestSubmit(); delete sessionStorage.moved; } // moved: sang trang https lúc còn ở phòng chờ, ghế cũ đã bỏ nên ngồi lại luôn
+    else if (m.t === "say") hearSay(m);
+    else if (m.t === "rtc") onRtc(m.from, m.d);
     else if (m.t === "tune") { setTune(m.url); tuneNote = m.bad ? "Link này không dùng được. Mở playlist trên soundcloud.com rồi chép link ở thanh địa chỉ." : ""; if (!$("#setup").hidden) drawSettings(); }
     else if (m.t === "me") onMe(m);
     else if (m.t === "denied") $("#denied").textContent = m.text;
@@ -3407,7 +3512,7 @@ function stateSounds(old, s) {
   if (s.players.some((p, i) => old.players[i] && ((p.out && !old.players[i].out) || p.debt > old.players[i].debt))) sfx("bankrupt");
   const me = s.players[s.you], was = old.players[s.you], changed = s.phase !== old.phase;
   if (s.thrown > old.thrown) sfx("dice");
-  if (changed && s.phase === "roll" && s.turn === s.you) sfx("turn");
+  if (changed && s.phase === "roll" && s.turn === s.you) { sfx("turn"); document.body.classList.remove("bare"); } // tới lượt mình thì hiện lại giao diện
   if (changed && s.phase === "fork" && s.turn === s.you) sfx("fork");
   if (s.phase === "show" && s.icon && (changed || s.icon !== old.icon || s.again !== old.again) && old.phase !== "roll") sfx(s.icon === "twist" ? `tw_${s.twist[0]}` : s.icon === "gojail" ? "jail" : s.icon);
   if (dealing(s) && changed) sfx("turn");
@@ -3474,7 +3579,7 @@ function watchVisit(old, s) {
 
 /** Dựng lại bàn nếu ô đổi, và nhân vật nào đổi hình. Gọi lại khi nhân vật Trung Cổ tải xong. */
 function dress(s) {
-  const key = JSON.stringify(s.tiles);
+  const key = s.tiles === tiles ? mapKey : JSON.stringify(s.tiles);
   if (key !== mapKey || (heroic() && !cast.length)) { mapKey = key; tiles = s.tiles; buildBoard(); avatars.forEach((a) => (a.route = [])); }
   s.players.forEach((p, i) => {
     const key = `${p.av}:${i}:${booOf(p) ? p.boo : heroic() ? p.hero : ""}`;
@@ -3490,6 +3595,7 @@ let gloomy = false;
 function onState(s) {
   const prev = S;
   S = s;
+  keepNames(s.players.flatMap((p) => [p.name, p.name + mateOf(p)]));
   s.players.forEach((p, i) => (COLORS[i] = TEAM[p.color ?? i][1]));
   stateAt = performance.now() / 1000;
   const threw = prev && s.thrown > prev.thrown;
@@ -3507,10 +3613,7 @@ function onState(s) {
     if (arena) dispose(arena.group);
     arena = null;
     theme = THEMES[id] ?? theme;
-    setMood(gloomy = gloom);
-    scene.background.set(id ? theme.sky : gloom ? GLOOM : DUSKY);
-    if (id) scene.background.lerp(_c.set(DUSKY), 0.45); // trời trò nào cũng ngả sang chiều sương
-    scene.fog = id || gloom ? new THREE.Fog(scene.background, 36, 100) : null; // càng xa càng chìm vào màu trời
+    gloomy = gloom;
     if (id) {
       const group = new THREE.Group();
       scene.add(group);
@@ -3518,6 +3621,7 @@ function onState(s) {
       arena = { id, group, live: decorate(group, s.mini.half), update: ARENAS[id](group), terrain: s.mini.map && buildTerrain(group, s.mini.map), hazards: buildHazards(group) };
     }
   }
+  setAir();
   if (s.phase === "jobs") { drilling = false; freshTitles = []; }
   if (s.phase === "over" && prev && prev.phase !== "over") overAt = stateAt;
   if (!entered && s.you >= 0 && s.phase !== "lobby") showJoin(false); // đang đổi nhân vật thì chủ phòng bắt đầu
@@ -3545,23 +3649,26 @@ function onState(s) {
   if (s.phase !== "show" || s.icon !== "twist" || s.again) endIsle();
   else if (s.twist[5] != null && prev && (prev.phase !== "show" || prev.icon !== "twist")) startIsle(s.twist[0], s.twist[5]);
   if (s.phase !== "roll" || s.turn !== s.you || s.used) picked = null;
-  if (s.phase !== "roll" || !s.wish.some(([i]) => i === wishing)) wishing = null;
+  if (s.phase !== "roll" || !(wishing === -1 ? s.wish.length : s.wish.some(([i]) => i === wishing))) wishing = null; // -1: đang chọn xem hỏi mua ô nào
   if (!s.sites.length || s.turn !== s.you) building = false;
   stateSounds(prev, s);
   if (prev && entered && s.phase !== "lobby") watchVisit(prev, s);
   if (s.phase === "lobby") diary.length = 0;
   else if (s.msg && s.msg !== prev?.msg) { diary.push([s.turn, s.msg, s.icon === "twist"]); if (diary.length > 30) diary.shift(); renderDiary(); }
   const call = s.you >= 0 && !s.paused && (["roll", "buy", "fork"].includes(s.phase) && s.turn === s.you ? "Đến lượt bạn!" : dealing(s) ? (s.offer.plea ? "Có người cần bạn quyết!" : "Mua bán đất!") : s.phase === "intro" && !s.players[s.you].ready ? "Sắp vào mini game!" : "");
-  document.title = call ? `● ${call}` : TITLE; // đang ở tab khác vẫn biết
+  document.title = call ? `● ${tr(call)}` : TITLE; // đang ở tab khác vẫn biết
   renderHud();
+  if (prev && prev !== s && board.visible && ![s.phase, prev.phase].includes("lobby")) celebrate(prev, s);
   if (prev && prev.phase !== "lobby" && s.phase !== "lobby") s.players.forEach((p, i) => floatMoney(i, p.money - (prev.players[i]?.money ?? p.money)));
 }
 
 const TITLE = document.title, diary = []; // diary: những chuyện vừa xảy ra, [lượt của ai, nội dung, có phải thẻ tình huống không]
 /* ---------- HUD ---------- */
+const CAP = / ⏎$| \([A-Z]\)$/; // phím tắt ghi ở cuối chữ của nút
 function el(tag, props = {}, ...kids) {
   const e = Object.assign(document.createElement(tag), props);
-  if (TOUCH && tag === "button" && props.textContent) e.textContent = props.textContent.replace(/ ⏎$| \([A-Z]\)$/, ""); // không có bàn phím thì khỏi nhắc phím tắt
+  if (TOUCH && tag === "button" && props.textContent) e.textContent = props.textContent.replace(CAP, "");
+  else if (tag === "button" && CAP.test(props.textContent ?? "")) e.replaceChildren(props.textContent.replace(CAP, ""), el("kbd", { className: "cap", textContent: CAP.exec(props.textContent)[0].replace(/[ ()]/g, "") })); // không có bàn phím thì khỏi nhắc phím tắt
   e.append(...kids);
   return e;
 }
@@ -3658,7 +3765,7 @@ function renderBag(show) {
   $("#bag").hidden = !show || !S.rules.items;
   document.body.classList.toggle("nobag", !S.rules.items);
   $("#bag").classList.toggle("remind", usable && picked === null); // nhắc dùng đồ trước khi đổ xúc xắc
-  $("#bag").dataset.hint = "Dùng đồ trước khi đổ nhé!";
+  $("#bag").dataset.hint = tr("Dùng đồ trước khi đổ nhé!"); // chữ do css vẽ nên phải dịch sẵn
   $("#bag").replaceChildren(...[0, 1, 2, 3, 4].map((i) => {
     const key = items[i], b = el("button", { className: `slot${picked === i || (key && reading === i) ? " picked" : ""}`, onclick: () => useSlot(i) });
     if (!key) { b.disabled = true; b.ariaLabel = "Ô trống"; return b; }
@@ -3773,72 +3880,156 @@ function baseOf(p) {
   return (bases[key] = stickerBase({ image, zoom, drop: 200 * (1 - zoom) }, p.char));
 }
 
-/* ---- chat nhanh: mã nhỏ hơn số emoji là emoji, còn lại là câu có sẵn ---- */
-const bubbles = []; // bong bóng trên đầu nhân vật: { m, i, t }
-const SAY_GAP = 1200; // giống SAY_GAP của máy chủ
-let saidAt = -SAY_GAP;
+/* ---- chat: gõ chữ, emoji và câu có sẵn (mã nhỏ hơn số emoji là emoji, còn lại là câu) ---- */
+const bubbles = []; // bong bóng trên đầu nhân vật: { m, i, t, secs }
+const SAY_GAP = 1200, TEXT_GAP = 600; // không ngắn hơn SAY_GAP và TEXT_GAP của máy chủ
+const ICONS = {
+  mic: "M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3",
+  mute: "M9 9v3a3 3 0 0 0 4.6 2.5M15 11V6a3 3 0 0 0-5.7-1.3M5.5 11.5a6.5 6.5 0 0 0 10 5.5M18.3 13a6 6 0 0 0 .2-1.5M12 18v3M4 4l16 16",
+  ear: "M4 13v-1a8 8 0 0 1 16 0v1M4 13h3v6H5.5A1.5 1.5 0 0 1 4 17.5ZM20 13h-3v6h1.5A1.5 1.5 0 0 0 20 17.5Z",
+  send: "M4 12 20 4l-5 16-3.5-6.5ZM11.5 13.5 20 4",
+  smile: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM8.5 14.5a4.5 4.5 0 0 0 7 0M9 9.5v.2M15 9.5v.2",
+  leave: "M10 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4M14 8l4 4-4 4M18 12H9",
+  shut: "M6 6l12 12M18 6 6 18",
+  lock: "M6 11h12v9H6ZM8.5 11V8a3.5 3.5 0 0 1 7 0v3",
+  view: "M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7",
+  log: "M5 7h14M5 12h14M5 17h9",
+  pause: "M9 6v12M15 6v12",
+  help: "M8.8 9.2a3.2 3.2 0 1 1 4.6 2.9c-.9.5-1.4 1.1-1.4 2.1M12 17.6v.1",
+  gear: "M12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12ZM12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM12 3v3M12 18v3M3 12h3M18 12h3M5.7 5.7l2 2M16.3 16.3l2 2M18.3 5.7l-2 2M7.7 16.3l-2 2",
+};
+function icon(k) {
+  const s = el("span", { className: "ico", ariaHidden: true });
+  s.innerHTML = `<svg viewBox="0 0 24 24"><path d="${ICONS[k]}"/></svg>`;
+  return s;
+}
+const lineOfSay = (k) => (S?.castle ? OLD_PHRASES : PHRASES)[k - STICKERS.length];
+let saidAt = -SAY_GAP, unread = 0;
 function say(k) {
   const now = performance.now();
   if (now - saidAt < SAY_GAP) return;
   saidAt = now;
   send({ t: "say", k });
-  toggleChat(false);
+  $("#chat").classList.remove("tray");
   $("#chatBtn").classList.add("wait");
   setTimeout(() => $("#chatBtn").classList.remove("wait"), SAY_GAP);
 }
-function toggleChat(on = $("#chat").hidden) {
-  $("#chat").hidden = !on || $("#chatBtn").hidden;
-  $("#chatBtn").ariaExpanded = !$("#chat").hidden;
-  document.querySelectorAll("#chat .lines button").forEach((b, k) => (b.textContent = (S?.castle ? OLD_PHRASES : PHRASES)[k]));
+/** Gửi câu đang gõ rồi trả bàn phím lại cho game; ô trống thì chỉ trả bàn phím. */
+function sayText() {
+  const box = $("#chat input"), now = performance.now();
+  if (box.value.trim()) {
+    if (now - saidAt < TEXT_GAP) return;
+    saidAt = now;
+    send({ t: "say", text: box.value });
+    box.value = "";
+    if (TOUCH) return;
+  }
+  box.blur();
 }
-function showSay(i, k) {
-  const a = avatars[i], line = (S.castle ? OLD_PHRASES : PHRASES)[k - STICKERS.length];
+function toggleChat(on = $("#chat").hidden) {
+  const box = $("#chat");
+  if (box.hidden === !on) return;
+  box.hidden = !on || $("#chatBtn").hidden;
+  $("#chatBtn").ariaExpanded = !box.hidden;
+  document.querySelectorAll("#chat .lines button").forEach((b, k) => (b.textContent = lineOfSay(STICKERS.length + k)));
+  if (box.hidden) return void (box.contains(document.activeElement) && document.activeElement.blur());
+  markUnread(0);
+  $("#chat ol").scrollTop = 1e6;
+  if (!TOUCH) $("#chat input").focus({ preventScroll: true });
+}
+function markUnread(n) {
+  unread = n;
+  $("#chatBtn i").textContent = n > 9 ? "9+" : n || "";
+}
+/** Ghi một câu vào khung chat. Người nói liền nhiều câu thì chỉ hiện mặt và tên ở câu đầu. */
+function logSay({ i, name, color, k, text }) {
+  const list = $("#chat ol"), low = list.scrollHeight - list.scrollTop - list.clientHeight < 40, last = list.lastElementChild;
+  const p = S?.players[i]?.name === name ? S.players[i] : null, line = text ?? lineOfSay(k);
+  const face = p ? faceOf(i) : el("span", { className: "face" });
+  face.style.setProperty("--c", TEAM[color]?.[1] ?? "");
+  const li = el("li", { className: `${last?.dataset.name === name ? "more" : ""}${p && i === S.you ? " mine" : ""}` }, face, el("div", {}, el("b", { textContent: name, translate: false }), line ? el("span", { textContent: line, translate: text == null }) : el("img", { src: stickerUrl(k, p ? baseOf(p) : stickerBase()), alt: STICKERS[k] })));
+  li.dataset.name = name;
+  li.style.setProperty("--c", TEAM[color]?.[1] ?? "");
+  list.append(li);
+  while (list.children.length > 60) list.firstElementChild.remove();
+  if (low) list.scrollTop = 1e6;
+}
+function hearSay(m) {
+  logSay(m);
+  showSay(m.i, m.k, m.text);
+  if (m.text && m.i !== S.you && $("#chat").hidden && settings.chat) markUnread(unread + 1);
+}
+/** Cắt câu thành nhiều dòng vừa bề ngang, nhiều nhất ba dòng. */
+function wrap(c, text, width) {
+  const out = [""];
+  for (let word of text.split(" ")) {
+    while (c.measureText(word).width > width && word.length > 1) { // từ dài không có dấu cách
+      let n = word.length;
+      while (c.measureText(word.slice(0, n)).width > width) n--;
+      if (out.at(-1)) out.push("");
+      out[out.length - 1] = word.slice(0, n);
+      out.push("");
+      word = word.slice(n);
+    }
+    const next = out.at(-1) ? `${out.at(-1)} ${word}` : word;
+    if (c.measureText(next).width > width) out.push(word); else out[out.length - 1] = next;
+  }
+  const lines = out.filter(Boolean);
+  return lines.length > 3 ? [lines[0], lines[1], `${lines[2].slice(0, -1)}…`] : lines;
+}
+const bubbleFont = "800 62px 'Baloo 2', sans-serif", ruler = document.createElement("canvas").getContext("2d");
+function showSay(i, k, text) {
+  const a = avatars[i], line = text ?? tr(lineOfSay(k));
   if (!settings.chat || !entered || !a || (!line && !STICKERS[k])) return;
   sfx("pop");
   sfx("voice", S.players[i].char);
   bubbles.filter((b) => b.i === i).forEach((b) => (b.t = 9)); // câu mới thay câu cũ
-  const wide = line ? 2 : 1, m = new THREE.Sprite(new THREE.SpriteMaterial({ depthTest: false, map: canvasTexture(256 * wide, 256, (c) => {
-    const w = 256 * wide, top = line ? 70 : 8, h = line ? 110 : 212;
+  ruler.font = bubbleFont;
+  const rows = line ? wrap(ruler, line, 700) : [], secs = 2.6 + Math.min(5, (text?.length ?? 0) * 0.06);
+  const w = line ? Math.max(300, ...rows.map((r) => ruler.measureText(r).width + 76)) : 256, tall = line ? 146 + rows.length * 66 : 256;
+  const m = new THREE.Sprite(new THREE.SpriteMaterial({ depthTest: false, map: canvasTexture(Math.ceil(w), tall, (c) => {
+    const top = 8, h = tall - 44;
     c.fillStyle = "#ffffff"; c.strokeStyle = COLORS[i]; c.lineWidth = 10; c.lineJoin = "round";
     c.beginPath(); c.roundRect(10, top, w - 20, h, 54); c.stroke(); c.fill();
     c.beginPath(); c.moveTo(w / 2 - 20, top + h - 3); c.lineTo(w / 2, top + h + 27); c.lineTo(w / 2 + 20, top + h - 3); c.stroke(); c.fill();
     c.fillRect(w / 2 - 24, top + h - 12, 48, 10);
     if (!line) return drawSticker(c, k, 24, 10, 208, baseOf(S.players[i]));
-    c.font = "800 62px 'Baloo 2', sans-serif"; c.fillStyle = "#4a3a31"; c.textAlign = "center"; c.textBaseline = "middle";
-    c.fillText(line, w / 2, top + h / 2 + 5, w - 56);
+    c.font = bubbleFont; c.fillStyle = "#4a3a31"; c.textAlign = "center"; c.textBaseline = "middle";
+    rows.forEach((r, n) => c.fillText(r, w / 2, top + h / 2 + 5 + (n - (rows.length - 1) / 2) * 66));
   }) }));
   m.center.set(0.5, 0);
   m.renderOrder = 9;
-  m.userData.wide = wide;
+  m.userData = { wide: w / 256, tall: tall / 256 };
   scene.add(m);
-  bubbles.push({ m, i, t: 0 });
+  bubbles.push({ m, i, t: 0, secs });
   // cạnh bảng tên: nhân vật có thể đang ở ngoài khung hình
   document.querySelector(`.say[data-i="${i}"]`)?.remove();
   const card = $("#players").children[i], r = card?.getBoundingClientRect();
   if (!r?.width) return;
-  const d = el("div", { className: `say${line ? " line" : ""}` }, line ?? el("img", { src: stickerUrl(k, baseOf(S.players[i])), alt: STICKERS[k] }));
+  const d = el("div", { className: `say${line ? " line" : ""}`, translate: text == null }, line ?? el("img", { src: stickerUrl(k, baseOf(S.players[i])), alt: STICKERS[k] }));
   d.dataset.i = i;
   d.style.setProperty("--c", COLORS[i]);
+  d.style.animationDuration = `${secs}s`;
   document.body.append(d);
-  setTimeout(() => d.remove(), 2600); // bằng thời gian hoạt cảnh trong CSS
+  setTimeout(() => d.remove(), secs * 1000);
   d.style.left = `${Math.min(r.right + 8, innerWidth - d.offsetWidth - 8)}px`;
   d.style.top = `${r.top + (r.height - d.offsetHeight) / 2}px`;
 }
 function moveBubbles(dt) {
   for (const [n, b] of bubbles.entries()) {
-    b.t += dt / 2.6;
-    const g = avatars[b.i]?.group, close = stage.visible, size = (close ? 1.25 : board.visible ? 2 : 2.5) * Math.min(1, b.t * 12) * (1 + Math.max(0, 0.12 - b.t) * 2.5);
+    b.t += dt / b.secs;
+    const g = avatars[b.i]?.group, close = stage.visible, size = (close ? 1.25 : board.visible ? 2 : 2.5) * Math.min(1, b.t * b.secs * 4.6) * (1 + Math.max(0, 0.12 - b.t * b.secs / 2.6) * 2.5);
     if (!g || b.t >= 1) { b.t = 1; dispose(b.m); continue; }
     const crowd = bubbles.slice(n + 1).filter((o) => avatars[o.i]?.group.position.distanceTo(g.position) < 1.6).length; // đứng chung ô thì câu cũ xếp lên trên câu mới
     b.lift = THREE.MathUtils.lerp(b.lift ?? 0, crowd * 1.7, Math.min(1, dt * 10));
     b.m.visible = g.visible; // núp trong bụi thì bong bóng không làm lộ chỗ
     b.m.position.copy(g.position).setY(g.position.y + (close ? 1.75 : 2.75) * g.scale.y + (close ? 0 : b.lift)); // phòng chờ và bục: máy quay gần nên bong bóng nhỏ và thấp hơn
-    b.m.scale.set(size * b.m.userData.wide, size, 1);
+    b.m.scale.set(size * b.m.userData.wide, size * b.m.userData.tall, 1);
     b.m.material.opacity = Math.min(1, (1 - b.t) * 7);
   }
   bubbles.splice(0, bubbles.length, ...bubbles.filter((b) => b.t < 1));
 }
-$("#chatBtn").append(el("img", { alt: "" }));
+$("#chatBtn").append(el("img", { alt: "" }), el("i"));
 let myFaces = null; // nền emoji đang hiện trong bảng chat
 /** Bảng chat dùng mặt nhân vật của mình; đổi nhân vật thì vẽ lại. */
 function refreshFaces() {
@@ -3850,8 +4041,74 @@ function refreshFaces() {
 }
 $("#chatBtn").onclick = () => toggleChat();
 $("#chat").append(
-  el("div", { className: "faces" }, ...STICKERS.map((name, k) => el("button", { type: "button", title: name, ariaLabel: name, onclick: () => say(k) }, el("img", { alt: "" }), k < 10 ? el("kbd", { textContent: (k + 1) % 10 }) : ""))),
-  el("div", { className: "lines" }, ...PHRASES.map((text, k) => el("button", { type: "button", textContent: text, onclick: () => say(STICKERS.length + k) }))));
+  el("div", { className: "head" }, el("b", { textContent: "Trò chuyện" }), el("button", { type: "button", className: "round", ariaLabel: "Đóng khung chat", onclick: () => toggleChat(false) }, icon("shut"))),
+  el("div", { className: "voice" }),
+  el("ol", { role: "log", ariaLabel: "Các câu đã nói" }),
+  el("div", { className: "faces" }, ...STICKERS.map((name, k) => el("button", { type: "button", title: k < 10 ? `${name} (Alt+${(k + 1) % 10})` : name, ariaLabel: name, onclick: () => say(k) }, el("img", { alt: "" })))),
+  el("div", { className: "lines" }, ...PHRASES.map((text, k) => el("button", { type: "button", textContent: text, onclick: () => say(STICKERS.length + k) }))),
+  el("form", { onsubmit: (e) => { e.preventDefault(); sayText(); } },
+    el("button", { type: "button", className: "round", ariaLabel: "Emoji và câu có sẵn", title: "Emoji và câu có sẵn", onclick: () => $("#chat").classList.toggle("tray") }, icon("smile")),
+    el("input", { type: "text", maxLength: 160, autocomplete: "off", placeholder: "Nhắn cả phòng…", ariaLabel: "Tin nhắn", onkeydown: (e) => e.key === "Escape" && toggleChat(false) }),
+    el("button", { className: "round main", ariaLabel: "Gửi" }, icon("send"))));
+
+/* ---- kênh nói ---- */
+setVoiceSend((m) => send(m));
+let backlog = null; // các câu đã nói trước khi mình vào, chờ có mặt mọi người rồi mới ghi
+let safePort = 0, moving = false; // cổng https của máy chủ; đang hỏi có mở trang https không
+/** Sang trang https của cùng máy chủ, mang theo chỗ ngồi, hồ sơ và cài đặt vì trình duyệt coi đó là một trang khác hẳn. */
+function goSafe() {
+  const bag = { local: { ...localStorage }, seat: sessionStorage.token, guest: sessionStorage.guest };
+  location.href = `https://${location.hostname}:${safePort}/#qua=${encodeURIComponent(JSON.stringify(bag))}`;
+}
+/** Nút giữ để nói, dùng được bằng chuột và ngón tay. */
+let pressed = false; // đang giữ nút nói bằng chuột hoặc ngón tay
+const talkBtn = (...kids) => el("button", { type: "button", disabled: voice.mode !== "mic", ariaLabel: "Giữ để nói", title: `Giữ để nói (${keyName(settings.keys.talk)})`, onpointerdown: () => pressTalk(pressed = true), oncontextmenu: (e) => e.preventDefault() }, ...kids);
+function chooseHold(on) {
+  settings.hold = on;
+  saveSettings();
+  setHold(on);
+  renderVoice();
+}
+async function enterVoice() {
+  setHold(settings.hold);
+  await joinVoice(audio.ctx);
+  renderHud();
+}
+function renderVoice() {
+  backlog?.forEach(logSay);
+  backlog = null;
+  const others = S.players.flatMap((p, i) => (p.voice && i !== S.you ? [i] : [])), mine = S.players[S.you]?.voice, inside = voice.mode ? [S.you, ...others] : others;
+  syncVoice(mine, others.map((i) => S.players[i].voice));
+  const key = JSON.stringify([voice, moving, settings.keys.mic, settings.keys.talk, inside.map((i) => [S.players[i]?.name, S.players[i]?.av, S.players[i]?.voice])]), box = $("#chat .voice");
+  const speaks = ["mic", "mute"].includes(voice.mode);
+  $("#mics").hidden = !speaks || !settings.chat;
+  if (box.dataset.key === key) return;
+  box.dataset.key = key;
+  const label = voice.mode === "mic" ? "Tắt mic" : "Bật mic", flipMic = () => { toggleMic(); renderVoice(); };
+  const faces = el("div", { className: "who" }, ...inside.map((i) => { const f = faceOf(i); f.dataset.i = i; f.title = S.players[i].name; f.append(icon({ mute: "mute", ear: "ear" }[S.players[i].voice?.[1]] ?? "mic")); return f; }));
+  $("#micBtn").className = voice.mode;
+  $("#micBtn").ariaLabel = label;
+  $("#micBtn").replaceChildren(icon(voice.mode === "mic" ? "mic" : "mute"));
+  $("#micBtn").onclick = flipMic;
+  $("#micBtn").title = `${label} (${keyName(settings.keys.mic)})`;
+  $("#mics").replaceChildren($("#micBtn"), voice.hold ? talkBtn("Giữ", el("br"), "để nói") : "");
+  box.replaceChildren(
+    voice.mode ? el("div", { className: "row" }, faces, voice.mode === "ear" ? el("small", { textContent: "Chỉ nghe" }) : el("button", { type: "button", className: `round ${voice.mode}`, ariaLabel: label, title: `${label} (${keyName(settings.keys.mic)})`, onclick: flipMic }, icon(voice.mode)), el("button", { type: "button", className: "round", ariaLabel: "Rời kênh nói", title: "Rời kênh nói", onclick: () => { leaveVoice(); renderVoice(); } }, icon("leave")))
+      : el("div", { className: "row" }, others.length ? faces : "", el("button", { type: "button", className: "talk", onclick: enterVoice }, icon(canTalk() ? "mic" : "ear"), canTalk() ? "Vào nói chuyện" : "Vào nghe")),
+    speaks ? el("div", { className: "rounds", role: "group", ariaLabel: "Cách nói" }, ...[["Luôn mở mic", false], ["Giữ để nói", true]].map(([textContent, on]) => el("button", { type: "button", textContent, ariaPressed: voice.hold === on, onclick: () => chooseHold(on) }))) : "",
+    speaks && voice.hold ? talkBtn(icon("mic"), TOUCH ? "Giữ nút này để nói" : `Giữ nút này hoặc phím ${keyName(settings.keys.talk)}`) : "",
+    voice.note ? el("p", { className: "hint", textContent: voice.note }) : "",
+    canTalk() || !safePort ? "" : moving ? el("div", { className: "move" }, el("p", { textContent: "Trình duyệt chỉ cho dùng micro ở trang được mã hóa. Trang đó dùng chứng chỉ do máy chủ phòng tự tạo nên trình duyệt sẽ báo không an toàn. Nếu bạn tin chủ phòng thì bấm Nâng cao rồi Tiếp tục, bạn sẽ về đúng chỗ đang ngồi." }), btns(el("button", { type: "button", className: "main", textContent: "Mở trang có micro", onclick: goSafe }), el("button", { type: "button", textContent: "Thôi", onclick: () => { moving = false; renderVoice(); } })))
+      : el("button", { type: "button", className: "more", textContent: "Muốn nói bằng micro?", onclick: () => { moving = true; renderVoice(); } }));
+}
+setInterval(() => { // viền sáng quanh ai đang nói
+  if (!S || !voice.mode) return;
+  S.players.forEach((p, i) => {
+    const on = !!p.voice && talking(p.voice[0]);
+    $("#players").children[i]?.classList.toggle("talking", on);
+    for (const f of document.querySelectorAll(`#chat .who [data-i="${i}"]`)) { f.classList.toggle("talking", on); f.classList.toggle("wait", !!p.voice && !linked(p.voice[0]) && !(voice.mode === "ear" && p.voice[1] === "ear")); }
+  });
+}, 150);
 
 function floatMoney(i, delta) {
   const card = $("#players").children[i];
@@ -3863,8 +4120,44 @@ function floatMoney(i, delta) {
   document.body.append(f);
 }
 
+const purse = []; // số tiền đang hiện ở thẻ của từng người
+/** Số tiền chạy dần tới số mới thay vì nhảy phắt. */
+function rollMoney(dt) {
+  if (!S || S.mini || S.phase === "lobby") return void (purse.length = 0);
+  S.players.forEach((p, i) => {
+    const was = purse[i] ?? p.money, gap = p.money - was;
+    if (purse[i] === p.money) return;
+    purse[i] = Math.abs(gap) < 3 ? p.money : was + gap * (1 - Math.exp(-7 * dt));
+    const m = $(`#m${i}`);
+    if (m) m.textContent = "$" + Math.round(purse[i]);
+  });
+}
+
 const bar = () => el("div", { id: "bar" }, el("i"));
 const btns = (...b) => el("div", { className: "btns" }, ...b);
+/** Đầu bảng trong khung nút: tên việc, một dòng giải thích và nút đóng. */
+const head = (title, note, close) => el("div", { className: "ptop" }, el("div", {}, el("b", { textContent: title }), el("small", { textContent: note })), el("button", { type: "button", ariaLabel: "Đóng", title: "Đóng", onclick: () => { close(); renderHud(); } }, icon("shut")));
+/** Một dòng đất để chọn: hình, tên, chú thích, giá. level: cấp nhà sau khi xây, để vẽ các nấc. */
+function lot(i, k, note, price, onclick, level = 0) {
+  const t = tiles[i], b = el("button", { type: "button", className: "wish lot", onclick }, pic(artOf(t)), el("div", {}, el("b", { textContent: t.name }), el("small", { textContent: note }),
+    level ? el("span", { className: "steps", ariaLabel: S.castle && level > 4 ? "khách sạn" : `nhà ${level}` }, ...Array.from({ length: S.castle ? 5 : 3 }, (_, n) => el("i", { className: n < level - 1 ? "on" : n === level - 1 ? "new" : "" }))) : ""), el("em", { textContent: cash(price) }), k < 9 && !TOUCH ? el("kbd", { textContent: k + 1 }) : "");
+  b.style.setProperty("--c", GROUPS[t.group]);
+  return b;
+}
+/** Thẻ mua đất kiểu giấy chủ quyền: tiền thuê từng cấp nhà, cấp sẽ có thì tô đậm. */
+function deedCard(o) {
+  const t = tiles[o.tile], owner = S.owner[o.tile], mine = S.turn === S.you, set = tiles.map((u, i) => i).filter((i) => tiles[i].group === t.group), own = set.filter((i) => S.owner[i] === S.turn).length, top = Math.max(1, ...(o.rents ?? []));
+  const names = t.kind === "coach" ? ["1 bến", "2 bến", "3 bến", "4 bến"] : ["Đất trống", "1 nhà", "2 nhà", "3 nhà", ...(S.castle ? ["4 nhà", "Khách sạn"] : [])];
+  return [el("div", { className: "dtop" }, pic(artOf(t)), el("div", {}, el("h2", { textContent: t.name }), el("span", { textContent: owner < 0 ? `Giá $${S.price[o.tile]}${trendText(o.tile)}` : owner === S.turn ? "Đất của bạn" : `Đất của ${S.players[owner].name}` })), mine ? "" : faceOf(S.turn)),
+    o.rents ? el("div", { className: "rents", ariaLabel: "Tiền thuê" }, ...o.rents.map((r, k) => {
+      const d = el("div", { className: k === o.step ? "now" : "" }, el("b", { textContent: cash(r) }), el("i"), el("small", { textContent: names[k] }));
+      d.style.setProperty("--h", Math.sqrt(r / top));
+      return d;
+    })) : "",
+    owner < 0 || owner === S.turn ? el("div", { className: "set" }, el("span", { textContent: "Cùng màu" }), ...set.map((i) => { const s = el("i", { title: tiles[i].name, className: i === o.tile ? "this" : "" }); if (S.owner[i] >= 0) s.style.setProperty("--o", COLORS[S.owner[i]]); return s; }), el("b", { textContent: `${own}/${set.length}` })) : "",
+    o.rents && (owner < 0 || owner === S.turn) ? "" : el("p", { textContent: o.text }),
+    mine && o.rent === undefined ? el("p", { className: "hint", textContent: `Trả xong còn ${cash(S.players[S.turn].money - o.cost)}` }) : ""];
+}
 const bets = (line) => el("p", { className: "bet" }, el("b", { textContent: S.castle ? "Luật Robin Hood" : "Vặt lông đại gia" }), ...S.bets.map((b) => el("span", { textContent: line(b) })));
 
 /** Danh sách nghề để chọn: phím số, tên, lương, tài riêng. null là nghề bí mật. */
@@ -3915,7 +4208,6 @@ function renderEcon(playing) {
     line,
     S.trend[best[0]] > 0 ? move1(best[0], "Tăng mạnh") : "", S.trend[best.at(-1)] < 0 ? move1(best.at(-1), "Giảm mạnh") : "",
     el("div", { className: "row" }, el("span", { textContent: "Rương" }), el("b", { className: "fit", textContent: cash(S.treasure[1]) }), S.castle ? "" : el("span", { textContent: `Nhập cảnh ${S.twist?.[0] === "customs" ? 50 : 10}%` })),
-    el("div", { className: "hint", textContent: `Cuối vòng: ${S.castle ? "" : "thuế nhà đất 5% mỗi ô, 10% nếu có 2 ô cùng màu, 25% nếu đủ bộ; "}tiêu 15% số tiền mặt trên $2000` }),
     lasting ? el("div", { className: "law", textContent: lasting }) : "",
     ...S.threats.map(([i, text]) => { const d = el("div", { className: "threat" }, el("b", { textContent: S.players[i].name }), ` ${text}!`); d.style.setProperty("--c", COLORS[i]); return d; }),
     el("div", { className: "row" }, el("span", { textContent: "Tài sản" }), el("b", { textContent: `${S.players[top[0]].name} giữ ${Math.round((100 * top[1]) / total)}%` })), bar);
@@ -3988,13 +4280,26 @@ function saleBox(o) {
 }
 
 const ROSES = [["rose", "Hồng đỏ"], ["roseWhite", "Hồng trắng"]];
+let myVote = -1; // luật mình vừa bỏ phiếu ở Nghị viện
 let myRose = -1; // hoa mình vừa giấu tay chọn, máy chủ chỉ cho người khác biết mình đã chọn chứ không nói hoa nào
 let cardKey = "", peek = false; // peek: tạm ẩn thẻ để nhìn bàn, thẻ mới thì lại hiện
 function renderCard() {
   const c = $("#card"), buy = S.phase === "buy", sale = ["price", "bid", "ask"].includes(S.phase), fire = sale ? S.offer.fire : S.icon === "sale", t = tiles[S.at], o = S.offer;
-  const on = !S.mini && (buy || sale || S.phase === "rose" || (S.phase === "show" && (S.icon || t)));
+  const on = !S.mini && (buy || sale || S.phase === "rose" || S.phase === "vote" || (S.phase === "show" && (S.icon || t)));
+  c.classList.remove("deed");
   if (!on) { cardKey = ""; peek = false; c.hidden = true; return false; }
   const hide = el("button", { type: "button", className: "peek", textContent: `Tạm ẩn (${keyName(settings.keys.peek)})`, onclick: togglePeek });
+  if (S.phase === "vote") {
+    if (cardKey !== `vote${S.round}`) { peek = false; myVote = -1; c.classList.remove("flip"); void c.offsetWidth; c.classList.add("flip"); cardKey = `vote${S.round}`; sfx("card"); }
+    const { laws, done } = S.motion, wait = S.players.filter((p, i) => p.on && !p.out && !done.includes(i)).map((p) => p.name), can = S.you >= 0 && !S.players[S.you].out && !done.includes(S.you);
+    c.style.setProperty("--c", "#6b4a8f");
+    c.replaceChildren(el("div", { className: "who all heat2" }, "Nghị viện họp"),
+      el("div", { className: "roses laws" }, ...laws.map(([art, name, text], k) => { const b = btn("", () => { myVote = k; return { t: "vote", k }; }); b.append(pic(art), name, el("span", { textContent: text })); b.disabled = !can; b.ariaPressed = !can && myVote === k; return b; })),
+      el("p", { textContent: "Chọn chuyện xảy ra vòng này. Phiếu kín, bên nhiều phiếu hơn thắng, bằng phiếu thì bốc thăm." }),
+      el("p", { className: "hint", textContent: wait.length ? `Đang chờ ${wait.join(", ")}` : "" }), bar(), hide);
+    c.hidden = peek;
+    return true;
+  }
   if (S.phase === "rose") {
     if (cardKey !== `rose${S.round}`) { peek = false; myRose = -1; c.classList.remove("flip"); void c.offsetWidth; c.classList.add("flip"); cardKey = `rose${S.round}`; sfx("card"); }
     const { bet, done } = S.rose, wait = S.players.filter((p, i) => p.on && !p.out && !done.includes(i)).map((p) => p.name), can = S.you >= 0 && !S.players[S.you].out && !done.includes(S.you);
@@ -4025,7 +4330,7 @@ function renderCard() {
   if (S.icon === "twist") {
     const [key, icon, title, text, , tier] = S.twist;
     c.style.setProperty("--c", "#ffb84d");
-    c.replaceChildren(el("div", { className: `who all heat${S.heat}` }, S.again ? "Thêm chuyện nữa" : ISLE_NAMES[tier] ?? "Cả bàn", el("b", { textContent: ` · ${pace()}` })), cardArt(icon, "chaos"), S.year ? el("span", { className: "year", textContent: `Nước Anh, năm ${S.year}` }) : "", el("h2", { textContent: title }), el("p", { className: "hint", textContent: text }), el("b", { textContent: S.msg === text ? "" : S.msg }), S.tribute && !S.again ? el("p", { className: "bet" }, el("b", { textContent: "Thuế người giàu" }), `${S.players[S.tribute[0]].name} nộp $${S.tribute[2]} cho ${S.players[S.tribute[1]].name}`) : "", hide);
+    c.replaceChildren(el("div", { className: `who all heat${S.heat}` }, S.again ? "Thêm chuyện nữa" : ISLE_NAMES[tier] ?? "Cả bàn", el("b", { textContent: ` · ${pace()}` })), cardArt(icon, "chaos"), S.year ? el("span", { className: "year", textContent: `Nước Anh, năm ${S.year}` }) : "", el("h2", { textContent: title }), el("p", { className: "hint", textContent: text }), el("b", { textContent: S.msg === text ? "" : S.msg }), S.motion?.shown && !S.again ? el("p", { className: "bet" }, el("b", { textContent: "Nghị viện" }), S.motion.shown) : "", S.tribute && !S.again ? el("p", { className: "bet" }, el("b", { textContent: "Thuế người giàu" }), `${S.players[S.tribute[0]].name} nộp $${S.tribute[2]} cho ${S.players[S.tribute[1]].name}`) : "", hide);
     if (cardKey !== `twist${S.round}${S.again}`) { peek = false; c.classList.remove("flip"); void c.offsetWidth; c.classList.add("flip"); cardKey = `twist${S.round}${S.again}`; }
     c.hidden = peek;
     return true;
@@ -4041,7 +4346,9 @@ function renderCard() {
   }
   const item = itemOf(S.icon), meeting = S.icon === "meet" && S.meet != null, slip = S.icon === "peel", land = t?.type === "land" && !item && !meeting && !slip, owner = land ? S.owner[S.at] : -1;
   const info = meeting ? "Đi ngang mặt nhau, và thế là…" : slip ? "Ai vứt ra đây vậy?" : item ? item[1] : land ? (owner < 0 ? `Giá $${S.price[S.at]}${trendText(S.at)}` : `Đất của ${S.players[owner].name}, thuê ${rentText(S.at)}`) : t ? infoOf(t) : "";
-  const kids = [
+  const deed = buy && o.rents !== undefined;
+  c.classList.toggle("deed", deed);
+  const kids = deed ? deedCard(o) : [
     (fire && !sale) || S.icon === "crown" ? "" : el("div", { className: "who" }, faceOf(fire ? o.host : S.turn), S.players[fire ? o.host : S.turn].name, ...(meeting ? [" ×", faceOf(S.meet), S.players[S.meet].name] : [])),
     meeting || S.icon === "crown" ? "" : tagOf(S.players[fire ? o.host : S.turn].title),
     cardArt(S.art || (t && !item ? artOf(t) : S.icon), meeting ? "chaos" : slip ? "bad" : item ? "item" : S.icon === "champ" ? "win" : land ? GROUPS[t.group] : undefined),
@@ -4049,7 +4356,7 @@ function renderCard() {
   ];
   if (buy) {
     if (o.life) kids.push(el("b", { textContent: o.title }));
-    kids.push(el("p", { textContent: o.text }));
+    if (!deed) kids.push(el("p", { textContent: o.text }));
     if (o.jobs) kids.push(jobList(o.jobs, S.turn !== S.you)); // người khác chỉ xem
     else if (S.turn === S.you) kids.push(btns(...(o.no && !o.life // đất người khác: Enter là trả thuê, không lỡ tay mua đắt
       ? [btn(`${o.no} ⏎`, { t: "buy", yes: false }, true), btn(o.yes, { t: "buy", yes: true })]
@@ -4084,7 +4391,7 @@ function renderHud() {
   $("#players").hidden = !playing;
   if (playing) $("#players").replaceChildren(...S.players.map((p, i) => {
     const status = p.out ? (p.back && (!S.limit || p.back <= S.limit) && S.players.filter((q) => !q.out).length > 2 ? `Phá sản, trở lại vòng ${p.back}` : "Phá sản") : !p.on ? "Mất mạng" : p.skip === "jail" ? "Trong tù" : p.skip ? "Đóng băng" : "";
-    const info = el("div", { className: "info" }, el("div", { className: "row" }, el("b", {}, ...nameTag(p), p.worth === best && S.round > 1 ? pic("crown") : "", !mini && S.stake?.[0] === i ? Object.assign(pic(S.era[0]), { className: "pic mark", title: S.stake[1], alt: S.stake[1] }) : "", !mini && p.immune && !p.out ? Object.assign(pic("shield"), { title: "Đang được miễn vật phẩm", alt: "Miễn vật phẩm" }) : ""), el("span", { className: "money", id: `m${i}`, textContent: mini ? "" : "$" + p.money })), mini ? "" : tagOf(p.title));
+    const info = el("div", { className: "info" }, el("div", { className: "row" }, el("b", {}, ...nameTag(p), p.worth === best && S.round > 1 ? pic("crown") : "", !mini && S.stake?.[0] === i ? Object.assign(pic(S.era[0]), { className: "pic mark", title: S.stake[1], alt: S.stake[1] }) : "", !mini && p.immune && !p.out ? Object.assign(pic("shield"), { title: "Đang được miễn vật phẩm", alt: "Miễn vật phẩm" }) : "", p.voice ? icon({ mute: "mute", ear: "ear" }[p.voice[1]] ?? "mic") : ""), el("span", { className: "money", id: `m${i}`, textContent: mini ? "" : "$" + Math.round(purse[i] ?? p.money) })), mini ? "" : tagOf(p.title));
     const d = el("div", { className: `pl${!S.mini && i === S.turn ? " turn" : ""}${p.on && !p.out ? "" : " off"}`, }, faceOf(i), info);
     d.style.setProperty("--c", COLORS[i]);
     const sets = mini ? [] : landsOf(i);
@@ -4125,6 +4432,7 @@ function renderHud() {
   banner(playing && !S.mini && !carded && !["jobs", "order", "count", "over"].includes(S.phase) ? S.msg : "");
 
   const a = $("#action"), kids = [];
+  let dock = ""; // dáng của khung nút trong lượt: dock là hàng ô không nền, calm là nhãn nhỏ khi chờ người khác
   const name = (i) => S.players[i].name;
   if (S.phase === "lobby" && S.you >= 0) {
     const host = S.host === S.you;
@@ -4192,27 +4500,30 @@ function renderHud() {
         if (p.immune) { b.prepend(pic("shield"), " "); b.title = "Đang được miễn đòn: đánh vào là mất trắng món đồ"; }
         return [b];
       }), el("button", { textContent: "Hủy", onclick: () => { picked = null; renderHud(); } })));
+    } else if (mine && wishing === -1) {
+      kids.push(head("Hỏi mua ô nào?", "Mảnh cuối của một bộ màu bạn đang gom", () => (wishing = null)), el("div", { className: "lots" }, ...S.wish.map(([i], k) => lot(i, k, `Của ${name(S.owner[i])}`, landValue(i), () => { wishing = i; renderHud(); }))));
     } else if (mine && wishing !== null) {
       const floor = S.wish.find(([i]) => i === wishing)[1], sums = [1, 1.25, 1.5, 2].map((k) => Math.floor(floor * k)).filter((v) => v <= cur.money);
-      kids.push(el("p", {}, "Trả giá ", el("b", { textContent: tiles[wishing].name }), ` của ${name(S.owner[wishing])}, đất đáng $${landValue(wishing)}`));
-      kids.push(btns(...sums.map((amount, k) => { const b = btn(`${k + 1}. $${amount}`, { t: "ask", tile: wishing, amount }); b.classList.add("wish"); return b; }), el("button", { textContent: "Hủy", onclick: () => { wishing = null; renderHud(); } })));
+      kids.push(head(`Trả giá ${tiles[wishing].name}`, `Của ${name(S.owner[wishing])}, đất đáng $${landValue(wishing)}`, () => (wishing = null)));
+      kids.push(btns(...sums.map((amount, k) => { const b = btn(`${k + 1}. $${amount}`, { t: "ask", tile: wishing, amount }); b.classList.add("wish"); return b; })));
     } else if (mine && building) {
-      kids.push(el("p", {}, el("b", { textContent: "Xây ở đâu? " }), "Bốn nhà rồi tới khách sạn"));
-      kids.push(btns(...S.sites.map(([i, cost], k) => {
-        const b = btn(`${k + 1}. ${tiles[i].name} ${S.level[i] > 3 ? "khách sạn" : `nhà ${S.level[i] + 1}`} ${cash(cost)}`, { t: "build", tile: i });
-        b.classList.add("wish", "site");
-        b.style.setProperty("--c", GROUPS[tiles[i].group]);
-        return b;
-      }), el("button", { textContent: "Xong", onclick: () => { building = false; renderHud(); } })));
+      kids.push(head("Xây ở đâu?", S.castle ? "Bốn nhà rồi tới khách sạn" : "Mỗi lượt một căn, xây từ xa được tới nhà 2", () => (building = false)));
+      kids.push(el("div", { className: "lots" }, ...S.sites.map(([i, cost, now, next], k) => lot(i, k, `Thuê ${cash(now)} → ${cash(next)}`, cost, () => send({ t: "build", tile: i }), S.level[i] + 1))));
     } else if (mine) {
       const pay = Math.min(cur.debt, Math.floor(cur.money / 100) * 100); // giống repay() của máy chủ
-      kids.push(btns(btn("Đổ xúc xắc ⏎", { t: "roll" }, true), ...(pay > 0 ? [btn(`Trả nợ ${cash(pay)}`, { t: "repay" })] : []),
-        ...(S.rules.quests && !S.told && cur.money >= S.fine ? [el("button", { textContent: "Tố giác", title: "Đoán mật lệnh của một người", onclick: () => toggleOrders(true) })] : []),
-        ...(S.sites.length ? [el("button", { textContent: "Xây nhà (B)", onclick: () => { building = true; renderHud(); } })] : []),
-        ...S.wish.map(([i]) => el("button", { textContent: `Hỏi mua ${tiles[i].name}`, title: "Mảnh cuối của một bộ màu bạn đang gom", onclick: () => { wishing = i; renderHud(); } }))));
+      const tool = (art, label, title, onclick, key, n) => el("button", { type: "button", className: "tool", title, onclick }, pic(art), el("span", { textContent: label }), key && !TOUCH ? el("kbd", { textContent: key }) : "", n > 1 ? el("i", { textContent: n }) : "");
+      const go = btn("", { t: "roll" }, true);
+      go.classList.add("roll");
+      go.append(...[3, 6].map((n) => el("img", { src: faceUrl(cur.dice ?? 0, n), alt: "" })), el("span", { textContent: "Đổ xúc xắc" }), TOUCH ? "" : el("kbd", { textContent: "⏎" }), bar());
+      dock = "dock";
+      kids.push(go,
+        ...(S.sites.length ? [tool("landswap", "Xây nhà", "Xây thêm nhà trên đất của bạn", () => { building = true; renderHud(); }, "B", S.sites.length)] : []),
+        ...(S.wish.length ? [tool(artOf(tiles[S.wish[0][0]]), "Hỏi mua", S.wish.map(([i]) => tiles[i].name).join(", "), () => { wishing = S.wish.length > 1 ? -1 : S.wish[0][0]; renderHud(); }, "", S.wish.length)] : []),
+        ...(pay > 0 ? [tool("wallet", `Trả nợ ${cash(pay)}`, "", () => send({ t: "repay" }))] : []),
+        ...(S.rules.quests && !S.told && cur.money >= S.fine ? [tool("scroll", "Tố giác", "Đoán mật lệnh của một người", () => toggleOrders(true))] : []));
     }
-    else kids.push(el("p", { textContent: `Lượt của ${cur.name}` }));
-    kids.push(bar());
+    else { dock = "calm"; kids.push(el("p", {}, faceOf(S.turn), `Lượt của ${cur.name}`)); }
+    if (dock !== "dock") kids.push(bar());
   } else if (S.phase === "fork") {
     const { steps, ways } = S.offer;
     kids.push(el("h2", { textContent: mine ? `Rẽ lối nào? Còn ${steps} ô` : `${cur.name} đang chọn đường…` }));
@@ -4229,7 +4540,7 @@ function renderHud() {
     const { name: title, desc, goal, mut, act, dash, fixed } = S.mini;
     kids.push(el("h2", { textContent: title }), el("p", { textContent: desc }), el("p", { className: "goal" }, pic("crown"), ` Thắng: ${goal}`));
     if (mut) kids.push(el("div", { className: "mut" }, el("small", { textContent: "BIẾN TẤU" }), el("strong", { textContent: mut[1] }), mut[2]));
-    if (S.bets.length) kids.push(bets(([a, b, part]) => `${name(a)} hạng cao hơn ${name(b)}: ẵm ${part * 100}% ${S.long ? "chênh lệch tiền mặt" : "tiền mặt"}`));
+    if (S.bets.length) kids.push(bets(([a, b, part]) => `${name(a)} hạng cao hơn ${name(b)}: ẵm ${part * 100}% ${!S.castle ? "chênh lệch tiền mặt" : "tiền mặt"}`));
     const cap = (id) => el("kbd", { id: `key-${id}`, textContent: keyName(settings.keys[id]) });
     kids.push(el("div", { className: "keys" },
       ["chop", "draw", "spicy", "tug"].includes(S.mini.id) ? "" : el("div", {}, el("div", { className: `wasd${mut?.[0] === "reverse" ? " flip" : ""}` }, cap("up"), cap("left"), cap("down"), cap("right")), fixed ? "Bấm theo lệnh" : "Chạy"),
@@ -4260,7 +4571,7 @@ function renderHud() {
       d.style.animationDelay = `${rank.length * REVEAL + n * 0.18 - late}s`; // lên bục xong mới tới danh hiệu
       return d;
     })));
-    if (freshTitles.length) kids.push(el("p", { className: "champ" }, pic("award"), ` Mở khung mới: ${freshTitles.join(", ")}`));
+    if (freshTitles.length) kids.push(el("p", { className: "champ" }, pic("award"), ` Vừa mở: ${freshTitles.join(", ")}`));
     kids.push(S.host === S.you ? btns(btn("Chơi ván mới", { t: "again" }, true)) : el("p", { className: "hint", textContent: `Chờ ${name(S.host)} mở ván mới…` }));
   }
   if (held >= 0 && (TOUCH || $("#players").matches(":hover"))) watch(held); // đang rê chuột thì giữ nguyên thông tin, cập nhật số mới
@@ -4271,11 +4582,13 @@ function renderHud() {
   $("#logBtn").hidden = !playing;
   $("#chatBtn").hidden = S.you < 0 || !settings.chat;
   if ($("#chatBtn").hidden) toggleChat(false); else refreshFaces();
+  renderVoice();
   if (!playing) $("#log").hidden = true;
   renderRecent();
   $("#recent").hidden = !playing || S.phase === "over" || !!S.mini;
   for (const name of ["intro", "lobby", "over"]) a.classList.toggle(name, S.phase === name);
   a.classList.toggle("career", S.phase === "jobs");
+  for (const name of ["dock", "calm"]) a.classList.toggle(name, dock === name && !(carded && peek));
   document.body.dataset.phase = S.phase;
   document.body.classList.toggle("prizing", S.phase === "show" && S.icon === "award");
   if (carded && peek) kids.push(btns(el("button", { type: "button", className: "main", textContent: `Hiện lại thẻ (${keyName(settings.keys.peek)})`, onclick: togglePeek })), bar());
@@ -4295,6 +4608,7 @@ function onMe(m) {
   me = m.me;
   if (m.token) localStorage.pass = m.token;
   if (!me) delete localStorage.pass;
+  renderProfile();
   if (m.new?.length) { freshTitles = m.new; renderHud(); }
   if (first) {
     const { char, skin, hat, gear, color, dice, hero } = me.look;
@@ -4315,6 +4629,7 @@ function turnGate(on) {
   $("#denied").textContent = "";
 }
 turnGate(false);
+$("#tongue").onclick = () => { settings.lang = settings.lang === "en" ? "vi" : "en"; changed(); };
 $("#swap").onclick = () => { turnGate(!joining); $("#user").focus(); };
 /** Chưa đăng nhập và chưa chọn chơi khách thì hiện bảng đăng nhập trước. */
 function gate() {
@@ -4356,15 +4671,31 @@ function renderProfile() {
   const i = S && S.phase === "lobby" ? S.players.findIndex((p) => p.av === shown) : -1, box = $("#profile"), body = box.querySelector(".body");
   box.hidden = i < 0;
   if (i < 0) return void (shown = "");
-  if (body.contains(document.activeElement)) return; // đang gõ châm ngôn thì đừng vẽ đè lên
+  if (document.activeElement?.matches("#profile input")) return; // đang gõ châm ngôn thì đừng vẽ đè lên
+  const held = [...body.querySelectorAll(".covers button")].indexOf(document.activeElement);
   const p = S.players[i], c = cards[p.av], mine = i === S.you;
   box.style.setProperty("--c", COLORS[i]);
-  body.replaceChildren(faceOf(i), el("h2", { textContent: p.name }), p.title ? tagOf(p.title) : el("span", { className: "rankname", textContent: p.bot ? "Máy chơi" : "Khách" }),
+  const top = el("div", { className: "cover" });
+  if (c?.cover) top.style.backgroundImage = coverUrl(c.cover);
+  body.replaceChildren(top, el("div", { className: "id" }, faceOf(i), el("div", {}, el("h2", { textContent: p.name }), p.title ? tagOf(p.title) : el("span", { className: "rankname", textContent: p.bot ? "Máy chơi" : "Khách" }))),
     mine && c ? el("input", { type: "text", maxLength: 60, value: c.motto, placeholder: "Viết châm ngôn của bạn", ariaLabel: "Châm ngôn",
-      onkeydown: (e) => { if (e.key === "Enter" || e.key === "Escape") $("#profile .main").focus(); }, onchange: (e) => send({ t: "motto", text: e.target.value }) }) : c?.motto ? el("q", { textContent: c.motto }) : "",
+      onkeydown: (e) => { if (e.key === "Enter" || e.key === "Escape") $("#profile .main").focus(); }, onchange: (e) => send({ t: "motto", text: e.target.value }) }) : c?.motto ? el("q", { textContent: c.motto, translate: false }) : "",
     c ? el("div", { className: "tiles" }, ...Object.entries(STAT).map(([k, text]) => el("div", {}, el("b", { textContent: c.stats[k] }), text))) : el("p", { className: "hint", textContent: p.bot ? "Máy không có thành tích, nhưng rất chịu khó mua đất." : "Chơi khách nên thành tích không được lưu." }),
+    c && mine && me ? coverRow() : "",
     c ? shelf(c.awards, mine && isBoss()) : "",
     el("p", { className: "with" }, ...[5, 6].map((n) => el("img", { src: faceUrl(p.dice ?? 0, n), alt: "" })), `Xúc xắc ${DICE[p.dice ?? 0][0]}`));
+  if (held >= 0) body.querySelectorAll(".covers button")[held]?.focus({ preventScroll: true });
+}
+const coverUrl = (k) => `url("nen/${k}.${k === "proxy" ? "svg" : "jpg"}")`;
+/** Hàng ảnh nền: cái chưa mở thì mờ đi, chỉ vào hoặc bấm là biết còn thiếu gì. Bấm lại cái đang dùng là bỏ. */
+function coverRow() {
+  const note = el("p", { className: "hint", textContent: me.covers.find(([k]) => k === me.cover)?.[1] ?? "Ảnh nền: chơi càng nhiều mở càng nhiều" });
+  return el("div", { className: "covers" }, el("div", { role: "group", ariaLabel: "Ảnh nền hồ sơ" }, ...me.covers.map(([k, name, stat, need, got]) => {
+    const how = got ? name : `${name}: ${me.stats[stat]}/${need} ${STAT[stat]}`;
+    const b = el("button", { type: "button", title: how, ariaLabel: how, ariaPressed: k === me.cover, ariaDisabled: !got, onclick: () => (got ? send({ t: "cover", k }) : (note.textContent = `Chưa mở. ${how}`)) }, got ? "" : icon("lock"));
+    b.style.backgroundImage = coverUrl(k);
+    return b;
+  })), note);
 }
 $("#profile .main").onclick = () => showProfile("");
 addEventListener("pointerdown", (e) => { if (shown && !e.target.closest("#profile, .seat, #room")) showProfile(""); });
@@ -4373,6 +4704,7 @@ function renderMe() {
   const inside = S?.you >= 0, box = $("#me");
   $("#name").disabled = !!me;
   $("#name").title = me ? "Tên đi theo hồ sơ" : "";
+  box.style.setProperty("--cover", me?.cover ? coverUrl(me.cover) : "none");
   if (!me) return box.replaceChildren(el("span", { className: "hint", textContent: "Đang chơi khách, thành tích không được lưu" }), inside ? "" : el("button", { type: "button", textContent: "Đăng nhập", onclick: () => { delete sessionStorage.guest; gate(); $("#user").focus(); } }));
   const pet = () => (booOf({ boo: myBoo }) ? booPic(myBoo) : heroic() ? heroPic(myHero) : facePic(myChar, look)), held = box.contains(document.activeElement) ? [...box.querySelectorAll("button")].indexOf(document.activeElement) : -1;
   const note = el("span", { className: "hint" }, tagOf(me.called));
@@ -4383,7 +4715,7 @@ function renderMe() {
   const change = el("button", { type: "button", className: "shoot", title: "Đổi ảnh đại diện", ariaLabel: "Đổi ảnh đại diện", onclick: () => $("#photo").click() }, framed(pet(), me.photo, me.title, TEAM[myColor][1]), el("span", { textContent: "Đổi ảnh" }));
   box.replaceChildren(change, el("div", { className: "who" }, el("b", { textContent: me.name }), note, me.photo ? el("button", { type: "button", textContent: "Xóa ảnh", onclick: () => send({ t: "photo", data: null }) }) : ""), inside ? "" : el("button", { type: "button", textContent: "Đăng xuất", onclick: () => { send({ t: "signout", token: localStorage.pass }); delete sessionStorage.guest; } }), frames, booRow(),
     el("div", { className: "stats" }, ...Object.entries(STAT).map(([k, text]) => el("span", {}, el("b", { textContent: me.stats[k] }), ` ${text}`))),
-    el("details", { open: shelfOpen, ontoggle: (e) => { shelfOpen = e.target.open; } }, el("summary", { textContent: "Tag và tủ danh hiệu" }),
+    el("details", { open: shelfOpen, ontoggle: (e) => { shelfOpen = e.target.open; } }, el("summary", { textContent: "Ảnh nền, tag và tủ danh hiệu" }), coverRow(),
       el("div", { className: "tags", role: "group", ariaLabel: "Tag đeo cạnh tên" }, ...me.tags.map(([tag, need, got]) => {
         const b = el("button", { type: "button", ariaPressed: tag === me.tag, ariaDisabled: !got, title: got ? "Bấm để đeo cạnh tên, bấm lần nữa để tháo" : `Gom đủ ${need} danh hiệu cuối ván để mở`, onclick: () => (got ? send({ t: "tag", k: tag }) : (note.textContent = `${tag}: gom đủ ${need} danh hiệu cuối ván để mở`)) }, tagOf(tag));
         return b;
@@ -4515,7 +4847,7 @@ function bindKeys() {
   const k = settings.keys;
   KEYMAP = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], [k.up]: [0, -1], [k.down]: [0, 1], [k.left]: [-1, 0], [k.right]: [1, 0] };
   keys.clear();
-  for (const b of document.querySelectorAll("[data-key]")) b.title = `${b.ariaLabel} (phím ${keyName(k[b.dataset.key])})`;
+  for (const b of document.querySelectorAll("button[data-key]")) b.title = `${b.ariaLabel} (phím ${keyName(k[b.dataset.key])})`;
 }
 const keyName = (code) => code.replace(/^(Key|Digit)/, "").replace(/(Left|Right)$/, "").replace("Numpad", "Num ");
 const sameKey = (code) => code.replace(/^(Shift|Control|Alt)Right$/, "$1Left"); // Shift trái phải như nhau
@@ -4533,7 +4865,8 @@ function drawCredits() {
   const names = (all) => all.flatMap(([, b], i) => [i ? ", " : "", `${b.name} của `, link(b.url, b.by)]), bought = names(list(true));
   $("#credits").replaceChildren("Nguồn hình Bangboo: ", ...names(list(false)), " (", link("https://creativecommons.org/licenses/by/4.0/deed.vi", "CC BY 4.0"), ", có chỉnh sửa)", ...(bought.length ? ["; ", ...bought] : []), ".");
 }
-const toggleHelp = (on = $("#help").hidden) => { if (on) drawCredits(); $("#help").hidden = !on; (on ? $("#help .main") : $("#helpBtn")).focus(); };
+const toggleHelp = (on = $("#help").hidden) => { if (on) drawCredits(); $("#help").hidden = !on; $("#help").scrollTop = 0; (on ? $("#help .main") : $("#helpBtn")).focus({ preventScroll: true }); };
+document.querySelectorAll("[data-ico]").forEach((b) => b.append(icon(b.dataset.ico)));
 $("#helpBtn").onclick = () => toggleHelp();
 $("#help .main").onclick = () => toggleHelp(false);
 const toggleLog = () => { if (S?.phase === "lobby") return; $("#log").hidden = !$("#log").hidden; renderDiary(); };
@@ -4553,23 +4886,56 @@ const toggleFull = () => { wantFull = !document.fullscreenElement; return wantFu
 const backFull = (e) => { if (e.key === "F11") wantFull = false; if (wantFull && !document.fullscreenElement && e.key !== "Escape") goFull(); };
 addEventListener("keydown", backFull, true);
 addEventListener("pointerdown", backFull, true);
-const toggleSetup = (on = $("#setup").hidden) => { $("#setup").hidden = !on; waiting = null; if (on) drawSettings(); $("#setup").scrollTop = 0; (on ? $("#setup .main") : $("#setupBtn")).focus({ preventScroll: true }); };
+const toggleSetup = (on = $("#setup").hidden) => { $("#setup").hidden = !on; waiting = null; if (on) drawSettings(); $("#setup .body").scrollTop = 0; (on ? $("#setup .main") : $("#setupBtn")).focus({ preventScroll: true }); };
 const togglePeek = () => { if (!cardKey) return; peek = !peek; renderHud(); };
-const SHORTCUT = { peek: togglePeek, chat: () => toggleChat(), log: toggleLog, pause: togglePause, view: toggleView, mute: toggleMute, full: toggleFull };
+const SHORTCUT = { hide: () => document.body.classList.toggle("bare"), peek: togglePeek, chat: () => ($("#chat").hidden ? toggleChat(true) : $("#chat input").focus()), mic: () => (["mic", "mute"].includes(voice.mode) ? (toggleMic(), renderVoice()) : toggleChat(true)), talk: () => pressTalk(true), log: toggleLog, pause: togglePause, view: toggleView, mute: toggleMute, full: toggleFull };
 $("#logBtn").onclick = toggleLog;
 $("#viewBtn").onclick = toggleView;
 $("#pauseBtn").onclick = $("#pause button").onclick = togglePause;
+$("#players").addEventListener("click", (e) => { // bấm thẻ của ai thì nhìn tới chỗ người đó
+  const a = avatars[[...$("#players").children].indexOf(e.target.closest(".pl"))];
+  if (!a || !board.visible) return;
+  keepView(); zoom = 1.2;
+  moved.copy(a.group.position).sub(aimed);
+});
+view.addEventListener("dblclick", (e) => { if (board.visible && entered && !onDice(e)) resetView(); }); // bấm đúp vào bàn thì máy quay về đi theo lượt
 $("#players").addEventListener("pointerover", (e) => watch([...$("#players").children].indexOf(e.target.closest(".pl"))));
 $("#players").addEventListener("pointerleave", (e) => e.pointerType !== "touch" && watch(-1)); // nhấc ngón tay cũng tính là rời đi
 /* ---- bảng cài đặt ---- */
-const KEY_LABELS = { up: "Lên", down: "Xuống", left: "Trái", right: "Phải", act: "Nhảy / hành động", dash: "Lao", view: "Đổi góc nhìn", log: "Nhật ký", pause: "Tạm dừng", help: "Luật chơi", mute: "Tắt tiếng", full: "Toàn màn hình", setup: "Cài đặt", chat: "Chat nhanh", peek: "Ẩn / hiện thẻ" };
+const TONGUES = [["Tiếng Việt", "vi"], ["English", "en"]];
+/** Đổi ngôn ngữ, rồi vẽ lại chữ nằm trên bàn cờ và trên đầu nhân vật. */
+async function setTongue() {
+  $("#tongue").textContent = TONGUES.find(([, k]) => k !== settings.lang)[0];
+  if (!(await speak(settings.lang)) || !S) return;
+  mapKey = ""; tiles = [];
+  avatars.forEach((a) => (a.name = ""));
+  const at = stateAt;
+  onState(S);
+  stateAt = at;
+}
+const KEY_LABELS = { up: "Lên", down: "Xuống", left: "Trái", right: "Phải", act: "Nhảy / hành động", dash: "Lao", view: "Đổi góc nhìn", log: "Nhật ký", pause: "Tạm dừng", help: "Luật chơi", mute: "Tắt tiếng", full: "Toàn màn hình", setup: "Cài đặt", chat: "Chat", mic: "Bật / tắt mic", talk: "Giữ để nói", peek: "Ẩn / hiện thẻ", hide: "Ẩn giao diện để ngắm cảnh" };
 let waiting = null; // hành động đang chờ bấm phím mới
+let worst = 0; // khung hình lâu nhất trong nhịp đo: khựng một phát vì đang dựng cảnh thì không tính là máy yếu
 let strain = 0, slow = 0; // máy đang đuối tới mức nào (0 tới 3), và đã chậm mấy nhịp đo liền
 /** Chế độ nhẹ cho máy yếu: bỏ bóng đổ, vẽ đúng độ phân giải màn hình và bớt hạt bay. Máy đuối thì tự hạ dần dù đang để Đẹp. */
 function applyLook() {
+  document.documentElement.toggleAttribute("data-dark", settings.dark === "dark" || (settings.dark === "auto" && matchMedia("(prefers-color-scheme: dark)").matches));
+  setAir();
   sun.castShadow = !settings.light && strain < 2;
+  const rich = settings.rich && !settings.light && !strain, grain = rich ? 4096 : 2048;
+  document.body.classList.toggle("rich", rich);
+  if (sun.shadow.mapSize.x !== grain) { sun.shadow.mapSize.set(grain, grain); sun.shadow.map?.dispose(); sun.shadow.map = null; }
+  if (!rich) { film?.stop(); film = null; }
+  else if (!film && !filming) {
+    filming = true;
+    makeFilm(renderer, scene, camera).then((made) => (film = made), () => { settings.rich = false; }).finally(() => { filming = false; applyLook(); }); // không tải được thì chơi ở mức Đẹp
+  }
   renderer.setPixelRatio(Math.min(devicePixelRatio, strain > 2 ? 0.75 : settings.light || strain ? (TOUCH ? 1.5 : 1) : 2));
+  film?.resize();
 }
+/* Ba mức đồ họa: tên, cài đặt, mô tả */
+const LOOKS = [["Nhẹ máy", { light: true, rich: false }, "Bỏ bóng đổ, hạt bay, ngày đêm và thời tiết"], ["Đẹp", { light: false, rich: false }, "Đủ bóng đổ, ngày đêm và thời tiết"], ["Rực rỡ", { light: false, rich: true }, "Thêm ánh sáng tỏa, bóng mềm và phản chiếu, cho máy có card rời"]];
+const tierOf = () => (settings.light ? 0 : settings.rich ? 2 : 1);
 /** Đo mỗi nửa giây: dưới 40 hình/giây suốt 2 giây thì hạ một nấc, tới khi tải lại trang. */
 function easeOff(fps) {
   slow = fps < Math.min(40, settings.fps ? settings.fps * 0.8 : 40) ? slow + 1 : 0;
@@ -4580,7 +4946,9 @@ function easeOff(fps) {
 /** Áp dụng và lưu cài đặt hiện tại. */
 function changed() {
   saveSettings();
+  setTongue();
   applyVolume();
+  setVoiceVolume(settings.voice / 100);
   applyLook();
   $("#fps").hidden = !settings.meter;
   bindKeys();
@@ -4610,38 +4978,55 @@ function pickMusic(kind) {
   input.onchange = () => input.files.length && saveMusic(kind, [...input.files]);
   input.click();
 }
+const TABS = [["sound", "Âm thanh"], ["look", "Hình ảnh"], ["keys", "Phím"]], KEY_GROUPS = [["Chạy", ["up", "down", "left", "right"]], ["Mini game", ["act", "dash"]], ["Bàn cờ", ["view", "peek", "hide", "log", "pause"]], ["Trò chuyện", ["chat", "mic", "talk"]], ["Chung", ["setup", "help", "mute", "full"]]];
+let tab = "sound"; // trang cài đặt đang mở
 function drawSettings() {
-  const row = (label, ...kids) => el("div", { className: "opt" }, el("span", { textContent: label }), ...kids);
+  const buttons = () => [...$("#setup .body").querySelectorAll("button, input, select")], focused = buttons().indexOf(document.activeElement);
+  const row = (label, note, ...kids) => el("div", { className: "opt" }, el("span", {}, label, note ? el("small", { textContent: note }) : ""), ...kids);
   const slider = (key, label) => {
-    const out = el("output", { textContent: settings[key] });
-    return row(label, el("input", { type: "range", min: 0, max: 100, step: 5, value: settings[key], ariaLabel: label,
-      oninput: (e) => { settings[key] = +e.target.value; out.textContent = e.target.value; applyVolume(); }, // kéo tới đâu nghe tới đó
-      onchange: () => { saveSettings(); sfx("coin"); } }), out);
+    const paint = (v) => { out.textContent = v; bar.style.setProperty("--v", `${v}%`); };
+    const out = el("output"), bar = el("input", { type: "range", min: 0, max: 100, step: 5, value: settings[key], ariaLabel: label,
+      oninput: () => { settings[key] = +bar.value; paint(bar.value); applyVolume(); setVoiceVolume(settings.voice / 100); }, // kéo tới đâu nghe tới đó
+      onchange: () => { saveSettings(); sfx("coin"); } });
+    paint(settings[key]);
+    return row(label, "", bar, out);
   };
-  const toggle = (label, on, text, act) => row(label, el("button", { type: "button", textContent: text, ariaPressed: on, onclick: act }));
+  const toggle = (label, note, on, act) => { const b = el("button", { type: "button", className: "switch", role: "switch", ariaLabel: label, onclick: act }); b.ariaChecked = on; return row(label, note, b); };
   const flip = (key) => () => { settings[key] = !settings[key]; changed(); };
-  const fps = el("select", { ariaLabel: "Giới hạn khung hình", onchange: (e) => { settings.fps = +e.target.value; changed(); } },
-    ...[0, 30, 60, 75, 120, 144, 165, 240].map((n) => el("option", { value: n, textContent: n ? `${n} hình/giây` : "Theo màn hình", selected: n === settings.fps })));
-  const host = entered && S && S.host === S.you, play = () => link.value.trim() && send({ t: "tune", url: link.value });
-  const link = el("input", { type: "text", value: tune, placeholder: "https://soundcloud.com/…", ariaLabel: "Link SoundCloud", onkeydown: (e) => e.key === "Enter" && play() });
+  const group = (title, ...kids) => el("section", {}, el("h3", { textContent: title }), ...kids);
   const tip = (text) => (text ? el("p", { className: "hint", textContent: text }) : ""); // chỉ báo lỗi hoặc việc phải làm ngay, không giảng giải
-  $("#setup .body").replaceChildren(
-    el("h3", { textContent: "Âm thanh" }), slider("master", "Âm lượng chung"), slider("music", "Nhạc nền"), slider("sfx", "Hiệu ứng"), slider("ambient", "Tiếng môi trường"), toggle("Tắt tiếng", settings.mute, settings.mute ? "Đang tắt" : "Đang bật", toggleMute),
-    el("h3", { textContent: "Nhạc SoundCloud của phòng" }), tip(tuneNote || (host ? "" : "Chủ phòng chọn cho cả phòng.")),
-    host ? row("Link", link, el("button", { type: "button", textContent: "Phát", onclick: play }), ...(tune ? [el("button", { type: "button", textContent: "Bỏ", ariaLabel: "Bỏ nhạc SoundCloud", onclick: () => send({ t: "tune", url: "" }) })] : [])) : "",
-    el("h3", { textContent: "Nhạc của tôi" }), tip(musicNote),
-    ...[["board", "Bàn cờ"], ["mini", "Mini game"]].map(([kind, label]) => {
-      const n = own[kind].length;
-      return row(label, el("button", { type: "button", textContent: n ? `${n} bài, chọn lại` : "Chọn file…", title: own[kind].map((f) => f.name).join("\n"), ariaLabel: `Chọn nhạc cho ${label}`, onclick: () => pickMusic(kind) }),
-        ...(n ? [el("button", { type: "button", textContent: "Bỏ", ariaLabel: `Bỏ nhạc tự chọn cho ${label}`, onclick: () => saveMusic(kind, []) })] : []));
-    }),
-    el("h3", { textContent: "Hình ảnh" }), toggle("Toàn màn hình", !!document.fullscreenElement, document.fullscreenElement ? "Thoát" : "Bật", toggleFull),
-    toggle("Esc thoát toàn màn hình", settings.escFull, settings.escFull ? "Có" : "Không", () => { flip("escFull")(); if (document.fullscreenElement) holdEsc(); }), tip(!settings.escFull && !navigator.keyboard?.lock && "Vào toàn màn hình bằng F11 thì Esc mới không làm thoát."), row("Giới hạn khung hình", fps),
-    toggle("Chat nhanh", settings.chat, settings.chat ? "Đang hiện" : "Đang ẩn", () => { flip("chat")(); if (S) renderHud(); }), toggle("Đồ họa", settings.light, settings.light ? "Nhẹ máy" : "Đẹp", flip("light")), toggle("Hiện số khung hình", settings.meter, settings.meter ? "Đang hiện" : "Đang ẩn", flip("meter")),
-    el("h3", { textContent: "Phím" }), tip(waiting && `Bấm phím mới cho "${KEY_LABELS[waiting]}", Esc để thôi`),
-    el("div", { className: "binds" }, ...Object.entries(KEY_LABELS).map(([id, label]) => el("button", { type: "button", className: waiting === id ? "wait" : "", onclick: () => { waiting = waiting === id ? null : id; drawSettings(); } }, label, el("kbd", { textContent: waiting === id ? "…" : keyName(settings.keys[id]) })))),
-    el("button", { type: "button", textContent: "Về mặc định", onclick: () => { Object.assign(settings, DEFAULTS, { keys: { ...KEYS } }); waiting = null; changed(); } }));
+  const pages = {
+    sound() {
+      const host = entered && S && S.host === S.you, play = () => link.value.trim() && send({ t: "tune", url: link.value });
+      const link = el("input", { type: "text", value: tune, placeholder: "https://soundcloud.com/…", ariaLabel: "Link SoundCloud", onkeydown: (e) => e.key === "Enter" && play() });
+      return [
+        group("Âm lượng", toggle("Bật tiếng", "", !settings.mute, toggleMute), slider("master", "Tất cả"), slider("music", "Nhạc nền"), slider("sfx", "Hiệu ứng"), slider("ambient", "Tiếng môi trường"), slider("voice", "Giọng nói của bạn bè")),
+        group("Nhạc SoundCloud của phòng", tip(tuneNote), host ? el("div", { className: "opt" }, link, el("button", { type: "button", textContent: "Phát", onclick: play }), tune ? el("button", { type: "button", textContent: "Bỏ", ariaLabel: "Bỏ nhạc SoundCloud", onclick: () => send({ t: "tune", url: "" }) }) : "") : tip("Chủ phòng chọn cho cả phòng.")),
+        group("Nhạc của tôi", tip(musicNote), ...[["board", "Bàn cờ"], ["mini", "Mini game"]].map(([kind, label]) => {
+          const n = own[kind].length;
+          return row(label, n ? `${n} bài` : "", el("button", { type: "button", textContent: n ? "Chọn lại…" : "Chọn file…", title: own[kind].map((f) => f.name).join("\n"), ariaLabel: `Chọn nhạc cho ${label}`, onclick: () => pickMusic(kind) }),
+            n ? el("button", { type: "button", textContent: "Bỏ", ariaLabel: `Bỏ nhạc tự chọn cho ${label}`, onclick: () => saveMusic(kind, []) }) : "");
+        }))];
+    },
+    look() {
+      const fps = el("select", { ariaLabel: "Giới hạn khung hình", onchange: (e) => { settings.fps = +e.target.value; changed(); } },
+        ...[0, 30, 60, 75, 120, 144, 165, 240].map((n) => el("option", { value: n, textContent: n ? `${n} hình/giây` : "Theo màn hình", selected: n === settings.fps })));
+      const choose = (key, label, list) => el("div", { className: "rounds", role: "group", ariaLabel: label }, ...list.map(([textContent, v]) => el("button", { type: "button", textContent, ariaPressed: settings[key] === v, onclick: () => { settings[key] = v; changed(); } })));
+      return [
+        group("Giao diện", row("Ngôn ngữ", "", choose("lang", "Ngôn ngữ", TONGUES)), row("Màu nền", "", choose("dark", "Màu nền", [["Sáng", "light"], ["Tối", "dark"], ["Theo máy", "auto"]]))),
+        group("Đồ họa", row("Chất lượng", LOOKS[tierOf()][2], el("div", { className: "rounds", role: "group", ariaLabel: "Chất lượng" }, ...LOOKS.map(([textContent, set], k) => el("button", { type: "button", textContent, ariaPressed: k === tierOf(), onclick: () => { Object.assign(settings, set); strain = slow = 0; changed(); } })))), tip(tierOf() === 2 && /intel|uhd|iris/i.test(card) && "Trình duyệt đang chạy bằng card tích hợp. Vào Windows Settings, Display, Graphics, chọn trình duyệt này rồi đặt High performance."),
+          ...(settings.light ? [] : [row("Bầu trời", "", choose("sky", "Bầu trời", [["Tự đổi", "auto"], ["Ngày", "day"], ["Đêm", "night"]])), toggle("Thời tiết", "Mưa, giông, tuyết, sương và gió", settings.weather, flip("weather"))]), row("Giới hạn khung hình", "", fps), toggle("Hiện số khung hình", "", settings.meter, flip("meter"))),
+        group("Màn hình", toggle("Toàn màn hình", "", !!document.fullscreenElement, toggleFull), TOUCH ? "" : toggle("Esc thoát toàn màn hình", "", settings.escFull, () => { flip("escFull")(); if (document.fullscreenElement) holdEsc(); }), tip(!TOUCH && !settings.escFull && !navigator.keyboard?.lock && "Vào toàn màn hình bằng F11 thì Esc mới không làm thoát."),
+          toggle("Hiện chat", "Khung chat, nút mic và bong bóng trên đầu nhân vật", settings.chat, () => { flip("chat")(); if (S) renderHud(); }))];
+    },
+    keys: () => [tip(waiting ? `Bấm phím mới cho "${KEY_LABELS[waiting]}", Esc để thôi` : "Bấm vào một ô để đổi phím."),
+      ...KEY_GROUPS.map(([title, ids]) => group(title, el("div", { className: "binds" }, ...ids.map((id) => el("button", { type: "button", className: waiting === id ? "wait" : "", onclick: () => { waiting = waiting === id ? null : id; drawSettings(); } }, KEY_LABELS[id], el("kbd", { textContent: waiting === id ? "…" : keyName(settings.keys[id]) }))))))],
+  };
+  $("#setup nav").replaceChildren(...TABS.filter(([k]) => !TOUCH || k !== "keys").map(([k, textContent]) => el("button", { type: "button", role: "tab", textContent, ariaSelected: k === tab, onclick: () => { tab = k; waiting = null; drawSettings(); $("#setup .body").scrollTop = 0; } })));
+  $("#setup .body").replaceChildren(...pages[tab]());
+  buttons()[focused]?.focus({ preventScroll: true });
 }
+$("#setup .reset").onclick = () => { Object.assign(settings, DEFAULTS, { keys: { ...KEYS } }); waiting = null; changed(); };
 /** Nhận phím mới cho hành động đang chờ. Phím dùng cố định thì không nhận. */
 function rebind(code) {
   if (code !== "Escape") {
@@ -4670,6 +5055,8 @@ const dashSound = () => sfx(snap?.b[S.you]?.[11] > 0.15 ? "nope" : "dash"); // c
 addEventListener("keydown", (e) => {
   const code = sameKey(e.code), k = settings.keys;
   if (waiting) { e.preventDefault(); return void (e.repeat || rebind(code)); }
+  const face = e.altKey && /^Digit(\d)$/.exec(e.code); // Alt với số: ném emoji ngay, không cần mở khung chat
+  if (face && entered && S && !$("#chatBtn").hidden) { e.preventDefault(); return void (e.repeat || say((+face[1] + 9) % 10)); }
   if (e.target.matches("input[type=text]")) return;
   if (e.code === "Escape") for (const [id, close] of [["#setup", toggleSetup], ["#help", toggleHelp], ["#orders", toggleOrders], ["#profile", () => showProfile("")]]) if (!$(id).hidden) return close(false);
   if (!e.repeat && code === k.setup) return toggleSetup();
@@ -4678,12 +5065,8 @@ addEventListener("keydown", (e) => {
   if (!e.repeat && code === k.full) return void toggleFull();
   if (!entered || !S || !$("#setup").hidden || !$("#help").hidden || e.target.tagName === "SELECT") return;
   const shortcut = !e.repeat && Object.keys(SHORTCUT).find((id) => k[id] === code);
-  if (shortcut && !KEYMAP[code]) return SHORTCUT[shortcut]();
-  if (!$("#chat").hidden) { // bảng chat đang mở thì phím số là emoji
-    const n = /^(?:Digit|Numpad)(\d)$/.exec(e.code);
-    if (n) return void (e.repeat || say((+n[1] + 9) % 10));
-    if (e.code === "Escape") return toggleChat(false);
-  }
+  if (shortcut && !KEYMAP[code]) { e.preventDefault(); return SHORTCUT[shortcut](); }
+  if (e.code === "Escape" && !$("#chat").hidden) return toggleChat(false);
   const digit = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
   if (digit && canRoll() && !e.repeat) {
     const k = digit[1] - 1;
@@ -4691,7 +5074,7 @@ addEventListener("keydown", (e) => {
     return tap(picked === null ? $("#bag").children[k] : $("#action").querySelectorAll(".target")[k]);
   }
   if (digit && S.phase === "fork" && S.turn === S.you && !e.repeat) return tap($("#action").querySelectorAll(".way")[digit[1] - 1]);
-  if (digit && S.phase === "rose" && !e.repeat) return tap($("#card").querySelectorAll(".roses button")[digit[1] - 1]);
+  if (digit && ["rose", "vote"].includes(S.phase) && !e.repeat) return tap($("#card").querySelectorAll(".roses button")[digit[1] - 1]);
   if (digit && S.phase === "jobs" && !e.repeat) return tap($("#action").querySelectorAll(".jobs button")[digit[1] - 1]);
   if (digit && !peek && S.phase === "buy" && S.turn === S.you && !e.repeat) return tap($("#card").querySelectorAll(".jobs button")[digit[1] - 1]);
   if (digit && !peek && dealing(S) && !e.repeat) return tap($("#card").querySelectorAll(".btns button")[digit[1] - 1]);
@@ -4726,8 +5109,9 @@ addEventListener("keydown", (e) => {
     tap($("#card:not([hidden]) .main, #action .main"));
   }
 });
-addEventListener("keyup", (e) => { if (keys.delete(sameKey(e.code))) sendInput(); });
-addEventListener("blur", () => { keys.clear(); sendInput(); });
+addEventListener("keyup", (e) => { if (sameKey(e.code) === settings.keys.talk) pressTalk(false); if (keys.delete(sameKey(e.code))) sendInput(); });
+addEventListener("blur", () => { keys.clear(); sendInput(); pressTalk(false); });
+for (const k of ["pointerup", "pointercancel"]) addEventListener(k, () => { if (pressed) pressTalk(pressed = false); }); // đang giữ phím nói mà bấm chuột việc khác thì không bị ngắt
 
 /* ---------- vòng vẽ ---------- */
 const camPos = new THREE.Vector3(0, 8, 14), camLook = new THREE.Vector3(), wantPos = new THREE.Vector3(), wantLook = new THREE.Vector3();
@@ -4764,7 +5148,7 @@ function moveOnBoard(a, i, now, dt) {
       a.group.position.copy(from).lerp(end, a.hop);
       a.group.position.y += Math.sin(Math.PI * a.hop) * high;
     }
-    if (a.hop === 1) { a.hop = 0; a.shown = to; a.route.shift(); sfx("hop", (a.steps = (a.steps ?? 0) + 1)); }
+    if (a.hop === 1) { a.hop = 0; a.shown = to; a.route.shift(); sprinkle(end.toArray(), a.route.length ? 4 : 10, ["#efe3cf", "#d9c7a8"], { push: 1.7, lift: 1.1, pull: 2.5, size: 0.075, life: 0.5 }); if (!a.route.length) hoop(end.toArray(), COLORS[i], 1.5); sfx("hop", (a.steps = (a.steps ?? 0) + 1)); }
   }
   a.bob(now, to !== null && !link);
   if (link && !link.ladder) a.model.rotation.x = -0.75; // ngả người ra sau khi trượt
@@ -4780,7 +5164,8 @@ function frame() {
   }
   const dt = Math.min(0.1, now - prevT);
   frames++;
-  if (now - meterAt >= 0.5) { easeOff(frames / (now - meterAt)); if (settings.meter) $("#fps").textContent = `${Math.round(frames / (now - meterAt))} hình/giây`; frames = 0; meterAt = now; }
+  worst = Math.max(worst, now - prevT);
+  if (now - meterAt >= 0.5) { if (worst < 0.25) easeOff(frames / (now - meterAt)); worst = 0; if (settings.meter) $("#fps").textContent = `${Math.round(frames / (now - meterAt))} hình/giây`; frames = 0; meterAt = now; }
   prevT = now;
   const ended = entered && S?.phase === "over", lobby = !S || S.phase === "lobby" || !entered || ended, inMini = !!arena && entered;
   board.visible = !inMini && !lobby;
@@ -4849,8 +5234,8 @@ function frame() {
   const cd = sudden ? "Sinh tử!" : wait > 3 ? "Chuẩn bị!" : wait > 0 ? Math.ceil(wait) : racing && wait > -0.7 ? "Chạy!" : "";
   if ($("#count").textContent !== String(cd)) {
     $("#count").textContent = cd;
-    $("#count").dataset.sub = sudden ? "Vào trong vòng lửa, đứng ngoài là cháy" : wait > 0 ? (racing ? `${S.mini.name}: ${S.mini.goal}` : S.msg) : "";
-    if (racing && wait > 0 && S.mini.mut) $("#count").dataset.mut = S.mini.mut[1]; else delete $("#count").dataset.mut;
+    $("#count").dataset.sub = tr(sudden ? "Vào trong vòng lửa, đứng ngoài là cháy" : wait > 0 ? (racing ? `${S.mini.name}: ${S.mini.goal}` : S.msg) : "");
+    if (racing && wait > 0 && S.mini.mut) $("#count").dataset.mut = tr(S.mini.mut[1]); else delete $("#count").dataset.mut;
     $("#count").classList.toggle("word", typeof cd === "string");
     if (cd) sfx(sudden ? "sudden" : cd === "Chạy!" ? "go" : cd === "Chuẩn bị!" ? "getready" : "beep");
   }
@@ -4861,6 +5246,8 @@ function frame() {
   clockTicks(now);
   moveShots(dt);
   moveShouts(dt);
+  moveSpecks(dt);
+  rollMoney(dt);
   moveBubbles(dt);
   if (board.visible) {
     moveLinks(dt);
@@ -4976,18 +5363,20 @@ function frame() {
   const k = 1 - Math.exp(-4 * dt);
   camera.position.copy(camPos.lerp(wantPos, k));
   camera.lookAt(camLook.lerp(wantLook, k));
-  if (scene.fog) { const d = wantPos.distanceTo(wantLook); scene.fog.near = d * 1.3; scene.fog.far = d * 3.2; } // màn hẹp thì máy quay lùi xa, sương phải lùi theo
+  if (air.move(now, dt, camLook, wantPos.distanceTo(wantLook), renderer.domElement.height / (2 * Math.tan((camera.fov * Math.PI) / 360)), board.visible && fancy())) sfx("thunder"); // màn hẹp thì máy quay lùi xa, sương phải lùi theo
+  audio.wet = board.visible && fancy() ? { rain: 0.7, storm: 1 }[air.weather()] ?? 0 : 0;
   // nắng đi theo chỗ đang nhìn vì bàn cờ rộng hơn vùng đổ bóng
   sun.target.position.copy(board.visible ? camLook : sun.target.position.set(0, 0, 0)).round();
   sun.position.copy(sun.target.position).add(board.visible || stage.visible ? SUN : LOW_SUN);
   const reach = board.visible ? 30 : 23, cam = sun.shadow.camera;
   if (cam.right !== reach) { Object.assign(cam, { left: -reach, right: reach, top: reach, bottom: -reach }); cam.updateProjectionMatrix(); }
   renderer.shadowMap.needsUpdate = !board.visible || frames % 2 === 0; // bàn cờ nhiều đồ: hai khung hình vẽ bóng một lần
-  renderer.render(scene, camera);
+  if (film) film.draw(board.visible ? air.night : 0.5, inMini ? 0 : board.visible ? 0.45 : 1); else renderer.render(scene, camera);
 }
 // chờ font để chữ trên ô đất đúng kiểu, tối đa 3 giây
 await Promise.all([loadAnimals(), loadKit()]).catch((e) => { banner("Không tải được hình trong game, hãy tải lại trang"); throw e; });
 plantStage();
+await setTongue();
 $("#chars").append(...ANIMALS.map(([, n], i) => el("button", { type: "button", onclick: () => { myChar = i; myBoo = null; pick(true); } }, facePic(i), n)));
 await Promise.race([Promise.all([700, 800].map((w) => document.fonts.load(`${w} 42px 'Baloo 2'`, "Aấ$"))).catch(() => {}), new Promise((ok) => setTimeout(ok, 3000))]);
 connect();
