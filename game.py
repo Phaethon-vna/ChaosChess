@@ -62,7 +62,7 @@ RULES = {  # chủ phòng tự chỉnh ở phòng chờ: khóa -> (mặc định
     "tax": (1, 1, (0, 1)),  # có Thuế người giàu đầu mỗi vòng hay không
 }
 GENTLE = "mini", "items", "tax"  # Trung Cổ thong thả: tắt hết mấy luật này
-THINK = {"jobs", "order", "roll", "buy", "fork", "ask", "price", "bid", "rose"}  # những lúc chờ người chơi quyết định
+THINK = {"jobs", "order", "roll", "buy", "fork", "ask", "price", "bid", "rose", "vote"}  # những lúc chờ người chơi quyết định
 CITIES = [6, 5, 7]  # số bộ màu ở mỗi tầng, mỗi bộ ba thành phố
 
 # Cuộc đời: nghề -> (lương mỗi vòng, tài riêng). Tài càng mạnh thì lương càng thấp
@@ -87,6 +87,7 @@ JOBS = {
     "Streamer": (270, "Mỗi vòng nhận donate hên xui $0 tới $400"),
     "Ăn bám": (0, "Không có lương, mỗi vòng xin mỗi người $100"),
 }
+VOTE_GAP = 3  # Trung Cổ không mini game: cứ chừng này vòng thì Nghị viện họp một lần, cho cả bàn có việc làm chung
 TRICK = 200  # ván không có đồ thì Ảo thuật gia biến ra chừng này tiền
 PICKS = 4  # đầu ván mỗi người được chia chừng này nghề để chọn, không ai trùng ai
 JOBLESS = "Thất nghiệp"
@@ -855,6 +856,7 @@ class Game:
         self.tales, self.tale = [], ""  # Trung Cổ: chồng bài Cuộc đời còn lại, tên lá vừa rút
         self.later = []  # Trung Cổ: chuyện nhà chờ hồi kết: [vòng, lá, người, số con hoặc tên bạn đời hoặc tiền, chủ nợ]
         self.eras = []  # Trung Cổ: thứ tự các thời loạn của ván
+        self.motion = None  # Nghị viện: lần bỏ phiếu gần nhất {keys, picks, shown}
         self.rose, self.thorn = None, 1  # Vườn Hồng Phản Bội: lượt chọn hoa đang mở {bet, picks, shown}; tiền cược đang nhân mấy
         self.accused, self.judged = None, 0  # người đang bị tố là phù thủy; vòng gần nhất đã phán quyết
         self.seen, self.counted = None, 0  # Mật lệnh: mỗi người đang có gì ở lần xem trước; vòng gần nhất đã tính các việc "lúc hết vòng"
@@ -1204,7 +1206,7 @@ class Game:
     def surprise(self, told=False):
         """Đầu mỗi vòng có một chuyện bất ngờ, xong mới tới lượt người đi trước. Trung Cổ: vòng đổi thời loạn thì báo cho cả bàn trước."""
         news, self.order = self.msg, [self.turn, *self.queue]
-        self.rose = None
+        self.rose = self.motion = None
         if self.era != "witch":
             self.accused = None
         elif self.accused is None or self.players[self.accused]["out"]:
@@ -1230,7 +1232,34 @@ class Game:
             self.eras = [soon, hot, calm, peak, "lawless"] if self.rules.get("eras") else []  # một thời phá, một thời căng, cứ thế dồn lên
             self.stir(self.rng.choice([k for k in OPENING if self.steady(k) and (not self.castle or k in anhquoc.YEARS)]))
         else:
+            if self.castle and not self.rules["mini"] and self.round % VOTE_GAP == 0 and self.era != "roses":  # Vườn Hồng đã có chọn hoa
+                self.motion = {"keys": self.deal(2), "picks": {}, "shown": ""}
+                self.at, self.icon, self.art, self.msg = -1, "", "", "Nghị viện đang bỏ phiếu"
+                return self.wait("vote", 20 if any(p["on"] and not p["out"] for p in self.players) else 1, lambda: self.pass_law(news))
             self.isle_event() if not self.castle and self.rng.random() < isle else self.stir()
+        self.unfold(news)
+
+    def vote(self, k, c):
+        """Người k bỏ phiếu kín cho tình huống thứ c; bỏ rồi không đổi được. Ai có mặt cũng bỏ xong thì đếm luôn."""
+        if self.phase != "vote" or self.players[k]["out"] or k in self.motion["picks"] or type(c) is not int or c not in (0, 1):
+            return
+        self.motion["picks"][k], self.dirty = c, True
+        if all(i in self.motion["picks"] for i, p in enumerate(self.players) if p["on"] and not p["out"]):
+            self.deadline = self.now
+
+    def pass_law(self, news):
+        """Đếm phiếu rồi cho tình huống thắng xảy ra; ai không bỏ thì không tính, bằng phiếu thì bốc thăm."""
+        keys, picks = self.motion["keys"], self.motion["picks"]
+        sides = [[self.players[i]["name"] for i in sorted(picks) if picks[i] == c] for c in (0, 1)]
+        a, b = map(len, sides)
+        won = self.rng.randrange(2) if a == b else int(b > a)
+        self.stir(keys[won])
+        told = "\n".join(f"{', '.join(s)}: {self.story(k)[1]}" for s, k in zip(sides, keys) if s)
+        self.motion["shown"] = f"{told}\nBằng phiếu nên bốc thăm" if a and a == b else told or "Không ai bỏ phiếu nên bốc thăm"
+        self.unfold(news)
+
+    def unfold(self, news):
+        """Tình huống đầu vòng đã xảy ra: có khi thêm một chuyện nữa, rồi tới lượt người đi trước."""
         first, twice = self.twist, self.rng.random() < TWICE[self.heat()]
 
         def go():
@@ -1916,13 +1945,17 @@ class Game:
                 if self.before is not None:
                     self.before.pop(i, None) if was is None else self.before.__setitem__(i, was)
 
-    def stir(self, key=None, instant=False):
-        """Rút một tình huống cho cả bàn; hết bộ mới lặp lại. key: chỉ định sẵn. instant: chỉ rút loại xảy ra ngay, không kéo dài cả vòng."""
+    def deal(self, n, instant=False):
+        """Mấy tình huống sắp tới hợp nhịp ván, chưa bỏ khỏi chồng bài; hết bộ mới lặp lại. instant: chỉ loại xảy ra ngay, không kéo dài cả vòng."""
         pool = ERAS[self.era][3] if self.era else MILD & anhquoc.YEARS.keys() if self.castle else [k for k in TWISTS if k not in CASTLE_ONLY and strength(k) in HEAT[self.heat()][2]]
         fits = lambda k: k in pool and self.steady(k) and not (instant and TWISTS[k][3])
-        if not key and not any(map(fits, self.deck)):
+        if sum(map(fits, self.deck)) < n:
             self.deck = self.rng.sample(list(TWISTS), len(TWISTS))
-        key = key or next(k for k in reversed(self.deck) if fits(k))  # rút lá trên cùng hợp nhịp ván
+        return [k for k in reversed(self.deck) if fits(k)][:n]
+
+    def stir(self, key=None, instant=False):
+        """Rút một tình huống cho cả bàn. key: chỉ định sẵn."""
+        key = key or self.deal(1, instant)[0]
         if key in self.deck:
             self.deck.remove(key)
         self.twist, rng = key, self.rng
@@ -3760,7 +3793,7 @@ class Game:
             "levels": {k: [RULES[k][self.castle], *RULES[k][2]] for k in self.rules} if self.phase == "lobby" else None, "endless": self.endless, "long": self.long, "castle": self.castle,
             "drill": self.drill, "thrown": self.thrown, "paused": self.paused, "left": max(0, self.deadline - self.now) if self.deadline is not None else None, "total": self.total,
             "tiles": self.tiles, "dice": self.dice, "first": self.first, "msg": self.msg, "icon": self.icon, "art": self.art, "tale": self.tale, "meet": self.meet, "at": self.at, "path": self.path, "owner": self.owner, "level": self.level,
-            "treasure": [self.treasure, self.pot], "used": self.used, "heat": self.heat(), "era": self.era and [*ERAS[self.era][:3]], "rose": self.rose and {"bet": self.rose["bet"], "done": list(self.rose["picks"]), "shown": [self.rose["picks"].get(i) for i in range(len(self.players))] if self.rose["shown"] else None}, "stake": self.stake() if self.phase not in ("lobby", "over") else None, "year": anhquoc.YEARS.get(self.twist) if self.castle else None, "again": self.again, "tribute": self.tribute, "twist": self.twist and [self.twist, *self.story(self.twist), *(ISLES[self.twist][4:] if self.twist in ISLES else [])], "locked": self.locked, "bets": self.bets, "fx": self.fx, "offer": self.offer, "wish": self.wishes(), "sites": self.sites(), "result": self.result,
+            "treasure": [self.treasure, self.pot], "used": self.used, "heat": self.heat(), "era": self.era and [*ERAS[self.era][:3]], "rose": self.rose and {"bet": self.rose["bet"], "done": list(self.rose["picks"]), "shown": [self.rose["picks"].get(i) for i in range(len(self.players))] if self.rose["shown"] else None}, "motion": self.motion and {"laws": [self.story(k)[:3] for k in self.motion["keys"]], "done": list(self.motion["picks"]), "shown": self.motion["shown"]}, "stake": self.stake() if self.phase not in ("lobby", "over") else None, "year": anhquoc.YEARS.get(self.twist) if self.castle else None, "again": self.again, "tribute": self.tribute, "twist": self.twist and [self.twist, *self.story(self.twist), *(ISLES[self.twist][4:] if self.twist in ISLES else [])], "locked": self.locked, "bets": self.bets, "fx": self.fx, "offer": self.offer, "wish": self.wishes(), "sites": self.sites(), "result": self.result,
             "rent": [self.rent(i) if o >= 0 else 0 for i, o in enumerate(self.owner)], "times": self.times if self.castle else None, "fine": self.fine, "told": self.cur["told"] == self.round if self.phase == "roll" else True, "litter": list(self.litter.items()), "spot": self.spot, "index": self.history + [self.index()], "champ": self.champ, "prize": self.prize, "threats": self.alerts if self.phase not in ("lobby", "over") else [],
             "price": [self.price(i) if t["type"] == "land" else 0 for i, t in enumerate(self.tiles)], "trend": [self.trend(i) for i in range(len(self.tiles))],
             "mini": self.mini and {"id": self.mini.id, "name": self.mini.name, "desc": self.mini.desc, "act": self.mini.act, "dash": self.mini.dash, "fixed": self.mini.fixed, "taps": self.mini.taps,

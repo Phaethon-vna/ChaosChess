@@ -1512,6 +1512,37 @@ def test_custom_rules():
     server.game = Game()
 
 
+def test_parliament():
+    """Trung Cổ không mini game: cứ VOTE_GAP vòng cả bàn chọn một trong hai tình huống; phiếu kín tới lúc đếm, mỗi người một phiếu."""
+    def open_house(at=6, mini=0, era="war"):
+        g = castle_game()
+        g.rules.update(mini=mini)
+        g.eras, g.round, g.turn, g.queue = [era, "war", "fire", "broke", "lawless"], at, 0, [1, 2]
+        g.surprise(True)
+        return g
+    assert open_house().phase == "vote" and open_house(7).phase == open_house(mini=3).phase == open_house(era="roses").phase == "show"
+    for picks, want in (((0, 0, 1), 0), ((1, 0, 1), 1), ((None, 1, None), 1), ((0, 1, None), None), ((None,) * 3, None)):
+        g = open_house()
+        a, b = keys = g.motion["keys"]
+        assert a != b and {a, b} <= set(game.ERAS["war"][3])
+        for k, c in enumerate(picks):
+            for bad in (2, "0", True, None):
+                g.vote(k, bad)
+            if c is not None:
+                g.vote(k, c)
+                g.vote(k, 1 - c)  # đã bỏ thì không đổi được
+                assert g.public()["motion"]["done"][-1] == k and not g.public()["motion"]["shown"]
+        assert g.motion["picks"] == {k: c for k, c in enumerate(picks) if c is not None}
+        g.tick(g.now if None not in picks else g.deadline)
+        assert g.phase == "show" and g.icon == "twist" and g.twist in (keys if want is None else [keys[want]]) and g.twist not in g.deck
+        shown = g.public()["motion"]["shown"]
+        assert ("bốc thăm" in shown) == (want is None) and all((f"P{k}" in shown) == (c is not None) for k, c in enumerate(picks))
+    g = open_house()
+    g.players[2]["out"] = True
+    g.vote(2, 0)
+    assert not g.motion["picks"]
+
+
 def test_calm_castle():
     """Trung Cổ thong thả: hết ván không ai có món đồ nào, không mini game, không Thuế người giàu, thứ tự đi giữ nguyên, không có tình huống nói về túi đồ."""
     for seed in range(6):
@@ -2516,7 +2547,7 @@ class Guest:
 def test_bots_play_whole_match():
     """Một người với ba máy: máy tự quyết mọi việc trên bàn, không lượt nào của máy hết giờ, ván nào cũng tới đích."""
     import bots
-    thinking = {"jobs", "order", "roll", "fork", "buy", "price", "bid", "ask", "rose"}
+    thinking = {"jobs", "order", "roll", "fork", "buy", "price", "bid", "ask", "rose", "vote"}
     for castle in (True, False):
         g = Game(random.Random(7))
         for i in range(4):

@@ -3988,13 +3988,25 @@ function saleBox(o) {
 }
 
 const ROSES = [["rose", "Hồng đỏ"], ["roseWhite", "Hồng trắng"]];
+let myVote = -1; // luật mình vừa bỏ phiếu ở Nghị viện
 let myRose = -1; // hoa mình vừa giấu tay chọn, máy chủ chỉ cho người khác biết mình đã chọn chứ không nói hoa nào
 let cardKey = "", peek = false; // peek: tạm ẩn thẻ để nhìn bàn, thẻ mới thì lại hiện
 function renderCard() {
   const c = $("#card"), buy = S.phase === "buy", sale = ["price", "bid", "ask"].includes(S.phase), fire = sale ? S.offer.fire : S.icon === "sale", t = tiles[S.at], o = S.offer;
-  const on = !S.mini && (buy || sale || S.phase === "rose" || (S.phase === "show" && (S.icon || t)));
+  const on = !S.mini && (buy || sale || S.phase === "rose" || S.phase === "vote" || (S.phase === "show" && (S.icon || t)));
   if (!on) { cardKey = ""; peek = false; c.hidden = true; return false; }
   const hide = el("button", { type: "button", className: "peek", textContent: `Tạm ẩn (${keyName(settings.keys.peek)})`, onclick: togglePeek });
+  if (S.phase === "vote") {
+    if (cardKey !== `vote${S.round}`) { peek = false; myVote = -1; c.classList.remove("flip"); void c.offsetWidth; c.classList.add("flip"); cardKey = `vote${S.round}`; sfx("card"); }
+    const { laws, done } = S.motion, wait = S.players.filter((p, i) => p.on && !p.out && !done.includes(i)).map((p) => p.name), can = S.you >= 0 && !S.players[S.you].out && !done.includes(S.you);
+    c.style.setProperty("--c", "#6b4a8f");
+    c.replaceChildren(el("div", { className: "who all heat2" }, "Nghị viện họp"),
+      el("div", { className: "roses laws" }, ...laws.map(([art, name, text], k) => { const b = btn("", () => { myVote = k; return { t: "vote", k }; }); b.append(pic(art), name, el("span", { textContent: text })); b.disabled = !can; b.ariaPressed = !can && myVote === k; return b; })),
+      el("p", { textContent: "Chọn chuyện xảy ra vòng này. Phiếu kín, bên nhiều phiếu hơn thắng, bằng phiếu thì bốc thăm." }),
+      el("p", { className: "hint", textContent: wait.length ? `Đang chờ ${wait.join(", ")}` : "" }), bar(), hide);
+    c.hidden = peek;
+    return true;
+  }
   if (S.phase === "rose") {
     if (cardKey !== `rose${S.round}`) { peek = false; myRose = -1; c.classList.remove("flip"); void c.offsetWidth; c.classList.add("flip"); cardKey = `rose${S.round}`; sfx("card"); }
     const { bet, done } = S.rose, wait = S.players.filter((p, i) => p.on && !p.out && !done.includes(i)).map((p) => p.name), can = S.you >= 0 && !S.players[S.you].out && !done.includes(S.you);
@@ -4025,7 +4037,7 @@ function renderCard() {
   if (S.icon === "twist") {
     const [key, icon, title, text, , tier] = S.twist;
     c.style.setProperty("--c", "#ffb84d");
-    c.replaceChildren(el("div", { className: `who all heat${S.heat}` }, S.again ? "Thêm chuyện nữa" : ISLE_NAMES[tier] ?? "Cả bàn", el("b", { textContent: ` · ${pace()}` })), cardArt(icon, "chaos"), S.year ? el("span", { className: "year", textContent: `Nước Anh, năm ${S.year}` }) : "", el("h2", { textContent: title }), el("p", { className: "hint", textContent: text }), el("b", { textContent: S.msg === text ? "" : S.msg }), S.tribute && !S.again ? el("p", { className: "bet" }, el("b", { textContent: "Thuế người giàu" }), `${S.players[S.tribute[0]].name} nộp $${S.tribute[2]} cho ${S.players[S.tribute[1]].name}`) : "", hide);
+    c.replaceChildren(el("div", { className: `who all heat${S.heat}` }, S.again ? "Thêm chuyện nữa" : ISLE_NAMES[tier] ?? "Cả bàn", el("b", { textContent: ` · ${pace()}` })), cardArt(icon, "chaos"), S.year ? el("span", { className: "year", textContent: `Nước Anh, năm ${S.year}` }) : "", el("h2", { textContent: title }), el("p", { className: "hint", textContent: text }), el("b", { textContent: S.msg === text ? "" : S.msg }), S.motion?.shown && !S.again ? el("p", { className: "bet" }, el("b", { textContent: "Nghị viện" }), S.motion.shown) : "", S.tribute && !S.again ? el("p", { className: "bet" }, el("b", { textContent: "Thuế người giàu" }), `${S.players[S.tribute[0]].name} nộp $${S.tribute[2]} cho ${S.players[S.tribute[1]].name}`) : "", hide);
     if (cardKey !== `twist${S.round}${S.again}`) { peek = false; c.classList.remove("flip"); void c.offsetWidth; c.classList.add("flip"); cardKey = `twist${S.round}${S.again}`; }
     c.hidden = peek;
     return true;
@@ -4691,7 +4703,7 @@ addEventListener("keydown", (e) => {
     return tap(picked === null ? $("#bag").children[k] : $("#action").querySelectorAll(".target")[k]);
   }
   if (digit && S.phase === "fork" && S.turn === S.you && !e.repeat) return tap($("#action").querySelectorAll(".way")[digit[1] - 1]);
-  if (digit && S.phase === "rose" && !e.repeat) return tap($("#card").querySelectorAll(".roses button")[digit[1] - 1]);
+  if (digit && ["rose", "vote"].includes(S.phase) && !e.repeat) return tap($("#card").querySelectorAll(".roses button")[digit[1] - 1]);
   if (digit && S.phase === "jobs" && !e.repeat) return tap($("#action").querySelectorAll(".jobs button")[digit[1] - 1]);
   if (digit && !peek && S.phase === "buy" && S.turn === S.you && !e.repeat) return tap($("#card").querySelectorAll(".jobs button")[digit[1] - 1]);
   if (digit && !peek && dealing(S) && !e.repeat) return tap($("#card").querySelectorAll(".btns button")[digit[1] - 1]);

@@ -31,6 +31,8 @@ Có 2 cách thắng:
 
 **Trung Cổ thong thả** là bàn Trung Cổ không có mini game, không có túi đồ và không có Thuế người giàu, chọn ngay ở phòng chờ, chơi được bằng điện thoại. Chỗ nào hay phát đồ thì phát tiền: rương cổ $100, Học trò Merlin $200. Tình huống xoay quanh túi đồ không xuất hiện. Thứ tự đi giữ nguyên cả ván.
 
+**Nghị viện** (bàn Trung Cổ khi tắt mini game): cứ 3 vòng, đầu vòng hiện ra hai tình huống, cả bàn bỏ phiếu kín trong 20 giây. Bên nhiều phiếu hơn sẽ xảy ra, bằng phiếu hoặc không ai bỏ thì bốc thăm. Đếm xong thì lộ ai chọn gì. Thời Vườn Hồng Phản Bội đã có chọn hoa nên Nghị viện nghỉ.
+
 Bàn Trung Cổ mà đặt số vòng thì vẫn thắng sớm được bằng bộ màu hoặc gia đình; hết vòng mà chưa ai thắng thì người giàu nhất thắng.
 
 ### Chế độ Vô hạn

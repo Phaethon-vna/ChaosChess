@@ -365,6 +365,8 @@ def handle(conn, m):
         game.bid(game.players.index(p), m.get("amount"))
     elif t == "fold":
         game.fold(game.players.index(p))
+    elif t == "vote":
+        game.vote(game.players.index(p), m.get("k"))
     elif t == "rose":
         game.pluck(game.players.index(p), m.get("k"))
     elif t == "accuse" and mine:
