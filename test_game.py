@@ -1401,7 +1401,7 @@ def test_castle_jail():
 
 
 def test_castle_squat():
-    """Dừng ở đất người khác: trả thuê rồi đòi chiếm với giá gấp đôi, chủ bán thì nhận tiền, giữ thì trả lại một lần giá đất. Đủ bộ, đang được yên, giới nghiêm hay thiếu tiền thì chỉ trả thuê."""
+    """Dừng ở đất người khác: trả thuê rồi đòi chiếm với giá gấp đôi, chủ bán thì nhận tiền, giữ thì nộp nửa giá đất vào rương. Đủ bộ, đang được yên, giới nghiêm hay thiếu tiền thì chỉ trả thuê."""
     def at(money=5000, twist=None, own=(5,), level=0, job="Ca sĩ phòng trà"):
         g = castle_game(money)
         for i in own:
@@ -1430,8 +1430,9 @@ def test_castle_squat():
     assert g.owner[5] == 1 and p["money"] == 5000 - rent
     g, p, boss = at()
     g.decide(True)
-    g.reply(1, False)  # giữ đất
-    assert g.phase == "show" and g.owner[5] == 1 and p["money"] == 5000 - rent + value and boss["money"] == 5000 + rent - value and "để giữ" in g.msg
+    pot = g.pot
+    g.reply(1, False)  # giữ đất: tiền vào rương, người đòi không được gì
+    assert g.phase == "show" and g.owner[5] == 1 and p["money"] == 5000 - rent and boss["money"] == 5000 + rent - value // 2 and g.pot == pot + value // 2 and "để giữ" in g.msg
     g.land()
     assert g.phase == "show" and "được yên" in g.msg  # giữ xong thì yên, không bị đòi liền
     g, p, boss = at()
@@ -1439,12 +1440,12 @@ def test_castle_squat():
     g.then()
     assert g.owner[5] == 0  # chủ không trả lời thì coi như bán
     g, p, boss = at()
-    boss["money"] = value - 1
+    boss["money"] = value // 2 - 1
     g.land()
     g.decide(True)
     assert g.phase == "show" and g.owner[5] == 0  # chủ không đủ tiền giữ thì mất luôn
     g, p, boss = at(level=1)
-    assert g.offer["cost"] == 2 * (value + 100) and g.offer["fee"] == value + 100
+    assert g.offer["cost"] == 2 * (value + 100) and g.offer["fee"] == (value + 100) // 2
     g.decide(True)
     g.reply(1, True)
     assert g.owner[5] == 0 and g.level[5] == 1  # lấy cả nhà

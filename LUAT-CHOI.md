@@ -118,7 +118,7 @@ Trước vòng 25, ô Số phận có 50% ra lá đưa tới mốc còn thiếu,
 
 Hai mươi ba trò xoay hết một lượt rồi mới gặp lại trò đầu, tức khoảng 70 vòng, và hai lần gặp cùng một trò luôn cách nhau đủ 23 trận.
 
-- **Chiếm đất:** dừng ở đất người khác thì trả tiền thuê, rồi đưa thêm gấp đôi giá trị đất và nhà là đòi chiếm được, không có đấu giá. Chủ đất có 12 giây để chọn: **bán**, nhận hết số tiền đó; hoặc **giữ đất**, trả lại người kia một lần giá trị đất và nhà. Không trả lời thì coi như bán, không đủ tiền giữ thì mất đất. Bộ đã đủ màu (cả đủ bốn bến xe, đủ hai công xưởng) thì không ai chiếm được. Ô vừa đổi chủ hoặc vừa giữ được thì yên 2 vòng.
+- **Chiếm đất:** dừng ở đất người khác thì trả tiền thuê, rồi đưa thêm gấp đôi giá trị đất và nhà là đòi chiếm được, không có đấu giá. Chủ đất có 12 giây để chọn: **bán**, nhận hết số tiền đó; hoặc **giữ đất**, nộp nửa giá trị đất và nhà vào Kho báu vua John (rương vàng trên bàn, ai đi tới thì lấy). Người đòi chiếm không được phần nào của tiền giữ. Không trả lời thì coi như bán, không đủ tiền giữ thì mất đất. Bộ đã đủ màu (cả đủ bốn bến xe, đủ hai công xưởng) thì không ai chiếm được. Ô vừa đổi chủ hoặc vừa giữ được thì yên 2 vòng.
 - **Hỏi mua mảnh cuối** của một bộ đang gom: từ 2 lần giá trị đất, thay vì 8 lần, và không giới hạn số lần mua được trong ván.
 
 Bàn này không có thuế nhập cảnh, thuế nhà đất, giảm tiền thuê cho người nghèo và đất tự sinh tiền. Giá đất đứng yên, chỉ tình huống mới làm lệch. Ba nghề Phi công, Nông dân và Kế toán không có ở bàn này. Các nghề khác và vật phẩm giống bàn ba đảo, chỉ khác tên gọi. Riêng Găng sắt đấm thẳng vào ngục.
@@ -132,9 +132,9 @@ Bàn này không có thuế nhập cảnh, thuế nhà đất, giảm tiền thu
 **Thời căng** có thêm luật riêng chạy suốt tám vòng. Bảng Kinh tế luôn ghi ai đang bị nhắm và còn bao lâu, tên người đó có hình nhấp nháy:
 
 - **Cách mạng công nghiệp** (từ 1760): mỗi vòng của thời này tiền thuê cộng thêm 15%, tới vòng cuối là +120%.
-- **Săn phù thủy** (1645): người bị tố đầu tiên bốc ngẫu nhiên. Người đang đi mà đi ngang hoặc dừng cách ai không quá 3 ô thì lời tố chuyển qua lại giữa hai người. Hết vòng ai còn bị tố thì mất 25% tiền mặt vào rương kho báu.
+- **Săn phù thủy** (1645): người bị tố đầu tiên bốc ngẫu nhiên. Người đang đi mà đi ngang hoặc dừng cách ai không quá 3 ô thì lời tố chuyển qua lại giữa hai người. Hết vòng ai còn bị tố thì mất 25% tiền mặt vào Kho báu vua John.
 - **Cướp biển của Nữ hoàng** (từ 1577): đi ngang hoặc dừng cách người giàu nhất không quá 3 ô là cướp 20% tiền mặt của họ, ít nhất $200. Dừng ở đất của họ chỉ trả nửa tiền thuê.
-- **Vườn Hồng Phản Bội** (từ 1455, Chiến tranh Hoa Hồng): cứ 2 vòng, cả bàn cùng giấu tay chọn hồng đỏ hoặc hồng trắng trong 20 giây, ai cũng cược một số tiền bằng nhau. Phe ít người hơn chia nhau tiền cược của phe đông. Hai phe bằng nhau thì không ai mất gì, lần sau cược gấp đôi, tối đa gấp bốn. Cả bàn cùng phe thì tiền cược rơi vào rương kho báu. Tiền cược khoảng $500 tới $800, tăng dần theo vòng, ai thiếu thì góp hết số đang có chứ không mắc nợ. Chưa chọn kịp thì máy bốc giùm. Còn hai người thì không chọn hoa nữa.
+- **Vườn Hồng Phản Bội** (từ 1455, Chiến tranh Hoa Hồng): cứ 2 vòng, cả bàn cùng giấu tay chọn hồng đỏ hoặc hồng trắng trong 20 giây, ai cũng cược một số tiền bằng nhau. Phe ít người hơn chia nhau tiền cược của phe đông. Hai phe bằng nhau thì không ai mất gì, lần sau cược gấp đôi, tối đa gấp bốn. Cả bàn cùng phe thì tiền cược rơi vào Kho báu vua John. Tiền cược khoảng $500 tới $800, tăng dần theo vòng, ai thiếu thì góp hết số đang có chứ không mắc nợ. Chưa chọn kịp thì máy bốc giùm. Còn hai người thì không chọn hoa nữa.
 
 Mọi tình huống ở bàn này đều kể theo một chuyện có thật của nước Anh, từ năm 886 tới năm 2012, và thẻ ghi rõ năm.
 

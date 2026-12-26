@@ -2726,7 +2726,7 @@ export const EN = {
   "Tráo giấy đất: {} mất {}, nhận {} của {}": "Land paper swap: {} loses {} and gets {} from {}",
   "{} khai trương quán rượu, mỗi vòng lời ${}": "{} opens a pub, earning ${} a round",
   "{} mở rương cổ: {}": "{} opens an old chest: {}",
-  "Vua John ghé nhà {}, truy thu ${}. Rương kho báu giờ có ${}": "King John visits {} and collects ${}. The treasure chest now holds ${}",
+  "Vua John ghé nhà {}, truy thu ${}. Kho báu vua John giờ có ${}": "King John visits {} and collects ${}. The treasure chest now holds ${}",
   "Cướp đường cái giật tổng cộng ${}, chạy rơi {} cọc tiền khắp bàn. Ai nhanh chân thì nhặt!": "The highwayman grabs ${} in total and drops {} piles of cash around the board. Quick feet get it!",
   "{} cầm nhầm túi tiền của {}: giờ có ${}, còn {} có ${}": "{} took {}'s purse by mistake: now has ${}, and {} has ${}",
   "{} mua được {} của nam tước sa cơ": "{} buys {} from a ruined baron",
@@ -2889,6 +2889,40 @@ export const EN = {
   "Chờ {} trả lời: bán ${} hay trả ${} để giữ?": "Waiting for {}: sell for ${} or pay ${} to keep it?",
   "{}. Giữ, trả ${}": "{}. Keep, pay ${}",
   "{}. Bán, nhận ${}": "{}. Sell, get ${}",
+  "Ai cũng gửi lộ phí giúp hoàng tử. Một phần ba là được trả ơn $700, còn lại bay $250 vào Kho báu vua John": "Everyone sends the prince travel money. One in three is repaid $700, the rest lose $250 to King John's Treasure",
+  "Ai cũng nộp đủ. Kho báu vua John giờ có ${}": "Everyone pays in full. King John's Treasure now holds ${}",
+  "Ai cũng phải hát một bài. Điểm cao nhất được $300, điểm thấp nhất nộp $100 tiền đàn vào Kho báu vua John": "Everyone has to sing. The best score gets $300, the worst pays $100 into King John's Treasure",
+  "Cả bàn chia hai đội đá một trận: đội thắng mỗi người $150, đội thua góp $60 vào Kho báu vua John": "The table splits into two teams for a match: each winner gets $150, each loser puts $60 into King John's Treasure",
+  "Cả bàn cùng một phe, chẳng có ai để phản. ${} tiền cược rơi vào Kho báu vua John": "Everyone is on the same side, there is nobody to betray. The ${} stake falls into King John's Treasure",
+  "Giàu nghèo gì cũng nộp $500 vào Kho báu vua John, ai không đủ thì vào ngục": "Rich or poor, everyone pays $500 into King John's Treasure. Those who can't go to jail",
+  "Kho báu vua John": "King John's Treasure",
+  "Kho báu vua John giờ có": "King John's Treasure now holds",
+  "Kho báu vua John giờ có ${}, cả bàn đứng cách rương 4 tới 12 ô. Chạy!": "King John's Treasure now holds ${} and everyone stands 4 to 12 tiles from the chest. Run!",
+  "Kho báu vua John giờ có ${}, ở {}": "King John's Treasure now holds ${}, at {}",
+  "Mỗi căn nhà tốn $60 vì dám có cửa sổ, tiền vào Kho báu vua John": "Every house costs $60 for daring to have windows, paid into King John's Treasure",
+  "Người nhiều tiền mặt nhất bị truy thu 20%, tiền vào Kho báu vua John": "The player with the most cash pays 20% into King John's Treasure",
+  "Năm 1645, một người bị tố là phù thủy. Người đang đi mà đi ngang hoặc dừng gần ai thì lời tố chuyển qua lại giữa hai người. Hết vòng ai còn bị tố thì mất {} tiền mặt vào Kho báu vua John": "In 1645 someone is accused of being a witch. When the moving player passes or stops near someone, the accusation switches between the two. Whoever is still accused when the round ends loses {} of their cash to King John's Treasure",
+  "Rương giờ có": "The chest now holds",
+  "Rương kho báu": "The treasure chest",
+  "Thùng bia khổng lồ vỡ, bia tràn ngập phố: mỗi người tốn $200 dọn nhà, tiền vào Kho báu vua John, mọi quán đang mở phải đóng cửa": "A giant beer vat bursts and floods the streets: everyone pays $200 to clean up into King John's Treasure, and every open pub has to close",
+  "Trả tiền để họ khỏi đánh: mỗi ô đất đang giữ tốn $100, tiền vào Kho báu vua John": "Pay them not to fight: $100 for every land you own, into King John's Treasure",
+  "nhặt KHO BÁU": "picks up the TREASURE",
+  "nhặt KHO BÁU VUA JOHN": "picks up KING JOHN'S TREASURE",
+  "nhặt KHO BÁU VUA JOHN +${}!": "picks up KING JOHN'S TREASURE +${}!",
+  "Nhặt được Kho báu vua John": "Pick up King John's Treasure",
+  "{} vẫn bị tố khi hết vòng, bị dìm xuống ao và mất ${} vào Kho báu vua John": "{} is still accused when the round ends, gets dunked in the pond and loses ${} to King John's Treasure",
+  "{} muốn giữ thì phải nộp ${} vào Kho báu vua John.": "To keep it, {} must pay ${} into King John's Treasure.",
+  "{} nộp ${} vào Kho báu vua John để giữ {}, yên tới hết vòng {}. {}": "{} pays ${} into King John's Treasure to keep {}, safe until the end of round {}. {}",
+  "Bán thì nhận ${}. Giữ thì nộp ${} vào Kho báu vua John, ô này được yên 2 vòng.": "Sell and get ${}. Keep it by paying ${} into King John's Treasure, then it is safe for 2 rounds.",
+  "Giữ, nộp ${}": "Keep, pay ${}",
+  "{}. Giữ, nộp ${}": "{}. Keep, pay ${}",
+  "Chờ {} trả lời: bán ${} hay nộp ${} để giữ?": "Waiting for {}: sell for ${} or pay ${} to keep it?",
+  "Mỗi người cược {}. Phe ít người hơn ăn hết, bằng nhau thì lần sau cược gấp đôi, cả bàn cùng phe thì tiền vào Kho báu vua John.": "Everyone stakes {}. The smaller side takes it all, a tie doubles the next stake, and if everyone picks the same side the money goes into King John's Treasure.",
+  "rương kho báu": "the treasure chest",
+  "{} bị cảnh sát phạt ${} vì đi xe không đội mũ, tiền vào Kho báu vua John": "{} is fined ${} for riding without a helmet, the money goes to King John's Treasure",
+  "đóng ${} vào Kho báu vua John chung": "puts ${} into King John's Treasure",
+  "nhặt KHO BÁU +": "picks up the TREASURE +",
+  "nhặt KHO BÁU VUA JOHN +": "picks up KING JOHN'S TREASURE +",
   "Tiếp": "Continue",
   "Đổ xúc xắc": "Roll the dice",
   "Xây nhà": "Build",
@@ -2905,10 +2939,10 @@ export const HELP = `
   <p><b>Medieval, relaxed</b> The Medieval board without mini games, bag or Rich tax. Just dice and planning, so it works on a phone. Old chests and other places that give items give money instead. Every 3 rounds <b>Parliament</b> meets: two events are shown, everyone votes in secret, the one with more votes happens, and a tie is drawn at random. Afterwards everyone's vote is revealed. During the Rose Garden of Betrayal you already pick roses, so Parliament rests.</p>
   <p><b>Touch screens</b> Pinch to zoom, drag with one finger to look around. Tap a land or a player's name to see details; tap an item once to read it and again to use it. Hold the dice to shake, let go to throw.</p>
   <p><b>The Medieval board</b> Monopoly around a castle: one loop of 52 tiles, ten colour sets of 3 tiles each, no round limit. You win by doing one of two things. <b>Two colour sets</b>: you win the moment you own two full sets, no houses needed. <b>Happy Family</b>: at the same time be married, have two children, an open pub, a hotel and $10000 cash. The percentage under your name is your family progress, 100% wins. <b>Fate tiles</b> draw from the Life deck: some cards push you ahead, some pull you back, some take a spouse, child or pub from the leader, and some let a rival decide your family's fate. Everyone is warned when someone is about to win. The only player who isn't bankrupt also wins.</p>
-  <p><b>Seizing land (Medieval)</b> Stop on someone's land and pay the rent, then pay the owner double the value of the land and houses to try to seize it. The owner chooses to <b>sell</b> and take the money, or to <b>keep</b> it by paying you the value of the land and houses once. An owner who can't afford that loses the land. Full colour sets can't be seized. Land that was just seized or kept is safe for 2 rounds.</p>
+  <p><b>Seizing land (Medieval)</b> Stop on someone's land and pay the rent, then pay the owner double the value of the land and houses to try to seize it. The owner chooses to <b>sell</b> and take the money, or to <b>keep</b> it by paying half the value of the land and houses into King John's Treasure, the golden chest on the board that goes to whoever reaches it. An owner who can't afford that loses the land. Full colour sets can't be seized. Land that was just seized or kept is safe for 2 rounds.</p>
   <p><b>Rent (Medieval)</b> Every round all rent rises by 5% of its first-round value, so it has doubled by round 21. Owners always get the full amount: if someone goes broke, the king pays the rest. Before round 30 that player is bailed out and this is added to their debt. From round 30 there are no bailouts or revivals: go broke and you're out.</p>
   <p><b>Secret orders (Medieval)</b> Everyone has a secret task, shown only to them in the right corner. Finish it for a reward and get a new one next round. Click it to see your guesses: five lines for each player, one of them is real. On your turn, before rolling, press <b>Accuse</b> to guess, once a round: if right you take their reward, if wrong you pay them.</p>
-  <p><b>Eras (Medieval)</b> From round 5 the era changes every 8 rounds, in a different order each game. <b>Civil War</b> hits land, <b>Fire and Rubble</b> houses, <b>Empty Treasury</b> wallets, <b>The Plague</b> families and <b>Lost Roads</b> movement. Between them come <b>tense eras</b> with their own rule for eight rounds: <b>Industrial Revolution</b> adds 15% rent every round; in the <b>Witch Hunt</b> passing someone hands the accusation over, and whoever holds it at the end of a round loses 25% of their cash; with <b>The Queen's Pirates</b> passing the richest player steals 20% of their cash; in the <b>Rose Garden of Betrayal</b> everyone secretly picks a red or white rose every 2 rounds, the smaller side takes the bigger side's stake, equal sides double the next stake, and if all pick the same the money goes to the chest. From round 37 it's <b>Lawless</b> until the end: rent and seizing rules change every round, and sometimes even full sets can be seized. The era is shown in the Economy panel in the right corner. Every event tells a true story from English history, with its year on the card.</p>
+  <p><b>Eras (Medieval)</b> From round 5 the era changes every 8 rounds, in a different order each game. <b>Civil War</b> hits land, <b>Fire and Rubble</b> houses, <b>Empty Treasury</b> wallets, <b>The Plague</b> families and <b>Lost Roads</b> movement. Between them come <b>tense eras</b> with their own rule for eight rounds: <b>Industrial Revolution</b> adds 15% rent every round; in the <b>Witch Hunt</b> passing someone hands the accusation over, and whoever holds it at the end of a round loses 25% of their cash; with <b>The Queen's Pirates</b> passing the richest player steals 20% of their cash; in the <b>Rose Garden of Betrayal</b> everyone secretly picks a red or white rose every 2 rounds, the smaller side takes the bigger side's stake, equal sides double the next stake, and if all pick the same the money goes into King John's Treasure. From round 37 it's <b>Lawless</b> until the end: rent and seizing rules change every round, and sometimes even full sets can be seized. The era is shown in the Economy panel in the right corner. Every event tells a true story from English history, with its year on the card.</p>
   <p><b>Building (Medieval)</b> You need the full colour set to build. On your turn, before rolling, press <b>Build</b> (B) to build on any tile of the set, you don't have to stand there. Build evenly, four houses and then a hotel. Empty land in a full set earns double rent.</p>
   <p><b>Coach stops, works and gaol</b> Rent doubles with each extra coach stop you own. Kent (the mill) and Thames (the water wheel) charge by the dice: 12 times, or 30 times if you own both. In gaol pay $100 to leave at once, or roll doubles; after 3 misses you're released. Southwark is a free rest. This board has no entry tax, no rent discount for the poor, and land doesn't earn money by itself.</p>
   <p><b>No round limit</b> There is no last round and nobody counts who is richest. Win as the last player who isn't bankrupt, or with <b>A Fulfilled Life</b>: at the same time be married, have a child, have opened a café, own a house and hold $5000 cash. The five icons under your name show what you have. Life tiles often offer exactly what you're missing.</p>

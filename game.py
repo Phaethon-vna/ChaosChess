@@ -29,7 +29,7 @@ RELIEF = 0.5  # nghèo hơn chủ đất thì tiền thuê giảm theo tỉ lệ
 LEVY, LEVY_FROM = 0.25, 1.2  # quỹ chung cuối vòng: phần tài sản vượt LEVY_FROM lần mức trung bình bị thu LEVY, chia đều cho những người còn lại
 BUYOUT = 2, 1.5, 3  # giá sàn khi đòi mua đất người khác: gấp chừng này giá trị đất, ít nhất chừng này lần tiền thuê phải trả; ô trong bộ đã đủ màu thì gấp chừng này
 MARKUPS = 0, 25, 50, 100  # chủ đất được cộng thêm chừng này phần trăm vào giá sàn
-HOLD = 1  # Trung Cổ: chủ đất trả người đòi chiếm chừng này lần giá trị đất thì giữ được đất
+HOLD = 0.5  # Trung Cổ: chủ đất nộp chừng này lần giá trị đất vào rương thì giữ được đất khi bị đòi chiếm
 KEEP_FEE, CALM = 0.25, 2  # không ai mua: chủ đất nộp chừng này phần tiền đã cộng thêm, và ô đó được yên chừng này vòng
 TOLL = 0.1  # thuế nhập cảnh: đi ngang đất người khác thì đóng chừng này tiền thuê; có bao nhiêu đóng bấy nhiêu, không ai vỡ nợ vì thuế này
 VOLATILITY = 0.16  # giá đất mỗi vòng lên xuống cỡ này, như cổ phiếu; 0 là giá đứng yên
@@ -265,16 +265,16 @@ TWISTS = {
     "blitz": ("rocket", "Trận Blitz", "Còi báo động hú suốt đêm: năm căn nhà bất kỳ trên bàn bị sập", False),
     "luddite": ("hammer", "Thợ dệt đập máy", "Phe Luddite đập máy ban đêm: Kent và Thames mất chủ", False),
     "magna": ("award", "Đại Hiến chương", "Vua cũng phải theo luật: người giàu nhất nộp $600 cho mỗi người khác", False),
-    "danegeld": ("viking", "Cống nạp cho người Viking", "Trả tiền để họ khỏi đánh: mỗi ô đất đang giữ tốn $100, tiền vào rương kho báu", False),
+    "danegeld": ("viking", "Cống nạp cho người Viking", "Trả tiền để họ khỏi đánh: mỗi ô đất đang giữ tốn $100, tiền vào Kho báu vua John", False),
     "ration": ("cheese", "Tem phiếu thời chiến", "Mỗi người chỉ được giữ một món đồ, món nào nộp lại thì được $100", False),
     "beeching": ("station", "Nhát rìu Beeching", "Tuyến nào lỗ thì đóng cửa: mọi bến xe ngựa trên bàn mất chủ", False),
     "trainrob": ("thief", "Đại cướp tàu hỏa", "Chủ bến xe mất $400 cho mỗi bến, một người nhặt được cả bao tiền", False),
     "abdicate": ("heart", "Vua Edward bỏ ngai vì tình", "Người giàu nhất còn độc thân được cưới ngay, nhưng phải bỏ lại ô đất đắt nhất", False),
-    "beerflood": ("bottle", "Lũ bia London", "Thùng bia khổng lồ vỡ, bia tràn ngập phố: mỗi người tốn $200 dọn nhà, tiền vào rương, mọi quán đang mở phải đóng cửa", False),
+    "beerflood": ("bottle", "Lũ bia London", "Thùng bia khổng lồ vỡ, bia tràn ngập phố: mỗi người tốn $200 dọn nhà, tiền vào Kho báu vua John, mọi quán đang mở phải đóng cửa", False),
     "stink": ("toilet", "Mùa hè Đại Hôi thối", "Sông Thames bốc mùi, Quốc hội cũng bịt mũi. Cả dãy đất cùng cạnh bàn với ô Thames rớt còn nửa giá", False),
     "calendar": ("clock", "Lịch mất 11 ngày", "Đi ngủ ngày 2, thức dậy đã là ngày 14: ai cũng bị đẩy tới 11 ô", False),
     "puritan": ("santa", "Quốc hội cấm Giáng sinh", "Cấm vui chơi, cấm quà cáp. Cả vòng này không ai được dùng đồ", True),
-    "polltax": ("tax", "Thuế thân", "Giàu nghèo gì cũng nộp $500 vào rương, ai không đủ thì vào ngục", False),
+    "polltax": ("tax", "Thuế thân", "Giàu nghèo gì cũng nộp $500 vào Kho báu vua John, ai không đủ thì vào ngục", False),
 }
 CASTLE_ONLY = {"enclose", "partition", "recoin", "plague", "annul", "changeling", "draft", "jungle", "breach",
                "hastings", "waterloo", "monasteries", "blitz", "luddite", "magna", "danegeld", "ration", "beeching", "trainrob", "abdicate", "beerflood", "stink", "calendar", "puritan", "polltax"}
@@ -349,7 +349,7 @@ ERAS = {
     "lost": ("back", "Lạc đường", "Đổ xúc xắc xong chưa chắc tới được chỗ muốn tới", ("reverse", "drunk", "slowmo", "fog", "npc", "storm", "gather", "chase", "zoo", "calendar", "speed", "chairs", "mines")),
     # bốn thời căng: ngoài tình huống còn có luật riêng chạy suốt cả thời, nên tình huống mượn của các thời khác
     "steam": ("station", "Cách mạng công nghiệp", f"Từ năm 1760, máy hơi nước chạy là giá nhảy. Mỗi vòng của thời này tiền thuê cộng thêm {STEAM:.0%}, dồn tới vòng cuối", ("luddite", "beeching", "trainrob", "stink", "beerflood", "stock", "speed", "lightning", "recoin", "strike", "gather")),
-    "witch": ("cauldron", "Săn phù thủy", f"Năm 1645, một người bị tố là phù thủy. Người đang đi mà đi ngang hoặc dừng gần ai thì lời tố chuyển qua lại giữa hai người. Hết vòng ai còn bị tố thì mất {WITCH_FINE:.0%} tiền mặt vào rương kho báu", ("ghost", "curse", "fog", "drunk", "changeling", "soulswap", "storm", "annul", "plot", "monasteries")),
+    "witch": ("cauldron", "Săn phù thủy", f"Năm 1645, một người bị tố là phù thủy. Người đang đi mà đi ngang hoặc dừng gần ai thì lời tố chuyển qua lại giữa hai người. Hết vòng ai còn bị tố thì mất {WITCH_FINE:.0%} tiền mặt vào Kho báu vua John", ("ghost", "curse", "fog", "drunk", "changeling", "soulswap", "storm", "annul", "plot", "monasteries")),
     "pirates": ("arms", "Cướp biển của Nữ hoàng", f"Từ năm 1577, Nữ hoàng cấp phép cướp người giàu nhất. Đi ngang hoặc dừng gần người đó là cướp {STEAL:.0%} tiền mặt, dừng ở đất của họ chỉ trả nửa tiền thuê", ("robbers", "taxman", "masquerade", "wallets", "mines", "chase", "ration", "danegeld", "raid", "commune")),
     "roses": ("rose", "Vườn Hồng Phản Bội", f"Từ năm 1455, hai nhà tranh ngai vàng dưới cờ hoa hồng đỏ và hoa hồng trắng, quý tộc đổi phe như thay áo. Cứ {ROSE_GAP} vòng, cả bàn cùng giấu tay chọn một đóa. Phe ít người hơn ăn tiền cược của phe đông", ("deeds", "enclose", "partition", "hastings", "jungle", "breach", "polltax", "masquerade", "strike", "gather")),
     "lawless": ("thief", "Loạn luật", "Luật trả thuê và chiếm đất đổi từng vòng", ("boom", "strike", "mirror", "blackout", "jungle", "breach", "raid", "puritan", "polltax")),
@@ -1834,7 +1834,7 @@ class Game:
         self.quick(2.5, self.end_turn)
 
     def squat(self, i, rent, calm):
-        """Trung Cổ: dừng ở đất người khác thì trả thuê, rồi được đòi chiếm với giá gấp đôi; chủ còn tiền thì được trả lại một phần để giữ (hold). Bộ đã đủ màu và ô vừa đổi chủ hoặc vừa giữ được thì không ai chiếm được."""
+        """Trung Cổ: dừng ở đất người khác thì trả thuê, rồi được đòi chiếm với giá gấp đôi; chủ còn tiền thì được nộp vào rương để giữ (HOLD). Bộ đã đủ màu và ô vừa đổi chủ hoặc vừa giữ được thì không ai chiếm được."""
         t, p, owner = self.tiles[i], self.cur, self.players[self.owner[i]]["name"]
         cost = int(BUYOUT[0] * self.value(i) * (0.5 if self.twist == "jungle" else 1) * (0.75 if p["job"] == "Môi giới nhà đất" else 1))
         why = "bộ đã đủ màu" if self.twist != "breach" and t["group"] in self.sets(self.owner[i])[0] else "đất đang được yên" if calm else "đang giới nghiêm" if self.twist == "blackout" else ""
@@ -1846,7 +1846,7 @@ class Game:
             self.msg += f" · {why}, không chiếm được" if why else ""
             return self.quick(4, self.end_turn)
         self.offer = {"tile": i, "cost": cost, "up": False, "rent": rent, "fee": fee, "rents": self.ladder(i), "step": self.level[i] if "kind" not in t else sum(o == self.owner[i] for o, u in zip(self.owner, self.tiles) if u.get("group") == t["group"]) - 1, "title": f"{t['name']} của {owner}", "yes": f"Chiếm đất ${cost}", "no": f"Chỉ nhận ${rent}" if earns else f"Chỉ trả thuê ${rent}" if rent else "Ở miễn phí",
-                      "text": f"{f'Nhận ${rent}' if earns else f'Trả thuê ${rent}' if rent else 'Ở miễn phí'} xong, đưa thêm ${cost} cho {owner} là lấy được đất{' cả nhà' if self.level[i] else ''}. " + (f"{owner} muốn giữ thì phải trả bạn ${fee}." if fee else f"{owner} không đủ tiền để giữ.")}
+                      "text": f"{f'Nhận ${rent}' if earns else f'Trả thuê ${rent}' if rent else 'Ở miễn phí'} xong, đưa thêm ${cost} cho {owner} là lấy được đất{' cả nhà' if self.level[i] else ''}. " + (f"{owner} muốn giữ thì phải nộp ${fee} vào Kho báu vua John." if fee else f"{owner} không đủ tiền để giữ.")}
         self.wait("buy", 24 if p["on"] else 4, lambda: self.decide(False))
 
     def ladder(self, i):
@@ -3243,13 +3243,15 @@ class Game:
         self.quick(1.5, self.end_turn)
 
     def seize(self, o, host, sold=True):
-        """Trung Cổ, xong màn đòi chiếm: bán thì chủ cũ nhận tiền, giữ thì chủ trả fee cho người đòi. Kiểu nào ô đó cũng được yên CALM vòng."""
+        """Trung Cổ, xong màn đòi chiếm: bán thì chủ cũ nhận tiền, giữ thì chủ nộp fee vào rương, người đòi không được gì. Kiểu nào ô đó cũng được yên CALM vòng."""
         i, p, boss = o["tile"], self.cur, self.players[host]
-        paid = o["cost"] if sold else -o["fee"]
-        p["money"] -= paid  # đưa tiền trước để chủ đất đủ tiền trả nếu gương thần bắt trả ngược
-        boss["money"] += paid
-        if sold:
+        if sold:  # đưa tiền trước để chủ đất đủ tiền trả nếu gương thần bắt trả ngược
+            p["money"] -= o["cost"]
+            boss["money"] += o["cost"]
             self.deed("seize", self.turn, host)
+        else:
+            boss["money"] -= o["fee"]
+            self.pot += o["fee"]
         self.pay_rent(i)
         self.calm[i] = self.round + CALM
         rent, name = f"{p['name']} {'nhận' if self.twist == 'mirror' else 'trả'} ${o['rent']} tiền thuê", self.tiles[i]["name"]
@@ -3257,7 +3259,7 @@ class Game:
             self.owner[i] = self.turn
             self.msg = f"{rent}, rồi chiếm {name} của {boss['name']} với giá ${o['cost']}!"
         else:
-            self.msg = f"{boss['name']} trả {p['name']} ${o['fee']} để giữ {name}, yên tới hết vòng {self.calm[i]}. {rent}"
+            self.msg = f"{boss['name']} nộp ${o['fee']} vào Kho báu vua John để giữ {name}, yên tới hết vòng {self.calm[i]}. {rent}"
         self.quick(4, self.end_turn)
 
     # ---- đấu giá đất đang có chủ ----

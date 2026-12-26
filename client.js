@@ -4207,7 +4207,7 @@ function renderEcon(playing) {
     el("div", { className: `mood ${mood[1]}` }, mood[0], el("span", { className: "hint", textContent: " · so với đầu ván" })),
     line,
     S.trend[best[0]] > 0 ? move1(best[0], "Tăng mạnh") : "", S.trend[best.at(-1)] < 0 ? move1(best.at(-1), "Giảm mạnh") : "",
-    el("div", { className: "row" }, el("span", { textContent: "Rương" }), el("b", { className: "fit", textContent: cash(S.treasure[1]) }), S.castle ? "" : el("span", { textContent: `Nhập cảnh ${S.twist?.[0] === "customs" ? 50 : 10}%` })),
+    el("div", { className: "row" }, el("span", { textContent: S.castle ? "Kho báu vua John" : "Rương" }), el("b", { className: "fit", textContent: cash(S.treasure[1]) }), S.castle ? "" : el("span", { textContent: `Nhập cảnh ${S.twist?.[0] === "customs" ? 50 : 10}%` })),
     lasting ? el("div", { className: "law", textContent: lasting }) : "",
     ...S.threats.map(([i, text]) => { const d = el("div", { className: "threat" }, el("b", { textContent: S.players[i].name }), ` ${text}!`); d.style.setProperty("--c", COLORS[i]); return d; }),
     el("div", { className: "row" }, el("span", { textContent: "Tài sản" }), el("b", { textContent: `${S.players[top[0]].name} giữ ${Math.round((100 * top[1]) / total)}%` })), bar);
@@ -4265,8 +4265,8 @@ function saleBox(o) {
   }
   if (S.phase === "ask" && o.fee) { // Trung Cổ: có người đòi chiếm đất
     return mine
-      ? [el("b", { textContent: `${name(S.turn)} đòi chiếm đất của bạn!` }), el("p", { textContent: `Bán thì nhận $${o.cost}. Giữ thì trả ${name(S.turn)} $${o.fee}, ô này được yên 2 vòng.` }), pick([[`Bán, nhận $${o.cost}`, { t: "reply", yes: true }], [`Giữ, trả $${o.fee}`, { t: "reply", yes: false }]])]
-      : [el("b", { textContent: `${name(S.turn)} đòi chiếm đất!` }), el("p", { textContent: `Chờ ${name(o.host)} trả lời: bán $${o.cost} hay trả $${o.fee} để giữ?` })];
+      ? [el("b", { textContent: `${name(S.turn)} đòi chiếm đất của bạn!` }), el("p", { textContent: `Bán thì nhận $${o.cost}. Giữ thì nộp $${o.fee} vào Kho báu vua John, ô này được yên 2 vòng.` }), pick([[`Bán, nhận $${o.cost}`, { t: "reply", yes: true }], [`Giữ, nộp $${o.fee}`, { t: "reply", yes: false }]])]
+      : [el("b", { textContent: `${name(S.turn)} đòi chiếm đất!` }), el("p", { textContent: `Chờ ${name(o.host)} trả lời: bán $${o.cost} hay nộp $${o.fee} để giữ?` })];
   }
   if (S.phase === "ask") {
     return mine
@@ -4312,7 +4312,7 @@ function renderCard() {
     c.replaceChildren(el("div", { className: "who all heat2" }, "Giấu tay chọn hoa"),
       el("div", { className: "roses" }, ...ROSES.map(([art, name], k) => { const b = btn("", () => { myRose = k; return { t: "rose", k }; }); b.append(pic(art), name); b.disabled = !can; b.ariaPressed = !can && myRose === k; return b; })),
       el("h2", { textContent: S.era[1] }),
-      el("p", { textContent: `Mỗi người cược ${cash(bet)}. Phe ít người hơn ăn hết, bằng nhau thì lần sau cược gấp đôi, cả bàn cùng phe thì tiền vào rương.` }),
+      el("p", { textContent: `Mỗi người cược ${cash(bet)}. Phe ít người hơn ăn hết, bằng nhau thì lần sau cược gấp đôi, cả bàn cùng phe thì tiền vào Kho báu vua John.` }),
       el("p", { className: "hint", textContent: wait.length ? `Đang chờ ${wait.join(", ")}` : "" }), bar(), hide);
     c.hidden = peek;
     return true;
