@@ -561,6 +561,8 @@ def test_castle_quests():
         g.land()
         if g.phase == "buy":
             g.decide(seize)
+        if g.phase == "ask":
+            g.reply(g.offer["host"], True)
     late = lambda g, *cash: ([p.update(money=m) for p, m in zip(g.players, cash)], setattr(g, "queue", []), setattr(g, "counted", 0))
     mini = lambda g, *places: (g.introduce(MINIGAMES[0]), setattr(g.mini, "places", lambda: list(places)), g.end_mini())
     jail = lambda g, k: (setattr(g, "turn", k), g.go_jail())
@@ -1399,7 +1401,7 @@ def test_castle_jail():
 
 
 def test_castle_squat():
-    """Dừng ở đất người khác: trả thuê rồi chiếm được với giá gấp đôi, tiền về chủ cũ, không đấu giá. Đủ bộ, vừa đổi chủ, giới nghiêm hay thiếu tiền thì chỉ trả thuê."""
+    """Dừng ở đất người khác: trả thuê rồi đòi chiếm với giá gấp đôi, chủ bán thì nhận tiền, giữ thì trả lại một lần giá đất. Đủ bộ, đang được yên, giới nghiêm hay thiếu tiền thì chỉ trả thuê."""
     def at(money=5000, twist=None, own=(5,), level=0, job="Ca sĩ phòng trà"):
         g = castle_game(money)
         for i in own:
@@ -1412,19 +1414,39 @@ def test_castle_squat():
     g, p, boss = at()
     assert g.phase == "buy" and g.offer["cost"] == 2 * value and g.offer["rent"] == rent
     g.decide(True)
+    assert g.phase == "ask" and g.offer["host"] == 1 and g.owner[5] == 1 and p["money"] == boss["money"] == 5000  # chủ trả lời xong tiền mới đi
+    g.reply(0, True)
+    assert g.phase == "ask"  # không phải chủ đất thì không trả lời thay được
+    g.reply(1, True)
     assert g.phase == "show" and g.owner[5] == 0 and p["money"] == 5000 - rent - 2 * value and boss["money"] == 5000 + rent + 2 * value and f"với giá ${2 * value}" in g.msg
     g.turn, g.players[2]["pos"] = 2, 5
     g.land()
-    assert g.phase == "show" and g.offer is None and "vừa đổi chủ" in g.msg and g.owner[5] == 0
+    assert g.phase == "show" and g.offer is None and "được yên" in g.msg and g.owner[5] == 0
     g.round += game.CALM + 1
     g.land()
     assert g.phase == "buy" and g.offer["cost"] == 2 * value  # hết hạn yên thì lại chiếm được
     g, p, boss = at()
     g.decide(False)
     assert g.owner[5] == 1 and p["money"] == 5000 - rent
-    g, p, boss = at(level=1)
-    assert g.offer["cost"] == 2 * (value + 100)
+    g, p, boss = at()
     g.decide(True)
+    g.reply(1, False)  # giữ đất
+    assert g.phase == "show" and g.owner[5] == 1 and p["money"] == 5000 - rent + value and boss["money"] == 5000 + rent - value and "để giữ" in g.msg
+    g.land()
+    assert g.phase == "show" and "được yên" in g.msg  # giữ xong thì yên, không bị đòi liền
+    g, p, boss = at()
+    g.decide(True)
+    g.then()
+    assert g.owner[5] == 0  # chủ không trả lời thì coi như bán
+    g, p, boss = at()
+    boss["money"] = value - 1
+    g.land()
+    g.decide(True)
+    assert g.phase == "show" and g.owner[5] == 0  # chủ không đủ tiền giữ thì mất luôn
+    g, p, boss = at(level=1)
+    assert g.offer["cost"] == 2 * (value + 100) and g.offer["fee"] == value + 100
+    g.decide(True)
+    g.reply(1, True)
     assert g.owner[5] == 0 and g.level[5] == 1  # lấy cả nhà
     for case, word in (dict(own=(5, 7, 8)), "đủ màu"), (dict(twist="blackout"), "giới nghiêm"), (dict(money=2 * value + rent - 1), ""):
         g, p, boss = at(**case)
@@ -1432,6 +1454,7 @@ def test_castle_squat():
     assert at(money=2 * value + rent)[0].phase == "buy" and at(job="Môi giới nhà đất")[0].offer["cost"] == 2 * value * 3 // 4
     g, p, boss = at(twist="mirror")
     boss["money"] = 0
+    g.land()
     g.decide(True)
     assert g.owner[5] == 0 and p["money"] == 5000 - 2 * value + rent and boss["money"] == 2 * value - rent and not g.sales  # gương thần: chủ đất trả ngược
 

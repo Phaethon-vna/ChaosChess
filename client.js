@@ -3567,10 +3567,10 @@ function playVisit(a, b, tile, price, deal) {
 const endVisit = () => { $("#visit").hidden = true; document.body.classList.remove("visiting"); };
 function watchVisit(old, s) {
   const i = s.at, o = s.owner[i], t = s.tiles[i], key = `${s.round},${s.turn},${s.path?.n},${i}`;
-  if (["buy", "price", "bid"].includes(old.phase) && old.offer?.no && s.phase === "show") {
+  if (((["buy", "price", "bid"].includes(old.phase) && old.offer?.no) || (old.phase === "ask" && old.offer?.fee && s.owner[old.offer.tile] !== old.owner[old.offer.tile])) && s.phase === "show") {
     const { tile, rent } = old.offer, host = old.owner[tile], bought = s.owner[tile] !== host;
     if (bought || rent) playVisit(bought ? s.owner[tile] : s.turn, host, tile, bought ? +/với giá \$(\d+)/.exec(s.msg)[1] : rent, bought ? "buy" : "rent");
-  } else if (t?.type === "land" && o >= 0 && o !== s.turn && key !== visitKey && !s.icon && (s.offer?.no ? s.phase === "buy" : s.phase === "show" && /tiền thuê|miễn phí/.test(s.msg))) {
+  } else if (t?.type === "land" && o >= 0 && o !== s.turn && key !== visitKey && !s.icon && (s.offer?.no ? s.phase === "buy" : s.phase === "show" && /tiền thuê|miễn phí/.test(s.msg) && !/ để giữ /.test(s.msg))) {
     visitKey = key;
     sfx("meet");
     playVisit(s.turn, o, i, s.offer?.rent ?? +(/trả \$(\d+)/.exec(s.msg)?.[1] ?? 0));
@@ -4262,6 +4262,11 @@ function saleBox(o) {
   }
   if (S.phase === "ask" && o.plea) { // Trung Cổ: chuyện buồn của nhà người đang đi, mình hoặc người khác quyết
     return [el("b", { textContent: o.title }), el("p", { textContent: o.text }), mine ? pick([[o.yes, { t: "reply", yes: true }], [o.no, { t: "reply", yes: false }]]) : el("p", { className: "hint", textContent: `Chờ ${name(o.host)} quyết định` })];
+  }
+  if (S.phase === "ask" && o.fee) { // Trung Cổ: có người đòi chiếm đất
+    return mine
+      ? [el("b", { textContent: `${name(S.turn)} đòi chiếm đất của bạn!` }), el("p", { textContent: `Bán thì nhận $${o.cost}. Giữ thì trả ${name(S.turn)} $${o.fee}, ô này được yên 2 vòng.` }), pick([[`Bán, nhận $${o.cost}`, { t: "reply", yes: true }], [`Giữ, trả $${o.fee}`, { t: "reply", yes: false }]])]
+      : [el("b", { textContent: `${name(S.turn)} đòi chiếm đất!` }), el("p", { textContent: `Chờ ${name(o.host)} trả lời: bán $${o.cost} hay trả $${o.fee} để giữ?` })];
   }
   if (S.phase === "ask") {
     return mine

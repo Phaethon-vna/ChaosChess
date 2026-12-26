@@ -2871,6 +2871,24 @@ export const EN = {
   "Nền": "Cover",
   "ván chơi": "games",
   "mini game": "mini games",
+  "{} xong, đưa thêm ${} cho {} là lấy được đất{}.": "{}, then offer ${} more to {} for the land{}.",
+  "{} muốn giữ thì phải trả bạn ${}.": "To keep it, {} must pay you ${}.",
+  "{} không đủ tiền để giữ.": "{} can't afford to keep it.",
+  "{} trả {} ${} để giữ {}, yên tới hết vòng {}. {}": "{} pays {} ${} to keep {}, safe until the end of round {}. {}",
+  "{} trả ${} tiền thuê": "{} pays ${} rent",
+  "{} nhận ${} tiền thuê": "{} gets ${} rent",
+  "{} {} ${} tiền thuê": "{} {} ${} rent",
+  "{}, rồi chiếm {} của {} với giá ${}!": "{}, then seizes {} from {} for ${}!",
+  "{} đòi chiếm {}! {} bán hay giữ?": "{} wants to seize {}! Will {} sell or keep it?",
+  "đất đang được yên": "this land is safe for now",
+  "{} đòi chiếm đất của bạn!": "{} wants to seize your land!",
+  "{} đòi chiếm đất!": "{} wants to seize land!",
+  "Bán thì nhận ${}. Giữ thì trả {} ${}, ô này được yên 2 vòng.": "Sell and get ${}. Keep it by paying {} ${}, then it is safe for 2 rounds.",
+  "Bán, nhận ${}": "Sell, get ${}",
+  "Giữ, trả ${}": "Keep, pay ${}",
+  "Chờ {} trả lời: bán ${} hay trả ${} để giữ?": "Waiting for {}: sell for ${} or pay ${} to keep it?",
+  "{}. Giữ, trả ${}": "{}. Keep, pay ${}",
+  "{}. Bán, nhận ${}": "{}. Sell, get ${}",
   "Tiếp": "Continue",
   "Đổ xúc xắc": "Roll the dice",
   "Xây nhà": "Build",
@@ -2887,7 +2905,7 @@ export const HELP = `
   <p><b>Medieval, relaxed</b> The Medieval board without mini games, bag or Rich tax. Just dice and planning, so it works on a phone. Old chests and other places that give items give money instead. Every 3 rounds <b>Parliament</b> meets: two events are shown, everyone votes in secret, the one with more votes happens, and a tie is drawn at random. Afterwards everyone's vote is revealed. During the Rose Garden of Betrayal you already pick roses, so Parliament rests.</p>
   <p><b>Touch screens</b> Pinch to zoom, drag with one finger to look around. Tap a land or a player's name to see details; tap an item once to read it and again to use it. Hold the dice to shake, let go to throw.</p>
   <p><b>The Medieval board</b> Monopoly around a castle: one loop of 52 tiles, ten colour sets of 3 tiles each, no round limit. You win by doing one of two things. <b>Two colour sets</b>: you win the moment you own two full sets, no houses needed. <b>Happy Family</b>: at the same time be married, have two children, an open pub, a hotel and $10000 cash. The percentage under your name is your family progress, 100% wins. <b>Fate tiles</b> draw from the Life deck: some cards push you ahead, some pull you back, some take a spouse, child or pub from the leader, and some let a rival decide your family's fate. Everyone is warned when someone is about to win. The only player who isn't bankrupt also wins.</p>
-  <p><b>Seizing land (Medieval)</b> Stop on someone's land and pay the rent, then pay the owner double the value of the land and houses to take it at once; they can't stop you. Full colour sets can't be seized. Freshly seized land is safe for 2 rounds.</p>
+  <p><b>Seizing land (Medieval)</b> Stop on someone's land and pay the rent, then pay the owner double the value of the land and houses to try to seize it. The owner chooses to <b>sell</b> and take the money, or to <b>keep</b> it by paying you the value of the land and houses once. An owner who can't afford that loses the land. Full colour sets can't be seized. Land that was just seized or kept is safe for 2 rounds.</p>
   <p><b>Rent (Medieval)</b> Every round all rent rises by 5% of its first-round value, so it has doubled by round 21. Owners always get the full amount: if someone goes broke, the king pays the rest. Before round 30 that player is bailed out and this is added to their debt. From round 30 there are no bailouts or revivals: go broke and you're out.</p>
   <p><b>Secret orders (Medieval)</b> Everyone has a secret task, shown only to them in the right corner. Finish it for a reward and get a new one next round. Click it to see your guesses: five lines for each player, one of them is real. On your turn, before rolling, press <b>Accuse</b> to guess, once a round: if right you take their reward, if wrong you pay them.</p>
   <p><b>Eras (Medieval)</b> From round 5 the era changes every 8 rounds, in a different order each game. <b>Civil War</b> hits land, <b>Fire and Rubble</b> houses, <b>Empty Treasury</b> wallets, <b>The Plague</b> families and <b>Lost Roads</b> movement. Between them come <b>tense eras</b> with their own rule for eight rounds: <b>Industrial Revolution</b> adds 15% rent every round; in the <b>Witch Hunt</b> passing someone hands the accusation over, and whoever holds it at the end of a round loses 25% of their cash; with <b>The Queen's Pirates</b> passing the richest player steals 20% of their cash; in the <b>Rose Garden of Betrayal</b> everyone secretly picks a red or white rose every 2 rounds, the smaller side takes the bigger side's stake, equal sides double the next stake, and if all pick the same the money goes to the chest. From round 37 it's <b>Lawless</b> until the end: rent and seizing rules change every round, and sometimes even full sets can be seized. The era is shown in the Economy panel in the right corner. Every event tells a true story from English history, with its year on the card.</p>

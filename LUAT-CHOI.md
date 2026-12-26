@@ -118,7 +118,7 @@ Trước vòng 25, ô Số phận có 50% ra lá đưa tới mốc còn thiếu,
 
 Hai mươi ba trò xoay hết một lượt rồi mới gặp lại trò đầu, tức khoảng 70 vòng, và hai lần gặp cùng một trò luôn cách nhau đủ 23 trận.
 
-- **Chiếm đất:** dừng ở đất người khác thì trả tiền thuê, rồi đưa thêm gấp đôi giá trị đất và nhà là lấy luôn, chủ không cản được và không có đấu giá. Tiền về hết cho chủ cũ. Bộ đã đủ màu (cả đủ bốn bến xe, đủ hai công xưởng) thì không ai chiếm được. Ô vừa bị chiếm được yên 2 vòng.
+- **Chiếm đất:** dừng ở đất người khác thì trả tiền thuê, rồi đưa thêm gấp đôi giá trị đất và nhà là đòi chiếm được, không có đấu giá. Chủ đất có 12 giây để chọn: **bán**, nhận hết số tiền đó; hoặc **giữ đất**, trả lại người kia một lần giá trị đất và nhà. Không trả lời thì coi như bán, không đủ tiền giữ thì mất đất. Bộ đã đủ màu (cả đủ bốn bến xe, đủ hai công xưởng) thì không ai chiếm được. Ô vừa đổi chủ hoặc vừa giữ được thì yên 2 vòng.
 - **Hỏi mua mảnh cuối** của một bộ đang gom: từ 2 lần giá trị đất, thay vì 8 lần, và không giới hạn số lần mua được trong ván.
 
 Bàn này không có thuế nhập cảnh, thuế nhà đất, giảm tiền thuê cho người nghèo và đất tự sinh tiền. Giá đất đứng yên, chỉ tình huống mới làm lệch. Ba nghề Phi công, Nông dân và Kế toán không có ở bàn này. Các nghề khác và vật phẩm giống bàn ba đảo, chỉ khác tên gọi. Riêng Găng sắt đấm thẳng vào ngục.

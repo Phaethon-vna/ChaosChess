@@ -708,6 +708,10 @@ def worth_to(g, i):
 def agree(g):
     """Chủ nhà trả lời: bán mảnh cuối của bộ màu, hay lá Cuộc đời hỏi tới mình."""
     o, rng = g.offer, g.rng
+    if "fee" in o:  # Trung Cổ: bị đòi chiếm đất. Ô nằm trong nhóm màu đang gom, hoặc người kia sắp thắng, thì giữ nếu còn dư tiền
+        group, me = g.tiles[o["tile"]]["group"], o["host"]
+        pair = sum(k == me for k, t in zip(g.owner, g.tiles) if t.get("group") == group) > 1
+        return g.players[me]["money"] - o["fee"] < 500 or not (pair or danger(g, g.turn) or rng.random() < 0.5)
     if "plea" not in o:
         return not danger(g, g.turn) and rng.random() < 0.4
     if o["life"] == "physic":

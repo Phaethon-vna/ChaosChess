@@ -29,6 +29,7 @@ RELIEF = 0.5  # nghèo hơn chủ đất thì tiền thuê giảm theo tỉ lệ
 LEVY, LEVY_FROM = 0.25, 1.2  # quỹ chung cuối vòng: phần tài sản vượt LEVY_FROM lần mức trung bình bị thu LEVY, chia đều cho những người còn lại
 BUYOUT = 2, 1.5, 3  # giá sàn khi đòi mua đất người khác: gấp chừng này giá trị đất, ít nhất chừng này lần tiền thuê phải trả; ô trong bộ đã đủ màu thì gấp chừng này
 MARKUPS = 0, 25, 50, 100  # chủ đất được cộng thêm chừng này phần trăm vào giá sàn
+HOLD = 1  # Trung Cổ: chủ đất trả người đòi chiếm chừng này lần giá trị đất thì giữ được đất
 KEEP_FEE, CALM = 0.25, 2  # không ai mua: chủ đất nộp chừng này phần tiền đã cộng thêm, và ô đó được yên chừng này vòng
 TOLL = 0.1  # thuế nhập cảnh: đi ngang đất người khác thì đóng chừng này tiền thuê; có bao nhiêu đóng bấy nhiêu, không ai vỡ nợ vì thuế này
 VOLATILITY = 0.16  # giá đất mỗi vòng lên xuống cỡ này, như cổ phiếu; 0 là giá đứng yên
@@ -1446,6 +1447,8 @@ class Game:
         if "plea" in self.offer:
             return self.answer(k, yes)
         o, self.offer = self.offer, None
+        if "fee" in o:
+            return self.seize(o, k, yes)
         p, boss, name = self.cur, self.players[k], self.tiles[o["tile"]]["name"]
         if yes:
             p["money"] -= o["price"]
@@ -1831,17 +1834,19 @@ class Game:
         self.quick(2.5, self.end_turn)
 
     def squat(self, i, rent, calm):
-        """Trung Cổ: dừng ở đất người khác thì trả thuê, rồi được chiếm luôn với giá gấp đôi, chủ không cản được. Bộ đã đủ màu và ô vừa đổi chủ thì không ai chiếm được."""
+        """Trung Cổ: dừng ở đất người khác thì trả thuê, rồi được đòi chiếm với giá gấp đôi; chủ còn tiền thì được trả lại một phần để giữ (hold). Bộ đã đủ màu và ô vừa đổi chủ hoặc vừa giữ được thì không ai chiếm được."""
         t, p, owner = self.tiles[i], self.cur, self.players[self.owner[i]]["name"]
         cost = int(BUYOUT[0] * self.value(i) * (0.5 if self.twist == "jungle" else 1) * (0.75 if p["job"] == "Môi giới nhà đất" else 1))
-        why = "bộ đã đủ màu" if self.twist != "breach" and t["group"] in self.sets(self.owner[i])[0] else "đất vừa đổi chủ" if calm else "đang giới nghiêm" if self.twist == "blackout" else ""
-        earns = self.twist == "mirror"
+        why = "bộ đã đủ màu" if self.twist != "breach" and t["group"] in self.sets(self.owner[i])[0] else "đất đang được yên" if calm else "đang giới nghiêm" if self.twist == "blackout" else ""
+        earns, fee = self.twist == "mirror", round(HOLD * self.value(i))
+        if self.players[self.owner[i]]["money"] < fee + (rent if earns else 0):
+            fee = 0  # chủ không đủ tiền giữ
         if why or p["money"] < cost + (0 if earns else rent):
             self.pay_rent(i)
             self.msg += f" · {why}, không chiếm được" if why else ""
             return self.quick(4, self.end_turn)
-        self.offer = {"tile": i, "cost": cost, "up": False, "rent": rent, "rents": self.ladder(i), "step": self.level[i] if "kind" not in t else sum(o == self.owner[i] for o, u in zip(self.owner, self.tiles) if u.get("group") == t["group"]) - 1, "title": f"{t['name']} của {owner}", "yes": f"Chiếm đất ${cost}", "no": f"Chỉ nhận ${rent}" if earns else f"Chỉ trả thuê ${rent}" if rent else "Ở miễn phí",
-                      "text": f"{f'Nhận ${rent}' if earns else f'Trả thuê ${rent}' if rent else 'Ở miễn phí'} xong, đưa thêm ${cost} cho {owner} là lấy luôn đất{' cả nhà' if self.level[i] else ''}. {owner} không cản được."}
+        self.offer = {"tile": i, "cost": cost, "up": False, "rent": rent, "fee": fee, "rents": self.ladder(i), "step": self.level[i] if "kind" not in t else sum(o == self.owner[i] for o, u in zip(self.owner, self.tiles) if u.get("group") == t["group"]) - 1, "title": f"{t['name']} của {owner}", "yes": f"Chiếm đất ${cost}", "no": f"Chỉ nhận ${rent}" if earns else f"Chỉ trả thuê ${rent}" if rent else "Ở miễn phí",
+                      "text": f"{f'Nhận ${rent}' if earns else f'Trả thuê ${rent}' if rent else 'Ở miễn phí'} xong, đưa thêm ${cost} cho {owner} là lấy được đất{' cả nhà' if self.level[i] else ''}. " + (f"{owner} muốn giữ thì phải trả bạn ${fee}." if fee else f"{owner} không đủ tiền để giữ.")}
         self.wait("buy", 24 if p["on"] else 4, lambda: self.decide(False))
 
     def ladder(self, i):
@@ -3217,14 +3222,12 @@ class Game:
         if "rent" in o:
             host = self.owner[o["tile"]]
             boss = self.players[host]
-            if self.castle:  # đưa tiền trước để chủ đất đủ tiền trả nếu gương thần bắt trả ngược
-                p["money"] -= o["cost"]
-                boss["money"] += o["cost"]
-                self.deed("seize", self.turn, host)
-                self.pay_rent(o["tile"])
-                self.owner[o["tile"]], self.calm[o["tile"]] = self.turn, self.round + CALM
-                self.msg = f"{p['name']} {'nhận' if self.twist == 'mirror' else 'trả'} ${o['rent']} tiền thuê, rồi chiếm {t['name']} của {boss['name']} với giá ${o['cost']}!"
-                return self.quick(4, self.end_turn)
+            if self.castle and o["fee"]:
+                self.offer = {k: o[k] for k in ("tile", "cost", "rent", "fee")} | {"host": host}
+                self.msg = f"{p['name']} đòi chiếm {t['name']}! {boss['name']} bán hay giữ?"
+                return self.wait("ask", 12 if boss["on"] else 1, lambda: self.reply(host, True))  # không trả lời thì coi như bán, khỏi tự tiêu tiền của người vắng mặt
+            if self.castle:
+                return self.seize(o, host)
             self.offer = {**o, "host": host, "ask": None, "top": None, "bids": [], "fold": [], "marks": [[m, o["cost"] * (100 + m) // 100] for m in MARKUPS]}
             self.msg = f"{p['name']} đòi mua {t['name']}! {boss['name']} đang ra giá"
             return self.wait("price", 8 if boss["on"] else 1, lambda: self.mark(host, 25))
@@ -3238,6 +3241,24 @@ class Game:
             self.deed("refuse", self.turn)
             self.msg = f"{p['name']} bỏ qua {t['name']}"
         self.quick(1.5, self.end_turn)
+
+    def seize(self, o, host, sold=True):
+        """Trung Cổ, xong màn đòi chiếm: bán thì chủ cũ nhận tiền, giữ thì chủ trả fee cho người đòi. Kiểu nào ô đó cũng được yên CALM vòng."""
+        i, p, boss = o["tile"], self.cur, self.players[host]
+        paid = o["cost"] if sold else -o["fee"]
+        p["money"] -= paid  # đưa tiền trước để chủ đất đủ tiền trả nếu gương thần bắt trả ngược
+        boss["money"] += paid
+        if sold:
+            self.deed("seize", self.turn, host)
+        self.pay_rent(i)
+        self.calm[i] = self.round + CALM
+        rent, name = f"{p['name']} {'nhận' if self.twist == 'mirror' else 'trả'} ${o['rent']} tiền thuê", self.tiles[i]["name"]
+        if sold:
+            self.owner[i] = self.turn
+            self.msg = f"{rent}, rồi chiếm {name} của {boss['name']} với giá ${o['cost']}!"
+        else:
+            self.msg = f"{boss['name']} trả {p['name']} ${o['fee']} để giữ {name}, yên tới hết vòng {self.calm[i]}. {rent}"
+        self.quick(4, self.end_turn)
 
     # ---- đấu giá đất đang có chủ ----
     def mark(self, k, percent):
