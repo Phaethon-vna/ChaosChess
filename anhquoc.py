@@ -298,7 +298,7 @@ MEETS = [
 
 # khóa -> (tên, công dụng nếu khác bản gốc)
 ITEMS = {
-    "rocket": ("Pháo thăng thiên", None),
+    "rocket": ("Nỏ lửa", None),
     "punch": ("Găng sắt", "Đấm một người bay thẳng vào ngục, nhặt tiền rơi ra từ túi họ"),
     "magnet": ("Đá nam châm", None),
     "ice": ("Bùa băng giá", None),
@@ -313,7 +313,7 @@ WORDS = {
     "rương kho báu": "Kho báu vua John", "Rương kho báu": "Kho báu vua John", "Rương giờ có": "Kho báu vua John giờ có", "nhặt KHO BÁU +": "nhặt KHO BÁU VUA JOHN +",
     "Cơ hội của": "Cáo thị gửi", "về Xuất phát": "về Cổng London", "Thuế người giàu": "Robin Hood ra tay", "mở quà": "mở rương cổ",
     "vào tù": "vào ngục", "ngồi tù": "ngồi ngục", "nhưng mất điện, không ai làm giấy tờ": "nhưng đang giới nghiêm, không ai làm giấy tờ",
-    "nã tên lửa vào": "bắn pháo thăng thiên vào", "gài mìn": "giấu thùng thuốc súng", "đạp mìn": "đạp thùng thuốc súng", "xúc xắc đôi": "xúc xắc Merlin", "giơ khiên đỡ": "giơ khiên Bàn Tròn đỡ",
+    "nã tên lửa vào": "bắn nỏ lửa vào", "gài mìn": "giấu thùng thuốc súng", "đạp mìn": "đạp thùng thuốc súng", "xúc xắc đôi": "xúc xắc Merlin", "giơ khiên đỡ": "giơ khiên Bàn Tròn đỡ",
     "nhờ giỏi luật": "nhờ tài cãi", "Đình công": "Nông dân nổi dậy", "nhưng NPC chỉ biết": "nhưng lính gác chỉ biết",
     "Thanh tra ghé nhà": "Vua John ghé nhà", "Băng cướp giật": "Cướp đường cái giật", "sắp có metro": "sắp được vua ghé thăm",
     "Cả bàn bị hút về chỗ": "Cả bàn kéo nhau về chỗ", "đứng chật như xe buýt giờ tan tầm": "chen chúc trong Cung Pha Lê", "bị UFO bắt đi": "bị đĩa lạ hút lên trời",
@@ -336,7 +336,7 @@ WORDS = {
     **{old: new for old, (new, _) in JOBS.items()},
 }
 # tên món đồ như trong ITEMS của game.py
-WORDS |= {"Tên lửa": "Pháo thăng thiên", "Găng đấm": "Găng sắt", "Nam châm": "Đá nam châm", "Bom băng": "Bùa băng giá", "Búa tạ": "Búa công thành", "Mìn": "Thùng thuốc súng", "Xúc xắc đôi": "Xúc xắc Merlin", "Khiên": "Khiên Bàn Tròn"}
+WORDS |= {"Tên lửa": "Nỏ lửa", "Găng đấm": "Găng sắt", "Nam châm": "Đá nam châm", "Bom băng": "Bùa băng giá", "Búa tạ": "Búa công thành", "Mìn": "Thùng thuốc súng", "Xúc xắc đôi": "Xúc xắc Merlin", "Khiên": "Khiên Bàn Tròn"}
 _old = re.compile(r"(?<!\w)(?:" + "|".join(sorted(map(re.escape, WORDS), key=len, reverse=True)) + ")(?! Bàn Tròn)")  # đổi rồi thì không đổi lần nữa
 
 

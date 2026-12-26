@@ -275,7 +275,7 @@ const artOf = (t) => (t.type === "land" ? t.name : (S.castle && CASTLE_ART[t.key
 const propMat = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5 });
 const sootMat = () => { const m = propMat(); if (S?.castle) m.color.set("#8f8783"); return m; }; // nhà cửa bàn Trung Cổ ám khói
 /** Bàn Trung Cổ dùng hình trung cổ cho túi đồ; luật và khóa vẫn chung với Ba đảo. */
-const RELICS = { rocket: "skyrocket", punch: "gauntlet", magnet: "lodestone", ice: "frostbook", hammer: "maul", mine: "powderkeg", boost: "merlindice", shield: "buckler" };
+const RELICS = { rocket: "firebow", punch: "gauntlet", magnet: "lodestone", ice: "frostbook", hammer: "maul", mine: "powderkeg", boost: "merlindice", shield: "buckler" };
 const relic = (key) => (S?.castle && RELICS[key]) || key;
 function prop(key, size, x, y, z, parent) {
   const m = mesh(propGeometry(relic(key)), propMat(), x, y, z, parent);
