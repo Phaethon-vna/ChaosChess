@@ -92,6 +92,43 @@ const THINGS = {
     for (let k = -3; k <= 3; k++) R(0.018, 0.15, 0.018, INK, [k * 0.1, 0.71, 0]);
     R(0.68, 0.018, 0.018, INK, [0, 0.72, 0]);
   },
+  // ---- túi đồ của bàn Trung Cổ
+  skyrocket() { // pháo thăng thiên: ống giấy buộc vào que tre
+    P(0.035, 1.5, WOOD, [0.2, 0.62, 0]); C(0.17, 0.17, 0.62, "#a8372f", [0, 0.98, 0]); C(0.0, 0.23, 0.3, "#e0c896", [0, 1.44, 0]);
+    for (const y of [0.74, 0.98, 1.22]) C(0.182, 0.182, 0.06, "#d9a441", [0, y, 0]);
+    P(0.018, 0.16, "#5a4a3a", [0, 0.6, 0], [0, 0, 0.3]); S(0.07, "#ffb14a", [-0.04, 0.48, 0]); S(0.04, "#fff0b0", [-0.04, 0.48, 0.05]); g.rotation.z = -0.4;
+  },
+  gauntlet() { // găng sắt nắm lại, cổ loe
+    C(0.24, 0.36, 0.42, "#8b93a3", [0, 0.21, 0]); C(0.375, 0.375, 0.06, "#c9a04a", [0, 0.03, 0]); C(0.255, 0.255, 0.06, "#5d6577", [0, 0.43, 0]);
+    R(0.56, 0.46, 0.42, "#a7afbe", [0, 0.7, 0]); for (let k = 0; k < 4; k++) { R(0.13, 0.3, 0.16, "#bcc4d1", [-0.21 + k * 0.14, 0.78, 0.23]); R(0.13, 0.16, 0.2, "#8b93a3", [-0.21 + k * 0.14, 0.6, 0.24]); S(0.045, "#c9a04a", [-0.21 + k * 0.14, 0.95, 0.2]); }
+    R(0.15, 0.34, 0.2, "#a7afbe", [0.33, 0.62, 0.12], [0, 0, 0.35]);
+  },
+  lodestone() { // đá nam châm: đinh, móng ngựa và đồng xu dính quanh
+    put(new THREE.DodecahedronGeometry(0.46), "#4a4654", [0, 0.44, 0], [0.4, 0.3, 0.2], [1.1, 0.9, 1]);
+    T(0.17, 0.045, "#a7afbe", [0.12, 0.5, 0.45], [0.1, 0.2, -0.5], PI * 1.35); for (const [x, y, z, a] of [[-0.3, 0.72, 0.28, 0.7], [-0.44, 0.4, 0.26, 1.9], [0.38, 0.82, 0.1, -0.6], [-0.05, 0.94, 0.1, 0.1]]) { P(0.028, 0.26, "#8b93a3", [x, y, z], [0, 0, a]); S(0.055, "#c5ccd8", [x - Math.sin(a) * 0.16, y + Math.cos(a) * 0.16, z], [1, 0.6, 1], [0, 0, a]); }
+    for (const [x, y, z] of [[-0.14, 0.24, 0.42], [0.46, 0.46, 0.24]]) C(0.1, 0.1, 0.04, GOLD, [x, y, z], [PI / 2, 0, -x]);
+  },
+  frostbook() { // sách phép mở, bông tuyết bay lên
+    put(dungeon.grimoire, "#a9c9ee", [0, 0.3, 0.1], [-1.05, 0, 0]);
+    for (let k = 0; k < 3; k++) P(0.028, 0.5, "#dff5ff", [0, 0.86, 0], [0, 0, (k * PI) / 3]); for (let k = 0; k < 6; k++) { const a = (k * PI) / 3 + PI / 2; S(0.055, "#8ed4f7", [Math.cos(a) * 0.29, 0.86 + Math.sin(a) * 0.29, 0]); }
+  },
+  maul() { // búa công thành: khúc gỗ đai sắt
+    P(0.06, 0.95, WOOD, [0, 0.48, 0]); C(0.08, 0.08, 0.26, "#5a3a2a", [0, 0.16, 0]); C(0.24, 0.24, 0.74, "#8a5a36", [0, 1, 0], [0, 0, PI / 2]);
+    for (const s of [-1, 1]) { C(0.265, 0.265, 0.1, "#6d7484", [s * 0.27, 1, 0], [0, 0, PI / 2]); C(0.2, 0.2, 0.02, "#c79a66", [s * 0.375, 1, 0], [0, 0, PI / 2]); } g.rotation.z = -0.5;
+  },
+  powderkeg() { // thùng thuốc súng: ngòi đang cháy
+    C(0.4, 0.33, 0.4, "#8a5a36", [0, 0.2, 0]); C(0.33, 0.4, 0.4, "#8a5a36", [0, 0.6, 0]); C(0.28, 0.28, 0.03, "#5a3a2a", [0, 0.8, 0]);
+    for (const [y, r] of [[0.1, 0.375], [0.4, 0.415], [0.7, 0.375]]) C(r, r, 0.07, "#4d5468", [0, y, 0]);
+    P(0.028, 0.16, "#d8c8a0", [0.03, 0.9, 0], [0, 0, -0.3]); S(0.08, "#ff8a3a", [0.09, 1.02, 0]); S(0.045, "#fff0b0", [0.09, 1.03, 0.05]); S(0.13, "#c0392b", [0, 0.55, 0.35], [1, 1, 0.35]);
+  },
+  excalibur() { put(dungeon.boulder, "#b9b4c4", [0, 0, 0], [], [5.5, 4, 5.5]); K("sword", [0, 1.95, 0], [PI, 0, 0]); },
+  glasshall() { // Cung Pha Lê năm 1851: nhà kính khung sắt, vòm ở giữa
+    R(3, 0.55, 1.1, "#cfe4e6", [0, 0.28, 0]); R(2.2, 0.4, 0.85, "#bcd8dc", [0, 0.75, 0]); R(0.9, 0.95, 1.4, "#cfe4e6", [0, 0.48, 0]);
+    put(new THREE.CylinderGeometry(0.45, 0.45, 1.4, 14, 1), "#bcd8dc", [0, 0.95, 0], [PI / 2, 0, 0]);
+    for (let k = 0; k <= 10; k++) { const x = -1.5 + k * 0.3; if (Math.abs(x) > 0.5) { R(0.045, 0.58, 1.14, "#4f7a6a", [x, 0.29, 0]); if (Math.abs(x) < 1.15) R(0.045, 0.42, 0.89, "#4f7a6a", [x, 0.76, 0]); } }
+    for (const z of [-0.7, 0, 0.7]) T(0.45, 0.035, "#4f7a6a", [0, 0.95, z], [], PI); R(3.08, 0.05, 1.16, "#4f7a6a", [0, 0.57, 0]); R(2.26, 0.05, 0.9, "#4f7a6a", [0, 0.97, 0]);
+    for (const x of [-0.45, -0.15, 0.15, 0.45]) R(0.045, 0.95, 1.43, "#4f7a6a", [x, 0.48, 0]); P(0.02, 0.3, WOOD, [0, 1.55, 0]); R(0.26, 0.15, 0.03, "#a8372f", [0.14, 1.66, 0]);
+  },
   hoard() { K("chest_gold", [-0.2, 0, 0]); K("coin_stack_large", [1.5, 0, 0.1]); K("coin_stack_medium", [0.6, 0, 1.2], [0, 0.7, 0]); },
   feast() { K("keg_decorated"); },
   potions() { K("table_medium"); K("bottle_A_brown", [-0.6, 1, 0.3], [], [1.5]); K("bottle_B_green", [0.05, 1, 0.1], [], [1.5]); K("bottle_A_green", [0.65, 1, 0.4], [], [1.3]); K("candle_triple", [-0.3, 1, -0.6]); },
@@ -277,7 +314,7 @@ const THINGS = {
   ice() { S(0.4, "#8ed4f7", [0, 0.42, 0]); C(0.12, 0.12, 0.12, STEEL, [0, 0.84, 0]); P(0.03, 0.14, WOOD, [0.06, 0.98, 0], [0, 0, -0.5]); S(0.07, "#e8fbff", [0.13, 1.08, 0]); for (let k = 0; k < 3; k++) P(0.03, 0.38, WHITE, [0, 0.45, 0.4], [-0.05, 0, (k * PI) / 3]); for (let k = 0; k < 6; k++) S(0.045, WHITE, [Math.cos((k * PI) / 3 + PI / 6) * 0.2, 0.45 + Math.sin((k * PI) / 3 + PI / 6) * 0.2, 0.37]); for (const [x, z, a] of [[0.36, -0.1, -1], [-0.36, -0.1, 1], [0.2, -0.35, -0.6]]) C(0.001, 0.1, 0.3, "#d6f3ff", [x * 1.1, 0.6, z], [0, 0, a], 6); },
   hammer() { P(0.07, 0.85, WOOD, [0, 0.46, 0]); C(0.085, 0.085, 0.3, RED, [0, 0.16, 0]); C(0.2, 0.2, 0.6, STEEL, [0, 0.95, 0], [0, 0, PI / 2]); for (const s of [-1, 1]) C(0.24, 0.24, 0.14, "#8794a8", [s * 0.32, 0.95, 0], [0, 0, PI / 2]); R(0.14, 0.44, 0.44, GOLD, [0, 0.95, 0]); g.rotation.z = -0.5; },
   mine() { S(0.36, "#4d5468", [0, 0.42, 0]); T(0.36, 0.045, "#6d7690", [0, 0.42, 0], [PI / 2, 0, 0]); for (let k = 0; k < 8; k++) { const a = (k * PI) / 4; C(0.05, 0.07, 0.16, "#8a93a8", [Math.cos(a) * 0.42, 0.42, Math.sin(a) * 0.42], [0, -a, -PI / 2], 10); } for (let k = 0; k < 4; k++) { const a = (k * PI) / 2 + PI / 4; C(0.05, 0.06, 0.14, "#8a93a8", [Math.cos(a) * 0.28, 0.7, Math.sin(a) * 0.28], [0, -a, -PI / 4], 10); } S(0.13, RED, [0, 0.78, 0]); S(0.05, "#ffd0cc", [0.04, 0.87, 0.06]); },
-  boost() { const die = (x, y, z, ry, c) => { const b = new THREE.Group(), old = g; g = b; R(0.5, 0.5, 0.5, c, []); for (const [px, py] of [[-0.12, -0.12], [0.12, 0.12], [0, 0], [-0.12, 0.12], [0.12, -0.12]]) { S(0.05, c === WHITE ? RED : WHITE, [px, py, 0.245], [1, 1, 0.4]); S(0.05, c === WHITE ? INK : WHITE, [0.245, px, py], [0.4, 1, 1]); } for (const p of [-0.12, 0.12]) S(0.05, c === WHITE ? INK : WHITE, [p, 0.245, p], [1, 0.4, 1]); g = old; b.position.set(x, y, z); b.rotation.set(0, ry, 0); g.add(b); }; die(-0.24, 0.26, 0.05, -0.35, WHITE); die(0.26, 0.26, -0.1, -0.75, "#ff8a6b"); die(0, 0.77, 0, -0.55, "#6dbcf0"); },
+  boost(one = WHITE, two = "#ff8a6b", three = "#6dbcf0") { const die = (x, y, z, ry, c) => { const b = new THREE.Group(), old = g; g = b; R(0.5, 0.5, 0.5, c, []); for (const [px, py] of [[-0.12, -0.12], [0.12, 0.12], [0, 0], [-0.12, 0.12], [0.12, -0.12]]) { S(0.05, c === WHITE ? RED : WHITE, [px, py, 0.245], [1, 1, 0.4]); S(0.05, c === WHITE ? INK : WHITE, [0.245, px, py], [0.4, 1, 1]); } for (const p of [-0.12, 0.12]) S(0.05, c === WHITE ? INK : WHITE, [p, 0.245, p], [1, 0.4, 1]); g = old; b.position.set(x, y, z); b.rotation.set(0, ry, 0); g.add(b); }; die(-0.24, 0.26, 0.05, -0.35, one); die(0.26, 0.26, -0.1, -0.75, two); die(0, 0.77, 0, -0.55, three); },
   shield() {
     const shape = (k) => { const s = new THREE.Shape(); s.moveTo(0, 0.56 * k); s.quadraticCurveTo(0.2 * k, 0.44 * k, 0.45 * k, 0.42 * k); s.quadraticCurveTo(0.5 * k, -0.25 * k, 0, -0.56 * k); s.quadraticCurveTo(-0.5 * k, -0.25 * k, -0.45 * k, 0.42 * k); s.quadraticCurveTo(-0.2 * k, 0.44 * k, 0, 0.56 * k); return s; };
     put(slab(shape(1), 0.16, 0.05), GOLD, [0, 0.58, 0]); put(slab(shape(0.82), 0.2, 0.05), BLUE, [0, 0.58, 0.02]); star(0.2, WHITE, [0, 0.62, 0.13]);
@@ -427,6 +464,7 @@ function money() { S(0.42, "#d9a066", [0, 0.4, 0], [1, 0.95, 0.95]); C(0.2, 0.3,
 
 /** Thành phố -> công trình của nó. */
 const CITY = {
+  merlindice: ["boost", "#5b3a8c", "#2f4a86", "#8a5fc0"],
   "Grimsby": ["stall", "#4aa6c8"], "Dover": ["ship"], "Cornwall": ["lighthouse"], "Stratford": ["temple"], "Greenwich": ["belfry"], "Hampton": ["palace", "#f0dcc0", "#8a4b5e"],
   "Bến York": ["coach"], "Bến Bristol": ["coach"], "Bến King's Cross": ["coach"], "Bến Carlisle": ["coach"], "Thames": ["watermill"], park: ["inn"],
   "Dorset": ["homeRed"], "Westminster": ["barracks"], "Suffolk": ["wheat"], "Kent": ["windmill"], "Somerset": ["homeGold"], "Sherwood": ["sawmill"], "Newcastle": ["pit"], "Nottingham": ["archery"], "Bath": ["wellhouse"], "Birmingham": ["alehouse"], "Yorkshire": ["bakery"], "Sheffield": ["smithy"], "Glastonbury": ["potions"], "Manchester": ["tailor"],

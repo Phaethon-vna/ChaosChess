@@ -274,8 +274,11 @@ const CASTLE_ART = { jail: "cell", gojail: "cell", gift: "loot", tunnel: "secret
 const artOf = (t) => (t.type === "land" ? t.name : (S.castle && CASTLE_ART[t.key ?? t.type]) || (t.key ?? t.type));
 const propMat = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5 });
 const sootMat = () => { const m = propMat(); if (S?.castle) m.color.set("#8f8783"); return m; }; // nhà cửa bàn Trung Cổ ám khói
+/** Bàn Trung Cổ dùng hình trung cổ cho túi đồ; luật và khóa vẫn chung với Ba đảo. */
+const RELICS = { rocket: "skyrocket", punch: "gauntlet", magnet: "lodestone", ice: "frostbook", hammer: "maul", mine: "powderkeg", boost: "merlindice", shield: "buckler" };
+const relic = (key) => (S?.castle && RELICS[key]) || key;
 function prop(key, size, x, y, z, parent) {
-  const m = mesh(propGeometry(key), propMat(), x, y, z, parent);
+  const m = mesh(propGeometry(relic(key)), propMat(), x, y, z, parent);
   m.scale.setScalar(size);
   return m;
 }
@@ -393,13 +396,13 @@ function cardBack() {
 /** Lá bài hai mặt cho thẻ sự kiện: lưng úp trước, lật ra mặt tranh. */
 function cardArt(key, mood) {
   if (key === "chance" && S?.castle) key = "notice"; // hộp dấu hỏi là đồ của bàn Ba đảo
-  const front = el("img", { className: "front", alt: "" });
-  const id = `${key}|${mood ?? moodOf(key)}`;
+  mood ??= moodOf(key); key = relic(key);
+  const front = el("img", { className: "front", alt: "" }), id = `${key}|${mood}`;
   if (cardFaces[id]) front.src = cardFaces[id];
   else cardFace(key, mood).then((u) => (front.src = u)).catch(() => (front.src = photo(key, () => new THREE.Mesh(propGeometry(key), propMat()))));
   return el("div", { className: "art tcard" }, el("img", { className: "back", alt: "", src: cardBack() }), front);
 }
-const pic = (key) => el("img", { className: "pic", alt: "", src: photo(key, () => new THREE.Mesh(propGeometry(key), propMat())) });
+const pic = (key) => { key = relic(key); return el("img", { className: "pic", alt: "", src: photo(key, () => new THREE.Mesh(propGeometry(key), propMat())) }); };
 const HAT_FRAME = new THREE.Sphere(new THREE.Vector3(0, 1.12, 0), 1.35);
 let castReady = false; // nhân vật Trung Cổ tải ngầm sau khi vào game; chưa xong thì tạm dùng con vật
 const heroic = () => castReady && S?.castle;
@@ -3130,7 +3133,7 @@ function moveShots(dt) {
 const mineMarks = new THREE.Group(), litterMarks = new THREE.Group();
 board.add(mineMarks, litterMarks);
 /** Nhân vật khổng lồ của tình huống: vịt dẫm nhà, đĩa bay, nam châm. Hiện trên ô đang có chuyện lúc lật thẻ. */
-const GIANTS = { kaiju: ["duck", 7], ufo: ["ufo", 6], gather: ["magnet", 5] }, CASTLE_GIANTS = { ...GIANTS, gather: ["crystal", 5] };
+const GIANTS = { kaiju: ["duck", 7], ufo: ["ufo", 6], gather: ["magnet", 5] }, CASTLE_GIANTS = { ...GIANTS, gather: ["glasshall", 5] };
 let giant = null;
 function showGiant(s) {
   const key = s.phase === "show" && s.icon === "twist" && s.spot >= 0 && GIANTS[s.twist[0]] ? `${s.round},${s.twist[0]},${s.spot}` : "";
