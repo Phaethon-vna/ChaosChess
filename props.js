@@ -55,11 +55,43 @@ const timber = (x, z, w, h, d, wall, top) => {
 };
 const barrel = (x, z, s = 1) => { C(0.09 * s, 0.08 * s, 0.22 * s, WOOD, [x, 0.11 * s, z], [], 10); C(0.097 * s, 0.097 * s, 0.03 * s, INK, [x, 0.15 * s, z], [], 10); };
 
-/** Một món của bộ KayKit Dungeon (kit/dungeon.glb), đã có màu ở từng đỉnh. */
+/** Một món của bộ KayKit Dungeon hoặc Medieval Hexagon (kit/dungeon.glb, kit/medieval.glb), đã có màu ở từng đỉnh. */
 const K = (name, at, rot, scale) => put(dungeon[name], WHITE, at, rot, scale);
 
 const THINGS = {
   // ---- bàn Trung Cổ: đồ ghép từ bộ KayKit Dungeon
+  citadel() { // lâu đài giữa bàn: tháp chính, bốn tháp góc, tường bao, cổng quay ra cầu
+    K("royal", [0, 0, -0.45], [], [1.15]);
+    for (const x of [-2.1, 2.1]) for (const z of [-1.75, 1.75]) K("lookout", [x, 0, z], [], [0.95]);
+    for (const x of [-1.05, 1.05]) K("curtain", [x, 0, -1.75], [0, PI, 0]);
+    for (const z of [-0.85, 0.85]) for (const s of [-1, 1]) K("curtain", [s * 2.1, 0, z], [0, s * PI / 2, 0], [0.85, 1, 1]);
+    K("portal", [0, 0, 1.75]); for (const x of [-1.45, 1.45]) K("curtain", [x, 0, 1.75], [], [0.5, 1, 1]);
+  },
+  notice() { // bảng cáo thị: ván gỗ có mái, giấy da đóng đinh, dấu sáp
+    for (const x of [-0.42, 0.42]) R(0.09, 1, 0.09, BEAM, [x, 0.5, 0]);
+    for (const y of [0.36, 0.53, 0.7]) R(0.8, 0.16, 0.05, WOOD, [0, y, 0]);
+    for (const s of [-1, 1]) R(0.62, 0.05, 0.3, "#8f5f3c", [s * 0.27, 1, 0.02], [0, 0, s * -0.38]);
+    for (const [x, y, w, h, a] of [[-0.2, 0.55, 0.28, 0.38, 0.06], [0.17, 0.62, 0.24, 0.26, -0.08], [0.19, 0.37, 0.22, 0.17, 0.05]]) {
+      R(w, h, 0.02, "#f3e2bd", [x, y, 0.045], [0, 0, a]);
+      for (const k of [0.28, 0.1, -0.08]) R(w * 0.66, 0.018, 0.01, "#8a6a4a", [x, y + k * h, 0.06], [0, 0, a]);
+      C(0.032, 0.032, 0.03, "#b3261e", [x + w * 0.22, y - h * 0.32, 0.06], [PI / 2, 0, 0], 10);
+    }
+  },
+  fortune() { // Bánh xe Số phận: bánh gỗ tám nan, vương miện ở trên
+    for (const s of [-1, 1]) R(0.09, 0.72, 0.09, BEAM, [s * 0.2, 0.32, -0.12], [0, 0, s * 0.42]);
+    R(0.84, 0.08, 0.34, "#8f5f3c", [0, 0.04, -0.04]);
+    C(0.4, 0.4, 0.05, "#e2c78f", [0, 0.62, 0], [PI / 2, 0, 0], 24);
+    T(0.42, 0.055, WOOD, [0, 0.62, 0]);
+    for (let k = 0; k < 8; k++) { const a = (k * PI) / 4; R(0.05, 0.4, 0.05, BEAM, [Math.sin(a) * 0.21, 0.62 + Math.cos(a) * 0.21, 0.03], [0, 0, -a]); S(0.055, k % 2 ? "#b3261e" : GOLD, [Math.sin(a + 0.39) * 0.42, 0.62 + Math.cos(a + 0.39) * 0.42, 0.05]); }
+    C(0.1, 0.1, 0.1, GOLD, [0, 0.62, 0.05], [PI / 2, 0, 0], 14);
+    C(0.13, 0.11, 0.09, GOLD, [0, 1.12, 0], [], 12); for (const x of [-0.1, 0, 0.1]) C(0.005, 0.035, 0.1, GOLD, [x, 1.2, 0.03], [], 6);
+  },
+  gatehouse() { // cổng thành ở ô đầu: hai tháp đá, xà ngang có răng, lưới sắt kéo lên
+    for (const x of [-0.42, 0.42]) { turret(x, 0, 0.075, 0.95, SLATE); C(0.1, 0.115, 0.1, DARKSTONE, [x, 0.05, 0], [], 12); }
+    R(0.74, 0.17, 0.12, STONE, [0, 0.86, 0]); teeth(7, 0.66, 0, 0.98, 0.02);
+    for (let k = -3; k <= 3; k++) R(0.018, 0.15, 0.018, INK, [k * 0.1, 0.71, 0]);
+    R(0.68, 0.018, 0.018, INK, [0, 0.72, 0]);
+  },
   hoard() { K("chest_gold", [-0.2, 0, 0]); K("coin_stack_large", [1.5, 0, 0.1]); K("coin_stack_medium", [0.6, 0, 1.2], [0, 0.7, 0]); },
   feast() { K("keg_decorated"); },
   potions() { K("table_medium"); K("bottle_A_brown", [-0.6, 1, 0.3], [], [1.5]); K("bottle_B_green", [0.05, 1, 0.1], [], [1.5]); K("bottle_A_green", [0.65, 1, 0.4], [], [1.3]); K("candle_triple", [-0.3, 1, -0.6]); },
@@ -396,9 +428,9 @@ function money() { S(0.42, "#d9a066", [0, 0.4, 0], [1, 0.95, 0.95]); C(0.2, 0.3,
 /** Thành phố -> công trình của nó. */
 const CITY = {
   "Grimsby": ["stall", "#4aa6c8"], "Dover": ["ship"], "Cornwall": ["lighthouse"], "Stratford": ["temple"], "Greenwich": ["belfry"], "Hampton": ["palace", "#f0dcc0", "#8a4b5e"],
-  "Bến York": ["coach"], "Bến Bristol": ["coach"], "Bến King's Cross": ["coach"], "Bến Carlisle": ["coach"], "Thames": ["trough"], park: ["inn"],
-  "Dorset": ["cottage", "#f2ead8", "#7a5a44"], "Westminster": ["spires"], "Suffolk": ["wheat"], "Kent": ["mill"], "Somerset": ["barn"], "Sherwood": ["lumber"], "Newcastle": ["kiln"], "Nottingham": ["lodge"], "Bath": ["well"], "Birmingham": ["feast"], "Yorkshire": ["bakery"], "Sheffield": ["forge"], "Glastonbury": ["potions"], "Manchester": ["tailor"],
-  "Scarborough": ["stall"], "Norfolk": ["granary"], "Canterbury": ["chapel"], "Whitby": ["abbey"], "Cambridge": ["shelves"], "Durham": ["watch"], "Hastings": ["tents"], "Winchester": ["arms"], "Tower Hill": ["castle", "#b9b4ac", "#6a7896"], "Lincoln": ["hoard"], "Windsor": ["keep"],
+  "Bến York": ["coach"], "Bến Bristol": ["coach"], "Bến King's Cross": ["coach"], "Bến Carlisle": ["coach"], "Thames": ["watermill"], park: ["inn"],
+  "Dorset": ["homeRed"], "Westminster": ["barracks"], "Suffolk": ["wheat"], "Kent": ["windmill"], "Somerset": ["homeGold"], "Sherwood": ["sawmill"], "Newcastle": ["pit"], "Nottingham": ["archery"], "Bath": ["wellhouse"], "Birmingham": ["alehouse"], "Yorkshire": ["bakery"], "Sheffield": ["smithy"], "Glastonbury": ["potions"], "Manchester": ["tailor"],
+  "Scarborough": ["marketRed"], "Norfolk": ["granary"], "Canterbury": ["church"], "Whitby": ["abbey"], "Cambridge": ["shelves"], "Durham": ["watch"], "Hastings": ["tents"], "Winchester": ["arms"], "Tower Hill": ["lookout"], "Lincoln": ["hoard"], "Windsor": ["royal"],
   cottageBlue: ["cottage", "#f2ead8", "#5d6f9c"], cottageGreen: ["cottage", "#ffe6c0", "#5f8f5a"], stallBlue: ["stall", "#5a9df0"], stallGold: ["stall", "#ffb83d"], bannerBlue: ["banner", "blue"], roseWhite: ["rose", "#fff4ea"], roseGold: ["rose", "#ffd04d"], tartGold: ["tart", "#ffd04d", "#ff8f33"],
   Paris: ["tower", "#a98262", "#c9a27e"], London: ["clock"], Rome: ["colosseum"], Venice: ["boat"], Madrid: ["palace", "#f6e3c0", "#e0705a"], Barcelona: ["spires"], Lisbon: ["rows", "#ffd66b", "#8fd0f0", "#ffb0a0"], Berlin: ["needle", "#dfe5ee", "#8c97a8"],
   Vienna: ["palace", "#ffe9a8", "#6fb59a"], Prague: ["castle", "#f3dfc0", "#e0705a"], Amsterdam: ["mill"], Athens: ["temple"], Istanbul: ["mosque", "#e4ecf2", "#7fa9c9"], Moscow: ["onion"], Stockholm: ["rows", "#f0866a", "#ffce6b", "#f5a36c"], Oslo: ["mountain", "#8fa5bd", WHITE],
@@ -438,7 +470,7 @@ export function propGeometry(key, low = false) {
   g = new THREE.Group();
   root.add(g);
   rough = low;
-  try { THINGS[name](...args); } finally { rough = false; }
+  try { THINGS[name] ? THINGS[name](...args) : K(name); } finally { rough = false; }
   const out = bake(root);
   out.computeBoundingBox();
   const { min, max } = out.boundingBox, k = Math.min(1.15 / Math.max(max.x - min.x, max.z - min.z), 1.2 / (max.y - min.y));
@@ -452,16 +484,39 @@ const KIT = ["block-grass-overhang-large", "block-grass-overhang-large-tall", "b
   "flowers", "flowers-tall", "mushrooms", "rocks", "chest", "star",
   "block-grass-large", "block-snow-large", "platform", "crate", "brick", "hedge", "fence-straight", "spring", "bomb", "coin-gold", "jewel", "pipe", "flag", "crate-item", "grass", "plant", "race-flag"];
 const kit = {}, dungeon = {};
+let aged; // bảng màu bạc màu của bàn Trung Cổ: đất cam thành nâu xám, lá xanh thành ô liu
 let purple; // bảng màu thứ hai của bộ: cỏ và lá xanh thành tím
+function fade(image) {
+  const cv = document.createElement("canvas"), c = cv.getContext("2d"), one = new THREE.Color(), hsl = {};
+  cv.width = image.width; cv.height = image.height;
+  c.drawImage(image, 0, 0);
+  const data = c.getImageData(0, 0, cv.width, cv.height), d = data.data;
+  for (let i = 0; i < d.length; i += 4) {
+    one.setRGB(d[i] / 255, d[i + 1] / 255, d[i + 2] / 255).getHSL(hsl);
+    const leaf = hsl.h > 0.19 && hsl.h < 0.48;
+    one.setHSL(leaf ? hsl.h * 0.5 + 0.11 : hsl.h, hsl.s * (leaf ? 0.45 : 0.3), hsl.l * (leaf ? 0.82 : 0.78));
+    d[i] = one.r * 255; d[i + 1] = one.g * 255; d[i + 2] = one.b * 255;
+  }
+  c.putImageData(data, 0, 0);
+  const out = new THREE.CanvasTexture(cv);
+  out.flipY = false;
+  out.colorSpace = THREE.SRGBColorSpace;
+  return out;
+}
+/** Từ giờ placeKit dùng bảng màu cũ kỹ hay màu gốc. */
+let worn = false;
+export const wearKit = (on) => { worn = on; };
 export async function loadKit() {
-  const loader = new GLTFLoader(), [variation] = await Promise.all([
+  const loader = new GLTFLoader(), [variation, plain] = await Promise.all([
     new THREE.TextureLoader().loadAsync("kit/Textures/variation-a.png"),
-    loader.loadAsync("kit/dungeon.glb").then(({ scene }) => scene.traverse((m) => { if (m.isMesh) dungeon[m.name] = m.geometry; })),
+    new THREE.TextureLoader().loadAsync("kit/Textures/colormap.png"),
+    ...["dungeon", "medieval"].map((name) => loader.loadAsync(`kit/${name}.glb`).then(({ scene }) => scene.traverse((m) => { if (m.isMesh) dungeon[m.name] = m.geometry; }))),
     ...KIT.map(async (name) => (kit[name] = shareAll((await loader.loadAsync(`kit/${name}.glb`)).scene))),
   ]);
   variation.flipY = false; // ảnh của glTF không lật
   variation.colorSpace = THREE.SRGBColorSpace;
   purple = variation;
+  aged = fade(plain.image);
 }
 /** Nhân vật cử động của bàn Trung Cổ (KayKit Adventurers, Skeletons; rồng của Quaternius). moves: động tác dùng chung cho mọi bộ xương. */
 const CAST = ["knight", "mage", "barbarian", "ranger", "rogue", "bones", "minion", "lich", "dragon", "moves"], cast = {};
@@ -484,7 +539,7 @@ export function placeKit(name, spots, parent, tinted) {
   kit[name].traverse((part) => {
     if (!part.isMesh) return;
     const material = part.material.clone(), m = new THREE.InstancedMesh(part.geometry, material, spots.length), o = new THREE.Object3D();
-    if (tinted) material.map = purple;
+    if (tinted || worn) material.map = tinted ? purple : aged;
     material.color.multiply(kitTone);
     spots.forEach(([x, y, z, size = 1, turn = 0], i) => {
       o.position.set(x, y, z);

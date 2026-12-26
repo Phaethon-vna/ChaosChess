@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { castBody, kitSize, kitTone, loadCast, loadKit, moves, placeKit, propGeometry } from "./props.js";
+import { castBody, kitSize, kitTone, loadCast, loadKit, moves, placeKit, propGeometry, wearKit } from "./props.js";
 import { ANIMALS, GEARS, HATS, HEROES, SKINS, buildAnimal, buildHero, loadAnimals } from "./chars.js";
 import { forecast, makeSky } from "./sky.js";
 import { cardName, isStrong, makeFilm } from "./film.js";
@@ -270,7 +270,7 @@ function dist(a, b) {
   }
   return -1;
 }
-const CASTLE_ART = { jail: "cell", gojail: "cell", gift: "loot", tunnel: "secret", life: "crystal" };
+const CASTLE_ART = { jail: "cell", gojail: "cell", gift: "loot", tunnel: "secret", life: "fortune", chance: "notice" };
 const artOf = (t) => (t.type === "land" ? t.name : (S.castle && CASTLE_ART[t.key ?? t.type]) || (t.key ?? t.type));
 const propMat = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5 });
 const sootMat = () => { const m = propMat(); if (S?.castle) m.color.set("#8f8783"); return m; }; // nhà cửa bàn Trung Cổ ám khói
@@ -392,6 +392,7 @@ function cardBack() {
 }
 /** Lá bài hai mặt cho thẻ sự kiện: lưng úp trước, lật ra mặt tranh. */
 function cardArt(key, mood) {
+  if (key === "chance" && S?.castle) key = "notice"; // hộp dấu hỏi là đồ của bàn Ba đảo
   const front = el("img", { className: "front", alt: "" });
   const id = `${key}|${mood ?? moodOf(key)}`;
   if (cardFaces[id]) front.src = cardFaces[id];
@@ -426,14 +427,14 @@ const PLANTS = [
   [["tree-snow", "tree-pine-snow", "@deadtree", "@lamp"], ["rocks", "@tomb"]],
 ];
 const rand = (x, z, k) => Math.abs(Math.sin(x * 12.9 + z * 78.2 + k * 37.7) * 43758.5) % 1;
-const SEA_SIZE = { palmtree: 2.1, parasol: 1.5, coral: 1.1, starfish: 0.6, shell: 0.5, beachball: 0.55, sailboat: 1.7, buoy: 0.8, lamp: 1.9, deadtree: 2.1, tomb: 0.85 };
+const SEA_SIZE = { palmtree: 2.1, parasol: 1.5, coral: 1.1, starfish: 0.6, shell: 0.5, beachball: 0.55, sailboat: 1.7, buoy: 0.8, lamp: 1.9, deadtree: 2.1, tomb: 0.85, fir: 2.2, oak: 2.1, stones: 0.8, boulder: 0.9 };
 /** Trồng một loại cảnh vật ở nhiều chỗ: món của bộ Platformer Kit hoặc đồ tự dựng. */
 let lampLight = null; // quầng sáng của đèn đường, chỉ thấy khi trời tối
 const lamps = [];
 function plant(kind, spots, parent) {
   if (kind === "@lamp" && parent === map) lamps.push(...spots.map(([x, y, z]) => [x, y + SEA_SIZE.lamp * 0.9, z]));
   if (kind[0] !== "@") return placeKit(kind, spots, parent);
-  return [batch(propGeometry(kind.slice(1), true), propMat(), spots, (o, [x, y, z, , turn]) => { o.position.set(x, y, z); o.rotation.y = turn; o.scale.setScalar(SEA_SIZE[kind.slice(1)] * (0.85 + rand(x, z, 11) * 0.3)); }, parent)];
+  return [batch(propGeometry(kind.slice(1), true), ["@stones", "@boulder"].includes(kind) ? sootMat() : propMat(), spots, (o, [x, y, z, , turn]) => { o.position.set(x, y, z); o.rotation.y = turn; o.scale.setScalar(SEA_SIZE[kind.slice(1)] * (0.85 + rand(x, z, 11) * 0.3)); }, parent)];
 }
 function decor(points, tier, parent, low = () => false) { // low: chỗ chỉ được mọc cây thấp
   const spots = {};
@@ -774,16 +775,21 @@ function buildSkyline() {
   });
   const clouds = batch(new THREE.SphereGeometry(1, 9, 6), mat(S.castle ? "#6a7083" : "#b9c1de", { emissive: S.castle ? "#3a3f50" : "#8f9ac4", emissiveIntensity: 0.35 }), puffs, (o, [x, y, z, r]) => { o.position.set(x, y, z); o.scale.set(r * 1.25, r * 0.6, r); }, weather);
   clouds.castShadow = clouds.receiveShadow = clouds.frustumCulled = false;
-  const blocks = {}, balloons = [];
+  const blocks = {}, balloons = [], peaks = {};
   for (const [x, z] of scatter(15, 7)) {
     const [d, i] = nearest(x, z), tier = tiles[i].tier, r = (n) => rand(x, z, n);
     if (d < 14 || d > 34) continue; // gần quá thì chạm vành đảo, xa quá thì không ai thấy
+    if (S.castle) { // núi đá nhô lên khỏi biển mây thay cho đảo bay
+      if (r(10) < 0.7 && z < 8) (peaks[["mountainA", "mountainBw", "mountainC", "mountainB", "mountainAw"][(r(11) * 5) | 0]] ??= []).push([x, -13 + r(12) * 2, z, 8 + r(13) * 5, r(14) * 6.28]);
+      continue;
+    }
     if (r(10) < 0.18) { balloons.push([x, 1 + r(11) * 3, z]); continue; }
     if (r(10) > 0.78) continue;
     const y = tier * RISE - 4 + r(12) * 3, size = 1.3 + r(13) * 0.9, tops = [[x, y, z, size]];
     for (let n = 0; n < 1 + r(14) * 2; n++) { const a = r(15 + n) * 6.28, s = size * 0.62; tops.push([x + Math.cos(a) * size * 1.35, y - 0.5 - n * 0.4, z + Math.sin(a) * size * 1.35, s]); }
     (blocks[tier] ??= []).push(...tops);
   }
+  for (const key in peaks) plantProps(key, peaks[key]).castShadow = false;
   for (const tier in blocks) {
     const t = +tier, name = t ? "block-snow-overhang-large-tall" : "block-grass-overhang-large-tall";
     placeKit(name, blocks[t].map(([x, y, z, s]) => [x, y - 2 * s, z, s]), map).forEach((m) => t === 1 && m.material.color.set("#ffe3a8"));
@@ -826,7 +832,7 @@ function buildJungle(solid, y, size, name, tier) {
     const [x, z] = k.split(",").map(Number), [px, , pz] = place(x, 0, z), r = (n) => rand(x + 3, z + 7, n), top = y - LEDGE - r(9) * 0.5;
     const front = [-1, 0, 1].some((d) => solid.has(`${x + d},${z - 1}`) || solid.has(`${x + d},${z - 2}`)); // nằm phía trước đường đi: cây phải thấp
     soil.push([px, top - 2 * size, pz, size]);
-    const trees = S.castle ? ["tree-pine", "tree-pine", "@deadtree"] : PLANTS[tier][0].filter((k) => k !== "@lamp"); // đèn đường chỉ đứng cạnh lối đi
+    const trees = S.castle ? ["@fir", "@oak", "@fir", "@deadtree"] : PLANTS[tier][0].filter((k) => k !== "@lamp"); // đèn đường chỉ đứng cạnh lối đi
     for (let n = 0; n < 3; n++) {
       const at = [px + (r(10 + n) - 0.5) * 1.9, top, pz + (r(20 + n) - 0.5) * 1.9];
       if (r(30 + n) < (front ? 0.55 : 0.8)) add(trees[(r(40 + n) * trees.length) | 0], ...at, front ? 0.75 + r(50 + n) * 0.2 : 1.1 + r(50 + n) * 0.9, r(60 + n) * 6.28);
@@ -835,7 +841,7 @@ function buildJungle(solid, y, size, name, tier) {
     if (!tier && !ring.has(`${x},${z + 1}`) && !solid.has(`${x},${z + 1}`)) for (let n = 0; n < 4; n++) // mép trước: dây leo
       vines.push([px - 1.2 + n * 0.8 + r(n) * 0.4, top - 0.2, pz + (STEP + 1) / 2 + 0.04, 0.9 + r(n + 5) * 2.4]);
   }
-  placeKit(name, soil, map).forEach((m) => m.material.color.set(tier ? "#c9d6ea" : S.castle ? "#6b5a4c" : "#8fbf95")); // nền rừng sẫm hơn đường đi
+  placeKit(name, soil, map).forEach((m) => m.material.color.set(tier ? "#c9d6ea" : S.castle ? "#9a948a" : "#8fbf95")); // nền rừng sẫm hơn đường đi
   for (const kind in spots) plant(kind, spots[kind], map);
   if (S.castle) for (const m of map.children.slice(from)) m.castShadow = false; // rừng nằm ngoài tường thành, bóng đổ ra đó không ai thấy
   if (!vines.length) return;
@@ -881,10 +887,10 @@ function buildIsland(tier) {
 const MOUND = 0.9; // bậc đất dưới chân tường thành thấp hơn mặt đường chừng này
 // làng quanh hào: [món, x, z, cỡ, góc xoay]. Dải phía sau để trống nhà cao vì sẽ che chữ trên hàng ô cuối
 const VILLAGE = [
-  ["tavern", -8.4, 8, 2.7, 0.35], ["cottage", -5.4, 8.7, 2.3, 0.1], ["stall", -2.9, 8.8, 1.8, 0.1], ["stallBlue", 2.9, 8.8, 1.8, -0.1], ["stallGold", 5.2, 8.6, 1.8, -0.2], ["cottageBlue", 8.4, 8, 2.6, -0.4],
-  ["thatch", -8.5, 4.6, 2.3, 0.6], ["forge", -8.5, 1.4, 2.4, 0.6], ["thatch", -8.6, -2, 2.2, 0.6], ["mill", -8.4, -5.2, 3, 0.4],
-  ["chapel", 8.5, 4.4, 3, -0.4], ["well", 8.3, 1.4, 1.7, 0], ["cottageGreen", 8.6, -1.6, 2.4, -0.6], ["barn", 8.4, -5, 2.6, -0.5],
-  ["cart", -6.6, 6.2, 1.6, 0.8], ["cart", 6.5, 6.4, 1.6, 2.4], ["hay", 6.6, -6.2, 1, 0.4], ["hay", 7.4, -7.1, 1, 1.2], ["wheat", -6.2, -7.8, 2, 0], ["wheat", -3.9, -7.8, 2, 0], ["wheat", 4.2, -7.8, 2, 0], ["cart", 0.3, -7.6, 1.4, 0.2],
+  ["alehouse", -8.1, 7.9, 2.3, 0.35], ["homeRed", -5.4, 8.6, 2, 0.1], ["marketRed", -2.9, 8.7, 2, 0.1], ["marketBlue", 2.9, 8.7, 2, -0.1], ["marketGold", 5.4, 8.5, 2, -0.2], ["homeBlue", 8.4, 8, 2.6, -0.4],
+  ["homeGold", -8.5, 4.6, 2.3, 0.6], ["smithy", -8.5, 1.4, 2.6, 0.6], ["homeGreen", -8.6, -2, 2.5, 0.6], ["windmill", -8.4, -5.2, 3.1, 0.4],
+  ["church", 8.5, 4.4, 3.1, -0.4], ["wellhouse", 8.3, 1.4, 1.7, 0], ["homeRed", 8.6, -1.6, 2.3, -0.6], ["sawmill", 8.4, -5, 2.8, -0.5],
+  ["camp", -6.3, 6.1, 1.2, 0.8], ["barrow", 6.5, 6.4, 1.2, 2.4], ["weapons", -6.9, 3, 0.8, 0.7], ["target", -5.3, 6.4, 0.8, 0.5], ["timbers", 6.9, -3.6, 1.2, 0.5], ["ashlar", 6.8, 3.3, 0.9, 0.3], ["sacks", 7, 0.6, 0.6, 0.3], ["hay", 6.6, -6.2, 1, 0.4], ["hay", 7.4, -7.1, 1, 1.2], ["wheat", -6.2, -7.8, 2, 0], ["wheat", -3.9, -7.8, 2, 0], ["wheat", 4.2, -7.8, 2, 0], ["cart", 0.3, -7.6, 1.4, 0.2],
 ];
 // đồ KayKit rải quanh làng, cùng cách ghi với VILLAGE
 const CLUTTER = [["table", -6.3, -5.8, 1.9, 0.5], ["kegs", -7.1, -6.9, 1.3, 0.3], ["crates", 4, 7.35, 1.1, -0.3], ["hoard", 2.7, 3.35, 1.5, -0.4]];
@@ -935,7 +941,7 @@ function buildCastle(free) {
   flat(new THREE.RingGeometry(4.9 * grow, 6.6 * grow, 64), mat("#2f4d57", { emissive: "#12303a", emissiveIntensity: 0.35, roughness: 0.15 }), ground + 0.04);
   for (const r of [4.9, 6.6]) flat(new THREE.TorusGeometry(r * grow, 0.15, 6, 64), mat("#7f7a72"), ground + 0.05);
   put("drawbridge", [[0, 5.75 * grow, 2.1 * grow]]);
-  const fort = mesh(propGeometry("fortress"), sootMat(), 0, ground, 0, map);
+  const fort = mesh(propGeometry("citadel"), sootMat(), 0, ground, 0, map);
   fort.scale.setScalar(6.6 * grow);
   for (const key of new Set(village.map(([k]) => k))) put(key, village.filter(([k]) => k === key).map(([, ...at]) => at));
   // cờ và đuốc dọc mép trong con đường, trừ cạnh sau
@@ -954,7 +960,7 @@ function buildCastle(free) {
   // cỏ hoa ở chỗ trống
   const spare = free.filter(([x, , z]) => Math.hypot(x, z) > 7.2 * grow && Math.max(Math.abs(x), Math.abs(z)) < half - 2.1 && !(Math.abs(x) < 1.6 * grow && z > 0) && village.every(([, a, b, s]) => Math.hypot(a - x, b - z) > 0.75 * s));
   const bed = {};
-  for (const [x, , z] of spare) for (let n = 0; n < 2; n++) (bed[["grass", "@tomb", "plant", "mushrooms", "rocks"][(rand(x, z, n) * 5) | 0]] ??= []).push([x + rand(x, z, n + 5) * 1.6 - 0.8, ground, z + rand(x, z, n + 7) * 1.6 - 0.8, 1.7, rand(x, z, n + 9) * 6.28]);
+  for (const [x, , z] of spare) for (let n = 0; n < 2; n++) (bed[["grass", "@tomb", "plant", "@stones", "@boulder"][(rand(x, z, n) * 5) | 0]] ??= []).push([x + rand(x, z, n + 5) * 1.6 - 0.8, ground, z + rand(x, z, n + 7) * 1.6 - 0.8, 1.7, rand(x, z, n + 9) * 6.28]);
   const from = map.children.length;
   for (const kind in bed) plant(kind, bed[kind], map);
   for (const m of map.children.slice(from)) m.castShadow = false; // bụi cỏ thấp, bỏ bóng cho nhẹ
@@ -980,13 +986,14 @@ function tileFace(t, owner, rent, price = t.price, trend = 0) {
   return canvasTexture(256, 256, (c) => {
     const base = new THREE.Color(tileColor(t)), soft = (k) => "#" + base.clone().lerp(new THREE.Color("#ffffff"), k).getHexString();
     c.beginPath(); c.roundRect(6, 6, 244, 244, 52); c.clip();
-    c.fillStyle = t.build ? "#fdf3dc" : soft(0.6); c.fillRect(0, 0, 256, 256);
-    if (t.build) { c.fillStyle = tileColor(t); c.fillRect(0, 0, 256, 100); c.fillStyle = "#4a3a2c"; c.fillRect(0, 100, 256, 6); } // bàn Trung Cổ: dải màu của bộ ở đầu ô như cờ tỷ phú
-    if (t.type === "go") for (let k = 0; k < 16; k++) for (const [x, y] of [[k * 16, 0], [k * 16, 240], [0, k * 16], [240, k * 16]]) { c.fillStyle = (k + (x + y) / 16) % 2 ? "#2f2a3a" : "#ffffff"; c.fillRect(x, y, 16, 16); } // viền caro như vạch xuất phát
+    const old = S.castle && t.type !== "go";
+    c.fillStyle = old ? "#eadbb8" : t.build ? "#fdf3dc" : soft(0.6); c.fillRect(0, 0, 256, 256);
+    if (t.build || old) { c.fillStyle = old ? "#" + base.clone().lerp(new THREE.Color("#5a4632"), 0.3).getHexString() : tileColor(t); c.fillRect(0, 0, 256, 100); c.fillStyle = "#4a3a2c"; c.fillRect(0, 100, 256, 6); } // bàn Trung Cổ: dải màu của bộ ở đầu ô như cờ tỷ phú
+    if (t.type === "go" && !S.castle) for (let k = 0; k < 16; k++) for (const [x, y] of [[k * 16, 0], [k * 16, 240], [0, k * 16], [240, k * 16]]) { c.fillStyle = (k + (x + y) / 16) % 2 ? "#2f2a3a" : "#ffffff"; c.fillRect(x, y, 16, 16); } // viền caro như vạch xuất phát
     c.textAlign = "center"; c.textBaseline = "middle";
     const text = (s, y, size, color) => { c.font = `800 ${size}px 'Baloo 2', sans-serif`; c.fillStyle = color; c.fillText(s, 128, y, 230); }, name = tr(t.name);
     if (t.type === "land") {
-      c.fillStyle = owner < 0 ? "#fffaf0" : COLORS[owner]; c.fillRect(0, 168, 256, 88);
+      c.fillStyle = owner < 0 ? (old ? "#f3e8cc" : "#fffaf0") : COLORS[owner]; c.fillRect(0, 168, 256, 88);
       text(name, 138, 54, "#33261e");
       text((trend > 0 ? "▲" : trend < 0 ? "▼" : "") + (owner >= 0 ? rent : cash(price)), 203, 60, owner >= 0 ? "#ffffff" : trend > 0 ? "#1d7f39" : trend < 0 ? "#c2352c" : "#33261e");
     } else { // tên dài thì xuống dòng ở khoảng trắng gần giữa nhất, để chữ vẫn to
@@ -1078,7 +1085,8 @@ function buildBoard() {
   board.add(map);
   links = [];
   cast = [];
-  if (S.castle) kitTone.setRGB(0.5, 0.2, 0.13); // kéo xanh lá về màu cỏ úa
+  if (S.castle) kitTone.set("#cfc6b8");
+  wearKit(S.castle);
   sea = null;
   lamps.length = 0;
   const mid = (k) => (Math.min(...tiles.map((t) => t[k])) + Math.max(...tiles.map((t) => t[k]))) / 2, mx = mid("x"), mz = mid("z");
@@ -1098,6 +1106,7 @@ function buildBoard() {
   lampLight = lamps.length ? haloes(lamps) : null;
   if (lampLight) lampLight.material.size = 6;
   kitTone.set("#ffffff");
+  wearKit(false);
   // mũi tên chỉ chiều đi, nằm ở khe giữa hai ô; cứ 4 ô một mũi, riêng ngã rẽ thì lối nào cũng có
   const arrows = tiles.flatMap((t, i) => (i % 4 && t.next.length < 2 ? [] : t.next.map((j) => [spots[i], spots[j]])));
   batch(new THREE.ConeGeometry(0.26, 0.4, 3), "#ffffff", arrows, (o, [[x, y, z], [x2, , z2]]) => {
@@ -1106,7 +1115,7 @@ function buildBoard() {
     o.scale.z = 0.3;
   }, map);
   tiles.forEach((t, i) => t.to != null && buildLink(i));
-  pads = batch(pad(2.26, 0.42, 0.5, 0.12), "#ffffff", spots, (o, [x, y, z]) => { o.position.set(x, y + 0.1, z); return "#ffffff"; }, map);
+  pads = batch(pad(2.26, 0.42, 0.5, 0.12), "#ffffff", spots, (o, [x, y, z]) => { o.position.set(x, y + 0.1, z); return S.castle ? "#b3a588" : "#ffffff"; }, map);
   tileObjs = tiles.map((t, i) => {
     const [x, y, z] = spots[i];
     const top = mesh(new THREE.PlaneGeometry(2, 2), mat("#ffffff", { map: tileFace(t, -1, 0), transparent: true }), x, y + 0.115, z, map);
@@ -1131,17 +1140,18 @@ function buildGate(t, x, y, z) {
   map.add(g);
   const checker = canvasTexture(64, 256, (c) => { for (let k = 0; k < 16; k++) for (let j = 0; j < 4; j++) { c.fillStyle = (k + j) % 2 ? "#2f2a3a" : "#ffffff"; c.fillRect(j * 16, k * 16, 16, 16); } });
   const P = H - 0.45; // trụ dừng ở mép dưới băng rôn, không đâm xuyên lên chữ
-  for (const s of [-1, 1]) mesh(box(0.26, P, 0.26), mat("#ffffff", { map: checker }), s * W, P / 2, 0, g);
+  if (S.castle) mesh(propGeometry("gatehouse"), sootMat(), 0, 0, 0, g).scale.setScalar(2.9);
+  else for (const s of [-1, 1]) mesh(box(0.26, P, 0.26), mat("#ffffff", { map: checker }), s * W, P / 2, 0, g);
   const sign = canvasTexture(512, 128, (c) => {
-    c.fillStyle = "#e8432a"; c.beginPath(); c.roundRect(4, 4, 504, 120, 28); c.fill();
-    c.strokeStyle = "#ffffff"; c.lineWidth = 8; c.stroke();
-    c.font = "800 74px 'Baloo 2', sans-serif"; c.fillStyle = "#ffffff"; c.textAlign = "center"; c.textBaseline = "middle";
+    c.fillStyle = S.castle ? "#5b3d27" : "#e8432a"; c.beginPath(); c.roundRect(4, 4, 504, 120, 28); c.fill();
+    c.strokeStyle = S.castle ? "#d9ab4e" : "#ffffff"; c.lineWidth = 8; c.stroke();
+    c.font = "800 74px 'Baloo 2', sans-serif"; c.fillStyle = S.castle ? "#f6e3b4" : "#ffffff"; c.textAlign = "center"; c.textBaseline = "middle";
     c.fillText(tr(t.name).toUpperCase(), 256, 70, 470);
   });
-  const banner = mesh(box(2 * W + 0.7, 0.8, 0.16), [mat("#c9341e"), mat("#c9341e"), mat("#c9341e"), mat("#c9341e"), mat("#ffffff", { map: sign }), mat("#c9341e")], 0, H - 0.05, 0, g);
+  const side = mat(S.castle ? "#4a3120" : "#c9341e"), banner = mesh(box(S.castle ? 2.1 : 2 * W + 0.7, S.castle ? 0.56 : 0.8, 0.16), [side, side, side, side, mat("#ffffff", { map: sign }), side], 0, H - 0.05, S.castle ? 0.2 : 0, g);
   banner.rotation.x = -0.25; // ngả về phía máy quay cho dễ đọc
   const flag = 1.3 / kitSize("race-flag").y; // cờ caro đua xe của Racing Kit
-  placeKit("race-flag", [[-W, H + 0.3, -0.1, flag, 0.3], [W, H + 0.3, -0.1, flag, -0.3]], g); // cắm trên nóc băng rôn
+  if (!S.castle) placeKit("race-flag", [[-W, H + 0.3, -0.1, flag, 0.3], [W, H + 0.3, -0.1, flag, -0.3]], g); // cắm trên nóc băng rôn
   const ring = mesh(new THREE.TorusGeometry(1.3, 0.09, 8, 40), mat("#ffd94a", { emissive: "#ffb300", emissiveIntensity: 0.9 }), 0, 0.06, 0.35, g);
   ring.rotation.x = Math.PI / 2;
   ring.castShadow = false;
@@ -1171,7 +1181,7 @@ function updateBoard() {
   S.owner.forEach((o, i) => {
     const obj = tileObjs[i], { houses } = obj, face = `${o},${o >= 0 ? rentText(i) : ""},${S.price[i]},${S.trend[i]}`;
     if (obj.face !== face) { obj.face = face; staleFaces.add(i); } // đổi chủ, đổi giá hoặc tiền thuê tăng
-    if (o < 0) _c.set(tileColor(tiles[i])).multiplyScalar(0.86); else _c.set(COLORS[o]); // gối mang màu chủ đất
+    if (o < 0) S.castle ? _c.set("#b3a588") : _c.set(tileColor(tiles[i])).multiplyScalar(0.86); else _c.set(COLORS[o]); // gối mang màu chủ đất
     pads.setColorAt(i, _c);
     if ((houses.userData.level ?? 0) !== S.level[i]) {
       houses.userData.level = S.level[i];
