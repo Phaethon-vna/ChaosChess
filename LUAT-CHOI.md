@@ -185,7 +185,7 @@ Ván nào kết thúc mà còn từ hai người cũng có lễ trao danh hiệu
 - Đi ngang đất người khác thì đóng **thuế nhập cảnh** bằng 10% tiền thuê.
 - Đi ngang ô đầu tầng được $200, $250 hoặc $300 tùy tầng.
 - Đi ngang cọc tiền thì nhặt được $150.
-- Dừng trúng vỏ chuối thì trượt thêm 2–6 ô.
+- Dừng trúng vỏ chuối thì trượt thêm 2–6 ô. Sang vòng mới chỉ còn nhiều nhất 4 vỏ chuối trên bàn, cái cũ được dọn.
 - Đi ngang hoặc đứng gần người khác thì dễ **chạm mặt** và có chuyện xảy ra giữa hai người.
 
 ## Đất và tiền thuê

@@ -4637,7 +4637,7 @@ function gate() {
   $("#gate").hidden = !open;
   $("#join").classList.toggle("gated", open);
 }
-const STAT = { games: "ván", wins: "thắng bạn bè", solo: "thắng máy", minis: "mini game", orders: "mật lệnh" };
+const STAT = { games: "ván chơi", wins: "thắng bạn bè", solo: "thắng máy", minis: "mini game", orders: "mật lệnh" };
 /* Danh hiệu cuối ván. MEDALS do máy chủ gửi: {khóa: [tên, lý do, loại]}, loại 1 hiếm, 2 độc quyền của chủ máy. */
 const KINDS = ["", "Hiếm", "Độc quyền"], medalOf = (k) => MEDALS[k] ?? [k, "", 0];
 const MEDAL_ART = { steps: "go", jail: "jail", rent: "salary", used: "hammer", hits: "punch", doubles: "boost", events: "magnet", kids: "pacifier", arena: "colosseum", comeback: "rocket", empire: "castle", spy: "scroll", blitz: "meteor", bare: "shield", proxy: "crown", commission: "award", night: "lamp" };
@@ -4691,7 +4691,7 @@ const coverUrl = (k, still = "") => `url("nen/${k}.svg${still}")`; // still: "#s
 function coverRow() {
   const note = el("p", { className: "hint", textContent: me.covers.find(([k]) => k === me.cover)?.[1] ?? "Ảnh nền: chơi càng nhiều mở càng nhiều" });
   return el("div", { className: "covers" }, el("div", { role: "group", ariaLabel: "Ảnh nền hồ sơ" }, ...me.covers.map(([k, name, stat, need, got]) => {
-    const how = got ? name : `${name}: ${me.stats[stat]}/${need} ${STAT[stat]}`;
+    const how = got ? name : `${name}: ${me.stats[stat]}/${need} ${tr(STAT[stat])}`;
     const b = el("button", { type: "button", title: how, ariaLabel: how, ariaPressed: k === me.cover, ariaDisabled: !got, onclick: () => (got ? send({ t: "cover", k }) : (note.textContent = `Chưa mở. ${how}`)) }, got ? "" : icon("lock"));
     b.style.backgroundImage = coverUrl(k, "#still");
     return b;
@@ -4705,6 +4705,10 @@ function renderMe() {
   $("#name").disabled = !!me;
   $("#name").title = me ? "Tên đi theo hồ sơ" : "";
   box.style.setProperty("--cover", me?.cover ? coverUrl(me.cover) : "none");
+  const row = $("#covers"), at = [...row.querySelectorAll("button")].indexOf(document.activeElement);
+  row.parentElement.hidden = !me; // chơi khách thì không có hồ sơ để đặt ảnh nền
+  row.replaceChildren(me ? coverRow() : "");
+  if (at >= 0) row.querySelectorAll("button")[at]?.focus({ preventScroll: true });
   if (!me) return box.replaceChildren(el("span", { className: "hint", textContent: "Đang chơi khách, thành tích không được lưu" }), inside ? "" : el("button", { type: "button", textContent: "Đăng nhập", onclick: () => { delete sessionStorage.guest; gate(); $("#user").focus(); } }));
   const pet = () => (booOf({ boo: myBoo }) ? booPic(myBoo) : heroic() ? heroPic(myHero) : facePic(myChar, look)), held = box.contains(document.activeElement) ? [...box.querySelectorAll("button")].indexOf(document.activeElement) : -1;
   const note = el("span", { className: "hint" }, tagOf(me.called));
@@ -4715,7 +4719,7 @@ function renderMe() {
   const change = el("button", { type: "button", className: "shoot", title: "Đổi ảnh đại diện", ariaLabel: "Đổi ảnh đại diện", onclick: () => $("#photo").click() }, framed(pet(), me.photo, me.title, TEAM[myColor][1]), el("span", { textContent: "Đổi ảnh" }));
   box.replaceChildren(change, el("div", { className: "who" }, el("b", { textContent: me.name }), note, me.photo ? el("button", { type: "button", textContent: "Xóa ảnh", onclick: () => send({ t: "photo", data: null }) }) : ""), inside ? "" : el("button", { type: "button", textContent: "Đăng xuất", onclick: () => { send({ t: "signout", token: localStorage.pass }); delete sessionStorage.guest; } }), frames, booRow(),
     el("div", { className: "stats" }, ...Object.entries(STAT).map(([k, text]) => el("span", {}, el("b", { textContent: me.stats[k] }), ` ${text}`))),
-    el("details", { open: shelfOpen, ontoggle: (e) => { shelfOpen = e.target.open; } }, el("summary", { textContent: "Ảnh nền, tag và tủ danh hiệu" }), coverRow(),
+    el("details", { open: shelfOpen, ontoggle: (e) => { shelfOpen = e.target.open; } }, el("summary", { textContent: "Tag và tủ danh hiệu" }),
       el("div", { className: "tags", role: "group", ariaLabel: "Tag đeo cạnh tên" }, ...me.tags.map(([tag, need, got]) => {
         const b = el("button", { type: "button", ariaPressed: tag === me.tag, ariaDisabled: !got, title: got ? "Bấm để đeo cạnh tên, bấm lần nữa để tháo" : `Gom đủ ${need} danh hiệu cuối ván để mở`, onclick: () => (got ? send({ t: "tag", k: tag }) : (note.textContent = `${tag}: gom đủ ${need} danh hiệu cuối ván để mở`)) }, tagOf(tag));
         return b;

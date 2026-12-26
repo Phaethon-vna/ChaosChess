@@ -4011,6 +4011,11 @@ def test_litter():
         g.drop("cash", 5)
         g.drop("peel", 5)
     assert len(g.litter) <= 30 and g.treasure not in g.litter and not {p["pos"] for p in g.players} & set(g.litter)
+    for castle in (False, True):  # sang vòng mới thì chuối cũ được dọn, không dồn lại đầy bàn
+        g = castle_game() if castle else started(2)
+        g.litter = dict.fromkeys(range(20, 32), "peel")
+        g.surprise(True)
+        assert sum(k == "peel" for k in g.litter.values()) <= game.PEELS
 
 
 def test_map_chaos():
@@ -4027,7 +4032,7 @@ def test_map_chaos():
             at = [p["pos"] for p in g.players]
             assert g.icon == "twist" and "{" not in g.msg
             if key in ("coins", "peels"):
-                assert list(g.litter.values()) == [{"coins": "cash", "peels": "peel"}[key]] * 14 and g.spot == -1
+                assert list(g.litter.values()) == ["cash"] * 14 if key == "coins" else ["peel"] * game.SPILL and g.spot == -1
             if key == "gather":
                 assert at == [g.spot] * 3 and g.spot in (0, 9, 18)
             if key == "kaiju":

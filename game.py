@@ -33,6 +33,7 @@ KEEP_FEE, CALM = 0.25, 2  # không ai mua: chủ đất nộp chừng này phầ
 TOLL = 0.1  # thuế nhập cảnh: đi ngang đất người khác thì đóng chừng này tiền thuê; có bao nhiêu đóng bấy nhiêu, không ai vỡ nợ vì thuế này
 VOLATILITY = 0.16  # giá đất mỗi vòng lên xuống cỡ này, như cổ phiếu; 0 là giá đứng yên
 MARKET = 0.4, 2.5  # giá thấp nhất và cao nhất so với giá gốc
+PEELS, SPILL, CATNIP = 4, 10, 3  # vỏ chuối: sang vòng mới chỉ giữ lại chừng này miếng mới nhất; xe chuối lật và mèo hất đồ rải ra bao nhiêu
 LITTER, LOOSE = 2, 150  # mỗi vòng rơi thêm chừng này cọc tiền và vỏ chuối ra bàn; tiền mỗi cọc
 WIN_FROM = 3  # Cuộc đời viên mãn chỉ tính từ vòng này
 LAST, LAST_WAIT = 8, 5  # trả giá mảnh cuối của một bộ màu: ít nhất chừng này lần giá trị đất; bị từ chối thì chờ chừng này vòng mới được hỏi tiếp
@@ -1226,6 +1227,8 @@ class Game:
         _, _, _, litter, _, isle = HEAT[self.heat()]
         self.drop("cash", round(LITTER * litter / 2))
         self.drop("peel", round(LITTER * litter / 2))
+        for i in [i for i, kind in self.litter.items() if kind == "peel"][:-PEELS]:
+            del self.litter[i]  # phải dừng trúng mới hết nên không dọn thì chuối dồn đầy bàn
         if self.round == 1:
             soon = self.rng.choice(["war", "broke", "lost"])  # chưa ai có nhà và gia đình thì hai thời kia chẳng phá được gì
             calm, (hot, peak) = self.rng.choice([k for k in ERAS if k not in (soon, "lawless", *TENSE)]), self.rng.sample(TENSE, 2)
@@ -2055,7 +2058,7 @@ class Game:
         elif key == "coins":
             self.drop("cash", 14)
         elif key == "peels":
-            self.drop("peel", 14)
+            self.drop("peel", SPILL)
         elif key == "gather":
             host = rng.choice(ps)
             self.spot = host["pos"]
@@ -2344,7 +2347,7 @@ class Game:
                 if p["items"]:
                     p["items"].pop(rng.randrange(len(p["items"])))
             self.drop("cash", 7)
-            self.drop("peel", 7)
+            self.drop("peel", CATNIP)
         elif key == "gacha":
             news = []
             for i in alive:

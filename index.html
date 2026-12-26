@@ -357,7 +357,8 @@ body.bare > :not(#view, #fps, #setup, #help) { visibility: hidden; } body.bare >
 #profile .tiles div { padding: 2px 3px; font-size: 12.5px; line-height: 1.25; color: light-dark(#6d6780, #bdb5cc); } #profile .tiles div + div { border-left: 1px solid var(--line); }
 #profile .tiles b { display: block; font-size: 23px; line-height: 1.15; color: var(--ink); }
 .covers { display: grid; gap: 4px; width: 100%; } .covers > div { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; } .covers .hint { font-size: 13px; }
-.covers button, #me .covers button { display: grid; place-items: center; aspect-ratio: 8 / 5; padding: 0; border-radius: 9px; background: center / cover; color: #fff; }
+#looks .line[hidden] { display: none; } #covers { flex: 1; min-width: 0; } #covers .covers > div { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); } #covers button { aspect-ratio: 12 / 5; }
+.covers button { display: grid; place-items: center; aspect-ratio: 8 / 5; padding: 0; border-radius: 9px; background: center / cover; color: #fff; }
 .covers button[aria-disabled=true] { filter: grayscale(.85) brightness(.55); } .covers button[aria-pressed=true] { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--accent); }
 #profile .with { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 14px; } #profile .with img { width: 26px; border-radius: 6px; }
 .seat .hint { white-space: nowrap; }
@@ -778,6 +779,7 @@ body #card.deed { width: 340px; min-height: 0; margin-left: -170px; padding: 0 2
     <div class="line pet"><b>Mũ</b><div id="hats" class="wear" role="group" aria-label="Mũ"></div></div>
     <div class="line pet"><b>Đeo</b><div id="gears" class="wear" role="group" aria-label="Đồ đeo"></div></div>
     <div class="line"><b>Xúc xắc</b><div id="dices" class="wear" role="group" aria-label="Bộ xúc xắc"></div></div>
+    <div class="line" hidden><b>Nền</b><div id="covers"></div></div>
     <div class="line"><b><label for="name">Tên</label></b><input type="text" id="name" maxlength="14" autocomplete="off" placeholder="Tên của bạn"></div>
     <div class="go"><button type="button" id="luck">Ngẫu nhiên</button><button class="main" id="enter">Vào phòng</button></div>
     <p id="error" role="alert"></p>
